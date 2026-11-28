@@ -101,9 +101,169 @@ describe("chat message rendering", () => {
       />,
     );
     expect(screen.getByText("Answer")).toBeTruthy();
-    expect(screen.getByText("2 Schritte")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "labelSteps" })).toHaveLength(
+      2,
+    );
     expect(screen.queryByText("step-start")).toBeNull();
   });
+  it("previews only the current call until the assistant leaves its tool phase", () => {
+    const first = {
+      type: "dynamic-tool",
+      toolCallId: "first",
+      toolName: "list_files",
+      state: "input-available",
+      input: {},
+    } as const;
+    const second = { ...first, toolCallId: "second", toolName: "read_file" };
+    const message = { id: "answer", role: "assistant" } as const;
+    const view = render(
+      <ChatMessage
+        message={{ ...message, parts: [first] }}
+        generationPending
+      />,
+    );
+    const preview = () =>
+      view.container.querySelector('[aria-live="polite"][aria-atomic="true"]');
+    expect(preview()?.textContent).toContain("list_files");
+    expect(preview()?.querySelector("button")).toBeNull();
+    view.rerender(
+      <ChatMessage
+        message={{ ...message, parts: [first, second] }}
+        generationPending
+      />,
+    );
+    const departing = preview()!.querySelector("[inert]")!;
+    expect(departing.textContent).toContain("list_files");
+    // jsdom exposes the WebKit animation event to React.
+    fireEvent(departing, new Event("webkitAnimationEnd", { bubbles: true }));
+    expect(preview()!.textContent).not.toContain("list_files");
+    expect(preview()!.textContent).toContain("read_file");
+    view.rerender(
+      <ChatMessage
+        message={{
+          ...message,
+          parts: [
+            first,
+            { ...second, state: "output-error", errorText: "Failed" },
+          ],
+        }}
+        generationPending
+      />,
+    );
+    expect(preview()!.querySelector("[inert]")).toBeNull();
+    expect(preview()!.querySelector("svg.text-destructive")).toBeTruthy();
+    view.rerender(
+      <ChatMessage
+        message={{
+          ...message,
+          parts: [first, second, { type: "text", text: "Answer" }],
+        }}
+        generationPending
+      />,
+    );
+    expect(preview()).toBeNull();
+    view.rerender(
+      <ChatMessage message={{ ...message, parts: [first, second] }} />,
+    );
+    expect(preview()).toBeNull();
+    expand();
+    expect(screen.getByRole("button", { name: /list_files/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /read_file/ })).toBeTruthy();
+  });
+  it.each([undefined, "thought"])(
+    "previews streamed reasoning and keeps its details behind the disclosure (id %s)",
+    (id) => {
+      const thought = {
+        type: "reasoning",
+        id,
+        text: "",
+        state: "streaming",
+      } as const;
+      const done = {
+        ...thought,
+        text: "Die Berechnung ist abgeschlossen.",
+        state: "done",
+      } as const;
+      const tool = {
+        type: "dynamic-tool",
+        toolCallId: "thought",
+        toolName: "calculate",
+        state: "input-available",
+        input: {},
+      } as const;
+      const message = { id: "answer", role: "assistant" } as const;
+      const view = render(
+        <ChatMessage
+          message={{ ...message, parts: [thought] }}
+          generationPending
+        />,
+      );
+      const preview = () =>
+        view.container.querySelector(
+          '[aria-live="polite"][aria-atomic="true"]',
+        );
+      const currentRow = () => preview()!.lastElementChild!;
+      const firstRow = currentRow();
+      expect(firstRow.textContent).toContain("labelThinking");
+      expect(firstRow.textContent).toContain("labelPending");
+      expect(firstRow.querySelector(".shimmer")).not.toBeNull();
+      expect(firstRow.querySelector("button")).toBeNull();
+      view.rerender(
+        <ChatMessage
+          message={{ ...message, parts: [{ ...thought, text: done.text }] }}
+          generationPending
+        />,
+      );
+      expect(currentRow()).toBe(firstRow);
+      expect(screen.queryByText(done.text)).toBeNull();
+      view.rerender(
+        <ChatMessage
+          message={{ ...message, parts: [done] }}
+          generationPending
+        />,
+      );
+      expect(currentRow()).toBe(firstRow);
+      expect(currentRow().textContent).toContain("labelDone");
+      expect(currentRow().querySelector(".shimmer")).toBeNull();
+      view.rerender(
+        <ChatMessage
+          message={{ ...message, parts: [done, tool] }}
+          generationPending
+        />,
+      );
+      expect(preview()!.querySelector("[inert]")?.textContent).toContain(
+        "labelThinking",
+      );
+      expect(currentRow().textContent).toContain("calculate");
+      expect(currentRow().querySelector(".shimmer")).not.toBeNull();
+      view.rerender(
+        <ChatMessage
+          message={{ ...message, parts: [done, tool, thought] }}
+          generationPending
+        />,
+      );
+      expect(preview()!.querySelector("[inert]")?.textContent).toContain(
+        "calculate",
+      );
+      expect(currentRow().textContent).toContain("labelPending");
+      view.rerender(
+        <ChatMessage
+          message={{
+            ...message,
+            parts: [done, tool, done, { type: "text", text: "42" }],
+          }}
+          generationPending
+        />,
+      );
+      expect(preview()).toBeNull();
+      view.rerender(<ChatMessage message={{ ...message, parts: [done] }} />);
+      expect(preview()).toBeNull();
+      expand();
+      fireEvent.click(screen.getByRole("button", { name: /labelThinking/ }));
+      expect(screen.getByText(done.text)).toBeTruthy();
+    },
+  );
+
   it.each(["image.png", "file.txt"])(
     "renders user text and attachment %s",
     (path) => {

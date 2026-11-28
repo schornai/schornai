@@ -8,7 +8,7 @@ meta:
   role_scope: "Arbeitsplatz des Agenten und zugängliches Gespräch"
   prerequisites: "Ein verfügbares Sprachmodell in der Agentenkonfiguration."
   status: "verfügbar"
-  last_verified: "2026-11-27"
+  last_verified: "2026-11-28"
   source_files:
     [
       "apps/web/app/(main)/agent/[agentId]/[activityId]/page.tsx",
@@ -16,6 +16,9 @@ meta:
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ContainerChat.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatComposeMessageSelected.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatComposeMessage.tsx",
+      "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessageStep.tsx",
+      "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatStepDetails.tsx",
+      "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartReasoning.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartToolSupport.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartContextCompression.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatVoiceRecorder.tsx",
@@ -118,6 +121,8 @@ Bei einem Transkriptionsfehler kannst du im Chat **Erneut versuchen** wählen. D
 ## Antwort lesen und weiterverwenden
 
 Während der Antwort zeigt der Chat auch Nachdenkabschnitte und Werkzeugergebnisse. Warte nach einer Websuche oder einem Dateiabruf auf den abschließenden Antworttext.
+
+In einer eingeklappten Schrittliste siehst du den aktuellen Nachdenkabschnitt oder Werkzeugaufruf. Wechselt der Agent zum nächsten Schritt, wechselt auch die Vorschau. Sobald er Antworttext schreibt oder die Antwort beendet, verschwindet sie. Um den Gedankentext oder ein Werkzeugergebnis zu lesen, öffne die Schrittliste und wähle den Eintrag. Solange ein Schritt läuft, schimmert seine Beschriftung und daneben dreht sich ein Kreis. Bei reduzierter Bewegung erscheint der Kreis statisch. Ein rotes Kreuz im Kreis zeigt einen Fehler. Wenn ein Werkzeug eine Freigabe oder Anmeldung braucht oder die Ausführung abgelehnt wurde, steht das als Text beim Eintrag.
 
 Für einen Durchlauf mit Werkzeugen hat das Modell bis zu 20 Schritte. In einem Schritt kann es mehrere Werkzeuge aufrufen. Nach einer Werkzeugfreigabe beginnt ein neuer Durchlauf.
 

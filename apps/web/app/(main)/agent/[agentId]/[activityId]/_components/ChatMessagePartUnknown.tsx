@@ -1,3 +1,4 @@
+import { ChatStepDetails } from "./ChatStepDetails";
 import {
   Collapsible,
   CollapsibleContent,
@@ -26,6 +27,41 @@ export function ChatMessagePartUnknown({
   agentColor?: AppColor;
   part: ChatMessage["parts"][number];
 }) {
+  const details = (
+    <ContainerChatMessagePart agentColor={agentColor}>
+      <div className="p-3">
+        <div className="p-3">
+          Das Modell hat eine unbekannte Ausgabe erzeugt, welche vom System
+          nicht weiter verarbeitet werden kann.
+        </div>
+        <div className="[&_>_pre]:rounded-md [&_>_pre]:p-3">
+          <Code lang="json">{JSON.stringify(part, null, 2)}</Code>
+        </div>
+      </div>
+      <CollapsibleTrigger
+        render={
+          <Button
+            className="text-muted-foreground w-full aria-expanded:bg-transparent"
+            size="xs"
+            variant="ghost"
+          >
+            Schließen
+          </Button>
+        }
+      />
+    </ContainerChatMessagePart>
+  );
+  if (part.type === "dynamic-tool") {
+    return (
+      <ChatStepDetails
+        part={part}
+        title={part.toolName}
+        icon={<ChatMessagePartUnknownIcon />}
+      >
+        {details}
+      </ChatStepDetails>
+    );
+  }
   return (
     <Collapsible>
       <Marker render={<CollapsibleTrigger />}>
@@ -35,30 +71,7 @@ export function ChatMessagePartUnknown({
         <MarkerContent>Unbekannte Ausgabe</MarkerContent>
       </Marker>
 
-      <CollapsibleContent>
-        <ContainerChatMessagePart agentColor={agentColor}>
-          <div className="p-3">
-            <div className="p-3">
-              Das Modell hat eine unbekannte Ausgabe erzeugt, welche vom System
-              nicht weiter verarbeitet werden kann.
-            </div>
-            <div className="[&_>_pre]:rounded-md [&_>_pre]:p-3">
-              <Code lang="json">{JSON.stringify(part, null, 2)}</Code>
-            </div>
-          </div>
-          <CollapsibleTrigger
-            render={
-              <Button
-                className="text-muted-foreground w-full aria-expanded:bg-transparent"
-                size="xs"
-                variant="ghost"
-              >
-                Schließen
-              </Button>
-            }
-          />
-        </ContainerChatMessagePart>
-      </CollapsibleContent>
+      <CollapsibleContent>{details}</CollapsibleContent>
     </Collapsible>
   );
 }

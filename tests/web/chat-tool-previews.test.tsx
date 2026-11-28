@@ -46,11 +46,23 @@ it.each([
         part={{ type: "tool-mcp", toolCallId: "call", ...part } as any}
       />,
     );
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: `labelMCP: labelDiscover · ${expected}`,
-      }),
-    );
+    const row = screen.getByRole("button", {
+      name: `labelMCP: labelDiscover · ${expected}`,
+    });
+    const statusIcon = row.querySelector("[title] svg");
+    if (expected === "labelPending") {
+      expect(statusIcon?.classList.contains("lucide-loader-circle")).toBe(true);
+    } else if (expected === "errorRequest") {
+      expect(statusIcon?.classList.contains("lucide-circle-x")).toBe(true);
+    } else {
+      expect(statusIcon).toBeNull();
+    }
+    if (expected === "labelApproval" || expected === "labelDenied") {
+      expect(
+        screen.getByText(`· ${expected}`).classList.contains("sr-only"),
+      ).toBe(false);
+    }
+    fireEvent.click(row);
     expect(screen.getByRole("status").textContent).toBe(expected);
     expect(Boolean(screen.queryByText("labelResult"))).toBe("output" in part);
     expect(screen.queryByText("labelArguments")).toBeNull();
