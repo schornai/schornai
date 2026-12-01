@@ -8,6 +8,7 @@ import {
   Timer,
 } from "lucide-react";
 import { useT } from "next-i18next/client";
+import { fallbackLanguage } from "../../../../../lib/languages";
 import type { AutomationSchedule } from "@schornio/aibox-package-database/automation/_schemas";
 import { AutomationNextRun } from "./AutomationNextRun";
 import { ChoiceCards } from "@schornio/aibox-package-ui/components/choice-cards";
@@ -47,10 +48,13 @@ export function AutomationScheduleFields({
   const id = useId();
   const interval = schedule.kind === "hours" || schedule.kind === "days";
   const weekday = (day: number) =>
-    new Intl.DateTimeFormat(i18n.resolvedLanguage ?? "de", {
-      weekday: "long",
-      timeZone: "UTC",
-    }).format(new Date(Date.UTC(2026, 10, 15 + day)));
+    new Intl.DateTimeFormat(
+      i18n.resolvedLanguage ?? i18n.language ?? fallbackLanguage,
+      {
+        weekday: "long",
+        timeZone: "UTC",
+      },
+    ).format(new Date(Date.UTC(2026, 10, 15 + day)));
   const changeKind = (kind: string) => {
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (kind === "interval") onChange({ kind: "hours", every: 1 });

@@ -18,6 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useT } from "next-i18next/client";
+import { fallbackLanguage } from "../../../../../lib/languages";
 import type { AutomationInput } from "@schornio/aibox-package-database/automation/_schemas";
 import type { Agent } from "@schornio/aibox-package-database/agent/_types";
 import type { DocumentRepository } from "@schornio/aibox-package-database/documentRepositories/_types";
@@ -61,7 +62,9 @@ export function AutomationInfoTrigger({
       ? t(`summary.${schedule.kind}`, { count: schedule.every })
       : schedule.kind === "once"
         ? schedule.at
-          ? new Date(schedule.at).toLocaleString(i18n.resolvedLanguage ?? "de")
+          ? new Date(schedule.at).toLocaleString(
+              i18n.resolvedLanguage ?? i18n.language ?? fallbackLanguage,
+            )
           : t("labelNotConfigured")
         : schedule.kind === "monthly"
           ? t("summary.monthly", {
@@ -74,7 +77,7 @@ export function AutomationInfoTrigger({
                 time: schedule.time,
                 timezone: schedule.timezone,
               })
-            : `${schedule.weekdays.map((day) => new Intl.DateTimeFormat(i18n.resolvedLanguage ?? "de", { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 10, 15 + day)))).join(", ")} · ${schedule.time} (${schedule.timezone})`;
+            : `${schedule.weekdays.map((day) => new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language ?? fallbackLanguage, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 10, 15 + day)))).join(", ")} · ${schedule.time} (${schedule.timezone})`;
   return (
     <>
       <AutomationInfoSection

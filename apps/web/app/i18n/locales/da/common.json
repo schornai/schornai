@@ -40,7 +40,7 @@
         "labelUsers": "Brugere",
         "labelWorkspaces": "Arbejdsområder",
         "labelSSOProvider": "SSO-udbyder",
-        "labelXRAGUpload": "Upload XRAG",
+        "labelXRAGUpload": "Overfør XRAG",
         "labelSystemModel": "Systemmodel",
         "labelTheme": "Tema",
         "labelBackToDashboard": "Tilbage til oversigten",
@@ -209,7 +209,7 @@
       "descriptionUnsaved": "Ændringerne anvendes først, når du gemmer.",
       "errorSave": "Det lykkedes ikke at gemme. Din tekst er bevaret. Prøv igen.",
       "errorConflict": "Dette segment er blevet ændret. Kopiér din kladde, og genindlæs visningen, før du gemmer igen.",
-      "labelDownloadSrt": "Download SRT",
+      "labelDownloadSrt": "Hent SRT",
       "descriptionSaveBeforeDownload": "Gem eller annuller dine ændringer, før du downloader SRT-filen."
     },
     "StorageViewColumns": {
@@ -230,7 +230,7 @@
     },
     "StorageFileActions": {
       "labelActions": "Handlinger for {{name}}",
-      "labelDownloadOriginal": "Download original",
+      "labelDownloadOriginal": "Hent originalen",
       "labelDownloadProcessed": "Download behandlet tekst",
       "labelRename": "Omdøb",
       "labelProcess": "Behandl igen",
@@ -409,7 +409,7 @@
       "state_error": "Fejl",
       "state_cancelled": "Annulleret",
       "labelCancel": "Annuller eksport",
-      "labelDownload": "Download",
+      "labelDownload": "Hent",
       "labelProgress": "Upload fremskridt",
       "state_uploading": "Upload af arkiv",
       "labelDelete": "Slet eksport",

@@ -400,6 +400,10 @@
       "labelSubmitting": "Elaborazione in corso…",
       "errorSubmit": "Impossibile inviare la tua decisione. Riprova.",
       "labelMCP": "Collega il tuo account",
+      "labelMCPService": "Servizio",
+      "labelMCPAction": "Azione",
+      "labelMCPDiscovery": "Cerca gli strumenti disponibili",
+      "labelMCPUnavailable": "Il servizio MCP non è disponibile",
       "descriptionMCP": "Questo strumento MCP richiede l’accesso al tuo account. La chiamata in sospeso riprenderà automaticamente dopo il collegamento."
     },
     "ChatToolApprovalStorageWriteFile": {

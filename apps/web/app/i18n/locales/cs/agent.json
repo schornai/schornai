@@ -401,6 +401,10 @@
       "labelSubmitting": "Zpracovává se …",
       "errorSubmit": "Vaše rozhodnutí se nepodařilo odeslat. Zkuste to znovu.",
       "labelMCP": "Připojte svůj účet",
+      "labelMCPService": "Služba",
+      "labelMCPAction": "Akce",
+      "labelMCPDiscovery": "Vyhledat dostupné nástroje",
+      "labelMCPUnavailable": "Služba MCP není dostupná",
       "descriptionMCP": "Tento nástroj MCP vyžaduje přihlášení. Čekající volání bude po připojení automaticky pokračovat."
     },
     "ChatToolApprovalStorageWriteFile": {

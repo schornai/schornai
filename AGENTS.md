@@ -106,7 +106,7 @@ The project uses `next-i18next` for translations.
 - German (`de`) and English (`en`) are the primary translations. Before every commit, review every added, changed, or removed user-facing text and maintain both languages in the same commit. Keep their translation keys, interpolation placeholders, and meaning in sync; this applies to changed and removed keys as well as new keys.
 - Run `npm run i18n:check` to compare translation JSON files and entries. It fails for German/English differences and reports only warnings for every other language. This check also runs as part of `npm test`.
 - All other languages are secondary translations. Create, translate, refresh, or remove their entries only when the user explicitly requests work on those languages. Ordinary feature changes and commits must not automatically rewrite or bulk-synchronize secondary translation files.
-- Missing secondary translations fall back to German at runtime. Keep that fallback working on both server and client. Validation must enforce German/English parity and validate existing secondary entries without requiring secondary languages to acquire every new key.
+- Missing secondary translations fall back to English at runtime. Keep that fallback working on both server and client. Validation must enforce German/English parity and validate existing secondary entries without requiring secondary languages to acquire every new key.
 - When secondary translations are explicitly requested, preserve interpolation placeholders, markup, technical identifiers, and locale-specific plural forms. Use the shared language list in `apps/web/lib/languages.ts` for configuration and language controls.
 
 ### Translation Files

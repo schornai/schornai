@@ -399,6 +399,10 @@
       "labelSubmitting": "Käsitellään …",
       "errorSubmit": "Päätöstäsi ei voitu lähettää. Yritä uudelleen.",
       "labelMCP": "Yhdistä tilisi",
+      "labelMCPService": "Palvelu",
+      "labelMCPAction": "Toiminto",
+      "labelMCPDiscovery": "Etsi käytettävissä olevat työkalut",
+      "labelMCPUnavailable": "MCP-palvelu ei ole käytettävissä",
       "descriptionMCP": "Tämä MCP-työkalu edellyttää kirjautumista. Odottava kutsu jatkuu automaattisesti tilin yhdistämisen jälkeen."
     },
     "ChatToolApprovalStorageWriteFile": {

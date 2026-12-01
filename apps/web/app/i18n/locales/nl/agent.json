@@ -399,6 +399,10 @@
       "labelSubmitting": "Verwerken…",
       "errorSubmit": "Je beslissing kon niet worden verzonden. Probeer het opnieuw.",
       "labelMCP": "Koppel je account",
+      "labelMCPService": "Dienst",
+      "labelMCPAction": "Actie",
+      "labelMCPDiscovery": "Beschikbare hulpmiddelen zoeken",
+      "labelMCPUnavailable": "De MCP-dienst is niet beschikbaar",
       "descriptionMCP": "Voor deze MCP-tool moet je je aanmelden. De wachtende aanroep wordt automatisch hervat nadat je je account hebt gekoppeld."
     },
     "ChatToolApprovalStorageWriteFile": {

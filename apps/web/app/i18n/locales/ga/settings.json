@@ -605,7 +605,7 @@
     "errorDelete": "Níorbh fhéidir an comhad a scriosadh go hiomlán. Bain triail eile as. Ní dháiltear comhaid a tarraingíodh siar a thuilleadh.",
     "labelCancel": "Cealaigh",
     "labelAllServices": "Gach ásc Service",
-    "labelServicesForPlatform": "Service: {{platform}}/{{arch}}",
+    "labelServicesForPlatform": "Seirbhís: {{platform}}/{{arch}}",
     "labelOtherRecipients": "Faighteoirí eile",
     "labelCleanupPending": "Glanadh ar feitheamh",
     "labelCurrentSetup": "Pacáiste suiteála reatha",

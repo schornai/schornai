@@ -602,7 +602,7 @@
     "errorDelete": "A fájlt nem sikerült teljesen törölni. Próbálja újra. A visszavont fájlok terjesztése megszűnt.",
     "labelCancel": "Mégse",
     "labelAllServices": "Összes Service-példány",
-    "labelServicesForPlatform": "Service: {{platform}}/{{arch}}",
+    "labelServicesForPlatform": "Szolgáltatás: {{platform}}/{{arch}}",
     "labelOtherRecipients": "További címzettek",
     "labelCleanupPending": "Tisztításra vár",
     "labelCurrentSetup": "Aktuális telepítőcsomag",

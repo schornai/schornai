@@ -401,6 +401,10 @@
       "labelSubmitting": "Przetwarzanie …",
       "errorSubmit": "Nie udało się przesłać Twojej decyzji. Spróbuj ponownie.",
       "labelMCP": "Połącz swoje konto",
+      "labelMCPService": "Usługa",
+      "labelMCPAction": "Działanie",
+      "labelMCPDiscovery": "Wyszukaj dostępne narzędzia",
+      "labelMCPUnavailable": "Usługa MCP jest niedostępna",
       "descriptionMCP": "To narzędzie MCP wymaga zalogowania. Oczekujące wywołanie zostanie automatycznie wznowione po połączeniu konta."
     },
     "ChatToolApprovalStorageWriteFile": {

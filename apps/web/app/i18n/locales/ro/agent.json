@@ -400,6 +400,10 @@
       "labelSubmitting": "Se procesează…",
       "errorSubmit": "Decizia ta nu a putut fi trimisă. Încearcă din nou.",
       "labelMCP": "Conectează-ți contul",
+      "labelMCPService": "Serviciu",
+      "labelMCPAction": "Acțiune",
+      "labelMCPDiscovery": "Caută instrumentele disponibile",
+      "labelMCPUnavailable": "Serviciul MCP nu este disponibil",
       "descriptionMCP": "Acest instrument MCP necesită autentificare. Apelul în așteptare va continua automat după conectarea contului."
     },
     "ChatToolApprovalStorageWriteFile": {

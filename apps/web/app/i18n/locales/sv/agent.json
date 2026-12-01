@@ -399,6 +399,10 @@
       "labelSubmitting": "Bearbetar…",
       "errorSubmit": "Det gick inte att skicka ditt beslut. Försök igen.",
       "labelMCP": "Anslut ditt konto",
+      "labelMCPService": "Tjänst",
+      "labelMCPAction": "Åtgärd",
+      "labelMCPDiscovery": "Sök efter tillgängliga verktyg",
+      "labelMCPUnavailable": "MCP-tjänsten är inte tillgänglig",
       "descriptionMCP": "Det här MCP-verktyget kräver att du loggar in. Det väntande anropet fortsätter automatiskt när du har anslutit kontot."
     },
     "ChatToolApprovalStorageWriteFile": {

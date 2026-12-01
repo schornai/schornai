@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { useT } from "next-i18next/client";
+import { fallbackLanguage } from "../../../../../lib/languages";
 import type {
   Automation,
   AutomationRun,
@@ -84,7 +85,7 @@ export function AutomationRuns({
     setTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone);
   }, []);
   const formatter = new Intl.DateTimeFormat(
-    i18n.resolvedLanguage ?? i18n.language ?? "de",
+    i18n.resolvedLanguage ?? i18n.language ?? fallbackLanguage,
     { dateStyle: "medium", timeStyle: "medium", timeZone: timezone },
   );
   const { filter, setFilter, filteredData } = useFilter(

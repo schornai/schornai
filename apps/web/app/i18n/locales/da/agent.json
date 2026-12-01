@@ -383,7 +383,7 @@
       "placeholderMessage": "Besked...",
       "tooltipUploadFiles": "Upload filer",
       "buttonPause": "Sæt på pause",
-      "buttonStartBatch": "Start batch",
+      "buttonStartBatch": "Start batchkørsel",
       "buttonSend": "Send",
       "labelAttachFiles": "Vedhæft filer",
       "labelRemoveFailedUpload": "Fjern den mislykkede vedhæftning {{name}}",
@@ -399,6 +399,10 @@
       "labelSubmitting": "Behandler…",
       "errorSubmit": "Din beslutning kunne ikke sendes. Prøv igen.",
       "labelMCP": "Tilslut din konto",
+      "labelMCPService": "Tjeneste",
+      "labelMCPAction": "Handling",
+      "labelMCPDiscovery": "Find tilgængelige værktøjer",
+      "labelMCPUnavailable": "MCP-tjenesten er ikke tilgængelig",
       "descriptionMCP": "Dette MCP-værktøj kræver, at du logger ind. Det ventende kald fortsætter automatisk, når du har tilsluttet kontoen."
     },
     "ChatToolApprovalStorageWriteFile": {

@@ -602,7 +602,7 @@
     "errorDelete": "Het bestand kon niet volledig worden verwijderd. Probeer het opnieuw. Ingetrokken bestanden worden niet meer verspreid.",
     "labelCancel": "Annuleren",
     "labelAllServices": "Alle Service-instanties",
-    "labelServicesForPlatform": "Service: {{platform}}/{{arch}}",
+    "labelServicesForPlatform": "Dienst: {{platform}}/{{arch}}",
     "labelOtherRecipients": "Andere ontvangers",
     "labelCleanupPending": "Opruimen in afwachting",
     "labelCurrentSetup": "Huidig installatiepakket",

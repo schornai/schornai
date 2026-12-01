@@ -400,6 +400,10 @@
       "labelSubmitting": "Traitement en cours…",
       "errorSubmit": "Impossible d’envoyer votre décision. Veuillez réessayer.",
       "labelMCP": "Connecter votre compte",
+      "labelMCPService": "Service",
+      "labelMCPAction": "Action",
+      "labelMCPDiscovery": "Rechercher les outils disponibles",
+      "labelMCPUnavailable": "Le service MCP est indisponible",
       "descriptionMCP": "Cet outil MCP nécessite votre connexion. L’appel en attente reprend automatiquement une fois le compte connecté."
     },
     "ChatToolApprovalStorageWriteFile": {

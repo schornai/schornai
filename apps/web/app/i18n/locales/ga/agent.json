@@ -402,6 +402,10 @@
       "labelSubmitting": "Á phróiseáil …",
       "errorSubmit": "Níorbh fhéidir do chinneadh a chur isteach. Bain triail eile as.",
       "labelMCP": "Ceangail do chuntas",
+      "labelMCPService": "Seirbhís",
+      "labelMCPAction": "Gníomh",
+      "labelMCPDiscovery": "Aimsigh na huirlisí atá ar fáil",
+      "labelMCPUnavailable": "Níl an tseirbhís MCP ar fáil",
       "descriptionMCP": "Éilíonn an uirlis MCP seo ort síniú isteach. Leanann an glao atá ar feitheamh go huathoibríoch tar éis duit ceangal."
     },
     "ChatToolApprovalStorageWriteFile": {

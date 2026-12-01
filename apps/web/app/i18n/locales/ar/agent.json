@@ -402,6 +402,10 @@
       "labelSubmitting": "جارٍ المعالجة…",
       "errorSubmit": "تعذر إرسال قرارك. يُرجى المحاولة مجددًا.",
       "labelMCP": "اربط حسابك",
+      "labelMCPService": "الخدمة",
+      "labelMCPAction": "الإجراء",
+      "labelMCPDiscovery": "اكتشاف الأدوات المتاحة",
+      "labelMCPUnavailable": "خدمة MCP غير متاحة",
       "descriptionMCP": "تتطلب أداة MCP هذه تسجيل الدخول. ستستأنف العملية المعلقة تلقائيًا بعد ربط الحساب."
     },
     "ChatToolApprovalStorageWriteFile": {

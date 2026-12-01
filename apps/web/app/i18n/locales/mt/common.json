@@ -36,7 +36,7 @@
         "labelPermissions": "Permessi",
         "labelModels": "Mudelli",
         "labelTaskQueue": "Kju tal-kompiti",
-        "labelSettings": "Settings",
+        "labelSettings": "Issettjar",
         "labelUsers": "Utenti",
         "labelWorkspaces": "Spazji tax-xogħol",
         "labelSSOProvider": "Fornitur SSO",
@@ -75,7 +75,7 @@
       "labelSystem": "Sistema",
       "labelModels": "Mudelli",
       "labelCluster": "Raggruppament",
-      "labelSettings": "Settings",
+      "labelSettings": "Issettjar",
       "labelDashboard": "Dashboard",
       "labelProfile": "Profil"
     },
@@ -103,7 +103,7 @@
       "groupTimeLast7Days": "L-aħħar 7 ijiem",
       "groupTimeLast30Days": "L-aħħar 30 jum",
       "groupTimeOther": "Oħrajn",
-      "labelFolder": "Folder",
+      "labelFolder": "Fowlder",
       "descriptionProcessing": "Il-fajl qed jiġi pproċessat"
     },
     "StorageDialogCreateFolder": {

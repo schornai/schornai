@@ -401,6 +401,10 @@
       "labelSubmitting": "Обробка…",
       "errorSubmit": "Не вдалося надіслати ваше рішення. Спробуйте ще раз.",
       "labelMCP": "Підключіть свій обліковий запис",
+      "labelMCPService": "Сервіс",
+      "labelMCPAction": "Дія",
+      "labelMCPDiscovery": "Знайти доступні інструменти",
+      "labelMCPUnavailable": "Сервіс MCP недоступний",
       "descriptionMCP": "Для цього інструмента MCP потрібно ввійти в обліковий запис. Після підключення очікуваний виклик продовжиться автоматично."
     },
     "ChatToolApprovalStorageWriteFile": {

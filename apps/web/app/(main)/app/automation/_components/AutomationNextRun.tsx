@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useT } from "next-i18next/client";
+import { fallbackLanguage } from "../../../../../lib/languages";
 import {
   automationScheduleSchema,
   type AutomationInput,
@@ -44,7 +45,7 @@ export function AutomationNextRun({
         : nextAutomationTime(parsed.data, now)
       : null;
   const formatter = new Intl.DateTimeFormat(
-    i18n.resolvedLanguage ?? i18n.language ?? "de",
+    i18n.resolvedLanguage ?? i18n.language ?? fallbackLanguage,
     { dateStyle: "medium", timeStyle: "short" },
   );
   return (
