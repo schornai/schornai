@@ -131,11 +131,11 @@ export function WorkspaceList({ favorites }: { favorites: SettingFavorites }) {
             </Table>
           </ContainerTable>
         ) : (
-          <div className="mx-auto grid w-fit max-w-full grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
+          <div className="card-app-grid">
             {itemGroups.map(([groupId, workspaces]) => (
               <Fragment key={toKey(groupId)}>
                 {showGroups ? (
-                  <h2 className="text-lg font-bold lg:col-span-2 xl:col-span-3">
+                  <h2 className="col-span-full text-lg font-bold">
                     {groupLabel(groupId)}
                   </h2>
                 ) : undefined}

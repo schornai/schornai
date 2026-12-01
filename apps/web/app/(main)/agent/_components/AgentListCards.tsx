@@ -39,7 +39,7 @@ export function AgentListCards({
       {agentGroups.map(([groupId, agentGroups]) => (
         <Fragment key={toKey(groupId)}>
           {group === "favorite" ? (
-            <div className="text-lg font-bold lg:col-span-2 xl:col-span-3">
+            <div className="col-span-full text-lg font-bold">
               {groupId === NO_GROUP_KEY
                 ? t("labelOtherAgents")
                 : t("labelFavorites")}
@@ -47,13 +47,13 @@ export function AgentListCards({
           ) : undefined}
 
           {group === "first-letter" ? (
-            <div className="text-lg font-bold lg:col-span-2 xl:col-span-3">
+            <div className="col-span-full text-lg font-bold">
               {String(groupId)}
             </div>
           ) : undefined}
 
           {group === "workspace" ? (
-            <div className="text-lg font-bold lg:col-span-2 xl:col-span-3">
+            <div className="col-span-full text-lg font-bold">
               {workspaceMap.get(groupId)?.name}{" "}
               <Tooltip>
                 <TooltipTrigger className="cursor-help">
@@ -70,7 +70,7 @@ export function AgentListCards({
           ) : undefined}
 
           {group === "model" ? (
-            <div className="text-lg font-bold lg:col-span-2 xl:col-span-3">
+            <div className="col-span-full text-lg font-bold">
               {groupId === NO_GROUP_KEY
                 ? t("labelNoGroup")
                 : (modelMap.get(groupId)?.name ??
@@ -79,7 +79,7 @@ export function AgentListCards({
           ) : undefined}
 
           {group === "document-repository" ? (
-            <div className="text-lg font-bold lg:col-span-2 xl:col-span-3">
+            <div className="col-span-full text-lg font-bold">
               {groupId === NO_GROUP_KEY
                 ? t("labelNoRepositories")
                 : (documentRepositoryMap.get(groupId)?.name ??
@@ -88,7 +88,7 @@ export function AgentListCards({
           ) : undefined}
 
           {group === "role-count" ? (
-            <div className="text-lg font-bold lg:col-span-2 xl:col-span-3">
+            <div className="col-span-full text-lg font-bold">
               {t("labelRoleCount", { count: Number(groupId) })}
             </div>
           ) : undefined}

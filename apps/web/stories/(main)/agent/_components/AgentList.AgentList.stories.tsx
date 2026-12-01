@@ -1,4 +1,6 @@
 import { repeatFixtures } from "../../../../.storybook/repeat-fixtures";
+import { platformPreviewAgent } from "../../../../.storybook/platform-tool-fixtures";
+import { expect } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { AgentList } from "../../../../app/(main)/agent/_components/AgentList";
 
@@ -74,6 +76,51 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+const workspaceName =
+  "schorn.ai Dokumentation und Wissensdatenbank für mehrere Arbeitsbereiche";
+export const MobileWorkspaceGroup: Story = {
+  args: {
+    workspaceClaims: {
+      isAdmin: false,
+      claims: meta.args.workspaceClaims.claims.map((claim) => ({
+        ...claim,
+        id: platformPreviewAgent.workspaceId,
+        name: workspaceName,
+      })),
+    },
+  },
+  parameters: {
+    contextFixtures: {
+      useAgentList: {
+        group: "workspace",
+        itemGroups: [
+          [
+            platformPreviewAgent.workspaceId,
+            [{ ...platformPreviewAgent, favorite: false }],
+          ],
+        ],
+      },
+    },
+  },
+  decorators: [
+    (Story) => (
+      <div className="mx-auto w-[393px] max-w-full" data-testid="mobile-list">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    const list = canvas.getByTestId("mobile-list").getBoundingClientRect();
+    const card = canvas.getByRole("button", { name: /Demo-Assistent/ });
+    for (const element of [card, canvas.getByText(workspaceName)]) {
+      const bounds = element.getBoundingClientRect();
+      await expect(bounds.left - list.left).toBeCloseTo(
+        list.right - bounds.right,
+        0,
+      );
+    }
+  },
+};
 export const Favorites_showInSidebar_false: Story = { args: {} };
 export const Favorites_showInSidebar_true: Story = {
   args: {

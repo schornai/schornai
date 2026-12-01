@@ -54,11 +54,11 @@ export function AutomationList() {
       ) : view === "table" ? (
         <AutomationListTable />
       ) : (
-        <div className="mx-auto grid w-fit max-w-full grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
+        <div className="card-app-grid px-3">
           {itemGroups.map(([key, items]) => (
             <Fragment key={toKey(key)}>
               {key !== NO_GROUP_KEY && (
-                <h2 className="text-lg font-bold lg:col-span-2 xl:col-span-3">
+                <h2 className="col-span-full text-lg font-bold">
                   {group === "first-letter"
                     ? String(key)
                     : t(`options.${String(key)}`)}
