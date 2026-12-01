@@ -10,7 +10,7 @@ import type { AIModel } from "@schornio/aibox-package-database/aiModel/_types";
 import { Fragment } from "react/jsx-runtime";
 import type { SettingFavorites } from "../../../../_models/currentUserConfigFavorites";
 import { TranscriberCard } from "./TranscriberCard";
-import { TranscriberListCardsContainer } from "./TranscriberListCardsContainer";
+import { CardAppGrid } from "@schornio/aibox-package-ui/components/card-app";
 import { UserRoleIcon } from "../../../../_components/UserRoleIcon";
 import { UserRoleText } from "../../../../_components/UserRoleText";
 import type { WorkspaceClaims } from "../../../../_models/getWorkspaceClaims";
@@ -32,7 +32,7 @@ export function TranscriberListCards({
   });
 
   return (
-    <TranscriberListCardsContainer>
+    <CardAppGrid className="px-3">
       {transcriberGroups.map(([groupId, transcriberGroups]) => (
         <Fragment key={toKey(groupId)}>
           {group === "favorite" ? (
@@ -86,6 +86,6 @@ export function TranscriberListCards({
           ))}
         </Fragment>
       ))}
-    </TranscriberListCardsContainer>
+    </CardAppGrid>
   );
 }

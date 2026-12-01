@@ -8,7 +8,7 @@ import {
 } from "@schornio/aibox-package-ui/components/tooltip";
 import type { AIModel } from "@schornio/aibox-package-database/aiModel/_types";
 import { AgentCard } from "./AgentCard";
-import { AgentListCardsContainer } from "./AgentListCardsContainer";
+import { CardAppGrid } from "@schornio/aibox-package-ui/components/card-app";
 import type { DocumentRepository } from "@schornio/aibox-package-database/documentRepositories/_types";
 import { Fragment } from "react/jsx-runtime";
 import type { SettingFavorites } from "../../../_models/currentUserConfigFavorites";
@@ -35,7 +35,7 @@ export function AgentListCards({
   });
 
   return (
-    <AgentListCardsContainer>
+    <CardAppGrid className="px-3">
       {agentGroups.map(([groupId, agentGroups]) => (
         <Fragment key={toKey(groupId)}>
           {group === "favorite" ? (
@@ -105,6 +105,6 @@ export function AgentListCards({
           ))}
         </Fragment>
       ))}
-    </AgentListCardsContainer>
+    </CardAppGrid>
   );
 }

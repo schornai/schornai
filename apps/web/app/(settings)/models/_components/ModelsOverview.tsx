@@ -34,6 +34,7 @@ import {
   HeaderMainContent,
   HeaderMainAsideContent,
 } from "@schornio/aibox-package-ui/components/header-main";
+import { CardAppGrid } from "@schornio/aibox-package-ui/components/card-app";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
 import { ContainerTable } from "@schornio/aibox-package-ui/components/container-table";
 import {
@@ -316,7 +317,7 @@ export function ModelsOverview({
         </ContainerMain>
       ) : (
         <ContainerMain>
-          <div className="card-app-grid">
+          <CardAppGrid>
             {list.itemGroups.map(([key, items]) => (
               <Fragment key={toKey(key)}>
                 {key !== NO_GROUP_KEY && (
@@ -329,7 +330,7 @@ export function ModelsOverview({
                 ))}
               </Fragment>
             ))}
-          </div>
+          </CardAppGrid>
         </ContainerMain>
       )}
       {!readOnly && (

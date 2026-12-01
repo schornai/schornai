@@ -3,7 +3,7 @@ import {
   HeaderMainContent,
 } from "@schornio/aibox-package-ui/components/header-main";
 import { AgentCardSkeleton } from "./_components/AgentCardSkeleton";
-import { AgentListCardsContainer } from "./_components/AgentListCardsContainer";
+import { CardAppGrid } from "@schornio/aibox-package-ui/components/card-app";
 import { BotMessageSquare } from "lucide-react";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
 import { Skeleton } from "@schornio/aibox-package-ui/components/skeleton";
@@ -21,11 +21,11 @@ export default function Loading() {
         <Skeleton className="h-8 w-sm" />
       </ContainerMain>
 
-      <AgentListCardsContainer>
+      <CardAppGrid className="px-3">
         <AgentCardSkeleton />
         <AgentCardSkeleton />
         <AgentCardSkeleton />
-      </AgentListCardsContainer>
+      </CardAppGrid>
     </>
   );
 }

@@ -22,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@schornio/aibox-package-ui/components/table";
+import { CardAppGrid } from "@schornio/aibox-package-ui/components/card-app";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
 import { ContainerTable } from "@schornio/aibox-package-ui/components/container-table";
 import { Fragment } from "react";
@@ -131,7 +132,7 @@ export function WorkspaceList({ favorites }: { favorites: SettingFavorites }) {
             </Table>
           </ContainerTable>
         ) : (
-          <div className="card-app-grid">
+          <CardAppGrid>
             {itemGroups.map(([groupId, workspaces]) => (
               <Fragment key={toKey(groupId)}>
                 {showGroups ? (
@@ -148,7 +149,7 @@ export function WorkspaceList({ favorites }: { favorites: SettingFavorites }) {
                 ))}
               </Fragment>
             ))}
-          </div>
+          </CardAppGrid>
         )}
       </ContainerMain>
     </>
