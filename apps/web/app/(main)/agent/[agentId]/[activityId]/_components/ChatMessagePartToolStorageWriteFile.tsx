@@ -1,8 +1,6 @@
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@schornio/aibox-package-ui/components/collapsible";
+import { useT } from "next-i18next/client";
+import { ChatStepDetails, getToolCallStatus } from "./ChatStepDetails";
+import { CollapsibleTrigger } from "@schornio/aibox-package-ui/components/collapsible";
 import {
   Empty,
   EmptyDescription,
@@ -11,11 +9,6 @@ import {
   EmptyTitle,
 } from "@schornio/aibox-package-ui/components/empty";
 import { File, FilePenLine, FileX } from "lucide-react";
-import {
-  Marker,
-  MarkerContent,
-  MarkerIcon,
-} from "@schornio/aibox-package-ui/components/marker";
 import type { AppColor } from "@schornio/aibox-package-database/_shared/_types";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import type { ChatMessage } from "@schornio/aibox-package-database/chat/_types";
@@ -39,92 +32,92 @@ export function ChatMessagePartToolStorageWriteFile({
     { type: "tool-storage-write-file" }
   >;
 }) {
+  const { t } = useT("agent", { keyPrefix: "_components.ChatToolCallStorage" });
   const partOutput = part.output?.ok ? part.output : undefined;
 
   return (
-    <Collapsible>
-      <Marker render={<CollapsibleTrigger />}>
-        <MarkerIcon>
-          <ChatMessagePartToolStorageWriteFileIcon />
-        </MarkerIcon>
-        <MarkerContent>Dokument geschrieben "{part.input?.path}"</MarkerContent>
-      </Marker>
-
-      <CollapsibleContent>
-        <ContainerChatMessagePart agentColor={agentColor}>
-          <div className="p-3">
-            <p>
-              Dokument geschrieben: <CodeInline>{part.input?.path}</CodeInline>
-            </p>
-
-            {partOutput ? (
-              <>
-                <Button
-                  nativeButton={false}
-                  render={
-                    <Link
-                      href={`${storageToAppBasePath(partOutput.storage)}/${partOutput.storagePath}`}
-                    />
-                  }
-                  size="xs"
-                  variant="outline"
-                >
-                  <File />
-                  Zum Dokument
-                </Button>
-              </>
-            ) : undefined}
-          </div>
-          <hr />
+    <ChatStepDetails
+      part={part}
+      icon={<ChatMessagePartToolStorageWriteFileIcon />}
+      title={
+        <>
+          {t("labelWrite")} {part.input?.path}
+        </>
+      }
+      status={getToolCallStatus(part, part.output?.ok === false)}
+    >
+      <ContainerChatMessagePart agentColor={agentColor}>
+        <div className="p-3">
+          <p>
+            Dokument geschrieben: <CodeInline>{part.input?.path}</CodeInline>
+          </p>
 
           {partOutput ? (
-            <div className="p-3">
-              <StorageFilePreview
-                fileContent={{
-                  current: part.input?.content ?? "",
-                  type: "mdc",
-                  versions: [],
-                }}
-                fileObject={{
-                  ...partOutput.file,
-                  path: partOutput.storagePath,
-                }}
-                storage={partOutput.storage}
-              />
-            </div>
-          ) : undefined}
-
-          {part.output?.ok === false ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia
-                  className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive"
-                  variant="icon"
-                >
-                  <FileX />
-                </EmptyMedia>
-                <EmptyTitle className="text-destructive">Fehler</EmptyTitle>
-                <EmptyDescription>
-                  Die Datei "{part.input?.path}" konnte nicht geschrieben
-                  werden.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          ) : undefined}
-
-          <CollapsibleTrigger
-            render={
+            <>
               <Button
-                className="text-muted-foreground w-full aria-expanded:bg-transparent"
+                nativeButton={false}
+                render={
+                  <Link
+                    href={`${storageToAppBasePath(partOutput.storage)}/${partOutput.storagePath}`}
+                  />
+                }
                 size="xs"
-                variant="ghost"
+                variant="outline"
               >
-                Schließen
+                <File />
+                Zum Dokument
               </Button>
-            }
-          />
-        </ContainerChatMessagePart>
-      </CollapsibleContent>
-    </Collapsible>
+            </>
+          ) : undefined}
+        </div>
+        <hr />
+
+        {partOutput ? (
+          <div className="p-3">
+            <StorageFilePreview
+              fileContent={{
+                current: part.input?.content ?? "",
+                type: "mdc",
+                versions: [],
+              }}
+              fileObject={{
+                ...partOutput.file,
+                path: partOutput.storagePath,
+              }}
+              storage={partOutput.storage}
+            />
+          </div>
+        ) : undefined}
+
+        {part.output?.ok === false ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia
+                className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive"
+                variant="icon"
+              >
+                <FileX />
+              </EmptyMedia>
+              <EmptyTitle className="text-destructive">Fehler</EmptyTitle>
+              <EmptyDescription>
+                Die Datei "{part.input?.path}" konnte nicht geschrieben werden.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : undefined}
+
+        <CollapsibleTrigger
+          render={
+            <Button
+              className="text-muted-foreground w-full aria-expanded:bg-transparent"
+              size="xs"
+              variant="ghost"
+            >
+              Schließen
+            </Button>
+          }
+        />
+      </ContainerChatMessagePart>
+    </ChatStepDetails>
   );
 }

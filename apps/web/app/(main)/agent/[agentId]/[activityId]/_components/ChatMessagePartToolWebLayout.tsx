@@ -3,16 +3,8 @@
 import { useT } from "next-i18next/client";
 import type { AppColor } from "@schornio/aibox-package-database/_shared/_types";
 import type { ChatMessage } from "@schornio/aibox-package-database/chat/_types";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@schornio/aibox-package-ui/components/collapsible";
-import {
-  Marker,
-  MarkerContent,
-  MarkerIcon,
-} from "@schornio/aibox-package-ui/components/marker";
+import { ChatStepDetails, getToolCallStatus } from "./ChatStepDetails";
+import { CollapsibleTrigger } from "@schornio/aibox-package-ui/components/collapsible";
 import {
   Alert,
   AlertDescription,
@@ -91,53 +83,46 @@ export function ChatMessagePartToolWebLayout({
       : part.output?.ok === false
         ? part.output.error
         : undefined;
-  const state = error
-    ? "errorRequest"
-    : part.state === "output-denied" ||
-        (part.state === "approval-responded" && !part.approval.approved)
-      ? "labelDenied"
-      : output
-        ? "labelDone"
-        : part.state === "approval-requested"
-          ? "labelApproval"
-          : "labelPending";
+  const state = getToolCallStatus(part, part.output?.ok === false);
 
   return (
-    <Collapsible>
-      <Marker render={<CollapsibleTrigger />}>
-        <MarkerIcon>{icon}</MarkerIcon>
-        <MarkerContent>
-          {title}: {inputValue} · {t(state)}
-        </MarkerContent>
-      </Marker>
-      <CollapsibleContent>
-        <ContainerChatMessagePart agentColor={agentColor}>
-          <div className="p-3 wrap-anywhere">
-            {inputLabel}: <CodeInline>{inputValue}</CodeInline>
-          </div>
-          <Separator />
-          <div className="flex min-w-0 flex-col gap-3 p-3 wrap-anywhere">
-            {error && (
-              <Alert variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
-            {!output && !error && <p role="status">{t(state)}</p>}
-            {children}
-          </div>
-          <CollapsibleTrigger
-            render={
-              <Button
-                className="w-full aria-expanded:bg-transparent"
-                size="xs"
-                variant="ghost"
-              >
-                {t("labelClose")}
-              </Button>
-            }
-          />
-        </ContainerChatMessagePart>
-      </CollapsibleContent>
-    </Collapsible>
+    <ChatStepDetails
+      part={part}
+      icon={icon}
+      title={
+        <>
+          {title}
+          {inputValue && <>: {inputValue}</>}
+        </>
+      }
+      status={state}
+    >
+      <ContainerChatMessagePart agentColor={agentColor}>
+        <div className="p-3 wrap-anywhere">
+          {inputLabel}: <CodeInline>{inputValue}</CodeInline>
+        </div>
+        <Separator />
+        <div className="flex min-w-0 flex-col gap-3 p-3 wrap-anywhere">
+          {error && (
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+          {!output && !error && <p role="status">{t(state)}</p>}
+          {children}
+        </div>
+        <CollapsibleTrigger
+          render={
+            <Button
+              className="w-full aria-expanded:bg-transparent"
+              size="xs"
+              variant="ghost"
+            >
+              {t("labelClose")}
+            </Button>
+          }
+        />
+      </ContainerChatMessagePart>
+    </ChatStepDetails>
   );
 }

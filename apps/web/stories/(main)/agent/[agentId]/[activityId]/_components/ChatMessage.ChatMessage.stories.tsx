@@ -1,3 +1,6 @@
+import { useState, type ComponentProps } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { Button } from "@schornio/aibox-package-ui/components/button";
 import { repeatFixtures } from "../../../../../../.storybook/repeat-fixtures";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { ChatMessage } from "../../../../../../app/(main)/agent/[agentId]/[activityId]/_components/ChatMessage";
@@ -153,5 +156,124 @@ export const MCP: Story = {
         { type: "reasoning", state: "done", text: "Aufgaben wurden geprüft." },
       ],
     },
+  },
+};
+
+type Message = ComponentProps<typeof ChatMessage>["message"];
+const calculation = {
+  type: "tool-calculator",
+  toolCallId: "first",
+  state: "output-available",
+  input: { expression: "6 * 7" },
+  output: { ok: true, expression: "6 * 7", result: 42 },
+} as const;
+const clock = {
+  type: "tool-chat-current-date-time",
+  toolCallId: "second",
+  state: "input-available",
+  input: { timeZone: "Europe/Vienna" },
+} as const;
+const failedClock = {
+  ...clock,
+  state: "output-error",
+  errorText: "Unbekannte Zeitzone.",
+} as const;
+const thinking = {
+  type: "reasoning",
+  state: "streaming",
+  text: "Ich prüfe die nötigen Schritte.",
+} as const;
+const beforeTools = { ...thinking, state: "done" } as const;
+const afterTools = { ...thinking, text: "Die Rechnung ergibt 42." } as const;
+const phases: Message["parts"][] = [
+  [thinking],
+  [beforeTools, calculation],
+  [beforeTools, calculation, clock],
+  [beforeTools, calculation, failedClock],
+  [beforeTools, calculation, failedClock, afterTools],
+  [
+    beforeTools,
+    calculation,
+    failedClock,
+    { ...afterTools, state: "done" },
+    { type: "text", state: "streaming", text: "Das Ergebnis ist 42." },
+  ],
+];
+
+function ToolCallSequence() {
+  const [phase, setPhase] = useState(0);
+  return (
+    <div className="flex flex-col gap-6">
+      <ChatMessage
+        generationPending
+        message={{
+          id: "tool-sequence",
+          role: "assistant",
+          parts: phases[phase]!,
+        }}
+      />
+      <Button
+        className="self-start"
+        variant="outline"
+        onClick={() => setPhase((phase + 1) % phases.length)}
+      >
+        {
+          [
+            "Berechnung starten",
+            "Nächster Werkzeugaufruf",
+            "Fehler anzeigen",
+            "Weiter nachdenken",
+            "Antworttext starten",
+            "Erneut abspielen",
+          ][phase]
+        }
+      </Button>
+    </div>
+  );
+}
+
+export const LiveToolCalls: Story = {
+  render: () => <ToolCallSequence />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const preview = () =>
+      canvasElement.querySelector('[aria-live="polite"][aria-atomic="true"]');
+    await expect(preview()).toHaveTextContent(/Nachdenken|Thinking/i);
+    await expect(canvas.queryByText(thinking.text)).not.toBeInTheDocument();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Berechnung starten" }),
+    );
+    await expect(preview()).toHaveTextContent("6 * 7");
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Nächster Werkzeugaufruf" }),
+    );
+    await waitFor(() => expect(preview()).toHaveTextContent("Europe/Vienna"));
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Fehler anzeigen" }),
+    );
+    await waitFor(() =>
+      expect(preview()?.querySelector(".text-destructive")).toBeVisible(),
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Weiter nachdenken" }),
+    );
+    await expect(preview()).toHaveTextContent(/Nachdenken|Thinking/i);
+    await expect(canvas.queryByText(afterTools.text)).not.toBeInTheDocument();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Antworttext starten" }),
+    );
+    await expect(preview()).toBeNull();
+    await userEvent.click(
+      canvas.getByRole("button", { name: /4 Schritte|4 steps/i }),
+    );
+    await expect(
+      canvas.getByRole("button", { name: /Europe\/Vienna/ }),
+    ).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: /4 Schritte|4 steps/i }),
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Erneut abspielen" }),
+    );
   },
 };

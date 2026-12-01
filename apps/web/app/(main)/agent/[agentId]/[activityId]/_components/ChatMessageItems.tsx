@@ -63,7 +63,8 @@ export function ChatMessageItems({
           message={message}
           generationPending={
             index === messages.length - 1 &&
-            (status === "queued" || status === "generating")
+            (status === "generating" ||
+              (message.role === "user" && status === "queued"))
           }
         />
       ))}

@@ -60,6 +60,8 @@ export function ChatMessage({
   generationPending?: boolean;
   message: ChatMessageType;
 }) {
+  const groups =
+    message.role === "assistant" ? groupMessageParts(message.parts) : [];
   return (
     <MessageScrollerItem scrollAnchor={message.role === "user"}>
       <Message align={message.role === "user" ? "end" : undefined}>
@@ -73,21 +75,20 @@ export function ChatMessage({
           ) : undefined}
 
           {message.role === "assistant"
-            ? groupMessageParts(message.parts).map(
-                ([groupType, content], index) => (
-                  <Fragment key={`${message.id}_${groupType}_${index}`}>
-                    {groupType === "standalone" ? (
-                      <ChatMessagePart agentColor={agentColor} part={content} />
-                    ) : undefined}
-                    {groupType === "grouped" ? (
-                      <ChatMessageStep
-                        agentColor={agentColor}
-                        parts={content}
-                      />
-                    ) : undefined}
-                  </Fragment>
-                ),
-              )
+            ? groups.map(([groupType, content], index) => (
+                <Fragment key={`${message.id}_${groupType}_${index}`}>
+                  {groupType === "standalone" ? (
+                    <ChatMessagePart agentColor={agentColor} part={content} />
+                  ) : undefined}
+                  {groupType === "grouped" ? (
+                    <ChatMessageStep
+                      agentColor={agentColor}
+                      parts={content}
+                      active={generationPending && index === groups.length - 1}
+                    />
+                  ) : undefined}
+                </Fragment>
+              ))
             : undefined}
 
           {!(

@@ -448,6 +448,20 @@
       "labelTitle": "Search the web",
       "descriptionSearch": "Allow the agent to send this query to the configured search provider?"
     },
+    "ChatToolCallStorage": {
+      "labelList": "List folder",
+      "labelSearch": "Search documents",
+      "labelRead": "Read document",
+      "labelWrite": "Write document"
+    },
+    "ChatMessagePartReasoning": {
+      "labelThinking": "Thinking",
+      "labelClose": "Close"
+    },
+    "ChatMessageStep": {
+      "labelSteps_one": "{{count}} step",
+      "labelSteps_other": "{{count}} steps"
+    },
     "ChatMessagePartToolWebLayout": {
       "labelClose": "Close",
       "labelPending": "Running",

@@ -419,6 +419,20 @@
       "labelTitle": "Web durchsuchen",
       "descriptionSearch": "Darf der Agent diese Suchanfrage an den konfigurierten Suchanbieter senden?"
     },
+    "ChatToolCallStorage": {
+      "labelList": "Ordner auflisten",
+      "labelSearch": "Dokumente suchen",
+      "labelRead": "Dokument lesen",
+      "labelWrite": "Dokument schreiben"
+    },
+    "ChatMessagePartReasoning": {
+      "labelThinking": "Nachdenken",
+      "labelClose": "Schließen"
+    },
+    "ChatMessageStep": {
+      "labelSteps_one": "{{count}} Schritt",
+      "labelSteps_other": "{{count}} Schritte"
+    },
     "ChatMessagePartToolWebLayout": {
       "labelClose": "Schließen",
       "labelPending": "Wird ausgeführt",
