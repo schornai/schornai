@@ -129,6 +129,13 @@ export default async function Page(
 
         <ChatComposeMessage
           agentColor={agent.color}
+          mcpServers={agent.roles.flatMap((role) =>
+            (role.mcps ?? []).map(({ id, name, url }) => ({
+              id,
+              name,
+              host: URL.parse(url)?.host,
+            })),
+          )}
           recommendedMessages={agent.recommendedMessages}
         />
       </ChatComposeMessageContext>

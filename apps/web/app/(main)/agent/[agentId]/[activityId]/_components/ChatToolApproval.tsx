@@ -12,6 +12,7 @@ import { ChatToolApprovalWebFetch } from "./ChatToolApprovalWebFetch";
 import { ChatToolApprovalWebSearch } from "./ChatToolApprovalWebSearch";
 import { ChatToolApprovalStorageWriteFile } from "./ChatToolApprovalStorageWriteFile";
 import { ContainerStyled } from "@schornio/aibox-package-ui/components/container-styled";
+import type { ToolMCP } from "@schornio/aibox-package-database/chat/_types";
 import type { ToolApprovalRequest } from "@schornio/aibox-realtime/documents/chat/getChatInteraction";
 import { logError } from "@schornio/aibox-package-ui/components/error-log";
 import { submitCurrentMessage } from "../_actions/submitCurrentMessage";
@@ -21,11 +22,15 @@ import { useChatComposeMessage } from "./ChatComposeMessageContext";
 import { useState } from "react";
 import { useT } from "next-i18next/client";
 
+export type MCPServerDisplay = { id: string; name?: string; host?: string };
+
 export function ChatToolApproval({
   agentColor,
+  mcpServers = [],
   request,
 }: {
   agentColor?: AppColor;
+  mcpServers?: MCPServerDisplay[];
   request: ToolApprovalRequest;
 }) {
   const { t } = useT("agent", { keyPrefix: "_components.ChatToolApproval" });
@@ -40,6 +45,13 @@ export function ChatToolApproval({
   const canSend = useCanSendMessage();
   const { executeAsync, isPending, hasErrored } =
     useAction(submitCurrentMessage);
+  const mcpInput =
+    request.toolName === "mcp"
+      ? (request.input as Partial<ToolMCP["input"]> | null)
+      : null;
+  const mcpServer = mcpServers.find(
+    (server) => server.id === mcpInput?.serverId,
+  );
   const disabled = !canSend || isPending || approvalSubmitted;
   const resume = () => {
     setSyncError(false);
@@ -60,7 +72,7 @@ export function ChatToolApproval({
       appColor={agentColor}
       className="bg-background dark:bg-background rounded-lg border border-(--color-default) shadow-[0_0_24px_2px_color-mix(in_oklab,var(--color-default)_35%,transparent)] ring-(--color-default) focus-within:ring-1"
     >
-      <ChatToolApprovalDetails request={request} />
+      <ChatToolApprovalDetails request={request} mcpServer={mcpServer} />
       {hasErrored || syncError ? (
         <p className="text-destructive px-3 text-sm" role="alert">
           {t("errorSubmit")}
@@ -97,10 +109,8 @@ export function ChatToolApproval({
                 agentId={agentId}
                 activityId={activityId}
                 approvalId={request.approvalId}
-                mcpId={String(
-                  (request.input as { serverId?: unknown })?.serverId ?? "",
-                )}
-                disabled={disabled}
+                mcpId={mcpServer?.id ?? ""}
+                disabled={disabled || !mcpServer}
               />
             ) : (
               <Button
@@ -123,7 +133,9 @@ export function ChatToolApproval({
 // Register additional tool-specific approval components here.
 function ChatToolApprovalDetails({
   request,
+  mcpServer,
 }: {
+  mcpServer?: MCPServerDisplay;
   request: ToolApprovalRequest;
 }) {
   const { t } = useT("agent", { keyPrefix: "_components.ChatToolApproval" });
@@ -146,14 +158,35 @@ function ChatToolApprovalDetails({
       </ChatToolApprovalContent>
     );
   switch (request.toolName) {
-    case "mcp":
+    case "mcp": {
+      const name = mcpServer?.name?.trim();
+      const host = mcpServer?.host;
+      const toolName = (request.input as Partial<ToolMCP["input"]> | null)
+        ?.toolName;
       return (
         <ChatToolApprovalContent
           description={t("descriptionMCP")}
           icon={<ShieldCheck className="size-4" />}
           title={t("labelMCP")}
-        />
+        >
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+            <dt className="text-muted-foreground">{t("labelMCPService")}</dt>
+            <dd className="min-w-0 wrap-anywhere">
+              {name || host || t("labelMCPUnavailable")}
+              {name && host && name !== host && (
+                <span className="text-muted-foreground"> ({host})</span>
+              )}
+            </dd>
+            <dt className="text-muted-foreground">{t("labelMCPAction")}</dt>
+            <dd className="min-w-0 wrap-anywhere">
+              {typeof toolName === "string" && toolName.trim()
+                ? toolName
+                : t("labelMCPDiscovery")}
+            </dd>
+          </dl>
+        </ChatToolApprovalContent>
       );
+    }
     case "storage-copy-file":
     case "storage-move-file":
       return (

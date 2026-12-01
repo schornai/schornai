@@ -8,7 +8,7 @@ import type { Agent } from "@schornio/aibox-package-database/agent/_types";
 import type { AppColor } from "@schornio/aibox-package-database/_shared/_types";
 import { ChatComposeMessageBatch } from "./ChatComposeMessageBatch";
 import { ChatComposeMessageSelected } from "./ChatComposeMessageSelected";
-import { ChatToolApproval } from "./ChatToolApproval";
+import { ChatToolApproval, type MCPServerDisplay } from "./ChatToolApproval";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
 import { ExhaustiveError } from "@schornio/aibox-package-utils/ExhaustiveError";
 import { useChatComposeMessage } from "./ChatComposeMessageContext";
@@ -21,9 +21,11 @@ import { useMessages } from "./ChatContext";
 
 export function ChatComposeMessage({
   agentColor,
+  mcpServers,
   recommendedMessages = [],
 }: {
   agentColor?: AppColor;
+  mcpServers?: MCPServerDisplay[];
   recommendedMessages?: Agent["recommendedMessages"];
 }) {
   const { interaction } = useChatComposeMessage();
@@ -33,6 +35,7 @@ export function ChatComposeMessage({
       <ChatInteractionContent
         agentColor={agentColor}
         interaction={interaction}
+        mcpServers={mcpServers}
         recommendedMessages={recommendedMessages}
       />
     </ContainerMain>
@@ -42,10 +45,12 @@ export function ChatComposeMessage({
 function ChatInteractionContent({
   agentColor,
   interaction,
+  mcpServers,
   recommendedMessages,
 }: {
   agentColor?: AppColor;
   recommendedMessages: Agent["recommendedMessages"];
+  mcpServers?: MCPServerDisplay[];
   interaction: ReturnType<typeof useChatComposeMessage>["interaction"];
 }) {
   switch (interaction.type) {
@@ -61,6 +66,7 @@ function ChatInteractionContent({
         <ChatToolApproval
           agentColor={agentColor}
           key={interaction.request.approvalId}
+          mcpServers={mcpServers}
           request={interaction.request}
         />
       );

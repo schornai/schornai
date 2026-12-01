@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Für Websuche: Zentrale Staan- oder Brave-Verbindung; für eingeschränkte Abrufe: Liste erlaubter Hosts."
   status: "verfügbar"
-  last_verified: "2026-10-21"
+  last_verified: "2026-12-01"
   source_files:
     [
       "apps/web/app/(main)/agent/_components/AgentEditorRoleWebAccess.tsx",
@@ -57,6 +57,8 @@ Beim Wechsel wird nur die ausgewählte Verbindungs-ID geändert. Fehlt eine Verb
 ## Wo heruntergeladene Dateien liegen
 
 Ohne abweichendes Ziel legt Fetch Dateien im Gespräch unter `/this_conversation/web/…` ab. Der Agent kann sie danach lesen. Ein beschreibbarer eingebundener Ablagepfad kann ebenfalls als Ziel dienen. Schreibschutz und Bestätigungen dieser Ablage bleiben maßgeblich.
+
+Der Abruf liefert dem Agenten bis zu 10.000 Zeichen des verarbeiteten Textes. Weitere Abschnitte kann er mit `storage-read-file` aus derselben Datei lesen.
 
 Ein erneuter Abruf derselben Adresse kann die dort gespeicherte Datei ersetzen. Dateien mit gleicher Domain und gleichem URL-Pfad können denselben Speicherort verwenden; Query-Parameter unterscheiden diesen Standardpfad nicht. Audio und Video benötigen auch hier einen passenden Transkriptor, damit Text entsteht.
 

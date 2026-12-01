@@ -16,7 +16,7 @@ meta:
   role_scope: "Gesamte Instanz"
   prerequisites: "Registrierte OAuth-App oder API-Schlüssel des Suchanbieters."
   status: "verfügbar"
-  last_verified: "2026-11-07"
+  last_verified: "2026-12-01"
   source_files:
     - "apps/web/app/(settings)/settings/connections/page.tsx"
     - "apps/web/app/(settings)/settings/connections/_components/ConnectionsManager.tsx"
@@ -44,7 +44,7 @@ Die Übersicht zeigt alle Verbindungen als Tabelle mit Name, Typ und Icon-Aktion
 
 Wähle **Neue Verbindung** im leeren Zustand oder unter **Optionen → Neue Verbindung**. Unter `/settings/connections/new` wählst du zuerst die Art der Verbindung. Anschließend öffnet sich das passende Formular unter `/new/oauth`, `/new/brave` oder `/new/staan`. Dort vergibst du einen Namen und die jeweiligen Zugangsdaten:
 
-- **OAuth-App:** registrierte Client-ID, verpflichtendes Client Secret und **OAuth-Aussteller (Issuer)**. Trage die exakte Issuer-URL des Anbieters ein, bei dem die Client-ID registriert ist, einschließlich eines gegebenenfalls vorhandenen Pfads. Sie muss zur OAuth-Metadaten-Antwort passen; die MCP-URL oder Callback-URL ist kein Ersatz. Zulässig sind HTTPS-URLs sowie HTTP für lokale Loopback-Anbieter. Registriere die angezeigte Callback-URL beim Anbieter. Über das Kopieren-Symbol daneben kopierst du die vollständige URL in die Zwischenablage. Im Agenten wählst du die Verbindung über **OAuth-App** neben **HTTP Header hinzufügen** aus. Die MCP-URL wird dort unabhängig eingetragen. Dieselbe App kann für mehrere passende MCP-Endpunkte verwendet werden, sofern der Anbieter diese Nutzung unterstützt.
+- **OAuth-App:** registrierte Client-ID, verpflichtendes Client Secret und **OAuth-Aussteller (Issuer)**. Trage die exakte Issuer-URL des Anbieters ein, bei dem die Client-ID registriert ist, einschließlich eines gegebenenfalls vorhandenen Pfads. Sie muss zur OAuth-Metadaten-Antwort passen; die MCP-URL oder Callback-URL ist kein Ersatz. Zulässig sind HTTPS-URLs sowie HTTP für lokale Loopback-Anbieter. Registriere die angezeigte Callback-URL beim Anbieter. Über das Kopieren-Symbol daneben kopierst du die vollständige URL in die Zwischenablage. Im Agenten wählst du die Verbindung über die Schaltfläche **OAuth-App** aus. Die MCP-URL wird dort unabhängig eingetragen. Dieselbe App kann für mehrere passende MCP-Endpunkte verwendet werden, sofern der Anbieter diese Nutzung unterstützt.
 - **Brave Search:** API-Schlüssel für Brave.
 - **Staan Search:** API-Schlüssel für Staan sowie optional einen Markt wie `de-de`. Ohne Angabe gilt `en-us`.
 

@@ -2,6 +2,7 @@ import { getActivities } from "@schornio/aibox-realtime/documents/activity/getAc
 import { setActivityLabel } from "@schornio/aibox-realtime/documents/activity/setActivityLabel";
 import { waitForFileProcessing } from "@schornio/aibox-realtime/documents/storage/waitForFileProcessing";
 import { transcribeVoiceMessage } from "./transcribeVoiceMessage.ts";
+import { limitWebFetchResult } from "@schornio/aibox-database/chat/limitWebFetchResult";
 import { getDocumentRepositories } from "@schornio/aibox-database/documentRepositories/getDocumentRepositories";
 import { requireStorageAccess } from "@schornio/aibox-database/storage/requireStorageAccess";
 import { storageToAgentPath } from "@schornio/aibox-database/storage/_utils/storageToAgentPath";
@@ -276,7 +277,7 @@ export async function chatWorker({
           }
 
           const { messages: yMessages } = getChat(chat.document);
-          const messages = (yMessages?.toArray() ?? [])
+          const messages: ChatMessage[] = (yMessages?.toArray() ?? [])
             .filter(
               (message) =>
                 !message.parts.some((part) => part.type === "data-voice") ||
@@ -286,7 +287,17 @@ export async function chatWorker({
               const finalized = finalizeInterruptedToolInputs(message);
               if (finalized !== message)
                 updateChatMessage(chat.document, finalized);
-              return finalized;
+              // The SDK also uses this history to continue the last assistant
+              // message. Keep legacy downloads out of every streamed update.
+              return {
+                ...finalized,
+                parts: finalized.parts.map((part) =>
+                  part.type === "tool-web-fetch" &&
+                  part.state === "output-available"
+                    ? { ...part, output: limitWebFetchResult(part.output) }
+                    : part,
+                ),
+              };
             });
 
           const agent = await getAgentById(claimedTask.parameters.agentId, {

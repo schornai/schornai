@@ -296,7 +296,11 @@ describe("web fetch", () => {
     );
     expect(second.path).toBe(first.path);
     expect(first.content).toBe("Old text");
-    expect(second.content).toBe("New text".repeat(5000));
+    expect(second).toMatchObject({
+      content: "New text".repeat(1250),
+      totalLength: 40_000,
+      nextOffset: 10_000,
+    });
     expect(storageMocks.create.mock.calls.map((call) => call[1])).toEqual([
       "web/example.com/path/to/file/index.html",
       "web/example.com/path/to/file/index.html",

@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "MCP-Endpunkt und gegebenenfalls Zugangsdaten von der zuständigen Administration."
   status: "verfügbar"
-  last_verified: "2026-11-07"
+  last_verified: "2026-12-01"
   source_files:
     [
       "apps/web/app/(main)/agent/_components/AgentEditorRoleMCPs.tsx",
@@ -16,6 +16,7 @@ meta:
       "apps/web/app/(settings)/settings/connections/_actions/saveConnection.ts",
       "apps/web/app/(main)/agent/_components/AgentEditorRoleTools.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMCPAuthorization.tsx",
+      "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApproval.tsx",
       "apps/web/app/api/mcp/oauth/route.ts",
       "apps/web/app/api/mcp/oauth/callback/route.ts",
       "packages/realtime/src/mcp/MCPOAuthProvider.ts",
@@ -56,7 +57,7 @@ erst beim eigentlichen Werkzeugaufruf eine Anmeldung verlangen.
 Auch Benutzer:innen ohne Bearbeitungsrechte können ihr eigenes Konto verbinden,
 sofern sie Zugriff auf den Agenten haben.
 
-1. Sende eine Aufgabe an den Agenten. Wenn eine Verbindung erforderlich ist, wähle in der Werkzeugfreigabe **Mein Konto verbinden**.
+1. Sende eine Aufgabe an den Agenten. Die Werkzeugfreigabe zeigt den anfragenden Dienst mit seinem Hostnamen und die angeforderte Aktion. Ohne konkreten Werkzeugnamen steht dort **Verfügbare Werkzeuge laden**. Prüfe diese Angaben und wähle **Mein Konto verbinden**.
 2. Melde dich beim Anbieter an und bestätige die gewünschten Berechtigungen.
 3. Nach der Rückkehr wird genau der wartende Werkzeugaufruf automatisch fortgesetzt. Du musst die Nachricht nicht erneut senden.
 
@@ -71,12 +72,14 @@ einen gültigen Refresh-Token bereitstellt. Bei widerrufener Anmeldung verbindes
 du dein Konto erneut. Unter [Profil → Verbindungen](../../me/connections.md)
 kannst du gespeicherte OAuth-Verbindungen ansehen und trennen.
 
+Bei Google-Diensten wie Gmail fordert schorn.ai Offlinezugriff an. Hast du Gmail bereits ohne Refresh-Token verbunden, bestätige beim nächsten **Mein Konto verbinden** einmalig die Google-Freigabe. Danach kann schorn.ai abgelaufene Access-Tokens im Hintergrund erneuern, solange die Freigabe gültig ist.
+
 ## Registrierte OAuth-App, zum Beispiel GitHub
 
 HTTPS-MCP-Endpunkte können automatische Client-Registrierung oder eine vorab registrierte OAuth-App verwenden. Für GitHub ist eine registrierte App erforderlich:
 
 1. Die globale Administration legt unter [Einstellungen → Verbindungen](../../settings/connections.md) eine **OAuth-App** an: mit Name, Client-ID, Client Secret und der exakten **Issuer-URL** des OAuth-Anbieters. Die angezeigte Callback-URL muss bei der registrierten GitHub-App eingetragen sein.
-2. Trage im Agenten die MCP-URL ein, für GitHub beispielsweise `https://api.githubcopilot.com/mcp/`. Klicke neben **HTTP Header hinzufügen** auf **OAuth-App**, um die Auswahl zu öffnen, und wähle die registrierte App. Die URL bleibt unabhängig editierbar. Die Auswahl ist auch bei neuen, noch nicht gespeicherten MCP-Konfigurationen möglich.
+2. Trage im Agenten die MCP-URL ein, für GitHub beispielsweise `https://api.githubcopilot.com/mcp/`. Öffne über **OAuth-App** die Auswahl und wähle die registrierte App. Auf schmalen Displays stehen die drei Aktionen untereinander. **OAuth-App** ist die erste. Die URL bleibt unabhängig editierbar. Die Auswahl ist auch bei neuen, noch nicht gespeicherten MCP-Konfigurationen möglich.
 3. Speichere den Agenten, starte einen MCP-Aufruf und verbinde dein persönliches Konto.
 
 Das Dropdown zeigt alle zentralen OAuth-Verbindungen. Bei **Ohne hinterlegte OAuth-App** wird keine zentrale App verwendet. Diese Option bleibt für Anbieter mit dynamischer Client-Registrierung verfügbar. GitHub benötigt eine registrierte App samt Secret; bei fehlenden Angaben erklärt die Anmeldung die nötige Konfiguration.
