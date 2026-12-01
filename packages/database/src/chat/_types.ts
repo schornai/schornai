@@ -131,6 +131,9 @@ export type ToolWebFetch = ToolHelper<
       processing: "ready" | "unavailable" | "failed";
       // Optional for persisted results from before text was returned inline.
       content?: string;
+      // Present when storage-read-file can continue the preview.
+      totalLength?: number;
+      nextOffset?: number;
     }
   | {
       // Persisted results from before downloads were stored as files.

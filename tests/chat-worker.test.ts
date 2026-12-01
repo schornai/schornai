@@ -264,6 +264,68 @@ describe("chat worker orchestration", () => {
     expect(getChatCurrentMessageBatch(current).toArray()).toEqual(before);
     expect(chat.getMap("state").get("type")).toBe("idle");
   });
+  it("retries a stored web download using a preview and the original tool call", async () => {
+    task.parameters.retry = true;
+    const path = "/this_conversation/web/example.com/cards.json";
+    const content = "x".repeat(10_485_761);
+    const part = {
+      type: "tool-web-fetch",
+      toolCallId: "download",
+      state: "output-available",
+      input: { url: "https://example.com/cards.json" },
+      output: { ok: true, file: { path }, path, content },
+    };
+    chat
+      .getArray("messages")
+      .push([{ id: "stored", role: "assistant", parts: [part] }]);
+    const ai = await vi.importActual<typeof import("ai")>("ai");
+    mocks.convert.mockImplementation(ai.convertToModelMessages);
+    mocks.realUIStream = true;
+    mocks.stream.mockResolvedValueOnce({
+      usage: Promise.resolve({}),
+      stream: new ReadableStream({
+        start(controller) {
+          controller.enqueue({ type: "text-start", id: "answer" });
+          controller.enqueue({
+            type: "text-delta",
+            id: "answer",
+            delta: "Continued",
+          });
+          controller.enqueue({ type: "text-end", id: "answer" });
+          controller.close();
+        },
+      }),
+    });
+    await run();
+    const messages = mocks.stream.mock.calls[0][0].messages;
+    const result = messages.find(
+      (message: { role: string }) => message.role === "tool",
+    ).content[0];
+    expect(result).toMatchObject({
+      toolName: "web-fetch",
+      toolCallId: "download",
+      output: {
+        type: "json",
+        value: {
+          path,
+          content: content.slice(0, 10_000),
+          nextOffset: 10_000,
+          totalLength: content.length,
+        },
+      },
+    });
+    expect(chat.getArray("messages").toArray()).toMatchObject([
+      {
+        id: "stored",
+        parts: [
+          { toolCallId: "download", output: result.output.value },
+          { type: "text", text: "Continued" },
+        ],
+      },
+    ]);
+    expect(part.output.content).toBe(content);
+    expect(chat.getMap("state").get("type")).toBe("idle");
+  });
   it("repairs interrupted historical input before continuing, without replaying its reasoning", async () => {
     chat.getArray("messages").push([
       {
@@ -809,12 +871,13 @@ it("streams routing and answer compression markers through the same persisted SD
   });
   mocks.stream.mockImplementationOnce(async ({ model }) => {
     model.onCompression({ id: "answer-compression", state: "pending" });
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(getChat(chat).messages?.toArray().at(-1)?.parts).toContainEqual({
-      type: "data-contextCompression",
-      id: "answer-compression",
-      data: { state: "pending" },
-    });
+    await vi.waitFor(() =>
+      expect(getChat(chat).messages?.toArray().at(-1)?.parts).toContainEqual({
+        type: "data-contextCompression",
+        id: "answer-compression",
+        data: { state: "pending" },
+      }),
+    );
     model.onCompression({ id: "answer-compression", state: "completed" });
     return {
       usage: Promise.resolve({ inputTokens: 1, outputTokens: 1 }),

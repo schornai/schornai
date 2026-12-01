@@ -1,2 +1,5 @@
 mlx-whisper==0.4.3
+# Keep the bundled GPU runtime compatible with macOS 26 test and customer boxes.
+# MLX 0.32.5 wheels target macOS 27 when installed on the build Mac.
+mlx==0.32.4
 pyinstaller==6.22.3

@@ -8,7 +8,7 @@ meta:
   role_scope: "Gespräch und Zielressource"
   prerequisites: "Für die Anzeige einer Freigabe: ein Werkzeug mit aktivierter Bestätigung in der Agentenrolle."
   status: "verfügbar"
-  last_verified: "2026-11-08"
+  last_verified: "2026-12-01"
   source_files:
     [
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApproval.tsx",
@@ -61,6 +61,8 @@ Die Ergebniskarte unterscheidet die übertragene Datei von der noch laufenden In
 Werkzeugkarten können **Wird ausgeführt**, **Wartet auf Freigabe**, **Abgelehnt**, **Abgeschlossen** oder einen Fehler anzeigen. Öffne bei Bedarf die Details und Quellen. Für den vollständigen Inhalt einer Fundstelle bitte den Agenten, die verlinkte Seite abzurufen.
 
 Bei Fetch kann der Download erfolgreich sein, während die Textverarbeitung scheitert oder kein Transkriptor für Audio/Video konfiguriert ist. **Datei gespeichert** und **Text für den Agenten verfügbar** sind daher unterschiedliche Ergebnisse.
+
+Bei langen Texten zeigt die Werkzeugkarte die ersten 10.000 Zeichen und die Gesamtlänge. Über die Dateikachel kannst du die gespeicherte Datei öffnen. Der Agent kann weitere Abschnitte aus dieser Datei lesen.
 
 ## Wenn eine Entscheidung nicht gesendet werden konnte
 

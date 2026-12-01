@@ -4,6 +4,7 @@ import { Globe } from "lucide-react";
 import { useT } from "next-i18next/client";
 import type { AppColor } from "@schornio/aibox-package-database/_shared/_types";
 import type { ChatMessage } from "@schornio/aibox-package-database/chat/_types";
+import { limitWebFetchResult } from "@schornio/aibox-package-database/chat/limitWebFetchResult";
 import { storageToAppBasePath } from "@/lib/storageToAppBasePath";
 import { StorageObjectTile } from "../../../../../_components/StorageObjectTile";
 import {
@@ -21,7 +22,7 @@ export function ChatMessagePartToolWebFetch({
   const { t } = useT("agent", {
     keyPrefix: "_components.ChatMessagePartToolWebFetch",
   });
-  const output = part.output?.ok ? part.output : undefined;
+  const output = part.output && limitWebFetchResult(part.output);
   return (
     <ChatMessagePartToolWebLayout
       agentColor={agentColor}
@@ -49,6 +50,15 @@ export function ChatMessagePartToolWebFetch({
             )}
           </p>
           <WebSourceLink url={output.url}>{t("labelSource")}</WebSourceLink>
+          {output.nextOffset !== undefined && (
+            <p className="text-muted-foreground">
+              {t("labelRange", {
+                start: 1,
+                end: output.nextOffset,
+                total: output.totalLength,
+              })}
+            </p>
+          )}
           {output.content !== undefined && (
             <div className="break-words whitespace-pre-wrap">
               {output.content || t("labelEmptyPage")}
