@@ -450,6 +450,10 @@ it("uses a registered confidential client for PKCE exchange and refresh without 
     "registered-app",
   );
   expect(provider.authorizationUrl!.href).not.toContain("app-secret");
+  expect(provider.authorizationUrl!.searchParams.has("access_type")).toBe(
+    false,
+  );
+  expect(provider.authorizationUrl!.searchParams.has("prompt")).toBe(false);
   const saved = store.get(`alice:${serverUrl}`)!;
   expect(JSON.stringify(saved)).not.toContain("app-secret");
   const callback = new MCPOAuthProvider(saved, options);
@@ -483,19 +487,23 @@ it("uses a registered confidential client for PKCE exchange and refresh without 
   ).rejects.toThrow("configuration changed");
 });
 
-it("pauses a protected tool after public discovery and resumes its exact call once after OAuth", async () => {
+it("reconnects an online-only Google grant and silently refreshes the next expired token on a protected tool", async () => {
   const { MCPToolSession } =
     await import("../apps/realtime/src/chat/MCPToolSession");
+  const issuer = "https://accounts.google.com";
+  const tokenEndpoint = "https://oauth2.googleapis.com/token";
   configured.value = {
     client_id: "gmail-client",
     client_secret: "secret",
-    issuer: "https://auth.example.test",
+    issuer,
     version: "v1",
   };
   const metadataUrl =
     "https://mcp.example.test/.well-known/oauth-protected-resource/search_threads";
   const attempted: unknown[] = [];
   const completed: unknown[] = [];
+  let validAccessToken = "access";
+  const tokenGrants: string[] = [];
   const fetchFn = vi.fn(
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -530,7 +538,8 @@ it("pauses a protected tool after public discovery and resumes its exact call on
         else if (request.method === "tools/call") {
           attempted.push(request.params);
           if (
-            new Headers(init.headers).get("authorization") !== "Bearer access"
+            new Headers(init.headers).get("authorization") !==
+            `Bearer ${validAccessToken}`
           )
             return new Response(null, {
               status: 401,
@@ -546,24 +555,31 @@ it("pauses a protected tool after public discovery and resumes its exact call on
       if (url === metadataUrl)
         return Response.json({
           resource: serverUrl,
-          authorization_servers: ["https://auth.example.test"],
+          authorization_servers: [issuer],
           scopes_supported: ["gmail.readonly"],
         });
-      if (url.startsWith("https://auth.example.test/.well-known/"))
+      if (url.startsWith(`${issuer}/.well-known/`))
         return Response.json({
-          issuer: "https://auth.example.test",
-          authorization_endpoint: "https://auth.example.test/authorize",
-          token_endpoint: "https://auth.example.test/token",
+          issuer,
+          authorization_endpoint: `${issuer}/o/oauth2/v2/auth`,
+          token_endpoint: tokenEndpoint,
           response_types_supported: ["code"],
           code_challenge_methods_supported: ["S256"],
           token_endpoint_auth_methods_supported: ["client_secret_post"],
         });
-      if (url === "https://auth.example.test/token")
+      if (url === tokenEndpoint) {
+        const grant = new URLSearchParams(String(init?.body)).get(
+          "grant_type",
+        )!;
+        tokenGrants.push(grant);
         return Response.json({
-          access_token: "access",
+          access_token: validAccessToken,
           token_type: "Bearer",
-          refresh_token: "refresh",
+          ...(grant === "authorization_code"
+            ? { refresh_token: "refresh" }
+            : {}),
         });
+      }
       throw new Error(`Unexpected endpoint ${url}`);
     },
   );
@@ -571,6 +587,12 @@ it("pauses a protected tool after public discovery and resumes its exact call on
     fetchFn(input, init),
   );
   guardedFetch.mockImplementation(fetchFn);
+  const existing = await MCPOAuthProvider.load("alice", serverUrl, {
+    ...options,
+    agentId: "agent-1",
+  });
+  await existing.prepareLogin(login);
+  await existing.saveTokens({ access_token: "expired", token_type: "Bearer" });
   const servers = [
     {
       id: "mcp-1",
@@ -615,6 +637,12 @@ it("pauses a protected tool after public discovery and resumes its exact call on
   expect(interactive.authorizationUrl?.searchParams.get("scope")).toBe(
     "gmail.readonly",
   );
+  expect(interactive.authorizationUrl?.searchParams.get("access_type")).toBe(
+    "offline",
+  );
+  expect(interactive.authorizationUrl?.searchParams.get("prompt")).toBe(
+    "consent",
+  );
   const saved = store.get(`alice:${serverUrl}`)!;
   const callback = new MCPOAuthProvider(saved, options);
   await callback.useConfiguredClient("agent-1", "mcp-1");
@@ -623,7 +651,7 @@ it("pauses a protected tool after public discovery and resumes its exact call on
       ...callback.authorizationOptions,
       authorizationCode: "code",
       callbackState: saved.state!,
-      callbackIssuer: "https://auth.example.test",
+      callbackIssuer: issuer,
     }),
   ).toBe("AUTHORIZED");
   const resumed = new MCPToolSession(servers, "alice", {} as any, "agent-1");
@@ -636,7 +664,9 @@ it("pauses a protected tool after public discovery and resumes its exact call on
     { name: "search_threads", arguments: input.arguments },
   ]);
   expect(completed).toHaveLength(1);
-  // New calls attempt execution in approval and reuse the result in execute.
+  // The next tool call encounters a 401 and obtains fresh credentials in the
+  // worker. Only the successful tool result is reused during execution.
+  validAccessToken = "renewed";
   expect(await resumed.approval(input, { toolCallId: "next" })).toBe(
     "approved",
   );
@@ -645,6 +675,7 @@ it("pauses a protected tool after public discovery and resumes its exact call on
     toolCallId: "next",
   } as any);
   expect(completed).toHaveLength(2);
+  expect(tokenGrants).toEqual(["authorization_code", "refresh_token"]);
   await resumed[Symbol.asyncDispose]();
 });
 

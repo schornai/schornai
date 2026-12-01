@@ -25,6 +25,41 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+export const MobileActions: Story = {
+  decorators: [
+    (Story) => (
+      <div className="w-[360px] max-w-full">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const oauth = canvas.getByRole("button", { name: "OAuth-App" });
+    const headers = canvas.getByRole("button", {
+      name: "HTTP Header hinzufügen",
+    });
+    const remove = canvas.getByRole("button", { name: "Verbindung löschen" });
+    const first = oauth.getBoundingClientRect();
+    const second = headers.getBoundingClientRect();
+    const third = remove.getBoundingClientRect();
+    const field = canvas
+      .getByRole("textbox", { name: "URL" })
+      .getBoundingClientRect();
+    for (const button of [first, second, third]) {
+      await expect(button.left).toBeCloseTo(field.left);
+      await expect(button.right).toBeCloseTo(field.right);
+    }
+    await expect(second.top).toBeGreaterThan(first.bottom);
+    await expect(third.top).toBeGreaterThan(second.bottom);
+    await expect(oauth).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(oauth);
+    await expect(
+      canvas.getByRole("combobox", { name: "OAuth-App" }),
+    ).toHaveTextContent("Ohne hinterlegte OAuth-App");
+    await userEvent.click(oauth);
+  },
+};
 export const Empty: Story = { parameters: { scenario: "empty" } };
 export const Pending: Story = { parameters: { scenario: "pending" } };
 export const Error: Story = { parameters: { scenario: "error" } };

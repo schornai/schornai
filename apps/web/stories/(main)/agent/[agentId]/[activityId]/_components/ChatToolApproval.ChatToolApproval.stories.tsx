@@ -250,10 +250,13 @@ export const WebFetchRepository: Story = {
 
 export const MCPConnection: Story = {
   args: {
+    mcpServers: [
+      { id: "mail", name: "Gmail", host: "gmailmcp.googleapis.com" },
+    ],
     request: {
       approvalId: "approval",
       toolName: "mcp",
-      input: { serverId: "trello" },
+      input: { serverId: "mail", toolName: "search_threads" },
     },
   },
   parameters: { contextFixtures: { useCanSendMessage: true } },

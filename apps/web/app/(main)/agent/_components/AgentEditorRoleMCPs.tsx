@@ -342,7 +342,7 @@ export function AgentEditorRoleMCPs({
                 ))}
               </div>
             ) : undefined}
-            <div className="flex justify-end gap-3">
+            <div className="flex flex-col gap-3 @xl/field-group:flex-row @xl/field-group:flex-wrap @xl/field-group:justify-end">
               <Button
                 type="button"
                 variant="outline"

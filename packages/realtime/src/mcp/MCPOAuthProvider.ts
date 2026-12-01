@@ -298,6 +298,13 @@ export class MCPOAuthProvider implements OAuthClientProvider {
   }
   redirectToAuthorization(url: URL) {
     if (!this.interactive) throw new MCPAuthorizationRequired(this.mcpId);
+    // Google requests offline access via an authorization parameter. Existing
+    // online-only grants need consent again to receive their first refresh token.
+    if (url.origin === "https://accounts.google.com") {
+      url.searchParams.set("access_type", "offline");
+      if (!this.data.tokens?.refresh_token)
+        url.searchParams.set("prompt", "consent");
+    }
     this.authorizationUrl = url;
   }
   async invalidateCredentials(

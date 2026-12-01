@@ -370,6 +370,10 @@
       "labelSubmitting": "Wird verarbeitet …",
       "errorSubmit": "Die Entscheidung konnte nicht gesendet werden. Bitte erneut versuchen.",
       "labelMCP": "Konto verbinden",
+      "labelMCPService": "Dienst",
+      "labelMCPAction": "Aktion",
+      "labelMCPDiscovery": "Verfügbare Werkzeuge laden",
+      "labelMCPUnavailable": "MCP-Dienst nicht verfügbar",
       "descriptionMCP": "Dieses MCP-Werkzeug benötigt deine Anmeldung. Nach dem Verbinden wird der wartende Aufruf automatisch fortgesetzt."
     },
     "ChatToolApprovalStorageWriteFile": {

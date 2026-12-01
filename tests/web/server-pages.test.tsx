@@ -772,6 +772,19 @@ describe("server storage views and application composition", () => {
       { id: "workspace", name: "Workspace", claim: "user" },
     ] as any;
     state.entity.modelThinking = "mandatory-on";
+    state.entity.roles = [
+      {},
+      {
+        mcps: [
+          {
+            id: "mail",
+            name: "Gmail",
+            url: "https://gmailmcp.googleapis.com/mcp?token=private",
+            headers: { Authorization: "private" },
+          },
+        ],
+      },
+    ];
     const request = {
       params: Promise.resolve({ agentId: "agent", activityId: "activity" }),
     } as any;
@@ -783,6 +796,9 @@ describe("server storage views and application composition", () => {
     expect(
       component(result, "ChatComposeMessageContext").props.modelThinking,
     ).toBe("mandatory-on");
+    expect(component(result, "ChatComposeMessage").props.mcpServers).toEqual([
+      { id: "mail", name: "Gmail", host: "gmailmcp.googleapis.com" },
+    ]);
     state.entity = undefined;
     await expect(chatPage(request)).rejects.toThrow("NOT_FOUND");
   });
