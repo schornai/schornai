@@ -347,6 +347,7 @@ describe("web tool chat rendering", () => {
   it.each(["ready", "failed", "unavailable"] as const)(
     "links downloaded files and exposes processing status %s",
     (processing) => {
+      const preview = "x".repeat(9_999);
       render(
         <ChatMessagePartToolWebFetch
           part={{
@@ -367,7 +368,7 @@ describe("web tool chat rendering", () => {
               processing,
               content:
                 processing === "ready"
-                  ? "Extracted <script>text</script>"
+                  ? preview + "🃏more text from a legacy download"
                   : undefined,
               file: {
                 file: true,
@@ -386,10 +387,10 @@ describe("web tool chat rendering", () => {
       expect(
         screen.getByRole("link", { name: "report.pdf" }).getAttribute("href"),
       ).toBe("/agent/agent/chat/files/web/example.com/report.pdf");
-      if (processing === "ready")
-        expect(
-          screen.getByText("Extracted <script>text</script>"),
-        ).toBeTruthy();
+      if (processing === "ready") {
+        expect(screen.getByText(preview)).toBeTruthy();
+        expect(screen.getByText("labelRange")).toBeTruthy();
+      }
       expect(document.querySelector("script")).toBeNull();
       expect(
         screen.getByText(

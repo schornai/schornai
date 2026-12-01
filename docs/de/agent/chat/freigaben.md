@@ -66,6 +66,8 @@ Werkzeugkarten können **Wird ausgeführt**, **Wartet auf Freigabe**, **Abgelehn
 
 Bei Fetch kann der Download erfolgreich sein, während die Textverarbeitung scheitert oder kein Transkriptor für Audio/Video konfiguriert ist. **Datei gespeichert** und **Text für den Agenten verfügbar** sind daher unterschiedliche Ergebnisse.
 
+Bei langen Texten zeigt die Werkzeugkarte die ersten 10.000 Zeichen und die Gesamtlänge. Über die Dateikachel kannst du die gespeicherte Datei öffnen. Der Agent kann weitere Abschnitte aus dieser Datei lesen.
+
 ## Wenn eine Entscheidung nicht gesendet werden konnte
 
 Verwende **Erneut versuchen**, wenn die Oberfläche diesen Fehler anzeigt. Wiederhole nicht unbesehen die gesamte Aufgabe, wenn eine Schreibaktion möglicherweise schon ausgeführt wurde. Kontrolliere zuerst den Zielinhalt.
