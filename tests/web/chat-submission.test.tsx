@@ -626,15 +626,21 @@ it("links existing repository attachments to their own storage while local files
 });
 
 it("connects MCP through OAuth bound to the pending approval, not a generic approve", () => {
-  render(
+  const view = render(
     <ChatToolApproval
+      mcpServers={[
+        { id: "trello", name: "Team boards", host: "mcp.trello.com" },
+      ]}
       request={{
         approvalId: "pending-mcp",
         toolName: "mcp",
-        input: { serverId: "trello" },
+        input: { serverId: "trello", toolName: "list_boards" },
       }}
     />,
   );
+  expect(screen.getByText("Team boards")).toBeTruthy();
+  expect(screen.getByText("(mcp.trello.com)")).toBeTruthy();
+  expect(screen.getByText("list_boards")).toBeTruthy();
   const form = screen
     .getByRole("button", { name: "labelConnect" })
     .closest("form")!;
@@ -646,6 +652,26 @@ it("connects MCP through OAuth bound to the pending approval, not a generic appr
   expect(fields.get("mcpId")).toBe("trello");
   expect(screen.queryByRole("button", { name: "labelApprove" })).toBeNull();
   expect(mocks.approve).not.toHaveBeenCalled();
+
+  const discover = {
+    approvalId: "discover",
+    toolName: "mcp",
+    input: { serverId: "mail" },
+  };
+  view.rerender(
+    <ChatToolApproval
+      request={discover}
+      mcpServers={[{ id: "mail", host: "mail.example.org" }]}
+    />,
+  );
+  expect(screen.getByText("mail.example.org")).toBeTruthy();
+  expect(screen.getByText("labelMCPDiscovery")).toBeTruthy();
+  view.rerender(<ChatToolApproval request={discover} />);
+  expect(screen.getByText("labelMCPUnavailable")).toBeTruthy();
+  expect(
+    (screen.getByRole("button", { name: "labelConnect" }) as HTMLButtonElement)
+      .disabled,
+  ).toBe(true);
 });
 
 it("replaces the draft and focuses the textbox for tiles and initial or changed hashes", () => {

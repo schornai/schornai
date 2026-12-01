@@ -8,7 +8,7 @@ meta:
   role_scope: "Gespräch und Zielressource"
   prerequisites: "Für die Anzeige einer Freigabe: ein Werkzeug mit aktivierter Bestätigung in der Agentenrolle."
   status: "verfügbar"
-  last_verified: "2026-11-08"
+  last_verified: "2026-12-01"
   source_files:
     [
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApproval.tsx",
@@ -52,6 +52,10 @@ Die Freigabe zeigt Quelle und Ziel. Prüfe beide Pfade: **Verschieben** entfernt
 
 Die Ergebniskarte unterscheidet die übertragene Datei von der noch laufenden Indexierung. Scheitert das Einreihen, ist die Datei trotzdem bereits am Ziel. Bei einem Teilfehler, etwa beim Entfernen der Quelle, prüfe beide Speicherorte und starte den Transfer nicht unbesehen erneut. Die allgemeinen [Dateiaktionen](../../app/documents/files.md) bieten eine erneute Verarbeitung am Ziel an.
 
+## Konto für ein externes Werkzeug verbinden
+
+Bei **Konto verbinden** siehst du, welcher MCP-Dienst die Anmeldung verlangt. Die Karte nennt den Hostnamen, den im Agenten vergebenen Namen und die angeforderte Aktion. **Verfügbare Werkzeuge laden** bedeutet, dass der Agent zunächst die Werkzeugliste abfragt. Mit **Mein Konto verbinden** startest du die persönliche Anmeldung beim Anbieter. Danach setzt der Chat den wartenden Aufruf fort. [Mehr zu MCP-Verbindungen](../edit/mcp.md)
+
 ## Webzugriffe
 
 **Webseite abrufen** lädt die angegebene URL herunter, speichert sie und verarbeitet sie. **Web durchsuchen** sendet die angezeigte Suchanfrage an den konfigurierten Suchanbieter. Eine Freigabe für die Suche ist nicht automatisch eine Freigabe für einen späteren Abruf.
@@ -72,5 +76,7 @@ Die einzelne Freigabe ändert keine Arbeitsplatzrechte. Bei automatisch erlaubte
 
 - `platform_chat_tool_approval`: Exakte offene Werkzeuganfrage freigeben oder ablehnen. Mindeststufe: **Benutzer:in**.
 - `platform_chat_read`: Chatnachrichten und Zustand lesen. Mindeststufe: **Benutzer:in**.
+
+Die persönliche OAuth-Zustimmung erteilst du im Browser.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).

@@ -399,6 +399,10 @@
       "labelSubmitting": "Processing …",
       "errorSubmit": "Could not submit your decision. Please try again.",
       "labelMCP": "Connect your account",
+      "labelMCPService": "Service",
+      "labelMCPAction": "Action",
+      "labelMCPDiscovery": "Discover available tools",
+      "labelMCPUnavailable": "MCP service unavailable",
       "descriptionMCP": "This MCP tool needs you to sign in. The pending call continues automatically after you connect."
     },
     "ChatToolApprovalStorageWriteFile": {
