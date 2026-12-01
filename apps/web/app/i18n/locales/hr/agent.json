@@ -400,6 +400,10 @@
       "labelSubmitting": "Obrada …",
       "errorSubmit": "Vašu odluku nije bilo moguće poslati. Pokušajte ponovno.",
       "labelMCP": "Povežite svoj račun",
+      "labelMCPService": "Usluga",
+      "labelMCPAction": "Radnja",
+      "labelMCPDiscovery": "Pronađi dostupne alate",
+      "labelMCPUnavailable": "MCP usluga nije dostupna",
       "descriptionMCP": "Ovaj MCP alat zahtijeva prijavu. Poziv na čekanju automatski se nastavlja nakon povezivanja računa."
     },
     "ChatToolApprovalStorageWriteFile": {

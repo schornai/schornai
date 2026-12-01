@@ -401,6 +401,10 @@
       "labelSubmitting": "Obdelava …",
       "errorSubmit": "Vaše odločitve ni bilo mogoče poslati. Poskusite znova.",
       "labelMCP": "Povežite svoj račun",
+      "labelMCPService": "Storitev",
+      "labelMCPAction": "Dejanje",
+      "labelMCPDiscovery": "Poišči razpoložljiva orodja",
+      "labelMCPUnavailable": "Storitev MCP ni na voljo",
       "descriptionMCP": "To orodje MCP zahteva prijavo. Čakajoči klic se po povezavi računa samodejno nadaljuje."
     },
     "ChatToolApprovalStorageWriteFile": {

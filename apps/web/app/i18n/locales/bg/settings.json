@@ -602,7 +602,7 @@
     "errorDelete": "Файлът не можа да бъде изтрит напълно. Опитайте отново. Оттеглените файлове вече не се разпространяват.",
     "labelCancel": "Отказ",
     "labelAllServices": "Всички Service инстанции",
-    "labelServicesForPlatform": "Service: {{platform}}/{{arch}}",
+    "labelServicesForPlatform": "Услуга: {{platform}}/{{arch}}",
     "labelOtherRecipients": "Други получатели",
     "labelCleanupPending": "Изчаква почистване",
     "labelCurrentSetup": "Текущ инсталационен пакет",

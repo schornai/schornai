@@ -400,6 +400,10 @@
       "labelSubmitting": "A processar…",
       "errorSubmit": "Não foi possível enviar a sua decisão. Tente novamente.",
       "labelMCP": "Ligue a sua conta",
+      "labelMCPService": "Serviço",
+      "labelMCPAction": "Ação",
+      "labelMCPDiscovery": "Procurar ferramentas disponíveis",
+      "labelMCPUnavailable": "O serviço MCP não está disponível",
       "descriptionMCP": "Esta ferramenta MCP exige que inicie sessão. A chamada pendente será retomada automaticamente após ligar a conta."
     },
     "ChatToolApprovalStorageWriteFile": {

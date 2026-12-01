@@ -602,7 +602,7 @@
     "errorDelete": "Δεν ήταν δυνατή η πλήρης διαγραφή του αρχείου. Δοκιμάστε ξανά. Τα αποσυρμένα αρχεία δεν διανέμονται πλέον.",
     "labelCancel": "Ακύρωση",
     "labelAllServices": "Όλες οι εγκαταστάσεις Service",
-    "labelServicesForPlatform": "Service: {{platform}}/{{arch}}",
+    "labelServicesForPlatform": "Υπηρεσία: {{platform}}/{{arch}}",
     "labelOtherRecipients": "Άλλοι παραλήπτες",
     "labelCleanupPending": "Εκκρεμεί εκκαθάριση",
     "labelCurrentSetup": "Τρέχον πακέτο εγκατάστασης",

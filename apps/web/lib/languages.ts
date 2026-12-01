@@ -1,6 +1,6 @@
 // German and English are maintained with every change. Other translations are
-// updated only on explicit request; missing strings fall back to German.
-export const fallbackLanguage = "de";
+// updated only on explicit request; missing strings fall back to English.
+export const fallbackLanguage = "en";
 
 export const languages = [
   { code: "de", name: "Deutsch" },

@@ -612,7 +612,7 @@
     "type": {
       "setup": "Instalacija / ažuriranje",
       "mlxWhisperModel": "Model transkripcije",
-      "ollamaModel": "Ollama model",
+      "ollamaModel": "Model Ollama",
       "certificate": "Certifikat",
       "site_url": "URL web-mjesta",
       "files": "Datoteke"

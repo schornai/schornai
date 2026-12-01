@@ -357,7 +357,7 @@
         "transcriber": "Transcriptor",
         "ollamaModel": "Model",
         "mlxWhisperModel": "Transcriptiemodel",
-        "setup": "Platform update",
+        "setup": "Platformupdate",
         "files": "Bestandspakket",
         "automation": "Automatisering"
       },

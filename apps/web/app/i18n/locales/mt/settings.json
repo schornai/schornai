@@ -327,7 +327,7 @@
     }
   },
   "page": {
-    "labelTitle": "Settings",
+    "labelTitle": "Issettjar",
     "cardUsersLabel": "Utenti",
     "cardUsersDescription": "Immaniġġja l-utenti tal-box u assenjalhom permessi individwali għal kull spazju tax-xogħol.",
     "cardWorkspacesLabel": "Spazji tax-xogħol",
@@ -605,7 +605,7 @@
     "errorDelete": "Il-fajl ma setax jitħassar kompletament. Erġa’ pprova. Il-fajls irtirati m’għadhomx jitqassmu.",
     "labelCancel": "Ikkanċella",
     "labelAllServices": "L-istanzi kollha ta’ Service",
-    "labelServicesForPlatform": "Service: {{platform}}/{{arch}}",
+    "labelServicesForPlatform": "Servizz: {{platform}}/{{arch}}",
     "labelOtherRecipients": "Riċevituri oħra",
     "labelCleanupPending": "Tindif pendenti",
     "labelCurrentSetup": "Pakkett ta’ installazzjoni attwali",

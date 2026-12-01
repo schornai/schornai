@@ -8,7 +8,7 @@ meta:
   role_scope: "Eigenes Konto"
   prerequisites: "Für Passwortänderungen: ein lokales Konto; SSO-Passwörter verwaltet der Identitätsanbieter."
   status: "verfügbar"
-  last_verified: "2026-11-22"
+  last_verified: "2026-12-01"
   source_files:
     [
       "apps/web/app/(settings)/me/(main)/page.tsx",
@@ -46,7 +46,7 @@ Wähle **Bild hochladen** und eine passende Bilddatei. Das hochgeladene eigene B
 
 Im Fußbereich der App wählst du die Sprache über das Sprachsymbol. Zur Verfügung stehen alle 24 EU-Amtssprachen: Bulgarisch, Dänisch, Deutsch, Englisch, Estnisch, Finnisch, Französisch, Griechisch, Irisch, Italienisch, Kroatisch, Lettisch, Litauisch, Maltesisch, Niederländisch, Polnisch, Portugiesisch, Rumänisch, Schwedisch, Slowakisch, Slowenisch, Spanisch, Tschechisch und Ungarisch. Zusätzlich gibt es **Ukrainisch** und **Arabisch**. Die Auswahl zeigt die Sprachen in ihrer jeweiligen Eigenbezeichnung. Arabisch verwendet die Schreibrichtung von rechts nach links; die Seitenleiste und die mobile Navigation öffnen sich rechts. Die Auswahl wird in diesem Browser gespeichert und ist bereits auf der Anmeldeseite verfügbar.
 
-Deutsch und Englisch sind die laufend gepflegten Hauptübersetzungen. Die weiteren Sprachen werden auf ausdrückliche Anforderung aktualisiert. Deshalb können neu hinzugekommene Texte dort zunächst auf Deutsch erscheinen. Eigene Inhalte, etwa Agentenanweisungen, Chatnachrichten und Dokumente, werden durch die Sprachwahl nicht übersetzt.
+Deutsch und Englisch sind die laufend gepflegten Hauptübersetzungen. Die weiteren Sprachen werden auf ausdrückliche Anforderung aktualisiert. Deshalb können neu hinzugekommene Texte dort zunächst auf Englisch erscheinen. Eigene Inhalte, etwa Agentenanweisungen, Chatnachrichten und Dokumente, werden durch die Sprachwahl nicht übersetzt.
 
 Daneben wählst du **Hell**, **Dunkel** oder die Einstellung des Betriebssystems. Diese persönliche Anzeigeauswahl ist von der administrativen [Darstellung](../settings/theme.md) getrennt.
 

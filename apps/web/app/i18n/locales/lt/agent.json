@@ -401,6 +401,10 @@
       "labelSubmitting": "Apdorojama …",
       "errorSubmit": "Nepavyko pateikti jūsų sprendimo. Bandykite dar kartą.",
       "labelMCP": "Prijunkite savo paskyrą",
+      "labelMCPService": "Paslauga",
+      "labelMCPAction": "Veiksmas",
+      "labelMCPDiscovery": "Ieškoti prieinamų įrankių",
+      "labelMCPUnavailable": "MCP paslauga nepasiekiama",
       "descriptionMCP": "Šis MCP įrankis reikalauja prisijungti. Laukiantis iškvietimas automatiškai tęsis prijungus paskyrą."
     },
     "ChatToolApprovalStorageWriteFile": {

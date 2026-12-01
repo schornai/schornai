@@ -399,6 +399,10 @@
       "labelSubmitting": "Feldolgozás …",
       "errorSubmit": "Nem sikerült elküldeni a döntését. Próbálja újra.",
       "labelMCP": "Csatlakoztassa a fiókját",
+      "labelMCPService": "Szolgáltatás",
+      "labelMCPAction": "Művelet",
+      "labelMCPDiscovery": "Elérhető eszközök keresése",
+      "labelMCPUnavailable": "Az MCP-szolgáltatás nem érhető el",
       "descriptionMCP": "Ez az MCP-eszköz bejelentkezést igényel. A várakozó hívás a csatlakozás után automatikusan folytatódik."
     },
     "ChatToolApprovalStorageWriteFile": {

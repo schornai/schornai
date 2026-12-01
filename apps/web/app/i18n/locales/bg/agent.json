@@ -399,6 +399,10 @@
       "labelSubmitting": "Обработва се …",
       "errorSubmit": "Решението ви не можа да бъде изпратено. Опитайте отново.",
       "labelMCP": "Свържете акаунта си",
+      "labelMCPService": "Услуга",
+      "labelMCPAction": "Действие",
+      "labelMCPDiscovery": "Откриване на наличните инструменти",
+      "labelMCPUnavailable": "Услугата MCP е недостъпна",
       "descriptionMCP": "Този MCP инструмент изисква да влезете в акаунта си. Изчакващото извикване ще продължи автоматично след свързването."
     },
     "ChatToolApprovalStorageWriteFile": {

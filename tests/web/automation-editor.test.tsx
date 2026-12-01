@@ -894,7 +894,7 @@ it("defaults to daily calendar execution with all weekdays selected and reveals 
   fireEvent.click(screen.getByRole("button", { name: "labelEveryWeekday" }));
   for (const control of screen.getAllByRole("switch"))
     expect(control.getAttribute("aria-checked")).toBe("true");
-  fireEvent.click(screen.getByRole("switch", { name: "Sonntag" }));
+  fireEvent.click(screen.getByRole("switch", { name: "Sunday" }));
   expect(
     screen.getByRole("button", { name: "labelSelectedWeekdays" }),
   ).toBeTruthy();

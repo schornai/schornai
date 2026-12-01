@@ -84,7 +84,7 @@ describe.each(namespaces)("%s", (namespace) => {
   );
 });
 
-it("falls back to German for future untranslated secondary-language keys", async () => {
+it("falls back to English for future untranslated secondary-language keys", async () => {
   const i18n = createInstance();
   await i18n.init({
     lng: "uk",
@@ -97,5 +97,5 @@ it("falls back to German for future untranslated secondary-language keys", async
     defaultNS: "common",
   });
   expect(i18n.t("present")).toBe("Готово");
-  expect(i18n.t("addedLater")).toBe("Neuer Text");
+  expect(i18n.t("addedLater")).toBe("New text");
 });

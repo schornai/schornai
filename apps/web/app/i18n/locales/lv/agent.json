@@ -399,6 +399,10 @@
       "labelSubmitting": "Apstrāde …",
       "errorSubmit": "Neizdevās nosūtīt jūsu lēmumu. Mēģiniet vēlreiz.",
       "labelMCP": "Pievienojiet savu kontu",
+      "labelMCPService": "Pakalpojums",
+      "labelMCPAction": "Darbība",
+      "labelMCPDiscovery": "Meklēt pieejamos rīkus",
+      "labelMCPUnavailable": "MCP pakalpojums nav pieejams",
       "descriptionMCP": "Šim MCP rīkam nepieciešama pierakstīšanās. Gaidošais izsaukums automātiski turpināsies pēc konta pievienošanas."
     },
     "ChatToolApprovalStorageWriteFile": {

@@ -28,7 +28,7 @@ that command does not satisfy the commit/push gate.
 German/English differences in files, keys, or value types fail the check. Missing
 or invalid secondary translations produce warnings; locale-specific plural forms
 can also produce warnings. Secondary languages are updated only when explicitly
-requested, and missing entries fall back to German at runtime.
+requested, and missing entries fall back to English at runtime.
 
 ## Unused code and dependencies
 

@@ -399,6 +399,10 @@
       "labelSubmitting": "Επεξεργασία …",
       "errorSubmit": "Δεν ήταν δυνατή η υποβολή της απόφασής σας. Δοκιμάστε ξανά.",
       "labelMCP": "Συνδέστε τον λογαριασμό σας",
+      "labelMCPService": "Υπηρεσία",
+      "labelMCPAction": "Ενέργεια",
+      "labelMCPDiscovery": "Αναζήτηση διαθέσιμων εργαλείων",
+      "labelMCPUnavailable": "Η υπηρεσία MCP δεν είναι διαθέσιμη",
       "descriptionMCP": "Αυτό το εργαλείο MCP απαιτεί να συνδεθείτε. Η εκκρεμής κλήση συνεχίζεται αυτόματα μετά τη σύνδεση."
     },
     "ChatToolApprovalStorageWriteFile": {

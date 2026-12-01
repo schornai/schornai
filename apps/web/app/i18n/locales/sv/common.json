@@ -315,7 +315,7 @@
     },
     "XRAGExportButton": {
       "labelExport": "Exportera XRAG",
-      "labelGlobalId": "Global ID",
+      "labelGlobalId": "Globalt ID",
       "errorGlobalIdTaken": "Detta globala ID används redan i den valda arbetsytan.",
       "errorGlobalId": "Standard-id:t skapas utifrån rubriken i kebab-case. Använd 1 till 200 tecken. Tillåtna tecken är a–z, 0–9, bindestreck (-), snedstreck (/) och understreck (_).",
       "labelSaveId": "Spara globalt ID",

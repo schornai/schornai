@@ -11,7 +11,7 @@ it.each(["development", "test"])(
     vi.resetModules();
     const { default: config } = await import("../apps/web/i18n.config");
     expect(config.supportedLngs).toEqual(supportedLanguages);
-    expect(config.fallbackLng).toBe("de");
+    expect(config.fallbackLng).toBe("en");
     expect(config.i18nextOptions?.preload).toEqual([]);
     expect(config.reloadOnPrerender).toBe(mode === "development");
     for (const language of supportedLanguages) {
