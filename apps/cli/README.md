@@ -4,8 +4,8 @@ The schorn.ai command-line application. The public npm package and executable ar
 both named `schornai`; service implementation remains in the separate private
 workspace package `@schornio/aibox-package-service`.
 
-Requires Node.js 24 or newer. `schornai@0.5.0` belongs to the final
-**November 2026** release and includes automatic installation, service commands
+Requires Node.js 24 or newer. `schornai@0.6.0` belongs to the
+**December 2026** release and includes automatic installation, service commands
 and first-administrator setup.
 
 ```sh
@@ -18,7 +18,7 @@ changing files. Only `y` (case-insensitive) proceeds; `n`, Enter, end of input o
 Ctrl+C cancels. Retrying an incomplete installation asks again.
 After confirmation it downloads the latest XRAG setup from
 `https://schorn.ai/xrag/schornai/latest`, validates the archive and platform,
-installs it and starts the service. The November 2026 setup targets macOS ARM64.
+installs it and starts the service. The December 2026 setup targets macOS ARM64.
 An unavailable download exits with an error and can be retried.
 The bootstrap does not send a platform or architecture to that endpoint, so
 it can currently serve only one target. A macOS ARM64 bundle cannot install
