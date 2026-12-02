@@ -10,7 +10,7 @@ import type { AIModel } from "@schornio/aibox-package-database/aiModel/_types";
 import { Fragment } from "react/jsx-runtime";
 import type { SettingFavorites } from "../../../../_models/currentUserConfigFavorites";
 import { TranscriberCard } from "./TranscriberCard";
-import { TranscriberListCardsContainer } from "./TranscriberListCardsContainer";
+import { CardAppGrid } from "@schornio/aibox-package-ui/components/card-app";
 import { UserRoleIcon } from "../../../../_components/UserRoleIcon";
 import { UserRoleText } from "../../../../_components/UserRoleText";
 import type { WorkspaceClaims } from "../../../../_models/getWorkspaceClaims";
@@ -32,11 +32,11 @@ export function TranscriberListCards({
   });
 
   return (
-    <TranscriberListCardsContainer>
+    <CardAppGrid className="px-3">
       {transcriberGroups.map(([groupId, transcriberGroups]) => (
         <Fragment key={toKey(groupId)}>
           {group === "favorite" ? (
-            <div className="text-lg font-bold lg:col-span-2 xl:col-span-3">
+            <div className="col-span-full text-lg font-bold">
               {groupId === NO_GROUP_KEY
                 ? t("labelOtherTranscribers")
                 : t("labelFavorites")}
@@ -44,13 +44,13 @@ export function TranscriberListCards({
           ) : undefined}
 
           {group === "first-letter" ? (
-            <div className="text-lg font-bold lg:col-span-2 xl:col-span-3">
+            <div className="col-span-full text-lg font-bold">
               {String(groupId)}
             </div>
           ) : undefined}
 
           {group === "workspace" ? (
-            <div className="text-lg font-bold lg:col-span-2 xl:col-span-3">
+            <div className="col-span-full text-lg font-bold">
               {workspaceMap.get(groupId)?.name}{" "}
               <Tooltip>
                 <TooltipTrigger className="cursor-help">
@@ -67,7 +67,7 @@ export function TranscriberListCards({
           ) : undefined}
 
           {group === "model" ? (
-            <div className="text-lg font-bold lg:col-span-2 xl:col-span-3">
+            <div className="col-span-full text-lg font-bold">
               {groupId === NO_GROUP_KEY
                 ? t("labelNoGroup")
                 : (modelMap.get(groupId)?.name ??
@@ -86,6 +86,6 @@ export function TranscriberListCards({
           ))}
         </Fragment>
       ))}
-    </TranscriberListCardsContainer>
+    </CardAppGrid>
   );
 }

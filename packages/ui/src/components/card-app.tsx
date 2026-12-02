@@ -4,6 +4,18 @@ import { ContainerStyled } from "@schornio/aibox-package-ui/components/container
 import { cn } from "@schornio/aibox-package-ui/lib/utils";
 import { mergeProps, useRender } from "@base-ui/react";
 
+export function CardAppGrid({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      {...props}
+      className={cn(
+        "mx-auto grid w-full max-w-6xl grid-cols-[repeat(auto-fill,min(100%,--spacing(80)))] justify-center gap-3 wrap-anywhere",
+        className,
+      )}
+    />
+  );
+}
+
 export function CardApp({
   className,
   ...props

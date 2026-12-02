@@ -8,7 +8,7 @@ import {
 } from "@schornio/aibox-package-ui/components/tooltip";
 import type { AIModel } from "@schornio/aibox-package-database/aiModel/_types";
 import { DocumentRepositoryCard } from "./DocumentRepositoryCard";
-import { DocumentRepositoryListCardsContainer } from "./DocumentRepositoryListCardsContainer";
+import { CardAppGrid } from "@schornio/aibox-package-ui/components/card-app";
 import { Fragment } from "react/jsx-runtime";
 import type { SettingFavorites } from "../../../../_models/currentUserConfigFavorites";
 import type { Transcriber_new } from "@schornio/aibox-package-database/transcriber/_types";
@@ -36,11 +36,11 @@ export function DocumentRepositoryListCards({
   });
 
   return (
-    <DocumentRepositoryListCardsContainer>
+    <CardAppGrid className="px-3">
       {documentRepositoryGroups.map(([groupId, documentRepositoryGroups]) => (
         <Fragment key={toKey(groupId)}>
           {group === "favorite" ? (
-            <div className="text-lg font-bold lg:col-span-2 xl:col-span-3">
+            <div className="col-span-full text-lg font-bold">
               {groupId === NO_GROUP_KEY
                 ? t("labelOtherDocumentRepositories")
                 : t("labelFavorites")}
@@ -48,13 +48,13 @@ export function DocumentRepositoryListCards({
           ) : undefined}
 
           {group === "first-letter" ? (
-            <div className="text-lg font-bold lg:col-span-2 xl:col-span-3">
+            <div className="col-span-full text-lg font-bold">
               {String(groupId)}
             </div>
           ) : undefined}
 
           {group === "workspace" ? (
-            <div className="text-lg font-bold lg:col-span-2 xl:col-span-3">
+            <div className="col-span-full text-lg font-bold">
               {workspaceMap.get(groupId)?.name}{" "}
               <Tooltip>
                 <TooltipTrigger className="cursor-help">
@@ -71,13 +71,13 @@ export function DocumentRepositoryListCards({
           ) : undefined}
 
           {group === "embedding-model" ? (
-            <div className="text-lg font-bold lg:col-span-2 xl:col-span-3">
+            <div className="col-span-full text-lg font-bold">
               {modelsMap.get(groupId)?.name ?? "Kein Embedding Modell"}
             </div>
           ) : undefined}
 
           {group === "transcriber" ? (
-            <div className="text-lg font-bold lg:col-span-2 xl:col-span-3">
+            <div className="col-span-full text-lg font-bold">
               {transcriberMap.get(groupId)?.name ?? "Kein Transkriptor"}
             </div>
           ) : undefined}
@@ -100,6 +100,6 @@ export function DocumentRepositoryListCards({
           ))}
         </Fragment>
       ))}
-    </DocumentRepositoryListCardsContainer>
+    </CardAppGrid>
   );
 }

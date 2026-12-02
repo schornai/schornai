@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CardApp } from "./card-app.tsx";
 import {
+  CardAppGrid,
   CardAppHeader,
   CardAppMain,
   CardAppAvatar,
@@ -34,6 +35,24 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
+export const GroupedGrid: Story = {
+  render: () => (
+    <CardAppGrid>
+      <h2 className="col-span-full text-lg font-bold">Dokumentation</h2>
+      {["Demo", "schorn.ai Hilfe"].map((name) => (
+        <CardApp key={name}>
+          <CardAppHeader>Agent</CardAppHeader>
+          <CardAppMain>
+            <CardAppAvatar fallback={name} />
+            <CardAppContent>
+              <CardAppName>{name}</CardAppName>
+            </CardAppContent>
+          </CardAppMain>
+        </CardApp>
+      ))}
+    </CardAppGrid>
+  ),
+};
 export const Color: Story = {
   args: { appColor: { type: "color-oklch-hue", oklchHue: 284 } },
 };

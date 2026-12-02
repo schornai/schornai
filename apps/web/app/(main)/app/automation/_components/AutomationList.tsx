@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { useT } from "next-i18next/client";
 import { Search } from "lucide-react";
 import { NO_GROUP_KEY, toKey } from "@/lib/groupSortView/hook";
+import { CardAppGrid } from "@schornio/aibox-package-ui/components/card-app";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
 import {
   InputGroup,
@@ -54,11 +55,11 @@ export function AutomationList() {
       ) : view === "table" ? (
         <AutomationListTable />
       ) : (
-        <div className="mx-auto grid w-fit max-w-full grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
+        <CardAppGrid className="px-3">
           {itemGroups.map(([key, items]) => (
             <Fragment key={toKey(key)}>
               {key !== NO_GROUP_KEY && (
-                <h2 className="text-lg font-bold lg:col-span-2 xl:col-span-3">
+                <h2 className="col-span-full text-lg font-bold">
                   {group === "first-letter"
                     ? String(key)
                     : t(`options.${String(key)}`)}
@@ -73,7 +74,7 @@ export function AutomationList() {
               ))}
             </Fragment>
           ))}
-        </div>
+        </CardAppGrid>
       )}
     </>
   );
