@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { runCLI } from "../apps/cli/bin/schornai.js";
+import cliPackage from "../apps/cli/package.json";
 
 const originalArgs = process.argv;
 const originalExitCode = process.exitCode;
@@ -40,7 +41,7 @@ it.each(["--help", "-h", "--version"])(
     await runCLI([argument], load);
     expect(log).toHaveBeenCalledWith(
       expect.stringContaining(
-        argument === "--version" ? "0.5.0" : "schornai service",
+        argument === "--version" ? cliPackage.version : "schornai service",
       ),
     );
     expect(load).not.toHaveBeenCalled();

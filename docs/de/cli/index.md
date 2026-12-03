@@ -7,8 +7,8 @@ meta:
   required_role: "Betriebszugang zur Maschine; keine zusätzliche CLI-Anmeldung."
   role_scope: "Jeweilige Maschine"
   prerequisites: "Node.js ab Version 24; für die Erstinstallation OpenSSL und ein passendes Setup-Bundle; unter Linux laufendes Docker mit Compose ab 2.24.4."
-  status: "Finaler Release November 2026 mit CLI 0.5.0 und Einrichtung des ersten Administrators; Setup-Ziel macOS ARM64. Veröffentlichungsstand siehe Release-Hinweise."
-  last_verified: "2026-11-02"
+  status: "December 2026 mit CLI 0.6.0 für macOS ARM64. Veröffentlichungsstand siehe Release-Hinweise."
+  last_verified: "2026-12-02"
   source_files:
     [
       "apps/cli/package.json",
@@ -29,9 +29,9 @@ meta:
 # schorn.ai CLI
 
 Die CLI unter `apps/cli` bietet die Service-Befehle an. Das npm-Paket heißt
-`schornai`; Version `0.5.0` gehört zum finalen Release **November 2026**.
+`schornai`. Version `0.6.0` gehört zum Release **December 2026**.
 Den Veröffentlichungsstand findest du in den
-[Release-Hinweisen](../../releases/november-2026.md). Im Repository ist die CLI
+[Release-Hinweisen](../../releases/december-2026.md). Im Repository ist die CLI
 nach `npm run build:cli` verfügbar.
 
 ## Automatische Installation oder Status
@@ -55,7 +55,7 @@ Status ohne Rückfrage.
 Nach der Bestätigung lädt die CLI das aktuelle XRAG-Setup von
 `https://schorn.ai/xrag/schornai/latest`, prüft Archiv, Pakettyp und Plattform und
 führt den enthaltenen Installer aus. Anschließend startet sie den Service.
-Das Setup für **November 2026** ist für macOS ARM64 vorgesehen.
+Das Setup für **December 2026** ist für macOS ARM64 vorgesehen.
 Der Endpunkt liefert jeweils das zuletzt veröffentlichte Setup; eine gezielt
 gewählte CLI-Version legt die Version des heruntergeladenen Setups nicht fest.
 
