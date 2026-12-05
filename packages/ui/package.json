@@ -3,9 +3,9 @@
   "type": "module",
   "devDependencies": {
     "@schornio/aibox-eslint-config": "*",
-    "@storybook/addon-a11y": "^10.6.2",
-    "@storybook/addon-docs": "^10.6.2",
-    "@storybook/react-vite": "^10.6.2",
+    "@storybook/addon-a11y": "^11.0.0",
+    "@storybook/addon-docs": "^11.0.0",
+    "@storybook/react-vite": "^11.0.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@tailwindcss/typography": "^0.5.20",
     "@types/mdast": "^4.0.4",
@@ -15,7 +15,7 @@
     "eslint": "^10.14.0",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "shadcn": "^4.22.0",
-    "storybook": "^10.6.2",
+    "storybook": "^11.0.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2",
     "vite": "^8.3.6"
