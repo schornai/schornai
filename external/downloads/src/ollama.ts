@@ -5,6 +5,8 @@ import { exec } from "./util/exec.ts";
 import { probeContains } from "./util/probeContains.ts";
 import { runDownload } from "./util/runDownload.ts";
 
+const ollamaVersion = "0.40.6";
+
 export async function ollama(target: string) {
   await mkdir(target, { recursive: true });
 
@@ -12,7 +14,7 @@ export async function ollama(target: string) {
   // FROM https://github.com/ollama/ollama/releases
   await mkdir(`${target}/ollama`, { recursive: true });
   await download(
-    "https://github.com/ollama/ollama/releases/download/v0.40.6/ollama-darwin.tgz",
+    `https://github.com/ollama/ollama/releases/download/v${ollamaVersion}/ollama-darwin.tgz`,
     `${target}/ollama.tgz`,
   );
   await exec("tar", ["xzf", `${target}/ollama.tgz`, "-C", `${target}/ollama`]);
@@ -20,7 +22,7 @@ export async function ollama(target: string) {
   // --version otherwise reports the running server's version as well. Port 0
   // prevents a local/remote server or inherited OLLAMA_HOST from influencing it.
   await probeContains(
-    "client version is 0.40.6",
+    `client version is ${ollamaVersion}`,
     `${target}/ollama/ollama`,
     ["--version"],
     {

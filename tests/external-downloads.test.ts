@@ -1,5 +1,4 @@
 import {
-  chmod,
   mkdir,
   mkdtemp,
   readFile,
@@ -190,18 +189,31 @@ it("does not substitute a different GitHub release asset when the pinned one is 
 it("checks the downloaded Ollama client independently of a configured server", async () => {
   const root = await directory();
   const binary = join(root, "ollama");
-  await writeFile(
-    binary,
-    '#!/bin/sh\nif [ "$OLLAMA_HOST" = "http://127.0.0.1:0" ]; then\n  echo "Warning: client version is 0.40.6" >&2\nelse\n  echo "ollama version is 0.40.6"\n  echo "Warning: client version is WRONG" >&2\nfi\n',
-  );
-  await chmod(binary, 0o755);
   const archive = join(root, "ollama.tgz");
-  await promisify(execFile)("tar", ["-czf", archive, "-C", root, "ollama"]);
   vi.mocked(fetch)
-    .mockResolvedValueOnce(
-      Response.json({ assets: [{ name: "ollama-darwin.tgz", id: 42 }] }),
-    )
-    .mockResolvedValueOnce(new Response(await readFile(archive)));
+    .mockImplementationOnce(async (input) => {
+      const version = String(input).match(
+        /^https:\/\/api\.github\.com\/repos\/ollama\/ollama\/releases\/tags\/v(\d+\.\d+\.\d+)$/,
+      )?.[1];
+      expect(version).toBeDefined();
+      await writeFile(
+        binary,
+        `#!/bin/sh
+if [ "$OLLAMA_HOST" = "http://127.0.0.1:0" ]; then
+  echo "Warning: client version is ${version}" >&2
+else
+  echo "ollama version is ${version}"
+  echo "Warning: client version is WRONG" >&2
+fi
+`,
+        { mode: 0o755 },
+      );
+      return Response.json({ assets: [{ name: "ollama-darwin.tgz", id: 42 }] });
+    })
+    .mockImplementationOnce(async () => {
+      await promisify(execFile)("tar", ["-czf", archive, "-C", root, "ollama"]);
+      return new Response(await readFile(archive));
+    });
   vi.stubEnv("OLLAMA_HOST", "http://remote.test:11434");
   const { ollama: actualOllama } = await vi.importActual<
     typeof import("../external/downloads/src/ollama.ts")
