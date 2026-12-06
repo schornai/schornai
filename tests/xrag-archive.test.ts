@@ -1,4 +1,6 @@
 import { Header } from "tar";
+import { createHash } from "node:crypto";
+import { once } from "node:events";
 import { createReadStream, createWriteStream } from "node:fs";
 import {
   mkdir,
@@ -13,8 +15,9 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Readable } from "node:stream";
+import { PassThrough, Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { gzipSync } from "node:zlib";
 import { afterEach, expect, it } from "vitest";
 import {
   extractArchive,
@@ -29,7 +32,7 @@ function tar(
     linkpath?: string;
   }[],
 ) {
-  const chunks: Buffer[] = [];
+  const chunks: Uint8Array[] = [];
   for (const entry of entries) {
     const body = Buffer.from(entry.body ?? "");
     const header = new Header({
@@ -211,13 +214,39 @@ it("rejects writes below a symlink even when filesystem case differs", async (co
   );
   expect(await readdir(destination)).toEqual(["xrag.json"]);
 });
-it("inspects an archive as a stream and hashes the actual bytes", async () => {
-  const result = await inspectArchive(
-    tar([metadata, { path: "data.txt", body: "hello" }]),
-  );
-  expect(result.id).toMatch(/^[0-9a-f]{64}$/);
-  expect(result.xrag.xrag_type).toBe("files");
-  expect(result.metadata.size).toBe(1);
+it.each(["tar", "gzip"])(
+  "inspects fragmented %s input and hashes every byte including trailing padding",
+  async (format) => {
+    const archive = Buffer.concat([
+      ...(await Array.fromAsync(
+        tar([metadata, { path: "data.txt", body: "hello" }]),
+      )),
+      Buffer.alloc(256 * 1024),
+    ]);
+    const bytes = format === "gzip" ? gzipSync(archive) : archive;
+    async function* chunks() {
+      for (let start = 0; start < bytes.length; start += 137)
+        yield bytes.subarray(start, start + 137);
+    }
+    const result = await inspectArchive(chunks());
+    expect(result.id).toBe(createHash("sha256").update(bytes).digest("hex"));
+    expect(result.size).toBe(bytes.length);
+    expect(result.xrag.xrag_type).toBe("files");
+    expect(result.metadata).toEqual(
+      new Map([[metadata.path, Buffer.from(metadata.body)]]),
+    );
+  },
+);
+it("cancels the input while waiting for the rest of a header", async () => {
+  const source = new PassThrough();
+  const controller = new AbortController();
+  const started = once(source, "data");
+  const inspection = inspectArchive(source, controller.signal);
+  source.write(Buffer.alloc(32));
+  await started;
+  controller.abort();
+  await expect(inspection).rejects.toMatchObject({ name: "AbortError" });
+  expect(source.destroyed).toBe(true);
 });
 it.each([
   "../outside",

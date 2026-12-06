@@ -21,11 +21,9 @@ function header(entry: Pick<ArchiveEntry, "path" | "size">) {
     mtime: new Date(0),
     type: "File" as const,
   };
-  const h = new Header(data);
-  h.encode();
-  return h.needPax
-    ? Buffer.concat([new Pax(data).encode(), h.block!])
-    : h.block!;
+  const block = Buffer.alloc(512);
+  const needsPax = new Header(data).encode(block);
+  return needsPax ? Buffer.concat([new Pax(data).encode(), block]) : block;
 }
 
 /** Portable deterministic tar; file payloads are pulled only on demand. */

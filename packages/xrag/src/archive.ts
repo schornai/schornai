@@ -11,8 +11,8 @@ import {
 } from "node:fs/promises";
 import { join, posix } from "node:path";
 import { Transform } from "node:stream";
-import { pipeline } from "node:stream/promises";
-import { Parser, x } from "tar";
+import { finished, pipeline } from "node:stream/promises";
+import { list, x, type ReadEntry } from "tar";
 import { xragSchema, resourceFileManifestSchema } from "./schema.ts";
 
 export function archivePath(value: string) {
@@ -105,69 +105,51 @@ export async function inspectArchive(
   const names = new Set<string>();
   const links = new Map<string, ArchiveLink>();
   const files = new Map<string, number>();
-  let invalid: Error | undefined;
-  const parser = new Parser({
-    strict: true,
-    onReadEntry(entry) {
-      try {
-        entryCount++;
-        if (entryCount > limits.maxEntries) throw new Error("XRAG_ENTRY_LIMIT");
-        if (!Number.isSafeInteger(entry.size) || entry.size < 0)
-          throw new Error("XRAG_INVALID_SIZE");
-        extractedBytes += entry.size;
-        if (
-          !Number.isSafeInteger(extractedBytes) ||
-          extractedBytes > limits.maxExtractedBytes
-        )
-          throw new Error("XRAG_EXTRACTED_LIMIT");
-        const name = archivePath(entry.path);
-        if (names.has(name) && entry.type !== "Directory")
-          throw new Error("XRAG_DUPLICATE_ENTRY");
-        names.add(name);
-        if (entry.type === "SymbolicLink" || entry.type === "Link") {
-          const target = entry.linkpath ?? "";
-          assertRelativeLink(target);
-          archivePath(
-            posix.normalize(
-              posix.join(
-                entry.type === "Link" ? "." : posix.dirname(name),
-                target,
-              ),
-            ),
-          );
-          links.set(name, { target, hard: entry.type === "Link" });
-        } else if (
-          !["File", "Directory", "OldFile", "ContiguousFile"].includes(
-            entry.type,
-          )
-        ) {
-          throw new Error("XRAG_UNSUPPORTED_ENTRY");
-        }
-        if (["File", "OldFile", "ContiguousFile"].includes(entry.type))
-          files.set(name, entry.size);
-        if (selected.has(name)) {
-          if (
-            entry.type !== "File" ||
-            entry.size >
-              (name === "files.json"
-                ? 16_000_000
-                : name.startsWith("image.")
-                  ? 5_000_000
-                  : 256_000)
-          )
-            throw new Error("XRAG_INVALID_METADATA");
-          const chunks: Buffer[] = [];
-          entry.on("data", (chunk: Buffer) => chunks.push(chunk));
-          entry.on("end", () => metadata.set(name, Buffer.concat(chunks)));
-        }
-      } catch (error) {
-        invalid = error as Error;
-        // Stop consuming a rejected archive instead of reading arbitrarily large payloads.
-        parser.abort(invalid);
-      }
-      entry.resume();
-    },
-  });
+  async function inspectEntry(entry: ReadEntry) {
+    entryCount++;
+    if (entryCount > limits.maxEntries) throw new Error("XRAG_ENTRY_LIMIT");
+    if (!Number.isSafeInteger(entry.size) || entry.size < 0)
+      throw new Error("XRAG_INVALID_SIZE");
+    extractedBytes += entry.size;
+    if (
+      !Number.isSafeInteger(extractedBytes) ||
+      extractedBytes > limits.maxExtractedBytes
+    )
+      throw new Error("XRAG_EXTRACTED_LIMIT");
+    const name = archivePath(entry.path);
+    if (names.has(name) && entry.type !== "Directory")
+      throw new Error("XRAG_DUPLICATE_ENTRY");
+    names.add(name);
+    if (entry.type === "SymbolicLink" || entry.type === "Link") {
+      const target = entry.linkpath ?? "";
+      assertRelativeLink(target);
+      archivePath(
+        posix.normalize(
+          posix.join(entry.type === "Link" ? "." : posix.dirname(name), target),
+        ),
+      );
+      links.set(name, { target, hard: entry.type === "Link" });
+    } else if (
+      !["File", "Directory", "OldFile", "ContiguousFile"].includes(entry.type)
+    ) {
+      throw new Error("XRAG_UNSUPPORTED_ENTRY");
+    }
+    if (["File", "OldFile", "ContiguousFile"].includes(entry.type))
+      files.set(name, entry.size);
+    if (selected.has(name)) {
+      if (
+        entry.type !== "File" ||
+        entry.size >
+          (name === "files.json"
+            ? 16_000_000
+            : name.startsWith("image.")
+              ? 5_000_000
+              : 256_000)
+      )
+        throw new Error("XRAG_INVALID_METADATA");
+      metadata.set(name, Buffer.from(await entry.bytes()));
+    }
+  }
   const digest = new Transform({
     transform(chunk: Buffer, _encoding, callback) {
       size += chunk.length;
@@ -175,8 +157,20 @@ export async function inspectArchive(
       callback(null, chunk);
     },
   });
-  await pipeline(source, digest, parser, { signal });
-  if (invalid) throw invalid;
+  await pipeline(
+    source,
+    digest,
+    async () => {
+      await list({
+        input: digest.iterator({ destroyOnReturn: false }),
+        strict: true,
+        onEntry: inspectEntry,
+      });
+      // tar stops at the first end block. Hash the remaining input as part of the archive ID.
+      await finished(digest.resume());
+    },
+    { signal },
+  );
   // No entry may write through an archive symlink, including links encountered later.
   for (const name of names) {
     let parent = posix.dirname(name);
@@ -296,14 +290,13 @@ export async function extractArchive(
   await x({
     file,
     cwd: root,
-    // tar's strict mode rejects while other entries are still being written.
-    // Keep warnings fatal, but wait for those writes before callers clean up.
+    // Finish pending writes before reporting warnings so callers can clean up safely.
     strict: false,
     onwarn(code, message, data) {
       extractionError ??= Object.assign(new Error(`${code}: ${message}`), data);
     },
     preservePaths: false,
-    noChmod: false,
+    chmod: true,
     noMtime: true,
     // tar rejects even validated in-tree symlink chains. Install these last,
     // unchanged, so extraction never writes through an archive symlink.
