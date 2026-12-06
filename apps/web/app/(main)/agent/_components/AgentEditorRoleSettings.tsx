@@ -1,5 +1,6 @@
 "use client";
 
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -154,7 +155,7 @@ export function AgentEditorRoleSettings({
         </FieldGroup>
       </FieldSet>
 
-      <hr className="my-5 w-full border-dashed" />
+      <Separator className="my-5 w-full border-t border-dashed bg-transparent" />
 
       <FieldSet
         id={`role-${role.id}-model-override`}
@@ -254,7 +255,7 @@ export function AgentEditorRoleSettings({
         </FieldGroup>
       </FieldSet>
 
-      <hr className="my-5 w-full border-dashed" />
+      <Separator className="my-5 w-full border-t border-dashed bg-transparent" />
 
       <AlertDialog>
         <AlertDialogTrigger

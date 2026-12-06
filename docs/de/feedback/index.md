@@ -8,12 +8,13 @@ meta:
   role_scope: "Öffentliche Feedbackseite"
   prerequisites: "Für E-Mail-Versand ein eingerichtetes E-Mail-Programm oder ein anderer eigener Versandweg."
   status: "verfügbar"
-  last_verified: "2026-10-15"
+  last_verified: "2026-12-06"
   source_files:
     [
       "apps/web/app/feedback/_components/Actions.tsx",
       "apps/web/app/feedback/_components/FeedbackContext.tsx",
       "apps/web/app/feedback/_components/ErrorLogs.tsx",
+      "apps/web/app/feedback/_components/StarRatingCard.tsx",
       "apps/web/lib/supabase/proxy.ts",
     ]
 ---
@@ -24,7 +25,7 @@ meta:
 
 ## Rückmeldung erstellen
 
-1. Wähle bei Bedarf eine Sternebewertung.
+1. Wähle bei Bedarf eine Bewertung zwischen einem und fünf Sternen. Mit der Tabulatortaste erreichst du jeden Stern. Wählst du denselben Stern erneut, hebst du die Bewertung auf.
 2. Beschreibe unter **Bewertung schreiben**, was passiert ist, was du erwartet hast und welche Schritte zum Problem führen.
 3. Prüfe im Bereich **Fehler**, welche Meldungen Teil des Feedbacks sein sollen.
 4. Kontrolliere über **Feedback-Text anzeigen** den vollständigen vorgesehenen Text.

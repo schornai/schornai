@@ -4,6 +4,7 @@ import {
   HeaderMainContent,
 } from "@schornio/aibox-package-ui/components/header-main";
 import { ActivityList } from "./_components/ActivityList";
+import { ActivityContext } from "../_components/ActivityContext";
 import { ActivityListOptionsDropdown } from "./_components/ActivityListOptionsDropdown";
 import { ActivityListProvider } from "./_components/ActivityListProvider";
 import { History } from "lucide-react";
@@ -17,21 +18,23 @@ export default async function Page() {
   ]);
 
   return (
-    <ActivityListProvider
-      id="/activity"
-      userPreferences={groupSortViewPreferences}
-    >
-      <HeaderMain>
-        <HeaderMainContent>
-          <History />
-          {t("titleHistory")}
-        </HeaderMainContent>
-        <HeaderMainAsideContent>
-          <ActivityListOptionsDropdown />
-        </HeaderMainAsideContent>
-      </HeaderMain>
+    <ActivityContext>
+      <ActivityListProvider
+        id="/activity"
+        userPreferences={groupSortViewPreferences}
+      >
+        <HeaderMain>
+          <HeaderMainContent>
+            <History />
+            {t("titleHistory")}
+          </HeaderMainContent>
+          <HeaderMainAsideContent>
+            <ActivityListOptionsDropdown />
+          </HeaderMainAsideContent>
+        </HeaderMain>
 
-      <ActivityList />
-    </ActivityListProvider>
+        <ActivityList />
+      </ActivityListProvider>
+    </ActivityContext>
   );
 }

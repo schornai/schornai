@@ -1,4 +1,5 @@
 "use client";
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import { AgentEditorRoleSupport } from "./AgentEditorRoleSupport";
 import { AgentEditorRolePlatformAccess } from "./AgentEditorRolePlatformAccess";
 
@@ -249,7 +250,7 @@ export function AgentEditorRole({
         </TabsContent>
       </TabsSub>
 
-      <hr className="my-10" />
+      <Separator className="my-10" />
     </>
   );
 }

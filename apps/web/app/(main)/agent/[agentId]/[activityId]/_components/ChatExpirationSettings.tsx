@@ -46,7 +46,7 @@ export function ChatExpirationSettings({
             indicator="replace"
             variant="ghost"
             className={cn({
-              "bg-primary/10 text-primary dark:bg-primary/80 dark:hover:bg-primary/50 hover:bg-primary/20 px-0.5 dark:text-white":
+              "bg-primary/10 text-primary dark:bg-primary/80 dark:hover:bg-primary/50 hover:bg-primary/20 dark:text-primary-foreground px-0.5":
                 enabled,
             })}
             size="icon-sm"

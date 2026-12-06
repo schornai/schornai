@@ -1,5 +1,6 @@
 "use client";
 
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import {
   Alert,
   AlertDescription,
@@ -99,7 +100,7 @@ export function AgentEditorDocs() {
         </Button>
       </ContainerMain>
 
-      <hr className="my-10" />
+      <Separator className="my-10" />
 
       <ContainerMain className="scroll-mt-32" id="docs">
         <FieldSet>
@@ -145,7 +146,7 @@ export function AgentEditorDocs() {
         </FieldSet>
       </ContainerMain>
 
-      <hr className="my-10" />
+      <Separator className="my-10" />
 
       <ContainerMain className="flex flex-col gap-3" size="narrow">
         <h2 title="Help">

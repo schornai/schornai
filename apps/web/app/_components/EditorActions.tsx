@@ -1,3 +1,4 @@
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import { Fragment, type ComponentProps } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
@@ -57,7 +58,7 @@ export function EditorActions({
   if (display === "menu") return controls;
   return (
     <>
-      <hr className="my-10" />
+      <Separator className="my-10" />
       <ContainerMain className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {controls}
       </ContainerMain>

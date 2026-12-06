@@ -1,5 +1,6 @@
 "use client";
 
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import { Languages, Moon, Sun } from "lucide-react";
 import {
   Select,
@@ -37,7 +38,7 @@ export function Footer({
 
   return (
     <footer className="bg-muted">
-      <hr />
+      <Separator />
       <div className="flex flex-col-reverse items-center justify-between gap-3 px-5 py-1 lg:flex-row">
         <div className="flex items-end gap-2">
           <Link href="/">

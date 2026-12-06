@@ -2,7 +2,7 @@ import { getAgentConnections } from "../../../../_models/getAgentConnections";
 import { AgentEditor } from "../../_components/AgentEditor";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
 import { getAIModels } from "../../../../_models/getAIModels";
-import { getAgentById } from "@schornio/aibox-package-database/agent/getAgentById";
+import { getAgentById } from "../_models/getAgentById";
 import { getDocumentRepositories } from "../../../../_models/getDocumentRepositories";
 import { getSystemConfigTheme } from "../../../../_models/systemConfigTheme";
 import { getWorkspaceClaims } from "../../../../_models/getWorkspaceClaims";
@@ -24,7 +24,7 @@ export default async function Page(params: PageProps<"/agent/[agentId]/edit">) {
     theme,
     { claims: workspaces },
   ] = await Promise.all([
-    tryAsync(() => getAgentById(agentId, { supabase })),
+    tryAsync(() => getAgentById(agentId)),
     getAgentConnections(),
     getDocumentRepositories(),
     getAIModels(),

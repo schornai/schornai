@@ -1,3 +1,4 @@
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import { Building2, KeyRound, Library, Lightbulb, Pencil } from "lucide-react";
 import {
   HeaderMain,
@@ -20,9 +21,6 @@ import { getT } from "next-i18next/server";
 import { getWorkspaceById } from "@schornio/aibox-package-database/workspace/getWorkspaceById";
 import { notFound } from "next/navigation";
 import { getWorkspaceAdminContext } from "@/lib/supabase/getWorkspaceAdminContext";
-
-// Resolve the current user's workspace access before rendering admin controls.
-export const instant = false;
 
 export default async function (
   props: PageProps<"/settings/workspace/[workspaceId]">,
@@ -81,7 +79,7 @@ export default async function (
 
         {isGlobalAdmin && (
           <>
-            <hr className="my-10" />
+            <Separator className="my-10" />
             <WorkspaceEditorAutoJoin
               autoJoin={workspace.autoJoin}
               workspaceId={workspaceId}

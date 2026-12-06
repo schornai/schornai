@@ -11,6 +11,7 @@ import { getCurrentUser } from "@schornio/aibox-package-database/user/getCurrent
 import { ChatComposeMessage } from "./_components/ChatComposeMessage";
 import { ChatComposeMessageContext } from "./_components/ChatComposeMessageContext";
 import { ChatContext } from "./_components/ChatContext";
+import { ActivityContext } from "../../../_components/ActivityContext";
 import { ChatMessageItems } from "./_components/ChatMessageItems";
 import { ContainerChat } from "./_components/ContainerChat";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
@@ -21,7 +22,7 @@ import { TabsMainContent } from "../../../../_components/TabsMain";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/createSupabaseServiceRoleClient";
 import { getAgentWorkspaceId } from "@schornio/aibox-package-database/agent/getAgentWorkspaceId";
-import { getAgentById } from "@schornio/aibox-package-database/agent/getAgentById";
+import { getAgentById } from "../_models/getAgentById";
 import { notFound, redirect } from "next/navigation";
 import { tryAsync } from "@schornio/aibox-package-utils/tryAsync";
 import { getWorkspaceClaims } from "../../../../_models/getWorkspaceClaims";
@@ -58,9 +59,7 @@ export default async function Page(
       </ContainerMain>
     );
   }
-  const { data: agent } = await tryAsync(() =>
-    getAgentById(agentId, { supabase }),
-  );
+  const { data: agent } = await tryAsync(() => getAgentById(agentId));
   if (!agent) notFound();
   const [user, voiceStatus] = await Promise.all([
     getCurrentUser({ supabaseAuth: supabase.auth }),
@@ -94,51 +93,53 @@ export default async function Page(
     }
   })();
   return (
-    <ChatContext activityId={activityId} agentId={agentId}>
-      <ChatComposeMessageContext
-        activityId={activityId}
-        agentId={agentId}
-        modelThinking={agent.modelThinking}
-        additionalFunctions={agent.additionalFunctions}
-        expiration={expiration}
-        voiceStatus={voiceStatus}
-      >
-        <ContainerChat>
-          <HeaderAgent agentId={agentId} />
+    <ActivityContext>
+      <ChatContext activityId={activityId} agentId={agentId}>
+        <ChatComposeMessageContext
+          activityId={activityId}
+          agentId={agentId}
+          modelThinking={agent.modelThinking}
+          additionalFunctions={agent.additionalFunctions}
+          expiration={expiration}
+          voiceStatus={voiceStatus}
+        >
+          <ContainerChat>
+            <HeaderAgent agentId={agentId} />
 
-          <TabsChat
-            activityId={activityId}
-            agentId={agentId}
-            pathSegment="chat"
-            hasDocumentation={Boolean(agent.documentation?.trim())}
+            <TabsChat
+              activityId={activityId}
+              agentId={agentId}
+              pathSegment="chat"
+              hasDocumentation={Boolean(agent.documentation?.trim())}
+            />
+
+            <ContainerMain className="flex flex-1 flex-col">
+              <TabsMainContent view="default">
+                <MessageScrollerContent className="h-auto min-h-0 flex-1">
+                  <ChatMessageItems
+                    agentId={agentId}
+                    activityId={activityId}
+                    agentColor={agent.color}
+                    agentIcon={agent.icon}
+                  />
+                </MessageScrollerContent>
+              </TabsMainContent>
+            </ContainerMain>
+          </ContainerChat>
+
+          <ChatComposeMessage
+            agentColor={agent.color}
+            mcpServers={agent.roles.flatMap((role) =>
+              (role.mcps ?? []).map(({ id, name, url }) => ({
+                id,
+                name,
+                host: URL.parse(url)?.host,
+              })),
+            )}
+            recommendedMessages={agent.recommendedMessages}
           />
-
-          <ContainerMain className="flex flex-1 flex-col">
-            <TabsMainContent view="default">
-              <MessageScrollerContent className="h-auto min-h-0 flex-1">
-                <ChatMessageItems
-                  agentId={agentId}
-                  activityId={activityId}
-                  agentColor={agent.color}
-                  agentIcon={agent.icon}
-                />
-              </MessageScrollerContent>
-            </TabsMainContent>
-          </ContainerMain>
-        </ContainerChat>
-
-        <ChatComposeMessage
-          agentColor={agent.color}
-          mcpServers={agent.roles.flatMap((role) =>
-            (role.mcps ?? []).map(({ id, name, url }) => ({
-              id,
-              name,
-              host: URL.parse(url)?.host,
-            })),
-          )}
-          recommendedMessages={agent.recommendedMessages}
-        />
-      </ChatComposeMessageContext>
-    </ChatContext>
+        </ChatComposeMessageContext>
+      </ChatContext>
+    </ActivityContext>
   );
 }

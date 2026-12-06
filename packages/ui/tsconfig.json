@@ -1,8 +1,14 @@
 {
   "compilerOptions": {
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "paths": {
+      "@schornio/aibox-package-ui/*": ["./src/*"]
+    }
   },
   "exclude": ["postcss.config.mjs", "src/**/*.stories.tsx"],
   "extends": "../../tsconfig.base.json",
-  "include": ["src", "eslint.config.ts", "types.d.ts"]
+  "include": ["src", "eslint.config.ts", "types.d.ts", "vite.config.ts"]
 }

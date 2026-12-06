@@ -1,3 +1,4 @@
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import {
   Empty,
   EmptyContent,
@@ -38,10 +39,7 @@ export default async function Page() {
         <>
           <Empty>
             <EmptyHeader>
-              <EmptyMedia
-                className="bg-green-500/10 text-green-500 dark:bg-green-500/20"
-                variant="icon"
-              >
+              <EmptyMedia variant="icon">
                 <Building2 />
               </EmptyMedia>
               <EmptyTitle>{t("activeTitle")}</EmptyTitle>
@@ -58,7 +56,7 @@ export default async function Page() {
 
           <EditSAMLAttributeMapping ssoProvider={sso} />
 
-          <hr className="my-10" />
+          <Separator className="my-10" />
 
           <DeleteSSOProvider />
         </>

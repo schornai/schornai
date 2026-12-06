@@ -292,7 +292,7 @@ import { SidebarNewChat } from "../../apps/web/app/(main)/_components/SidebarNew
 import { SidebarActivitesRealtime } from "../../apps/web/app/(main)/_components/SidebarActivitesRealtime";
 it("creates a chat for the current agent and hides the action on unrelated routes", () => {
   client.pathname = "/agent/agent/activity";
-  const view = wrap(<SidebarNewChat />);
+  const view = wrap(<SidebarNewChat typeInfos={types} />);
   fireEvent.click(screen.getByRole("button", { name: "labelNewChat" }));
   expect(client.push.mock.lastCall![0]).toMatch(
     /^\/agent\/agent\/[0-9a-f-]{36}$/,
@@ -301,7 +301,7 @@ it("creates a chat for the current agent and hides the action on unrelated route
   view.rerender(
     <SidebarProvider>
       <ActivityContextProvider typeInfos={types}>
-        <SidebarNewChat />
+        <SidebarNewChat typeInfos={types} />
       </ActivityContextProvider>
     </SidebarProvider>,
   );

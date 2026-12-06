@@ -1,3 +1,4 @@
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import { getCurrentUserConfigFavorites } from "../../../_models/currentUserConfigFavorites";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -68,7 +69,7 @@ export default async function Page({
           </Button>
         </div>
       </ContainerMain>
-      <hr className="my-10" />
+      <Separator className="my-10" />
       <ContainerMain size="narrow" className="flex flex-col gap-3">
         <h2 title={t("labelHelp")}>
           <Info className="mx-auto" size={40} />

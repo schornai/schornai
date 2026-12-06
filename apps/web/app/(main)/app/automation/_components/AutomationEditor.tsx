@@ -1,4 +1,5 @@
 "use client";
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import { EditorHeaderTitle } from "../../../../_components/EditorHeaderTitle";
 import {
   EditorActions,
@@ -948,7 +949,7 @@ export function AutomationEditor({
             </FieldGroup>
           </FieldSet>
         </ContainerMain>
-        <hr className="my-10" />
+        <Separator className="my-10" />
         <AutomationEditorAppearance
           value={value}
           initial={initial}

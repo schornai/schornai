@@ -5,7 +5,6 @@
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
-/* todo, glaub die pfade passen nicht */
 @source "../../../../apps/web/**/*.{ts,tsx}";
 @source "../../../../packages/ui/src/**/*.{ts,tsx}";
 
@@ -79,7 +78,7 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-montserrat, sans-serif);
 }
 
 :root {
@@ -159,6 +158,9 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  :where(h1, h2, h3, h4, h5, h6) {
+    @apply font-heading;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {

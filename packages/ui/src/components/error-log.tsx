@@ -24,7 +24,7 @@ let errorLogStorageCache: ErrorLogStorage | undefined = undefined;
 const listeners = new Set<() => void>();
 
 export function getSnapshot(): ErrorLog[] {
-  if (!globalThis.localStorage) {
+  if (typeof window === "undefined" || !window.localStorage) {
     return SERVER_SNAPSHOT;
   }
 
@@ -33,7 +33,7 @@ export function getSnapshot(): ErrorLog[] {
   }
 
   try {
-    const item = globalThis.localStorage.getItem(LOCAL_STORAGE_KEY);
+    const item = window.localStorage.getItem(LOCAL_STORAGE_KEY);
 
     if (item) {
       const deserializedItem = JSON.parse(item) as unknown;
@@ -63,7 +63,7 @@ export function getSnapshot(): ErrorLog[] {
       errorLogs: newErrorLogs.slice(-100),
     };
 
-    globalThis.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(value));
+    window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(value));
     errorLogStorageCache = undefined;
 
     return newErrorLogs;
@@ -75,14 +75,14 @@ export function getServerSnapshot(): ErrorLog[] {
 }
 
 function setSnapshot(errorLogs: ErrorLog[]) {
-  if (!globalThis.localStorage) {
+  if (typeof window === "undefined" || !window.localStorage) {
     return;
   }
 
   const value: z.infer<typeof errorLogStorageSchema> = {
     errorLogs: errorLogs.slice(-100),
   };
-  globalThis.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(value));
+  window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(value));
   errorLogStorageCache = undefined;
 
   for (const listener of listeners) {

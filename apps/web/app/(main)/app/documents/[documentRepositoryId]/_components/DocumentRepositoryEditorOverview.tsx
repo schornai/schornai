@@ -1,5 +1,6 @@
 "use client";
 
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import { AlertDescription } from "@schornio/aibox-package-ui/components/alert";
 import { BotMessageSquare, Zap, Settings2 } from "lucide-react";
 import {
@@ -114,7 +115,7 @@ export function DocumentRepositoryEditorOverview({
             </Checklist>
           </ContainerMain>
 
-          <hr className="my-10" />
+          <Separator className="my-10" />
         </>
       ) : undefined}
 

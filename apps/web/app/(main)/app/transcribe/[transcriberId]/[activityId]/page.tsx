@@ -1,7 +1,5 @@
 import { redirect } from "next/navigation";
 
-export const instant = false;
-
 export default async function Page({
   params,
 }: PageProps<"/app/transcribe/[transcriberId]/[activityId]">) {

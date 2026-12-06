@@ -1,5 +1,6 @@
 "use client";
 
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -367,7 +368,7 @@ export function AgentEditorRoleDocumentRepositoryMounts({
               </AlertDialog>
             </div>
           </FieldGroup>
-          <hr className="my-5 border-dashed" />
+          <Separator className="my-5 border-t border-dashed bg-transparent" />
         </Fragment>
       ))}
       <Button

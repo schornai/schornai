@@ -5,6 +5,7 @@ import {
   CardContent,
   CardFooter,
 } from "@schornio/aibox-package-ui/components/card";
+import { Button } from "@schornio/aibox-package-ui/components/button";
 import { Star } from "lucide-react";
 import { cn } from "@schornio/aibox-package-ui/lib/utils";
 import { useFeedback } from "./FeedbackContext";
@@ -37,61 +38,26 @@ export function StarRatingCard() {
         onMouseEnter={() => setStarsHovered(starsClicked)}
         onMouseLeave={() => setStarsHovered(undefined)}
       >
-        <button
-          className={cn("scale-75 p-3 text-yellow-100 transition", {
-            "scale-100 text-yellow-300": starsClicked >= 1,
-            "text-muted": starsHovered ? starsHovered < 1 : starsClicked < 1,
-          })}
-          onClick={() => onStarClicked(1)}
-          onMouseEnter={() => setStarsHovered(1)}
-          type="button"
-        >
-          <Star size={50} />
-        </button>
-        <button
-          className={cn("scale-75 p-3 text-yellow-100 transition", {
-            "scale-100 text-yellow-300": starsClicked >= 2,
-            "text-muted": starsHovered ? starsHovered < 2 : starsClicked < 2,
-          })}
-          onClick={() => onStarClicked(2)}
-          onMouseEnter={() => setStarsHovered(2)}
-          type="button"
-        >
-          <Star size={50} />
-        </button>
-        <button
-          className={cn("scale-75 p-3 text-yellow-100 transition", {
-            "scale-100 text-yellow-300": starsClicked >= 3,
-            "text-muted": starsHovered ? starsHovered < 3 : starsClicked < 3,
-          })}
-          onClick={() => onStarClicked(3)}
-          onMouseEnter={() => setStarsHovered(3)}
-          type="button"
-        >
-          <Star size={50} />
-        </button>
-        <button
-          className={cn("scale-75 p-3 text-yellow-100 transition", {
-            "scale-100 text-yellow-300": starsClicked >= 4,
-            "text-muted": starsHovered ? starsHovered < 4 : starsClicked < 4,
-          })}
-          onClick={() => onStarClicked(4)}
-          onMouseEnter={() => setStarsHovered(4)}
-          type="button"
-        >
-          <Star size={50} />
-        </button>
-        <button
-          className={cn("scale-75 p-3 text-yellow-100 transition", {
-            "scale-100 text-yellow-300": starsClicked >= 5,
-            "text-muted": starsHovered ? starsHovered < 5 : starsClicked < 5,
-          })}
-          onClick={() => onStarClicked(5)}
-          onMouseEnter={() => setStarsHovered(5)}
-          type="button"
-        >
-          <Star size={50} />
-        </button>
+        {[1, 2, 3, 4, 5].map((stars) => (
+          <Button
+            key={stars}
+            type="button"
+            size="icon-lg"
+            variant="ghost"
+            aria-label={t("starRating", { stars })}
+            aria-pressed={starsClicked === stars}
+            onClick={() => onStarClicked(stars)}
+            onMouseEnter={() => setStarsHovered(stars)}
+          >
+            <Star
+              className={cn(
+                "text-muted-foreground",
+                stars <= (starsHovered ?? starsClicked) &&
+                  "text-primary dark:text-card-foreground fill-current",
+              )}
+            />
+          </Button>
+        ))}
       </CardContent>
       <CardFooter>
         <p className="w-full text-center">

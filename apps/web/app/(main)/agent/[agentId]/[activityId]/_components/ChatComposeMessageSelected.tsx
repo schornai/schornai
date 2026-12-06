@@ -303,7 +303,7 @@ export function ChatComposeMessageSelected({
             render={
               <Button
                 className={cn({
-                  "bg-primary/10 text-primary dark:bg-primary/80 dark:hover:bg-primary/50 hover:bg-primary/20 px-0.5 dark:text-white":
+                  "bg-primary/10 text-primary dark:bg-primary/80 dark:hover:bg-primary/50 hover:bg-primary/20 dark:text-primary-foreground px-0.5":
                     selectedCurrentMessage?.content.thinking ?? defaultThinking,
                 })}
                 disabled={selectedCurrentMessage?.state === "submitted"}
@@ -335,7 +335,7 @@ export function ChatComposeMessageSelected({
                 <TooltipTrigger
                   render={
                     <Button
-                      className="aria-expanded:bg-primary/10 aria-expanded:text-primary aria-expanded:dark:bg-primary/80 aria-expanded:dark:hover:bg-primary/50 aria-expanded:hover:bg-primary/20 px-0.5 aria-expanded:dark:text-white"
+                      className="aria-expanded:bg-primary/10 aria-expanded:text-primary aria-expanded:dark:bg-primary/80 aria-expanded:dark:hover:bg-primary/50 aria-expanded:hover:bg-primary/20 aria-expanded:dark:text-primary-foreground px-0.5"
                       size={messageBatch.length > 1 ? "sm" : "icon-sm"}
                       variant="ghost"
                     >

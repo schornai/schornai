@@ -7,7 +7,7 @@ import { BotMessageSquare } from "lucide-react";
 import { TabsChat } from "../_components/TabsChat";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
 import { getAIModels } from "../../../../../_models/getAIModels";
-import { getAgentById } from "@schornio/aibox-package-database/agent/getAgentById";
+import { getAgentById } from "../../_models/getAgentById";
 import { getCurrentUserConfigFavorites } from "../../../../../_models/currentUserConfigFavorites";
 import { getDocumentRepositories } from "../../../../../_models/getDocumentRepositories";
 import { getAgentInfoTranscriber } from "../../../../../_models/getAgentInfoTranscriber";
@@ -29,7 +29,7 @@ export default async function Page(
     models,
     { claims: workspaces },
   ] = await Promise.all([
-    tryAsync(() => getAgentById(agentId, { supabase })),
+    tryAsync(() => getAgentById(agentId)),
     getCurrentUserConfigFavorites(),
     getDocumentRepositories(),
     getAIModels(),

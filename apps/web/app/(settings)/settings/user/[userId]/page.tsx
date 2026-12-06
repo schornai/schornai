@@ -1,3 +1,4 @@
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import { Building2, KeyRound, Pencil, UsersRound } from "lucide-react";
 import {
   Empty,
@@ -84,14 +85,14 @@ export default async function Page(
           userId={user.id}
         />
 
-        <hr className="my-10" />
+        <Separator className="my-10" />
 
         <EditorName
           defaultFirstName={user.firstName}
           defaultLastName={user.lastName}
           targetUserId={user.id}
         />
-        <hr className="my-10" />
+        <Separator className="my-10" />
         <ContainerMain>
           <UserResetKey
             key={user.id}

@@ -1,4 +1,5 @@
 import { createSupabaseAnonClient } from "@/lib/supabase/createSupabaseAnonClient";
+import { cache } from "react";
 import { getSystemConfig } from "@schornio/aibox-package-database/config/getSystemConfig";
 import { trySync } from "@schornio/aibox-package-utils/trySync";
 import { z } from "zod/mini";
@@ -32,41 +33,41 @@ function isLegacyTheme(
   return !("version" in theme);
 }
 
-export async function getSystemConfigTheme(): Promise<
-  z.infer<typeof themeSchema>
-> {
-  const supabase = createSupabaseAnonClient();
-  const themeConfigString = await getSystemConfig("theme", { supabase });
+export const getSystemConfigTheme = cache(
+  async (): Promise<z.infer<typeof themeSchema>> => {
+    const supabase = createSupabaseAnonClient();
+    const themeConfigString = await getSystemConfig("theme", { supabase });
 
-  const { data: parsedThemeConfig } = trySync(
-    () => JSON.parse(themeConfigString ?? "") as unknown,
-  );
+    const { data: parsedThemeConfig } = trySync(
+      () => JSON.parse(themeConfigString ?? "") as unknown,
+    );
 
-  const { data: themeWithLegacySupportConfig } =
-    themeWithLegacySupportSchema.safeParse(parsedThemeConfig);
+    const { data: themeWithLegacySupportConfig } =
+      themeWithLegacySupportSchema.safeParse(parsedThemeConfig);
 
-  if (!themeWithLegacySupportConfig) {
+    if (!themeWithLegacySupportConfig) {
+      return {
+        version: "theme-v2",
+      };
+    }
+
+    const legacyLogoDe = isLegacyTheme(themeWithLegacySupportConfig)
+      ? themeWithLegacySupportConfig.logo
+      : undefined;
+
+    const legacyLogo = legacyLogoDe ? { de: legacyLogoDe } : undefined;
+
     return {
+      colors: isLegacyTheme(themeWithLegacySupportConfig)
+        ? themeWithLegacySupportConfig.chatbot?.colors.map((color) => ({
+            ...color,
+            id: crypto.randomUUID(),
+          }))
+        : themeWithLegacySupportConfig?.colors,
+      logo: isLegacyTheme(themeWithLegacySupportConfig)
+        ? legacyLogo
+        : themeWithLegacySupportConfig.logo,
       version: "theme-v2",
     };
-  }
-
-  const legacyLogoDe = isLegacyTheme(themeWithLegacySupportConfig)
-    ? themeWithLegacySupportConfig.logo
-    : undefined;
-
-  const legacyLogo = legacyLogoDe ? { de: legacyLogoDe } : undefined;
-
-  return {
-    colors: isLegacyTheme(themeWithLegacySupportConfig)
-      ? themeWithLegacySupportConfig.chatbot?.colors.map((color) => ({
-          ...color,
-          id: crypto.randomUUID(),
-        }))
-      : themeWithLegacySupportConfig?.colors,
-    logo: isLegacyTheme(themeWithLegacySupportConfig)
-      ? legacyLogo
-      : themeWithLegacySupportConfig.logo,
-    version: "theme-v2",
-  };
-}
+  },
+);

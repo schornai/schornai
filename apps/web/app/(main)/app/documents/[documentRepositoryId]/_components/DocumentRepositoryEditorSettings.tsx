@@ -1,4 +1,5 @@
 "use client";
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import { XRAGIdentitySettings } from "../../../../../_components/xrag/XRAGIdentitySettings";
 import { useDocumentRepositoryEditor } from "./DocumentRepositoryEditor";
 import { DocumentRepositoryEditorSettingsAppearance } from "./DocumentRepositoryEditorSettingsAppearance";
@@ -15,17 +16,17 @@ export function DocumentRepositoryEditorSettings({
     <>
       <DocumentRepositoryEditorSettingsDescription />
 
-      <hr className="my-10" />
+      <Separator className="my-10" />
 
       <DocumentRepositoryEditorSettingsAppearance />
 
-      <hr className="my-10" />
+      <Separator className="my-10" />
 
       <DocumentRepositoryEditorSettingsWorkspace />
 
       {mode === "update" && defaultDocumentRepository?.id && (
         <>
-          <hr className="my-10" />
+          <Separator className="my-10" />
           <XRAGIdentitySettings
             kind="documentRepository"
             id={defaultDocumentRepository.id}

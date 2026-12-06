@@ -1,3 +1,6 @@
+"use client";
+
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import { CircleCheck, CircleX, Heart, LoaderCircle } from "lucide-react";
 import {
   Dialog,
@@ -26,7 +29,7 @@ export function Actions() {
 
   return (
     <>
-      <hr />
+      <Separator />
       <ContainerMain className="p-3">
         <div className="mx-auto my-10 flex w-fit flex-col gap-3">
           <ButtonFeedbackMailto feedbackText={feedbackText} />
@@ -61,7 +64,7 @@ export function Actions() {
           </Dialog>
         </div>
         <div className="my-10 flex flex-col items-center gap-5">
-          <Heart size={32} className="text-red-500" />
+          <Heart size={32} className="text-primary dark:text-foreground" />
           <p>{t("thankYou")}</p>
         </div>
       </ContainerMain>
@@ -105,10 +108,10 @@ function ButtonFeedbackClipboard({ feedbackText }: { feedbackText: string }) {
         <LoaderCircle className="text-muted-foreground animate-spin" />
       ) : undefined}
       {clipboardState === "success" ? (
-        <CircleCheck className="text-green-500" />
+        <CircleCheck className="text-foreground" />
       ) : undefined}
       {clipboardState === "error" ? (
-        <CircleX className="text-red-500" />
+        <CircleX className="text-destructive" />
       ) : undefined}
     </Button>
   );

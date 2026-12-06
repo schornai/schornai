@@ -1,4 +1,5 @@
 "use client";
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import { useRouter } from "next/navigation";
 import { useT } from "next-i18next/client";
 import { Zap, Settings2, MessageSquare } from "lucide-react";
@@ -105,7 +106,7 @@ export function AutomationEditorOverview({
               ))}
             </Checklist>
           </ContainerMain>
-          <hr className="my-10" />
+          <Separator className="my-10" />
         </>
       )}
       <ContainerMain className="flex flex-col gap-4">

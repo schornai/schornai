@@ -1,3 +1,6 @@
+"use client";
+
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import {
   Alert,
   AlertDescription,
@@ -60,7 +63,7 @@ export function ErrorLogs() {
 
   return (
     <>
-      <hr />
+      <Separator />
       <ContainerMain className="p-3">
         <h2 className="my-10 text-center text-xl font-bold">{t("heading")}</h2>
 

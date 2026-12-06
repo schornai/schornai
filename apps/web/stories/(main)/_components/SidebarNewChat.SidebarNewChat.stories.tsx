@@ -4,7 +4,7 @@ import { SidebarNewChat } from "../../../app/(main)/_components/SidebarNewChat";
 const meta = {
   title: "Web/(main)/SidebarNewChat",
   component: SidebarNewChat,
-  args: {},
+  args: { typeInfos: new Map() },
 } satisfies Meta<typeof SidebarNewChat>;
 export default meta;
 type Story = StoryObj<typeof meta>;

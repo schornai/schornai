@@ -2,20 +2,46 @@ import "@schornio/aibox-package-ui/globals.css";
 
 import { CodeProvider } from "@schornio/aibox-package-ui/components/code";
 import { I18nProvider } from "./_components/I18nProvider";
+import Loading from "./loading";
 import type { Metadata } from "next";
 import { Montserrat } from "next/font/google";
+import { Suspense } from "react";
+import Script from "next/script";
 import { ThemeProvider } from "./_components/ThemeProvider";
 import { TooltipProvider } from "@schornio/aibox-package-ui/components/tooltip";
 import { cn } from "@schornio/aibox-package-ui/lib/utils";
 import i18nConfig from "../i18n.config";
-import { getT, initServerI18next } from "next-i18next/server";
-import { getLanguageDirection } from "../lib/languages";
+import { initServerI18next } from "next-i18next/server";
+import {
+  fallbackLanguage,
+  getLanguageDirection,
+  supportedLanguages,
+} from "../lib/languages";
 
 initServerI18next(i18nConfig);
 
-const montserrat = Montserrat({ subsets: ["latin"] });
+const montserrat = Montserrat({
+  // A shared shadcn preset can replace this font. Load only the font selected by CSS.
+  preload: false,
+  subsets: ["latin"],
+  variable: "--font-montserrat",
+});
 
-export const instant = false;
+// The i18n proxy persists its negotiated language before the browser parses the shell.
+const languageDirections = Object.fromEntries(
+  supportedLanguages.map((language) => [
+    language,
+    getLanguageDirection(language),
+  ]),
+);
+const initializeDocumentLanguage = `{
+  const language = document.cookie.match(/(?:^|;\\s*)i18next=([^;]+)/)?.[1];
+  const directions = ${JSON.stringify(languageDirections)};
+  if (Object.hasOwn(directions, language)) {
+    document.documentElement.lang = language;
+    document.documentElement.dir = directions[language];
+  }
+}`;
 
 export const metadata: Metadata = {
   appleWebApp: true,
@@ -27,19 +53,28 @@ export const metadata: Metadata = {
   title: "schorn.ai App",
 };
 
-export default async function RootLayout(props: LayoutProps<"/">) {
-  const { lng } = await getT();
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang={lng} dir={getLanguageDirection(lng)} suppressHydrationWarning>
-      <body className={cn(montserrat.className, "antialiased")}>
+    <html
+      lang={fallbackLanguage}
+      dir={getLanguageDirection(fallbackLanguage)}
+      className={cn("font-sans", montserrat.variable)}
+      suppressHydrationWarning
+    >
+      <head>
+        <Script id="document-language" strategy="beforeInteractive">
+          {initializeDocumentLanguage}
+        </Script>
+      </head>
+      <body className="antialiased">
         <ThemeProvider>
-          <I18nProvider>
-            <TooltipProvider>
-              <CodeProvider>
-                <div className="flex min-h-svh flex-col">{props.children}</div>
-              </CodeProvider>
-            </TooltipProvider>
-          </I18nProvider>
+          <Suspense fallback={<Loading />}>
+            <I18nProvider>
+              <TooltipProvider>
+                <CodeProvider>{children}</CodeProvider>
+              </TooltipProvider>
+            </I18nProvider>
+          </Suspense>
         </ThemeProvider>
       </body>
     </html>

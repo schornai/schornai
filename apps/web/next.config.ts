@@ -29,6 +29,11 @@ const nextConfig: NextConfig = {
     useTypeScriptCli: true,
   },
   output: "standalone",
+  // Realtime documents and providers must share the same Yjs constructors on the server.
+  serverExternalPackages: ["yjs"],
+  outputFileTracingExcludes: {
+    "/*": ["./storybook-static/**/*", "./stories/**/*"],
+  },
   // The AI SDK loads undici dynamically, so keep it in the runtime image.
   outputFileTracingIncludes: {
     "/*": [`${relative(import.meta.dirname, undiciDirectory)}/**/*`],

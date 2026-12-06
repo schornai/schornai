@@ -8,11 +8,13 @@ meta:
   role_scope: "Eigenes Konto"
   prerequisites: "Die Adresse deiner schorn.ai-Instanz und ein eingerichteter Zugang."
   status: "verfügbar"
-  last_verified: "2026-11-22"
+  last_verified: "2026-12-06"
   source_files:
     [
       "apps/web/app/(settings)/_components/Sidebar.tsx",
-      "apps/web/app/(main)/page.tsx",
+      "apps/web/app/(main)/(dashboard)/page.tsx",
+      "apps/web/app/(main)/(dashboard)/layout.tsx",
+      "apps/web/app/(main)/_components/DashboardFavorites.tsx",
       "apps/web/app/(main)/_components/Sidebar.tsx",
     ]
 ---
@@ -35,7 +37,7 @@ Beispiel: „Fasse diesen Text in fünf Stichpunkten zusammen. Nenne anschließe
 
 ## Dashboard und Navigation
 
-Die Startseite `/` zeigt eine Begrüßung, gegebenenfalls einen Willkommenstext deiner Organisation und deine Favoriten. Über **Alle Agenten** und **Zu den Apps** gelangst du zu den vollständigen Übersichten. Die Seitenleiste führt außerdem zu Arbeitsplätzen und Verlauf. Über das Kontomenü erreichst du dein Profil und die Abmeldung.
+Die Startseite `/` zeigt eine Begrüßung, gegebenenfalls einen Willkommenstext deiner Organisation und deine Favoriten. Während deine Favoriten laden, kannst du über **Alle Agenten** und **Zu den Apps** bereits die vollständigen Übersichten öffnen. Die Seitenleiste führt außerdem zu Arbeitsplätzen und Verlauf. Über das Kontomenü erreichst du dein Profil und die Abmeldung.
 
 Auf dem Smartphone schließt sich die Seitenleiste, sobald du zu einer anderen Seite wechselst.
 

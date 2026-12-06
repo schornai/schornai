@@ -1,5 +1,3 @@
-"use client";
-
 import {
   HeaderMain,
   HeaderMainContent,
@@ -7,10 +5,10 @@ import {
 import { PackageOpen } from "lucide-react";
 import XRAGUpload from "./_components/XRAGUpload";
 import XRAGUploadProvider from "./_components/XRAGUploadProvider";
-import { useT } from "next-i18next/client";
+import { getT } from "next-i18next/server";
 
-export default function Page() {
-  const { t } = useT("settings", { keyPrefix: "xrag.page" });
+export default async function Page() {
+  const { t } = await getT("settings", { keyPrefix: "xrag.page" });
 
   return (
     <XRAGUploadProvider>
