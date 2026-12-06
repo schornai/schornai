@@ -154,6 +154,17 @@ wie bei den Apps Vorrang. Setup-Bundles werden bei aktivem `development.workspac
 abgewiesen. Vollständige Setup-/Migrationstests verwenden eine eigene
 Produktionskonfiguration, damit sie nicht die Quellcodeumgebung ersetzen.
 
+Wenn Box und Entwicklung auf demselben Rechner abwechselnd dieselbe installierte
+Supabase-Instanz verwenden, trägst du in `.service-dev/config.json` unter
+`development.boxSupabaseConfig` den absoluten Pfad zur `config.json` der Box ein.
+Die Entwicklung braucht die Rolle `core` und verwendet Supabase als externen
+Dienst. API-Adresse, Zugangsdaten und Hook-Signaturschlüssel müssen zur Box passen.
+Lass deren Supabase-Stack laufen und beende den bisherigen Core, bevor du wechselst.
+`npm run dev:service` richtet den gemeinsamen Auth-Hook beim Start auf den
+Entwicklungsserver auf Port 3003. Beim nächsten regulären Start der Box mit der
+Rolle `supabase` übernimmt Compose wieder das dort konfigurierte Hook-Ziel.
+Die Umschaltung gilt für alle Anmeldungen und Token-Erneuerungen dieser Instanz.
+
 Modelle, Logs und sonstige lokale Daten liegen im Ordner der Dev-Konfiguration.
 Bestehende Produktionsdaten werden nicht übernommen. Whisper-Dateien gehören
 nach `.service-dev/mlx/whisper/models/<fileSystemIdentifier>`, Ollama-Modelle

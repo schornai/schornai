@@ -14,7 +14,7 @@ const endpoint = z.url().refine((value) => {
     !url.search
   );
 });
-export const configSchema = z.strictObject({
+const machineConfig = z.strictObject({
   version: z.literal(1),
   id: z.uuid(),
   services: z
@@ -86,9 +86,20 @@ export const configSchema = z.strictObject({
       workspace: z
         .string()
         .refine(isAbsolute, "Development workspace must be an absolute path"),
+      boxSupabaseConfig: z.string().refine(isAbsolute).optional(),
     })
     .optional(),
 });
+export const configSchema = machineConfig.refine(
+  (config) =>
+    !config.development?.boxSupabaseConfig ||
+    (config.services.includes("core") && !config.services.includes("supabase")),
+  {
+    path: ["development", "boxSupabaseConfig"],
+    message:
+      "Sharing the Box Auth hook requires development Core with external Supabase.",
+  },
+);
 export type ServiceConfig = z.infer<typeof configSchema>;
 export type Context = Awaited<ReturnType<typeof loadConfig>>;
 export const defaultConfigPath = () =>
