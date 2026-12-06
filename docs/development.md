@@ -133,6 +133,14 @@ instance already running before service startup stays running after shutdown;
 one started by the service is stopped with its data preserved. The service never
 performs a seed reset as part of normal startup or shutdown.
 
+To alternate between installed Core and development Core using the same local
+Box database, keep the Box Supabase stack running. In the development config,
+set `development.boxSupabaseConfig` to the absolute path to the installed Box
+config and select `core` with external Supabase. Configure the web app with the
+Box API URL, keys and hook signing secret. Starting development directs the
+instance's Auth hook to port 3003 on the Docker host. A regular Box start with
+the Supabase role restores its configured hook destination.
+
 Development data, logs, model files, and the control socket live under
 `.service-dev`. MLX models go in
 `.service-dev/mlx/whisper/models/<fileSystemIdentifier>`; Ollama manifests go in

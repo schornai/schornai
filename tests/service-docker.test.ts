@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { ChildProcess } from "node:child_process";
 import type { Context } from "../packages/service/src/config.ts";
-import { configSchema } from "../packages/service/src/config.ts";
+import { configSchema, loadConfig } from "../packages/service/src/config.ts";
 import { Services } from "../packages/service/src/services.ts";
 import { ensureDocker } from "../packages/service/src/docker.ts";
 import {
@@ -11,7 +11,7 @@ import {
   completion,
   terminate,
 } from "../packages/service/src/process.ts";
-import { mkdtemp, rm, stat } from "node:fs/promises";
+import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 const processCommands = vi.hoisted(() => ({ execute: vi.fn() }));
@@ -145,6 +145,87 @@ it("reports local Supabase availability without logging its credentials", async 
     await services.stop();
   }
 });
+
+it("switches just the shared Box hook for development and uses the installed settings on Box startup", async () => {
+  const root = await mkdtemp(join(tmpdir(), "box-hook-"));
+  const boxSupabaseConfig = join(root, "config.json");
+  await writeFile(boxSupabaseConfig, JSON.stringify(context.config));
+  await writeFile(
+    join(root, "docker.env"),
+    "AUTH_HOOK_URL=https://box.example\n",
+  );
+  const config = {
+    ...context.config,
+    services: ["core"],
+    development: { workspace: "/test-checkout", boxSupabaseConfig },
+  };
+  const dev = new Services(
+    {
+      ...context,
+      root: join(root, "development"),
+      config: configSchema.parse(config),
+    },
+    vi.fn(),
+  );
+  const box = new Services(await loadConfig(boxSupabaseConfig), vi.fn());
+  try {
+    await dev.start();
+    await dev.stop();
+    const shared = vi
+      .mocked(run)
+      .mock.calls.map(([spec]) => spec)
+      .filter((spec) => spec.name === "supabase");
+    expect(shared).toHaveLength(1);
+    expect(shared[0]!.args).toContain(join(root, "docker.env"));
+    expect(shared[0]!.args.slice(-7)).toEqual([
+      "up",
+      "-d",
+      "--no-deps",
+      "--force-recreate",
+      "--pull",
+      "never",
+      "auth-hook",
+    ]);
+    expect(shared[0]!.env.AUTH_HOOK_URL).toBe(
+      "http://host.docker.internal:3003",
+    );
+    await box.start();
+    expect(
+      vi
+        .mocked(run)
+        .mock.calls.map(([spec]) => spec)
+        .find(
+          (spec) =>
+            spec.args.includes("api-gw") && spec.args.includes("auth-hook"),
+        )?.env.AUTH_HOOK_URL,
+    ).toBe("https://box.example");
+    await writeFile(boxSupabaseConfig, JSON.stringify(config));
+    await expect(dev.start()).rejects.toThrow("must run installed Supabase");
+  } finally {
+    await dev.stop();
+    await box.stop();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it.each([
+  { services: ["core", "supabase"] },
+  { services: ["transcriber-mlx"] },
+])(
+  "rejects incompatible roles for Box Auth hook sharing ($services)",
+  ({ services }) => {
+    expect(
+      configSchema.safeParse({
+        ...context.config,
+        services,
+        development: {
+          workspace: "/checkout",
+          boxSupabaseConfig: "/box/config.json",
+        },
+      }).success,
+    ).toBe(false);
+  },
+);
 
 it("reports shutdown failures after attempting to stop all owned services", async () => {
   const services = new Services(context, vi.fn());

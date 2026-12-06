@@ -5,7 +5,7 @@ import type { ChildProcess } from "node:child_process";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { ServiceStatus } from "@schornio/aibox-realtime/documents/services/_schema";
-import type { Context } from "./config.ts";
+import { loadConfig, type Context } from "./config.ts";
 import type { Log } from "./log.ts";
 import { completion, launch, run, terminate, type Command } from "./process.ts";
 import { binary, ensureDocker } from "./docker.ts";
@@ -188,6 +188,8 @@ export class Services {
           }
         }
       }
+      const boxConfig = this.context.config.development?.boxSupabaseConfig;
+      if (boxConfig) await this.useBoxAuthHook(boxConfig, signal);
       for (const spec of native) this.monitor(spec);
       this.log(
         "service",
@@ -199,6 +201,49 @@ export class Services {
     } finally {
       parentSignal?.removeEventListener("abort", abort);
     }
+  }
+  private async useBoxAuthHook(configPath: string, signal: AbortSignal) {
+    const box = await loadConfig(configPath);
+    const stack =
+      !box.config.development &&
+      serviceCommands(box).compose.find(({ spec }) => spec.name === "supabase");
+    if (!stack)
+      throw new Error(
+        "The selected Box configuration must run installed Supabase.",
+      );
+    const host =
+      this.context.environment.AIBOX_DOCKER_HOST ?? "host.docker.internal";
+    // The Box owns this stack. Its next regular start reapplies its configured
+    // hook URL; development must never stop the shared Auth or database.
+    try {
+      await run(
+        {
+          ...stack.spec,
+          args: [
+            ...stack.spec.args,
+            "up",
+            "-d",
+            "--no-deps",
+            // After a VM restart the running hook can retain a different
+            // network namespace even when its target URL hasn't changed.
+            "--force-recreate",
+            "--pull",
+            "never",
+            "auth-hook",
+          ],
+          env: { ...stack.spec.env, AUTH_HOOK_URL: `http://${host}:3003` },
+        },
+        () => {},
+        signal,
+      );
+    } catch (error) {
+      signal.throwIfAborted();
+      throw new Error(
+        "Could not switch the Box Auth hook. Check that the installed Supabase Auth container is running.",
+        { cause: error },
+      );
+    }
+    this.log("supabase", "Box Auth hook now points to development Core");
   }
   private monitor(spec: Command) {
     const { signal } = this.controller;
