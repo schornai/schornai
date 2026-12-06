@@ -61,6 +61,17 @@
     },
     {
       "customType": "regex",
+      "managerFilePatterns": ["external/downloads/src/ollama.ts"],
+      "matchStrings": [
+        "const ollamaVersion = \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "ollama/ollama",
+      "extractVersionTemplate": "^v(?<version>.+)$",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
       "managerFilePatterns": ["apps/document-extractor/package.json"],
       "matchStrings": ["apache/tika:(?<currentValue>[^\" ]+)"],
       "datasourceTemplate": "docker",
