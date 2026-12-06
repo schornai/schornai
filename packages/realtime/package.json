@@ -32,7 +32,7 @@
     "yjs": "^13.6.33"
   },
   "peerDependencies": {
-    "@supabase/supabase-js": "2.119.2"
+    "@supabase/supabase-js": "2.120.0"
   },
   "license": "AGPL-3.0-only",
   "repository": {
