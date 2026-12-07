@@ -20,7 +20,7 @@ export class TaskQueue<
   #getCapabilities?: (abortSignal: AbortSignal) => Promise<string[]>;
   #capabilitiesChanged?: EventTarget;
   #concurrency: number;
-  #realtimeProvider: ServerRealtimeProvider;
+  #connection: ConstructorParameters<typeof ServerRealtimeProvider>[0];
   #taskType: TTaskType;
   #workerIdentifier: string;
 
@@ -48,13 +48,37 @@ export class TaskQueue<
         : undefined;
     this.#capabilitiesChanged = config.capabilitiesChanged;
     this.#taskType = taskType;
-    this.#realtimeProvider = new ServerRealtimeProvider({
+    this.#connection = {
       documentName: getTaskQueueDocumentName(),
       serverToken: config.serverToken,
       websocketProvider:
         config.websocketProvider ?? new ServerRealtimeWebsocketProvider(),
-    });
+    };
     this.#workerIdentifier = config.workerIdentifier;
+  }
+
+  #observeQueue(workerSignal: AbortSignal, onTasksChanged: () => void) {
+    const realtime = new ServerRealtimeProvider(this.#connection);
+    const { tasks } = getTaskQueue(realtime.document);
+    const disconnected = new AbortController();
+    // The worker observes ownership granted by the coordinator. Discard its
+    // replica on disconnect so a reconnect cannot publish obsolete transitions.
+    const close = () => {
+      if (disconnected.signal.aborted) return;
+      disconnected.abort();
+      tasks.unobserve(onTasksChanged);
+      realtime.provider.off("close", close);
+      realtime.provider.destroy();
+      realtime.document.destroy();
+    };
+    tasks.observe(onTasksChanged);
+    realtime.provider.on("close", close);
+    return {
+      realtime,
+      tasks,
+      signal: AbortSignal.any([workerSignal, disconnected.signal]),
+      close,
+    };
   }
 
   async handleTask(
@@ -66,7 +90,6 @@ export class TaskQueue<
     ) => Promise<TTask["result"] extends undefined ? void : TTask["result"]>,
     { abortSignal }: { abortSignal?: AbortSignal } = {},
   ) {
-    const { tasks } = getTaskQueue(this.#realtimeProvider.document);
     const workerSignal = abortSignal ?? new AbortController().signal;
     let capabilitiesDirty = true;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -82,7 +105,7 @@ export class TaskQueue<
       wake?.();
     };
     const nextPendingTask = () => {
-      const pending = tasks
+      const pending = queue.tasks
         .toArray()
         .find(
           (task) =>
@@ -99,28 +122,30 @@ export class TaskQueue<
       // A backlog can drain while a busy worker waits for a slot or a claim reply.
       if ((wake || backlogSince !== undefined) && nextPendingTask()) wake?.();
     };
-    tasks.observe(onTasksChanged);
+    let queue = this.#observeQueue(workerSignal, onTasksChanged);
     const waitForWork = () =>
       new Promise<void>((resolve) => {
+        const { signal } = queue;
         let retryClaim: ReturnType<typeof setTimeout> | undefined;
         const resume = () => {
           clearTimeout(retryClaim);
           wake = undefined;
-          workerSignal.removeEventListener("abort", resume);
+          signal.removeEventListener("abort", resume);
           resolve();
         };
         wake = resume;
-        workerSignal.addEventListener("abort", resume, { once: true });
-        if (
-          workerSignal.aborted ||
-          (capabilitiesDirty && this.#getCapabilities)
-        )
+        signal.addEventListener("abort", resume, { once: true });
+        if (signal.aborted || (capabilitiesDirty && this.#getCapabilities))
           resume();
         else if (nextPendingTask()) retryClaim = setTimeout(resume, 1000);
       });
     this.#capabilitiesChanged?.addEventListener("change", changed);
     try {
-      while (!abortSignal?.aborted) {
+      while (!workerSignal.aborted) {
+        if (queue.signal.aborted) {
+          queue = this.#observeQueue(workerSignal, onTasksChanged);
+          backlogSince = undefined;
+        }
         if (this.#getCapabilities && capabilitiesDirty) {
           capabilitiesDirty = false;
           clearTimeout(retryTimer);
@@ -138,11 +163,15 @@ export class TaskQueue<
           if (capabilitiesDirty) continue;
         }
         try {
-          await this.#realtimeProvider.waitForSynced({
-            abortSignal: workerSignal,
-          });
+          const { realtime, signal } = queue;
+          await realtime
+            .waitForSynced({ abortSignal: signal })
+            .catch((error: unknown) => {
+              if (!workerSignal.aborted) queue.close();
+              throw error;
+            });
           if (slots.occupied === slots.capacity) {
-            await once(slots, "release");
+            await once(slots, "release", { signal });
             continue;
           }
           if (slots.occupied > 0) {
@@ -158,14 +187,14 @@ export class TaskQueue<
             );
             if (remaining > 0) {
               const waitSignal = AbortSignal.any([
-                workerSignal,
+                signal,
                 AbortSignal.timeout(remaining),
               ]);
               try {
                 await once(slots, "release", { signal: waitSignal });
                 continue;
               } catch {
-                if (workerSignal.aborted) break;
+                if (signal.aborted) continue;
               }
             }
             if (
@@ -178,28 +207,28 @@ export class TaskQueue<
           let handedToHandler = false;
           try {
             const response = await requestTaskCoordinator(
-              this.#realtimeProvider.provider,
+              realtime.provider,
               {
                 action: "claim",
                 type: this.#taskType,
                 capabilities: this.#capabilities,
                 worker: this.#workerIdentifier,
               },
-              workerSignal,
+              signal,
             );
-            if (response.task) {
+            if (response.task && !realtime.document.isDestroyed) {
               const claimedTask = decodeTaskValue<
                 Extract<TTask, { state: "claimed" }>
               >(response.task);
               const work = handleClaimedTask(
-                this.#realtimeProvider.document,
-                this.#realtimeProvider.provider,
+                realtime.document,
+                realtime.provider,
                 claimedTask,
                 (task, signal) =>
                   handler(
                     task as Extract<TTask, { state: "claimed" }>,
                     signal,
-                    this.#realtimeProvider.document,
+                    realtime.document,
                     (operation) => slots.whileWaiting(operation),
                   ),
                 workerSignal,
@@ -227,12 +256,10 @@ export class TaskQueue<
         await waitForWork();
       }
     } finally {
-      tasks.unobserve(onTasksChanged);
       clearTimeout(retryTimer);
       this.#capabilitiesChanged?.removeEventListener("change", changed);
       await Promise.all(running);
-      this.#realtimeProvider.provider.destroy();
-      this.#realtimeProvider.document.destroy();
+      queue.close();
     }
   }
 }

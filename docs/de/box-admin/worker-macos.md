@@ -8,7 +8,7 @@ meta:
   role_scope: "Ein Worker-Rechner"
   prerequisites: "Apple Silicon, passendes macOS-Setup-Bundle, erreichbarer Core und Supabase."
   status: "verfügbar"
-  last_verified: "2026-10-30"
+  last_verified: "2026-12-07"
   source_files:
     - "packages/service/src/cli.ts"
     - "packages/service/src/installer.ts"
@@ -18,6 +18,7 @@ meta:
     - "packages/utils/src/prepareTranscriberEnvironment.ts"
     - "apps/transcriber-mac/src/service/runTranscriber.ts"
     - "apps/transcriber-mac/src/service/transcribeWorker.ts"
+    - "packages/realtime/src/documents/taskQueue/TaskQueue.ts"
     - "packages/database/src/auth/createClientWithClaims.ts"
     - "packages/xrag/update/bundleUpdate.mts"
     - "apps/transcriber-mac/src/service/getInstalledModels.ts"
@@ -113,6 +114,8 @@ Installation neu. Ohne lokal vorhandene Konfiguration und Gewichte meldet der
 Transcriber keine Modellfähigkeit. Einen kurzen Audioauftrag mit genau diesem
 Modell ausführen und das Ergebnis prüfen. `service sync` fordert bei Bedarf
 einen sofortigen Abgleich an.
+
+Nach einem Neustart von Core verbindet sich der laufende Transcriber selbstständig wieder. Den Status wartender und unterbrochener Aufträge siehst du im [Aufgabenstapel](../tasks/index.md#nach-einem-realtime-neustart).
 
 Der Python-Prozess bleibt zwischen Aufträgen aktiv und hält das zuletzt verwendete Modell im Speicher. Das reduziert die Startzeit nachfolgender Aufträge mit demselben Modell; ein Modellwechsel lädt das andere Modell. Ein Abbruch beendet den Python-Prozess, der nächste Auftrag startet ihn neu. Der Arbeitsspeicher für das zuletzt verwendete Modell bleibt bis zum Wechsel oder Dienstende belegt. Das Setup-Bundle enthält den vollständigen Ordner `dist/transcribe-worker`; bei manueller Verteilung muss dieser Ordner einschließlich seiner Laufzeitdateien übernommen werden.
 
