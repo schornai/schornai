@@ -5,7 +5,7 @@ import { exec } from "./util/exec.ts";
 import { probeContains } from "./util/probeContains.ts";
 import { runDownload } from "./util/runDownload.ts";
 
-const ollamaVersion = "0.40.6";
+const ollamaVersion = "0.40.21";
 
 export async function ollama(target: string) {
   await mkdir(target, { recursive: true });
