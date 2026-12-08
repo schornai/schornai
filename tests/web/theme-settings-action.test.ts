@@ -35,7 +35,10 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }));
 import { updateThemeSettings } from "../../apps/web/app/(settings)/settings/theme/_actions/updateThemeSettings";
 
 const input = {
-  theme: { version: "theme-v2" as const },
+  theme: {
+    version: "theme-v2" as const,
+    baseCss: ':root { --primary: #662277; --font-sans: "Public Sans"; }',
+  },
   welcomeMessage: { de: "Welcome", en: "  " },
   accessMessage: { de: { subject: "Access", body: "Hello {{firstName}}" } },
 };

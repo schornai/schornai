@@ -29,25 +29,27 @@ const start: NonNullable<Story["play"]> = async ({
     name: /aufnahme stoppen|stop recording/i,
   });
   await expect(canvas.getByRole("timer")).toHaveTextContent("00:00");
-  // Let the envelope settle so the volume states have stable screenshots.
-  await waitFor(() =>
-    expect(
-      Number(
-        canvasElement
-          .querySelector<HTMLElement>('[data-slot="recording-orb"]')
-          ?.style.getPropertyValue("--audio-level"),
+  // Headless workers can need several animation frames for the meter to settle.
+  await waitFor(
+    () =>
+      expect(
+        Number(
+          canvasElement
+            .querySelector<HTMLElement>('[data-slot="recording-orb"]')
+            ?.style.getPropertyValue("--audio-level"),
+        ),
+      ).toBe(
+        Number(
+          Math.min(
+            1,
+            Math.pow(
+              Math.max(0, (parameters.audioAmplitude ?? 0.06) - 0.008) * 5,
+              0.65,
+            ),
+          ).toFixed(3),
+        ),
       ),
-    ).toBe(
-      Number(
-        Math.min(
-          1,
-          Math.pow(
-            Math.max(0, (parameters.audioAmplitude ?? 0.06) - 0.008) * 5,
-            0.65,
-          ),
-        ).toFixed(3),
-      ),
-    ),
+    { timeout: 5000 },
   );
 };
 const record: NonNullable<Story["play"]> = async (context) => {

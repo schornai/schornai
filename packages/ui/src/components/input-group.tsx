@@ -2,8 +2,8 @@
 
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
+import { cn } from "cn"
 
-import { cn } from "@schornio/aibox-package-ui/lib/utils"
 import { Button } from "@schornio/aibox-package-ui/components/button"
 import { Input } from "@schornio/aibox-package-ui/components/input"
 import { Textarea } from "@schornio/aibox-package-ui/components/textarea"

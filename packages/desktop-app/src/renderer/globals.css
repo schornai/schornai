@@ -1,28 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-
-@font-face {
-  font-family: "Montserrat";
-  font-style: normal;
-  font-weight: 400;
-  src: url("./assets/Montserrat-Regular.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Montserrat";
-  font-style: normal;
-  font-weight: 500;
-  src: url("./assets/Montserrat-Medium.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Montserrat";
-  font-style: normal;
-  font-weight: 700;
-  src: url("./assets/Montserrat-Bold.woff2") format("woff2");
-}
+@import "@schornio/aibox-package-ui/fonts.css";
 
 @theme {
+  --font-sans: "Inter Variable", sans-serif;
   --color-primary: #301083;
   --color-secondary: #afe3c0;
 }
@@ -30,7 +11,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  font-family: Montserrat;
+  font-family: var(--font-sans);
 
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);

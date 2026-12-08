@@ -134,6 +134,7 @@ describe("system config models", () => {
     });
     const theme = {
       version: "theme-v2",
+      baseCss: ':root { --font-sans: "Roboto"; }',
       colors: [
         {
           id: "color",

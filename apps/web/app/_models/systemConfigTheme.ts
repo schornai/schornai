@@ -51,22 +51,16 @@ export const getSystemConfigTheme = cache(
       };
     }
 
-    const legacyLogoDe = isLegacyTheme(themeWithLegacySupportConfig)
-      ? themeWithLegacySupportConfig.logo
-      : undefined;
+    if (!isLegacyTheme(themeWithLegacySupportConfig))
+      return themeWithLegacySupportConfig;
 
-    const legacyLogo = legacyLogoDe ? { de: legacyLogoDe } : undefined;
-
+    const { chatbot, logo } = themeWithLegacySupportConfig;
     return {
-      colors: isLegacyTheme(themeWithLegacySupportConfig)
-        ? themeWithLegacySupportConfig.chatbot?.colors.map((color) => ({
-            ...color,
-            id: crypto.randomUUID(),
-          }))
-        : themeWithLegacySupportConfig?.colors,
-      logo: isLegacyTheme(themeWithLegacySupportConfig)
-        ? legacyLogo
-        : themeWithLegacySupportConfig.logo,
+      colors: chatbot?.colors.map((color) => ({
+        ...color,
+        id: crypto.randomUUID(),
+      })),
+      logo: logo ? { de: logo } : undefined,
       version: "theme-v2",
     };
   },

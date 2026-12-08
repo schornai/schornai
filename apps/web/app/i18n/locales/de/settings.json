@@ -179,7 +179,7 @@
     "ThemeEditorDiscardChanges": {
       "labelDiscardTheme": "Änderungen verwerfen",
       "labelDiscardTitle": "Änderungen verwerfen?",
-      "labelDiscardConfirm": "Alle ungespeicherten Änderungen an Logo, Farben und Texten werden verworfen.",
+      "labelDiscardConfirm": "Alle ungespeicherten Änderungen an der Darstellung werden verworfen.",
       "labelCancel": "Abbrechen",
       "labelDiscard": "Verwerfen"
     },
@@ -194,12 +194,13 @@
       "descriptionLogos": "Ohne eigenes Logo wird überall das Systemlogo angezeigt. Dein erstes Logo gilt für alle Sprachen. Weitere Sprachvarianten ersetzen es nur in der jeweiligen Sprache.",
       "labelSave": "Speichern",
       "labelDiscard": "Verwerfen",
-      "errorValidation": "Prüfe die Farbnamen, Farbwerte und Logos vor dem Speichern.",
+      "errorValidation": "Prüfe die markierten Einstellungen vor dem Speichern.",
       "errorSave": "Das Theme konnte nicht gespeichert werden. Deine Änderungen bleiben erhalten. Bitte versuche es erneut.",
       "labelWelcome": "Text",
       "labelTabColors": "Color",
       "labelOverview": "Übersicht",
-      "labelTabLogo": "Logo"
+      "labelTabLogo": "Logo",
+      "labelBase": "Basis"
     },
     "ThemeColorEditor": {
       "labelName": "Name",
@@ -260,7 +261,12 @@
       "labelHelp": "Hilfe",
       "descriptionLogo": "Dein erstes Logo wird zum Standard für alle Sprachen ohne eigene Sprachvariante. Wenn du alle eigenen Logos entfernst, erscheint wieder das Systemlogo.",
       "descriptionText": "Der Willkommenstext erscheint auf der Start- und Anmeldeseite. Dein erster Text gilt auch für Sprachen ohne eigene Sprachvariante. Ohne eigene Texte gelten die Systemtexte.",
-      "descriptionColors": "Die Farbpalette steht für Agenten, Dokumentensammlungen und Transkriptionen zur Verfügung. Ihre Reihenfolge lässt sich per Drag-and-drop ändern."
+      "descriptionColors": "Die Farbpalette steht für Agenten, Dokumentensammlungen und Transkriptionen zur Verfügung. Ihre Reihenfolge lässt sich per Drag-and-drop ändern.",
+      "labelBase": "Basis",
+      "labelCustomBase": "Eigenes Basis-Theme",
+      "labelDefaultBase": "Standard mit Inter",
+      "labelEditBase": "Basis-Theme bearbeiten",
+      "descriptionBase": "Ein Basis-Theme legt die Farben, Rundungen und Schriften der Instanz fest."
     },
     "ThemeLanguageAdd": {
       "labelAdd": "Sprache hinzufügen",
@@ -321,6 +327,13 @@
       "descriptionPreview": "Vorschau mit Beispieldaten. Beim Erstellen einer Zugangsnachricht werden die tatsächlichen Kontodaten eingesetzt.",
       "labelExampleKey": "BEISPIEL-SCHLÜSSEL",
       "labelExampleExpiry": "27.10.2026, 14:00"
+    },
+    "ThemeBaseTab": {
+      "labelCss": "Basis-CSS",
+      "descriptionCss": "Füge den :root-Block aus shadcn/create ein. Ein zusätzlicher .dark-Block gilt im Dunkelmodus. Leere das Feld und speichere, um das Standard-Theme wiederherzustellen.",
+      "labelOpenCreate": "shadcn/create öffnen",
+      "descriptionFonts": "Verfügbare Schriften für --font-sans und --font-heading sind {{fonts}}. Andere Schriftarten werden übersprungen.",
+      "errorCss": "Füge einen gültigen :root-Block ein."
     }
   },
   "page": {

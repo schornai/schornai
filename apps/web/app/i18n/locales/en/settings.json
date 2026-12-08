@@ -179,7 +179,7 @@
     "ThemeEditorDiscardChanges": {
       "labelDiscardTheme": "Discard changes",
       "labelDiscardTitle": "Discard changes?",
-      "labelDiscardConfirm": "All unsaved changes to logos, colors, and texts will be discarded.",
+      "labelDiscardConfirm": "All unsaved appearance changes will be discarded.",
       "labelCancel": "Cancel",
       "labelDiscard": "Discard"
     },
@@ -194,12 +194,13 @@
       "descriptionLogos": "Without a custom logo, the system logo is shown everywhere. Your first logo applies to all languages. Additional language variants replace it only for their respective language.",
       "labelSave": "Save",
       "labelDiscard": "Discard",
-      "errorValidation": "Check color names, color values, and logos before saving.",
+      "errorValidation": "Check the highlighted settings before saving.",
       "errorSave": "The theme could not be saved. Your changes have been kept. Please try again.",
       "labelWelcome": "Text",
       "labelTabColors": "Color",
       "labelOverview": "Overview",
-      "labelTabLogo": "Logo"
+      "labelTabLogo": "Logo",
+      "labelBase": "Base"
     },
     "ThemeColorEditor": {
       "labelName": "Name",
@@ -260,7 +261,12 @@
       "labelHelp": "Help",
       "descriptionLogo": "Your first logo becomes the default for all languages without their own variant. Removing all custom logos restores the system logo.",
       "descriptionText": "The welcome text appears on the home and sign-in pages. Your first text also applies to languages without their own variant. Without custom text, the system texts are used.",
-      "descriptionColors": "The color palette is available for agents, document repositories, and transcriptions. Drag and drop colors to change their order."
+      "descriptionColors": "The color palette is available for agents, document repositories, and transcriptions. Drag and drop colors to change their order.",
+      "labelBase": "Base",
+      "labelCustomBase": "Custom base theme",
+      "labelDefaultBase": "Default with Inter",
+      "labelEditBase": "Edit base theme",
+      "descriptionBase": "A base theme sets the colors, corner radii, and fonts for the instance."
     },
     "ThemeLanguageAdd": {
       "labelAdd": "Add language",
@@ -321,6 +327,13 @@
       "descriptionPreview": "Preview with example data. Actual account details are inserted when creating an access message.",
       "labelExampleKey": "EXAMPLE-KEY",
       "labelExampleExpiry": "27 October 2026, 2:00 PM"
+    },
+    "ThemeBaseTab": {
+      "labelCss": "Base CSS",
+      "descriptionCss": "Paste the :root block from shadcn/create. An optional .dark block applies in dark mode. Clear the field and save to restore the default theme.",
+      "labelOpenCreate": "Open shadcn/create",
+      "descriptionFonts": "Available fonts for --font-sans and --font-heading are {{fonts}}. Other fonts are skipped.",
+      "errorCss": "Enter a valid :root block."
     }
   },
   "page": {

@@ -1348,11 +1348,9 @@ it.each([
       const signin = await signInPage({
         searchParams: Promise.resolve({}),
       } as any);
-      for (const page of [home, signin]) {
-        expect(component(page, "MarkdownProse").props.children).toBe(
-          expected ?? "_welcomeMessage",
-        );
-      }
+      const welcome = expected ?? "_welcomeMessage";
+      expect(component(home, "MarkdownProse").props.children).toBe(welcome);
+      expect(component(signin, "SignInWelcome").props.children).toBe(welcome);
       const logo = await LogoData({});
       if (expected) {
         expect(logo.type).toBe("img");

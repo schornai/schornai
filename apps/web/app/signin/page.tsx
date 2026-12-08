@@ -4,7 +4,7 @@ import {
 } from "@schornio/aibox-package-ui/components/field";
 import { AlreadySignedIn } from "./_components/AlreadySignedIn";
 import { Footer } from "../_components/Footer";
-import { MarkdownProse } from "@schornio/aibox-package-ui/components/markdown-prose";
+import { SignInWelcome } from "./_components/SignInWelcome";
 import { PasswordSignIn } from "./_components/PasswordSignIn";
 import { SSOSignIn } from "./_components/SSOSignIn";
 import { getCurrentUserProfile } from "../_models/getCurrentUserProfile";
@@ -57,13 +57,9 @@ export default async function Page(params: PageProps<"/signin">) {
   return (
     <>
       <div className="grid flex-1 grid-cols-1 lg:grid-cols-2">
-        <div className="bg-primary text-primary-foreground flex items-center justify-center">
-          <div className="max-w-lg p-3">
-            <MarkdownProse className="prose-invert">
-              {getThemeLocalized(welcomeMessage, lng) ?? t("_welcomeMessage")}
-            </MarkdownProse>
-          </div>
-        </div>
+        <SignInWelcome>
+          {getThemeLocalized(welcomeMessage, lng) ?? t("_welcomeMessage")}
+        </SignInWelcome>
         <div className="flex flex-col justify-center py-10">
           {currentUserProfile ? (
             <AlreadySignedIn user={currentUserProfile} />

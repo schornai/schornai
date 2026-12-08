@@ -32,7 +32,7 @@ export function addSettingsTools(
   };
   add(
     "platform_theme_get",
-    "Read saved theme, welcome messages and account invitation templates. Missing values use application defaults.",
+    "Read the instance theme including its base CSS, welcome messages and account invitation templates. Missing values use application defaults.",
     "admin",
     true,
     z.object({}),
@@ -51,7 +51,7 @@ export function addSettingsTools(
   );
   add(
     "platform_theme_update",
-    "Save theme colors/logos, localized welcome messages and account invitation templates atomically. Replaces these settings; read existing settings first.",
+    "Save the instance theme (baseCss accepts shadcn :root and .dark blocks with bundled fonts), colors/logos, localized welcome messages and account invitation templates atomically. Replaces these settings; read existing settings first.",
     "admin",
     false,
     themeEditorSettingsSchema,

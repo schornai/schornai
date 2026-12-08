@@ -169,7 +169,7 @@ const preview: Preview = {
               <TooltipProvider>
                 <SidebarProvider>
                   <div className="bg-background text-foreground min-h-40 w-full p-6">
-                    <MessageScrollerProvider>
+                    <MessageScrollerProvider defaultScrollPosition="start">
                       <MessageScroller className="min-h-40">
                         <MessageScrollerViewport>
                           <MessageScrollerContent>

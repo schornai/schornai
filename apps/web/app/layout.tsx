@@ -4,12 +4,14 @@ import { CodeProvider } from "@schornio/aibox-package-ui/components/code";
 import { I18nProvider } from "./_components/I18nProvider";
 import Loading from "./loading";
 import type { Metadata } from "next";
-import { Montserrat } from "next/font/google";
+import { io } from "next/cache";
 import { Suspense } from "react";
 import Script from "next/script";
 import { ThemeProvider } from "./_components/ThemeProvider";
 import { TooltipProvider } from "@schornio/aibox-package-ui/components/tooltip";
-import { cn } from "@schornio/aibox-package-ui/lib/utils";
+import { compileBaseThemeCss } from "@schornio/aibox-package-database/config/baseThemeCss";
+import { tryAsync } from "@schornio/aibox-package-utils/tryAsync";
+import { getSystemConfigTheme } from "./_models/systemConfigTheme";
 import i18nConfig from "../i18n.config";
 import { initServerI18next } from "next-i18next/server";
 import {
@@ -20,12 +22,12 @@ import {
 
 initServerI18next(i18nConfig);
 
-const montserrat = Montserrat({
-  // A shared shadcn preset can replace this font. Load only the font selected by CSS.
-  preload: false,
-  subsets: ["latin"],
-  variable: "--font-montserrat",
-});
+async function BaseThemeStyles() {
+  await io();
+  const { data: theme } = await tryAsync(getSystemConfigTheme);
+  const css = theme?.baseCss && compileBaseThemeCss(theme.baseCss);
+  return css ? <style>{css}</style> : null;
+}
 
 // The i18n proxy persists its negotiated language before the browser parses the shell.
 const languageDirections = Object.fromEntries(
@@ -58,7 +60,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang={fallbackLanguage}
       dir={getLanguageDirection(fallbackLanguage)}
-      className={cn("font-sans", montserrat.variable)}
+      className="font-sans"
       suppressHydrationWarning
     >
       <head>
@@ -69,6 +71,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="antialiased">
         <ThemeProvider>
           <Suspense fallback={<Loading />}>
+            <BaseThemeStyles />
             <I18nProvider>
               <TooltipProvider>
                 <CodeProvider>{children}</CodeProvider>

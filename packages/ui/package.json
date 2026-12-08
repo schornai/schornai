@@ -14,7 +14,7 @@
     "@types/react-dom": "^19.3.0",
     "eslint": "^10.14.0",
     "prettier-plugin-tailwindcss": "^0.8.1",
-    "shadcn": "^4.22.0",
+    "shadcn": "^4.24.1",
     "storybook": "^11.0.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2",
@@ -22,6 +22,14 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource-variable/merriweather": "^5.3.1",
+    "@fontsource-variable/montserrat": "^5.3.1",
+    "@fontsource-variable/noto-sans": "^5.3.1",
+    "@fontsource-variable/noto-serif": "^5.3.1",
+    "@fontsource-variable/public-sans": "^5.3.1",
+    "@fontsource-variable/roboto": "^5.3.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
     "@schornio/aibox-package-database": "*",
     "@schornio/aibox-package-utils": "*",
     "@shadcn/react": "^0.3.1",
@@ -49,6 +57,7 @@
     "zod": "^4.6.7"
   },
   "exports": {
+    "./fonts.css": "./src/styles/fonts.css",
     "./globals.css": "./src/styles/globals.css",
     "./postcss.config": "./postcss.config.mjs",
     "./lib/*": "./src/lib/*.ts",

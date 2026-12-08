@@ -127,6 +127,32 @@ async function uploadLogo(index = 0) {
 }
 
 describe("theme editor", () => {
+  it("opens the base tab, validates a paste, saves other settings with it and restores the default", () => {
+    client.params = new URLSearchParams("view=base");
+    render(<ThemeEditor defaultTheme={theme} />);
+    expect(
+      screen
+        .getByRole("tab", { name: "labelBase" })
+        .getAttribute("aria-selected"),
+    ).toBe("true");
+    const field = screen.getByRole("textbox", { name: "labelCss" });
+    fireEvent.change(field, { target: { value: "invalid" } });
+    expect(disabled("labelSave")).toBe(true);
+    expect(screen.getByText("errorCss")).toBeTruthy();
+    const baseCss = ':root { --font-sans: "Public Sans"; --primary: #123456; }';
+    fireEvent.change(field, { target: { value: baseCss } });
+    const input = submitSettings();
+    expect(input.theme).toEqual({ ...theme, baseCss });
+    act(() =>
+      client.actionOptionsByAction.get(updateTheme).onSuccess({ input }),
+    );
+    expect(disabled("labelSave")).toBe(true);
+    fireEvent.change(field, { target: { value: "" } });
+    expect(save().baseCss).toBeUndefined();
+    discardTheme();
+    expect(screen.getByDisplayValue(baseCss)).toBeTruthy();
+  });
+
   it("reads deep links, preserves query parameters and restores views from navigation", () => {
     client.params = new URLSearchParams("view=colors&keep=1");
     const { rerender } = render(<ThemeEditor defaultTheme={theme} />);
@@ -598,6 +624,17 @@ it("saves and discards text and color drafts together across tabs", () => {
     "labelTabLogo",
     "labelWelcome",
     "labelTabColors",
+    "labelBase",
+  ]);
+  expect(
+    within(screen.getByRole("tabpanel", { name: "labelOverview" }))
+      .getAllByRole("button", { name: /^labelEdit/ })
+      .map((button) => button.getAttribute("aria-label")),
+  ).toEqual([
+    "labelEditLogo",
+    "labelEditText",
+    "labelEditColors",
+    "labelEditBase",
   ]);
   expect(
     screen

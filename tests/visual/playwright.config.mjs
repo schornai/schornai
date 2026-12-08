@@ -1,5 +1,6 @@
 import { defineConfig } from "@playwright/test";
 import { resolve } from "node:path";
+import { storyPageOptions } from "../../scripts/storybook/story-page.mjs";
 
 const port = Number(process.env.STORYBOOK_VISUAL_PORT ?? 6106);
 export default defineConfig({
@@ -43,9 +44,7 @@ export default defineConfig({
     browserName: "chromium",
     viewport: { width: 1280, height: 900 },
     deviceScaleFactor: 1,
-    locale: "de-AT",
-    timezoneId: "Europe/Vienna",
-    reducedMotion: "reduce",
+    ...storyPageOptions,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     ...(process.env.STORYBOOK_BROWSER_CHANNEL

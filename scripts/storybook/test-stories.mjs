@@ -1,5 +1,11 @@
 import { chromium } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
+import {
+  getStoryResult,
+  prepareStoryPage,
+  showStory,
+  storyPageOptions,
+} from "./story-page.mjs";
 
 const baseURL = process.env.STORYBOOK_URL ?? "http://127.0.0.1:6006";
 const index = await fetch(`${baseURL}/index.json`).then((response) =>
@@ -37,78 +43,31 @@ let cursor = 0;
 let passed = 0;
 await Promise.all(
   Array.from({ length: Math.min(workers, ids.length) }, async () => {
-    const page = await browser.newPage();
-    let initialized = false;
-    let renderErrors = [];
-    page.on("pageerror", (error) => renderErrors.push(error.message));
-    page.on("console", (message) => {
-      if (
-        message.type() === "error" &&
-        message.text().includes("Error rendering story")
-      )
-        renderErrors.push(message.text());
-    });
-    await page.addInitScript(() => {
-      let channel;
-      window.__storybookResult = null;
-      Object.defineProperty(window, "__STORYBOOK_ADDONS_CHANNEL__", {
-        configurable: true,
-        get: () => channel,
-        set: (value) => {
-          channel = value;
-          for (const event of [
-            "storyFinished",
-            "storyErrored",
-            "storyThrewException",
-            "storyMissing",
-            "playFunctionThrewException",
-          ]) {
-            value.on(event, (payload) => {
-              if (
-                window.__storybookResult?.event !== "storyFinished" &&
-                window.__storybookResult
-              )
-                return;
-              window.__storybookResult = { event, payload };
-            });
-          }
-        },
-      });
-    });
+    const page = await browser.newPage(storyPageOptions);
+    await prepareStoryPage(page);
+    let reload = false;
     while (cursor < ids.length) {
       const id = ids[cursor++];
       if (process.env.STORYBOOK_VERBOSE) console.log("START", id);
       let result;
-      renderErrors = [];
       try {
-        if (!initialized || process.env.STORYBOOK_ISOLATED === "1") {
-          await page.goto(`${baseURL}/iframe.html?id=${id}&viewMode=story`, {
-            waitUntil: "domcontentloaded",
+        await showStory(
+          page,
+          index.entries[id],
+          `${baseURL}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`,
+          {
+            isolated: reload || process.env.STORYBOOK_ISOLATED === "1",
             timeout: 15000,
-          });
-          initialized = true;
-        } else {
-          await page.evaluate((storyId) => {
-            window.__storybookResult = null;
-            window.__STORYBOOK_ADDONS_CHANNEL__.emit("setCurrentStory", {
-              storyId,
-              viewMode: "story",
-            });
-          }, id);
-        }
-        await page.waitForFunction(() => window.__storybookResult, null, {
-          timeout: 15000,
-          polling: 50,
-        });
+          },
+        );
+        reload = false;
         // Suspended server components can fail after Storybook's initial completion event.
         await page.waitForTimeout(
           index.entries[id].tags?.includes("async-component") ? 1000 : 250,
         );
-        result = await page.evaluate(() => window.__storybookResult);
-        if (renderErrors.length)
-          result = { event: "renderError", errors: renderErrors };
+        result = await getStoryResult(page);
       } catch (error) {
-        initialized = false;
+        reload = true;
         result = {
           event: "timeout",
           message: error.message,
@@ -120,7 +79,8 @@ await Promise.all(
       }
       if (
         result.event === "storyFinished" &&
-        result.payload?.status !== "error"
+        result.payload?.status !== "error" &&
+        result.payload?.storyId === id
       )
         passed++;
       else {

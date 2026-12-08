@@ -19,5 +19,6 @@
   },
   "rtl": true,
   "menuColor": "default-translucent",
-  "menuAccent": "subtle"
+  "menuAccent": "subtle",
+  "registries": {}
 }
