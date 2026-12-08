@@ -6,6 +6,7 @@ import { TabsSub } from "../../../../_components/Tabs";
 import { TabsMainList } from "../../../../_components/TabsMain";
 import {
   ArrowDownToLine,
+  Braces,
   Image,
   LayoutDashboard,
   Palette,
@@ -38,6 +39,7 @@ import {
 import { updateThemeSettings } from "../_actions/updateThemeSettings";
 import { themeEditorSettingsSchema } from "@/lib/themeEditorSettings";
 
+import { ThemeBaseTab } from "./ThemeBaseTab";
 import { ThemeColorsTab } from "./ThemeColorsTab";
 import { ThemeLogosTab } from "./ThemeLogosTab";
 import { ThemeOverviewTab } from "./ThemeOverviewTab";
@@ -60,10 +62,10 @@ export function ThemeEditor({
   const searchParams = useSearchParams();
   const view = searchParams.get("view");
   const tab =
-    view === "logos" || view === "texts" || view === "colors"
+    view === "base" || view === "logos" || view === "texts" || view === "colors"
       ? view
       : "default";
-  const editTab = (view: "logos" | "texts" | "colors") => {
+  const editTab = (view: "base" | "logos" | "texts" | "colors") => {
     const params = new URLSearchParams(searchParams);
     params.set("view", view);
     router.push(`${pathname}?${params}`, { scroll: false });
@@ -150,6 +152,9 @@ export function ThemeEditor({
               <TabsTrigger value="colors">
                 <Palette /> {t("labelTabColors")}
               </TabsTrigger>
+              <TabsTrigger value="base">
+                <Braces /> {t("labelBase")}
+              </TabsTrigger>
             </TabsList>
             <ButtonAction
               type="submit"
@@ -190,12 +195,6 @@ export function ThemeEditor({
                 savedWelcomeMessage={savedWelcomeMessage}
                 onEdit={editTab}
               />
-
-              <ThemeColorsTab
-                theme={theme}
-                setTheme={setTheme}
-                isBusy={isBusy}
-              />
               <ThemeLogosTab
                 theme={theme}
                 setTheme={setTheme}
@@ -208,6 +207,27 @@ export function ThemeEditor({
                 accessMessage={accessMessage}
                 onAccessMessageChange={setAccessMessage}
                 disabled={isBusy}
+              />
+              <ThemeColorsTab
+                theme={theme}
+                setTheme={setTheme}
+                isBusy={isBusy}
+              />
+              <ThemeBaseTab
+                value={theme.baseCss ?? ""}
+                onChange={(value) =>
+                  setTheme((current) => ({
+                    ...current,
+                    baseCss: value || undefined,
+                  }))
+                }
+                disabled={isBusy}
+                invalid={
+                  !!validation.error?.issues.some(
+                    (issue) =>
+                      issue.path[0] === "theme" && issue.path[1] === "baseCss",
+                  )
+                }
               />
               {!validation.success && (
                 <FieldError role="alert">{t("errorValidation")}</FieldError>

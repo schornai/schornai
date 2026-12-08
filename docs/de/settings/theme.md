@@ -1,18 +1,23 @@
 ---
 title: "Darstellung und Farbvorlagen"
-description: "Logo, Begrüßungstext und Farbvorlagen der Instanz verwalten."
+description: "Basis-Theme, Schriften, Logo, Begrüßungstext und Farbvorlagen der Instanz verwalten."
 lang: de
 meta:
-  app_urls: ["/settings/theme"]
+  app_urls: ["/settings/theme", "/settings/theme?view=base"]
   required_role: "Administrator:in (admin) für den vorgesehenen Verwaltungszugang."
   role_scope: "Instanzweite Darstellung; persönliche Anzeige separat"
   prerequisites: "Keine."
   status: "verifiziert"
-  last_verified: "2026-10-20"
+  last_verified: "2026-12-08"
   source_files:
     [
       "apps/web/app/(settings)/settings/theme/page.tsx",
       "apps/web/app/(settings)/settings/theme/_components/ThemeEditor.tsx",
+      "apps/web/app/(settings)/settings/theme/_components/ThemeBaseTab.tsx",
+      "apps/web/app/layout.tsx",
+      "apps/web/app/signin/_components/SignInWelcome.tsx",
+      "packages/database/src/config/baseThemeCss.ts",
+      "packages/ui/src/styles/fonts.css",
       "apps/web/app/(settings)/settings/theme/_components/ThemeLogoEditor.tsx",
       "apps/web/app/(settings)/settings/theme/_components/ThemeWelcomeEditor.tsx",
       "apps/web/app/(settings)/settings/theme/_actions/updateThemeSettings.ts",
@@ -30,7 +35,28 @@ meta:
 
 # Darstellung und Farbvorlagen
 
-Unter **Einstellungen → Darstellung** verwalten globale Administrator:innen das Logo, den Begrüßungstext und die Farbvorlagen der Instanz. Die Übersicht zeigt die aktuelle Vorschau. Die Reiter sind direkt verlinkbar: `?view=logos` öffnet **Logo**, `?view=texts` **Text** und `?view=colors` den Farbbereich. Ohne `view` erscheint die Übersicht. Die Browsernavigation **Zurück/Vorwärts** stellt den zuvor gewählten Reiter wieder her. Bei ungespeicherten Änderungen an Logo, Farben oder Texten erscheint neben dem Seitentitel ein Stiftsymbol. Darüber kannst du diese Änderungen nach Bestätigung verwerfen. Während eines Uploads oder Speichervorgangs ist das Verwerfen gesperrt.
+Unter **Einstellungen → Darstellung** verwalten globale Administrator:innen das Basis-Theme, das Logo, den Begrüßungstext und die Farbvorlagen der Instanz. Die Übersicht zeigt die aktuelle Vorschau. Der letzte Reiter **Basis** ist unter `/settings/theme?view=base` erreichbar. Auch die übrigen Reiter sind direkt verlinkbar: `?view=logos` öffnet **Logo**, `?view=texts` **Text** und `?view=colors` den Farbbereich. Ohne `view` erscheint die Übersicht. Die Browsernavigation **Zurück/Vorwärts** stellt den zuvor gewählten Reiter wieder her. Bei ungespeicherten Änderungen an Basis-Theme, Logo, Farben oder Texten erscheint neben dem Seitentitel ein Stiftsymbol. Darüber kannst du diese Änderungen nach Bestätigung verwerfen. Während eines Uploads oder Speichervorgangs ist das Verwerfen gesperrt.
+
+## Basis-Theme und Schriften
+
+Kopiere das CSS aus [shadcn/create](https://ui.shadcn.com/create) und füge es unter **Basis** in das Feld **Basis-CSS** ein. Mit **Speichern** gelten die eingetragenen Werte für die gesamte Web-Instanz, einschließlich der Anmeldung. Der `:root`-Block legt die gemeinsamen Werte fest. Ein zusätzlicher `.dark`-Block kann sie im Dunkelmodus überschreiben. Fehlende Angaben verwenden die vorhandenen Theme-Werte. Auf der Anmeldeseite bestimmt `--primary` den Hintergrund des Begrüßungstextes und `--primary-foreground` die Schriftfarbe.
+
+```css
+:root {
+  --primary: oklch(0.45 0.17 280);
+  --primary-foreground: oklch(0.985 0 0);
+  --font-sans: "Public Sans", sans-serif;
+  --font-heading: "Merriweather", serif;
+  --radius: 0.75rem;
+}
+
+.dark {
+  --primary: oklch(0.78 0.12 280);
+  --primary-foreground: oklch(0 0 0);
+}
+```
+
+Inter ist die Standardschrift. Inter, Montserrat, Noto Sans, Noto Serif, Roboto, Public Sans, Space Grotesk und Merriweather werden mit der Anwendung ausgeliefert. Bei einer Liste wählt die App die erste unterstützte Schrift. Findet sie keine, gilt die bisherige Schrift des jeweiligen Theme-Werts. Externe Schriftimporte und fremde CSS-Regeln werden ignoriert. Leere das Feld und wähle **Speichern**, um zur Standarddarstellung zurückzukehren.
 
 ## Logo ändern
 
@@ -42,7 +68,7 @@ Logo-Dateien und die Darstellungskonfiguration sind ohne Anmeldung lesbar. Verwe
 
 ## Begrüßungstext und Farbvorlagen
 
-Im Reiter **Text** kannst du den Begrüßungstext mit Vorschau und Sprachvarianten bearbeiten. Im Fußbereich jeder Sprachkarte findest du **Vorschau** zum Ein- und Ausklappen der formatierten Ansicht und **Entfernen** zum Entfernen der Variante. Alle Bereiche verwenden gemeinsam **Speichern** in der Reiterleiste und das Stiftsymbol zum Verwerfen neben dem Seitentitel. Ein Speichervorgang übernimmt Logo, Farben, Begrüßungstext und E-Mail-Vorlagen zusammen.
+Im Reiter **Text** kannst du den Begrüßungstext mit Vorschau und Sprachvarianten bearbeiten. Im Fußbereich jeder Sprachkarte findest du **Vorschau** zum Ein- und Ausklappen der formatierten Ansicht und **Entfernen** zum Entfernen der Variante. Alle Bereiche verwenden gemeinsam **Speichern** in der Reiterleiste und das Stiftsymbol zum Verwerfen neben dem Seitentitel. Ein Speichervorgang übernimmt Basis-Theme, Logo, Farben, Begrüßungstext und E-Mail-Vorlagen zusammen.
 
 Im Farbbereich kannst du Vorlagen bearbeiten, hinzufügen, entfernen und umsortieren. Über **Speichern** in der Reiterleiste werden die Änderungen dauerhaft übernommen; du kannst auch die Standardvorlagen wiederherstellen.
 
@@ -72,7 +98,7 @@ Die Vorlage ist reiner Text. Bedingungen, Schleifen und HTML werden nicht ausgew
 
 ## Zugehörige MCP-Werkzeuge
 
-- `platform_theme_get`: Gespeicherte Farben, Logos und Nachrichtenvorlagen lesen. Mindeststufe: **Globale:r Administrator:in**.
+- `platform_theme_get`: Gespeichertes Basis-CSS, Farben, Logos und Nachrichtenvorlagen lesen. Mindeststufe: **Globale:r Administrator:in**.
 - `platform_theme_update`: Theme, Begrüßung und Zugangsvorlagen gemeinsam speichern. Mindeststufe: **Globale:r Administrator:in**.
 - `platform_asset_upload`: Profilbild, Logo oder XRAG-Paket bis 10 MiB hochladen. Mindeststufe: **Benutzer:in**.
 - `platform_asset_upload_url`: Uploadadresse für Profilbild, Logo oder XRAG-Paket erhalten. Mindeststufe: **Benutzer:in**.

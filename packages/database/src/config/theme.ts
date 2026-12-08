@@ -15,6 +15,7 @@ export const themeColorSchema = z.union([
 ]);
 
 export const themeSchema = z.object({
+  baseCss: z.optional(z.string()),
   colors: z.optional(
     z.array(
       z.object({

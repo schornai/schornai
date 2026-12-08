@@ -1,4 +1,5 @@
 "use client";
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
@@ -140,7 +141,7 @@ export function ModelMetadataForm({
           </ButtonAction>
         </form>
       </ContainerMain>
-      <hr className="my-10" />
+      <Separator className="my-10" />
       <ContainerMain>
         <section
           className="flex flex-col gap-3"

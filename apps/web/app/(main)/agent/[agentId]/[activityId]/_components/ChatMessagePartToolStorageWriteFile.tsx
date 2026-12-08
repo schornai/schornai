@@ -1,3 +1,4 @@
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import { useT } from "next-i18next/client";
 import { ChatStepDetails, getToolCallStatus } from "./ChatStepDetails";
 import { CollapsibleTrigger } from "@schornio/aibox-package-ui/components/collapsible";
@@ -70,7 +71,7 @@ export function ChatMessagePartToolStorageWriteFile({
             </>
           ) : undefined}
         </div>
-        <hr />
+        <Separator />
 
         {partOutput ? (
           <div className="p-3">

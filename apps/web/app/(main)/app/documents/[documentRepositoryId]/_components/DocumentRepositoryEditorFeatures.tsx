@@ -1,3 +1,4 @@
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import { DocumentRepositoryEditorFeaturesIndex } from "./DocumentRepositoryEditorFeaturesIndex";
 import { DocumentRepositoryEditorFeaturesTranscriber } from "./DocumentRepositoryEditorFeaturesTranscriber";
 
@@ -6,7 +7,7 @@ export function DocumentRepositoryEditorFeatures() {
     <>
       <DocumentRepositoryEditorFeaturesIndex />
 
-      <hr className="my-10" />
+      <Separator className="my-10" />
 
       <DocumentRepositoryEditorFeaturesTranscriber />
     </>

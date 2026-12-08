@@ -1,3 +1,4 @@
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import { ChatStepDetails, getToolCallStatus } from "./ChatStepDetails";
 import { CollapsibleTrigger } from "@schornio/aibox-package-ui/components/collapsible";
 import {
@@ -94,7 +95,7 @@ export function ChatMessagePartToolStorageReadFile({
             </>
           ) : undefined}
         </div>
-        <hr />
+        <Separator />
 
         {partOutput ? (
           <div className="p-3">

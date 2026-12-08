@@ -1,3 +1,4 @@
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import { useT } from "next-i18next/client";
 import { CircleQuestionMark, FolderX, Search } from "lucide-react";
 import { ChatStepDetails, getToolCallStatus } from "./ChatStepDetails";
@@ -47,7 +48,7 @@ export function ChatMessagePartToolStorageSearch({
         <div className="p-3">
           Suchen: <CodeInline>"{part.input?.keywords?.join(", ")}"</CodeInline>
         </div>
-        <hr />
+        <Separator />
 
         {partOutput ? (
           <>

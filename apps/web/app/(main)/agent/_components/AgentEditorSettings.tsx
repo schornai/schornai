@@ -1,4 +1,5 @@
 "use client";
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import { useId } from "react";
 import { useT } from "next-i18next/client";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
@@ -56,25 +57,25 @@ export function AgentEditorSettings({
         </ContainerMain>
       )}
 
-      <hr className="my-10" />
+      <Separator className="my-10" />
 
       <AgentEditorSettingsAdditionalFunctions />
 
-      <hr className="my-10" />
+      <Separator className="my-10" />
 
       <AgentEditorSettingsAppearance />
 
-      <hr className="my-10" />
+      <Separator className="my-10" />
 
       <AgentEditorSettingsModel />
 
-      <hr className="my-10" />
+      <Separator className="my-10" />
 
       <AgentEditorSettingsWorkspace />
 
       {!draftIdentity && defaultAgent?.id && (
         <>
-          <hr className="my-10" />
+          <Separator className="my-10" />
           <XRAGIdentitySettings kind="agent" id={defaultAgent.id} />
         </>
       )}

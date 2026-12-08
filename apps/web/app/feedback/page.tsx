@@ -1,5 +1,3 @@
-"use client";
-
 import { Actions } from "./_components/Actions";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
 import { ErrorLogs } from "./_components/ErrorLogs";
@@ -7,10 +5,10 @@ import { FeedbackContext } from "./_components/FeedbackContext";
 import { Footer } from "../_components/Footer";
 import { StarRatingCard } from "./_components/StarRatingCard";
 import { TextFeedback } from "./_components/TextFeedback";
-import { useT } from "next-i18next/client";
+import { getT } from "next-i18next/server";
 
-export default function Page() {
-  const { t } = useT("feedback", { keyPrefix: "page" });
+export default async function Page() {
+  const { t } = await getT("feedback", { keyPrefix: "page" });
 
   return (
     <>

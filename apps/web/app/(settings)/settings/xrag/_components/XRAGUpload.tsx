@@ -77,7 +77,7 @@ export default function XRAGUpload() {
           {uploads.map((upload) => (
             <Fragment key={upload.id}>
               {upload.state === "error" ? (
-                <Alert className="border-destructive/10 text-destructive dark:border-destructive/20">
+                <Alert variant="destructive">
                   <CircleX />
                   <AlertDescription>
                     {t("errorUpload", { name: upload.file.name })}
@@ -85,7 +85,7 @@ export default function XRAGUpload() {
                 </Alert>
               ) : undefined}
               {upload.state === "success" ? (
-                <Alert className="border-green-500/10 text-green-500 dark:border-green-500/20">
+                <Alert>
                   <CircleCheck />
                   <AlertDescription>
                     {t("successUpload", { name: upload.file.name })}

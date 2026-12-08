@@ -153,6 +153,20 @@ does not load `.service-dev/docker.env`. It requires the complete Mac setup.
 For detailed service behavior and CLI control, see the
 [service handbook](de/box-admin/index.md#entwicklung-mit-dem-service).
 
+## Change the web UI preset
+
+Run the shadcn CLI from the shared UI workspace. This example applies Sera with a red palette and Inter.
+
+```sh
+cd packages/ui
+npx shadcn@latest apply --preset b4iD7vF7A
+```
+
+From `apps/web`, run the same command with `--cwd ../../packages/ui`. The CLI
+updates the registered Base UI primitives, the shared theme tokens and the
+font package. Web, desktop and Storybook consume these styles. Application-specific
+components compose the shared primitives.
+
 ## Optional MLX transcription
 
 On Apple Silicon, build the Python worker once and again after Python dependency

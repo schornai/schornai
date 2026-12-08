@@ -36,7 +36,7 @@ export function WorkspaceEditorAutoJoin({
         <Field orientation="horizontal">
           <ButtonAction
             className={cn({
-              "bg-primary/10 text-primary dark:bg-primary/80 dark:hover:bg-primary/50 hover:bg-primary/20 dark:text-white":
+              "bg-primary/10 text-primary dark:bg-primary/80 dark:hover:bg-primary/50 hover:bg-primary/20 dark:text-primary-foreground":
                 autoJoin,
             })}
             hasErrored={hasErrored}

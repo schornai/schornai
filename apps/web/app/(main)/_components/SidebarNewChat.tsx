@@ -6,12 +6,16 @@ import {
 } from "@schornio/aibox-package-ui/components/sidebar";
 import { ContainerStyled } from "@schornio/aibox-package-ui/components/container-styled";
 import { MessageSquarePlus } from "lucide-react";
-import { useActivityTypeInfos } from "./ActivityContextProvider";
+import type { getActivityTypeInfos } from "@schornio/aibox-package-database/activity/getActivityTypeInfos";
 import { usePathname } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { useT } from "next-i18next/client";
 
-export function SidebarNewChat() {
+export function SidebarNewChat({
+  typeInfos,
+}: {
+  typeInfos: Awaited<ReturnType<typeof getActivityTypeInfos>>;
+}) {
   const { t } = useT("common", {
     keyPrefix: "main._components.SidebarNewChat",
   });
@@ -23,8 +27,7 @@ export function SidebarNewChat() {
     ? pathname.split("/")
     : [];
 
-  const typeInfos = useActivityTypeInfos();
-  const agentTypeInfo = typeInfos.get(agentId ?? "not_set");
+  const agentTypeInfo = agentId ? typeInfos.get(agentId) : undefined;
 
   if (!agentTypeInfo) {
     return undefined;

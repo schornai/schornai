@@ -1124,11 +1124,11 @@ it("links the successful password reset back to the dashboard", async () => {
     component(await resetPasswordSuccess(), "Button").props.render.props.href,
   ).toBe("/");
 });
-it("composes feedback and archive upload pages with their required providers", () => {
-  const feedback = feedbackPage();
+it("composes feedback and archive upload pages with their required providers", async () => {
+  const feedback = await feedbackPage();
   expect(component(feedback, "FeedbackContext")).toBeTruthy();
   expect(component(feedback, "TextFeedback")).toBeTruthy();
-  expect(component(xragPage(), "XRAGUploadProvider")).toBeTruthy();
+  expect(component(await xragPage(), "XRAGUploadProvider")).toBeTruthy();
 });
 it.each([MainLayout, SettingsLayout])(
   "keeps page content inside the shared realtime layout %s",
@@ -1217,7 +1217,28 @@ it.each([undefined, { firstName: "" }, { firstName: "  Ada  " }])(
   },
 );
 
-import homePage from "../../apps/web/app/(main)/page";
+import homePage from "../../apps/web/app/(main)/(dashboard)/page";
+import DashboardLayout from "../../apps/web/app/(main)/(dashboard)/layout";
+import FavoritesSlot from "../../apps/web/app/(main)/(dashboard)/@favorites/page";
+import FavoritesDefault from "../../apps/web/app/(main)/(dashboard)/@favorites/default";
+
+it("renders dashboard favorites independently of the greeting and keeps both navigation links", async () => {
+  const layout = DashboardLayout({
+    children: "Greeting",
+    favorites: "Favorites",
+  });
+  expect(layout.props.children).toEqual(
+    expect.arrayContaining(["Greeting", "Favorites"]),
+  );
+  expect(FavoritesSlot).toBe(DashboardFavorites);
+  expect(FavoritesDefault).toBe(FavoritesSlot);
+  const links = await component(layout, "DashboardLinks").type();
+  expect(
+    elements(links)
+      .map((element) => element.props.render?.props.href)
+      .filter(Boolean),
+  ).toEqual(["/agent", "/app"]);
+});
 
 import publicWorkspaceListPage from "../../apps/web/app/(main)/workspace/page";
 import { Sidebar as MainSidebar } from "../../apps/web/app/(main)/_components/Sidebar";
@@ -1327,11 +1348,9 @@ it.each([
       const signin = await signInPage({
         searchParams: Promise.resolve({}),
       } as any);
-      for (const page of [home, signin]) {
-        expect(component(page, "MarkdownProse").props.children).toBe(
-          expected ?? "_welcomeMessage",
-        );
-      }
+      const welcome = expected ?? "_welcomeMessage";
+      expect(component(home, "MarkdownProse").props.children).toBe(welcome);
+      expect(component(signin, "SignInWelcome").props.children).toBe(welcome);
       const logo = await LogoData({});
       if (expected) {
         expect(logo.type).toBe("img");

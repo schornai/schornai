@@ -18,11 +18,11 @@ export function TranscriberEditorSettings({
     <>
       <TranscriberEditorSettingsDescription />
 
-      <hr className="my-10" />
+      <Separator className="my-10" />
 
       <TranscriberEditorSettingsAppearance />
 
-      <hr className="my-10" />
+      <Separator className="my-10" />
 
       <TranscriberEditorSettingsModel />
 
@@ -30,13 +30,13 @@ export function TranscriberEditorSettings({
 
       <TranscriberEditorSettingsRetries />
 
-      <hr className="my-10" />
+      <Separator className="my-10" />
 
       <TranscriberEditorSettingsWorkspace />
 
       {mode === "update" && defaultTranscriber?.id && (
         <>
-          <hr className="my-10" />
+          <Separator className="my-10" />
           <XRAGIdentitySettings kind="transcriber" id={defaultTranscriber.id} />
         </>
       )}

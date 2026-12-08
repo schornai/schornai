@@ -64,8 +64,10 @@ export const Hover: Story = {
 };
 export const SelectRating: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getAllByRole("button")[4]!);
-    await expect(canvas.getAllByRole("button")[4]).toHaveClass("scale-100");
+    const star = canvas.getAllByRole("button")[4]!;
+    await expect(star).toHaveAccessibleName();
+    await userEvent.click(star);
+    await expect(star).toHaveAttribute("aria-pressed", "true");
   },
 };
 export const DeselectRating: Story = {
@@ -73,7 +75,8 @@ export const DeselectRating: Story = {
     contextFixtures: { useFeedback: { feedback: { starsClicked: 5 } } },
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getAllByRole("button")[4]!);
-    await expect(canvas.getAllByRole("button")[4]).toHaveClass("scale-75");
+    const star = canvas.getAllByRole("button")[4]!;
+    await userEvent.click(star);
+    await expect(star).toHaveAttribute("aria-pressed", "false");
   },
 };

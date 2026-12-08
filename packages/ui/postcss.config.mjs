@@ -1,5 +1,9 @@
-const config = {
-  plugins: { "@tailwindcss/postcss": {} },
-};
+// Vite resolves imported font URLs from their source files before minifying CSS.
+export const viteTailwindOptions = { optimize: false };
 
-export default config;
+export default {
+  plugins: {
+    "@tailwindcss/postcss":
+      process.env.STORYBOOK === "true" ? viteTailwindOptions : {},
+  },
+};

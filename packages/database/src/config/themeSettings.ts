@@ -1,4 +1,5 @@
 import { z } from "zod/mini";
+import { compileBaseThemeCss, maxBaseCssLength } from "./baseThemeCss.ts";
 import type { Theme } from "./theme.ts";
 
 export function isThemeLogoUrl(value: string) {
@@ -19,6 +20,12 @@ const channel = z.number().check(z.int(), z.minimum(0), z.maximum(255));
 
 export const themeSettingsSchema = z.object({
   version: z.literal("theme-v2"),
+  baseCss: z.optional(
+    z.string().check(
+      z.maxLength(maxBaseCssLength),
+      z.refine((value) => compileBaseThemeCss(value) !== null),
+    ),
+  ),
   colors: z.optional(
     z
       .array(
@@ -64,7 +71,11 @@ export function normalizeThemeSettings(theme: Theme): Theme {
   const logo = Object.fromEntries(
     Object.entries(theme.logo ?? {}).filter(([, value]) => value.url.trim()),
   );
-  return { ...theme, logo: Object.keys(logo).length ? logo : undefined };
+  return {
+    ...theme,
+    baseCss: theme.baseCss?.trim() || undefined,
+    logo: Object.keys(logo).length ? logo : undefined,
+  };
 }
 
 export const welcomeMessageSettingsSchema = z.object({

@@ -1,3 +1,4 @@
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import {
   Alert,
   AlertDescription,
@@ -66,29 +67,29 @@ export default async function Page() {
       transcriberWithFavorite={transcriberWithFavorite}
       userPreferences={groupSortViewPreferences}
     >
-        <HeaderMain>
-           <HeaderMainContent>
-             <AudioLines />
-             {t("labelTitle")}
-           </HeaderMainContent>
-           <HeaderMainAsideContent>
-             <TranscriberListOptionsDropdown />
-           </HeaderMainAsideContent>
-         </HeaderMain>
+      <HeaderMain>
+        <HeaderMainContent>
+          <AudioLines />
+          {t("labelTitle")}
+        </HeaderMainContent>
+        <HeaderMainAsideContent>
+          <TranscriberListOptionsDropdown />
+        </HeaderMainAsideContent>
+      </HeaderMain>
 
-         {transcriberWithFavorite.length === 0 ? (
-           <ContainerMain>
-             <Empty>
-               <EmptyHeader>
-                 <EmptyMedia variant="icon">
-                   <AudioLines />
-                 </EmptyMedia>
-                 <EmptyTitle>{t("emptyTitle")}</EmptyTitle>
-                 <EmptyDescription>{t("emptyDescription")}</EmptyDescription>
-               </EmptyHeader>
-             </Empty>
-           </ContainerMain>
-         ) : (
+      {transcriberWithFavorite.length === 0 ? (
+        <ContainerMain>
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <AudioLines />
+              </EmptyMedia>
+              <EmptyTitle>{t("emptyTitle")}</EmptyTitle>
+              <EmptyDescription>{t("emptyDescription")}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        </ContainerMain>
+      ) : (
         <TranscriberList
           favorites={favorites}
           models={models}
@@ -107,21 +108,21 @@ export default async function Page() {
           </Button>
         </div>
       </ContainerMain>
-        <hr className="my-10" />
-        <ContainerMain className="flex flex-col gap-3" size="narrow">
-          <h2 title={t("helpTitle")}>
-            <Info className="mx-auto" size={40} />
-          </h2>
+      <Separator className="my-10" />
+      <ContainerMain className="flex flex-col gap-3" size="narrow">
+        <h2 title={t("helpTitle")}>
+          <Info className="mx-auto" size={40} />
+        </h2>
 
-          <Alert>
-            <Search />
-            <AlertDescription>{t("helpSearchDescription")}</AlertDescription>
-          </Alert>
-          <Alert>
-            <SlidersHorizontal />
-            <AlertDescription>{t("helpSortDescription")}</AlertDescription>
-          </Alert>
-        </ContainerMain>
+        <Alert>
+          <Search />
+          <AlertDescription>{t("helpSearchDescription")}</AlertDescription>
+        </Alert>
+        <Alert>
+          <SlidersHorizontal />
+          <AlertDescription>{t("helpSortDescription")}</AlertDescription>
+        </Alert>
+      </ContainerMain>
     </TranscriberListProvider>
   );
 }

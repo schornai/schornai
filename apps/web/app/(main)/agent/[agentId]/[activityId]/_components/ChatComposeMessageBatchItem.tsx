@@ -35,7 +35,7 @@ export function ChatComposeMessageBatchItem({
       <div className="w-[3ch] text-right text-sm tabular-nums">{position}.</div>
       <Button
         className={cn("flex-1 justify-start font-normal whitespace-normal", {
-          "bg-primary/10 text-primary dark:bg-primary/80 dark:hover:bg-primary/50 hover:bg-primary/20 dark:text-white":
+          "bg-primary/10 text-primary dark:bg-primary/80 dark:hover:bg-primary/50 hover:bg-primary/20 dark:text-primary-foreground":
             message.id === selectedCurrentMessage?.id,
         })}
         onClick={() => {

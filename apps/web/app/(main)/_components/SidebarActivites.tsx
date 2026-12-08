@@ -1,6 +1,5 @@
-import { RealtimeRoom } from "@/lib/RealtimeRoom";
+import { ActivityContext } from "./ActivityContext";
 import { SidebarActivitesRealtime } from "./SidebarActivitesRealtime";
-import { getActivitiesDocumentName } from "@schornio/aibox-realtime/documents/activity/_utils";
 import { getCurrentUserProfile } from "../../_models/getCurrentUserProfile";
 import { notFound } from "next/navigation";
 
@@ -11,11 +10,9 @@ export async function SidebarActivites() {
     notFound();
   }
 
-  const activitiesDocumentName = getActivitiesDocumentName({ userId: user.id });
-
   return (
-    <RealtimeRoom name={activitiesDocumentName}>
+    <ActivityContext>
       <SidebarActivitesRealtime />
-    </RealtimeRoom>
+    </ActivityContext>
   );
 }

@@ -1,3 +1,4 @@
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import Link from "next/link";
 import { ContainerStyled } from "@schornio/aibox-package-ui/components/container-styled";
 import {
@@ -44,14 +45,14 @@ export default async function Page() {
         userId={userProfile.id}
       />
 
-      <hr />
+      <Separator />
 
       <EditorName
         defaultFirstName={userProfile.firstName}
         defaultLastName={userProfile.lastName}
       />
 
-      <hr className="my-10" />
+      <Separator className="my-10" />
 
       <ContainerMain className="flex flex-wrap justify-around gap-3">
         {[

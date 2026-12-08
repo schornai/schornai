@@ -1,3 +1,4 @@
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import {
   Alert,
   AlertDescription,
@@ -105,7 +106,7 @@ export default async function Page() {
         </ContainerTable>
       </ContainerMain>
 
-      <hr className="my-10" />
+      <Separator className="my-10" />
 
       <ContainerMain className="flex max-w-2xl flex-col gap-3">
         <h2 title="Help">

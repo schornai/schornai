@@ -1,12 +1,9 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {
-    "module": "esnext",
-    "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "incremental": false,
-    "types": ["vite/client", "node"],
-    "lib": ["dom", "dom.iterable", "esnext"]
+    "types": ["vite/client", "node"]
   },
   "include": [
     "../.storybook/**/*.ts",

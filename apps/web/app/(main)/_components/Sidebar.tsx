@@ -13,6 +13,12 @@ import { SidebarFavorites } from "./SidebarFavorites";
 import { SidebarNewChat } from "./SidebarNewChat";
 import { Suspense } from "react";
 import { getT } from "next-i18next/server";
+import { getActivityContext } from "../_models/getActivityContext";
+
+async function NewChat() {
+  const { typeInfos } = await getActivityContext();
+  return <SidebarNewChat typeInfos={typeInfos} />;
+}
 
 export async function Sidebar() {
   const { t } = await getT("common", {
@@ -24,7 +30,9 @@ export async function Sidebar() {
       <SidebarGroup>
         <SidebarGroupContent>
           <SidebarMenu>
-            <SidebarNewChat />
+            <Suspense>
+              <NewChat />
+            </Suspense>
             <SidebarMenuItem>
               <SidebarMenuButton
                 render={

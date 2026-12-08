@@ -1,5 +1,6 @@
 "use client";
 
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import { TabsContent } from "@schornio/aibox-package-ui/components/tabs";
 import type { AccessMessageTemplates } from "@/lib/accessMessage";
 import { ThemeWelcomeEditor } from "./ThemeWelcomeEditor";
@@ -25,7 +26,7 @@ export function ThemeTextTab({
         onChange={onWelcomeMessageChange}
         disabled={disabled}
       />
-      <hr className="my-10" />
+      <Separator className="my-10" />
       <ThemeAccessMessageEditor
         localized={accessMessage}
         onChange={onAccessMessageChange}

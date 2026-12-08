@@ -10,6 +10,7 @@
   "devDependencies": {
     "@schornio/aibox-eslint-config": "*",
     "@supabase/supabase-js": "2.120.0",
+    "@types/css-tree": "^3.2.0",
     "@types/node": "^26.6.5",
     "eslint": "^10.14.0",
     "typescript": "^7.0.2"
@@ -18,10 +19,11 @@
     "@schornio/aibox-package-markdown-changelog": "*",
     "@schornio/aibox-package-utils": "*",
     "ai": "7.0.188",
+    "css-tree": "^3.2.1",
     "jose": "^6.2.12",
-    "xrag": "*",
     "tus-js-client": "^4.3.1",
-    "undici": "^8.0.0"
+    "undici": "^8.0.0",
+    "xrag": "*"
   },
   "license": "AGPL-3.0-only",
   "repository": {

@@ -12,7 +12,7 @@ import type { StorageObject } from "@schornio/aibox-package-database/storage/_ty
 import { StorageSession } from "@schornio/aibox-package-database/storage/_utils/StorageSession";
 import { TabsChat } from "../../_components/TabsChat";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
-import { getAgentById } from "@schornio/aibox-package-database/agent/getAgentById";
+import { getAgentById } from "../../../_models/getAgentById";
 import { getDocumentContent } from "@schornio/aibox-package-database/storage/getDocumentContent";
 import { notFound } from "next/navigation";
 import { storageToAppBasePath } from "@/lib/storageToAppBasePath";
@@ -36,7 +36,7 @@ export async function File({
 
   const { data } = await tryAsync(() =>
     Promise.all([
-      getAgentById(agentId, { supabase }),
+      getAgentById(agentId),
       getDocumentContent(file.path, storageSession),
     ]),
   );

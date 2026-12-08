@@ -42,6 +42,7 @@
   "license": "AGPL-3.0-only",
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",
+    "@schornio/aibox-package-ui": "*",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "dotenv": "^18.0.8",

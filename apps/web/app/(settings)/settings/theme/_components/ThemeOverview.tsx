@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import {
+  Braces,
   ChevronsUpDown,
   Image,
   Info,
@@ -109,7 +110,7 @@ export function ThemeOverview({
   savedTheme: Theme;
   welcomeMessage: Record<string, string>;
   savedWelcomeMessage: Record<string, string>;
-  onEdit: (tab: "logos" | "texts" | "colors") => void;
+  onEdit: (tab: "base" | "logos" | "texts" | "colors") => void;
 }) {
   const { t, i18n } = useT("settings", {
     keyPrefix: "_components.ThemeOverview",
@@ -207,6 +208,29 @@ export function ThemeOverview({
               ))}
               {colors.length === 0 && t("descriptionEmptyColors")}
             </div>
+          </ThemeOverviewSection>
+          <ThemeOverviewSection
+            icon={<Braces />}
+            title={t("labelBase")}
+            summary={
+              normalizedTheme.baseCss
+                ? t("labelCustomBase")
+                : t("labelDefaultBase")
+            }
+            changed={theme.baseCss !== savedTheme.baseCss}
+            editLabel={t("labelEditBase")}
+            onEdit={() => onEdit("base")}
+          >
+            {normalizedTheme.baseCss ? (
+              <pre
+                dir="ltr"
+                className="max-h-64 overflow-auto whitespace-pre-wrap"
+              >
+                {normalizedTheme.baseCss}
+              </pre>
+            ) : (
+              t("descriptionBase")
+            )}
           </ThemeOverviewSection>
         </div>
       </div>

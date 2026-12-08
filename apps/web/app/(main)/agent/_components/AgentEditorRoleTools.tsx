@@ -1,4 +1,5 @@
 "use client";
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
 import { defaultPlatformAgentAccess } from "@schornio/aibox-package-database/mcp/platformAgentPolicy";
 
 import {
@@ -80,7 +81,7 @@ export function AgentEditorRoleTools({ roleId }: { roleId: string }) {
         <Plug /> {t("labelConnectMCP")}
       </Button>
 
-      <hr className="my-5 w-full border-dashed" />
+      <Separator className="my-5 w-full border-t border-dashed bg-transparent" />
 
       <h3 className="p-3 font-medium">{t("labelSupport")}</h3>
 
@@ -122,7 +123,7 @@ export function AgentEditorRoleTools({ roleId }: { roleId: string }) {
         <Calculator /> {t("labelToolCalculator")}
       </Button>
 
-      <hr className="my-5 w-full border-dashed" />
+      <Separator className="my-5 w-full border-t border-dashed bg-transparent" />
 
       <h3 className="p-3 font-medium">{t("labelSystem")}</h3>
 

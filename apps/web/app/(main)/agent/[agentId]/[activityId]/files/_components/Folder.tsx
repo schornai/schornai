@@ -10,7 +10,7 @@ import { StorageView } from "../../../../../../_components/StorageView";
 import { StorageViewOptionsDropdown } from "../../../../../../_components/StorageViewOptionsDropdown";
 import { TabsChat } from "../../_components/TabsChat";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
-import { getAgentById } from "@schornio/aibox-package-database/agent/getAgentById";
+import { getAgentById } from "../../../_models/getAgentById";
 import { getGroupSortViewPreferences } from "@/lib/groupSortView/model";
 import { list } from "@schornio/aibox-package-database/storage/list";
 import { notFound } from "next/navigation";
@@ -40,7 +40,7 @@ export async function Folder({
           supabaseStorage: supabase.storage,
         }),
       ),
-      getAgentById(agentId, { supabase }),
+      getAgentById(agentId),
     ]),
   );
 

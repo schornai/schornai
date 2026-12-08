@@ -57,6 +57,20 @@ export const Empty: Story = {
 export const Pending: Story = { parameters: { scenario: "pending" } };
 export const Error: Story = { parameters: { scenario: "error" } };
 
+export const Base: Story = {
+  parameters: {
+    nextjs: {
+      navigation: { pathname: "/settings/theme", query: { view: "base" } },
+    },
+  },
+  args: {
+    defaultTheme: {
+      version: "theme-v2",
+      baseCss: ':root {\n  --font-sans: "Noto Sans";\n  --radius: 0.75rem;\n}',
+    },
+  },
+};
+
 export const Texts: Story = {
   parameters: {
     nextjs: {
