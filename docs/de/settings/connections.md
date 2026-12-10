@@ -16,7 +16,7 @@ meta:
   role_scope: "Gesamte Instanz"
   prerequisites: "Registrierte OAuth-App oder API-Schlüssel des Suchanbieters."
   status: "verfügbar"
-  last_verified: "2026-12-01"
+  last_verified: "2026-12-10"
   source_files:
     - "apps/web/app/(settings)/settings/connections/page.tsx"
     - "apps/web/app/(settings)/settings/connections/_components/ConnectionsManager.tsx"
@@ -62,6 +62,6 @@ Die OAuth-App hat keine eigene MCP-URL. Die Callback-URL bleibt für die Rückke
 
 ## Zugehörige MCP-Werkzeuge
 
-**Mindeststufe:** Globale:r Administrator:in. `platform_connections_list` zeigt Metadaten ohne Geheimnisse. `platform_connection_save` erstellt oder ändert Verbindungen mit denselben Regeln wie die Oberfläche; bestehende OAuth-Identitäten sind unveränderlich. Das Feld `issuer` ist für neue OAuth-Apps erforderlich und kann bei alten Apps ohne Aussteller einmalig ergänzt werden. Ein abweichender, vom MCP-Server gemeldeter Aussteller wird abgelehnt, bevor Zugangsdaten an dessen Token-Endpunkt gesendet werden. `platform_connection_delete` entfernt eine Verbindung.
+`platform_connections_list` zeigt ab **Arbeitsplatzadministrator:in** die Verbindungsmetadaten für den Agenten-Editor. Zum Erstellen, Ändern und Löschen ist die Stufe **Globale:r Administrator:in** mit globalen Administratorrechten erforderlich. `platform_connection_save` erstellt oder ändert Verbindungen mit denselben Regeln wie die Oberfläche; bestehende OAuth-Identitäten sind unveränderlich. Das Feld `issuer` ist für neue OAuth-Apps erforderlich und kann bei alten Apps ohne Aussteller einmalig ergänzt werden. Ein abweichender, vom MCP-Server gemeldeter Aussteller wird abgelehnt, bevor Zugangsdaten an dessen Token-Endpunkt gesendet werden. `platform_connection_delete` entfernt eine Verbindung.
 
 Verbindung und gemeinsame Berechtigungsregeln: [Plattformzugriff](../agent/edit/plattformzugriff.md).

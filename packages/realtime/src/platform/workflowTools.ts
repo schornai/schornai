@@ -5,7 +5,7 @@ import type { PlatformContext, platformRegistry } from "./registry.ts";
 import { getAgentById } from "@schornio/aibox-database/agent/getAgentById";
 import { getTranscriberById } from "@schornio/aibox-database/transcriber/getTranscriberById";
 import { ensureRealtimeDocument } from "@schornio/aibox-database/realtime/ensureRealtimeDocument";
-import { getRealtimeDocumentPermission } from "@schornio/aibox-database/realtime/getRealtimeDocumentPermission";
+import { authorizePlatformChat } from "./authorizePlatformChat.ts";
 import { getWorkspaces } from "@schornio/aibox-database/workspace/getWorkspaces";
 import { limitPlatformClaims } from "@schornio/aibox-database/mcp/platformAccess";
 import { ServerRealtimeProvider } from "../server/ServerRealtimeProvider.ts";
@@ -36,20 +36,6 @@ export function addWorkflowTools(
   const { supabase, serverToken, websocketProvider } = context;
   const options = { serverToken, websocketProvider };
   const chatId = z.object({ agentId: z.string().min(1), activityId: z.uuid() });
-  async function authorize(input: z.infer<typeof chatId>) {
-    workspace(
-      "user",
-      (await getAgentById(input.agentId, { supabase })).workspaceId,
-    );
-    if (
-      !(await getRealtimeDocumentPermission(getChatDocumentName(input), {
-        supabase,
-        userId: context.userId,
-        isAdmin: context.claims === "admin",
-      }))
-    )
-      throw new Error("NOT_AUTHORIZED");
-  }
   async function withChat<T>(
     input: z.infer<typeof chatId>,
     run: (p: {
@@ -58,7 +44,7 @@ export function addWorkflowTools(
       taskQueue: ServerRealtimeProvider;
     }) => Promise<T>,
   ) {
-    await authorize(input);
+    await authorizePlatformChat(input, context);
     await using chat = new ServerRealtimeProvider({
       ...options,
       documentName: getChatDocumentName(input),
@@ -190,7 +176,7 @@ export function addWorkflowTools(
     false,
     chatId.extend({
       messageId: z.string().optional(),
-      text: z.string().max(100000).default(""),
+      text: z.string().max(100000).optional(),
       thinking: z.boolean().optional(),
       remove: z.boolean().default(false),
     }),
@@ -208,20 +194,46 @@ export function addWorkflowTools(
           else
             patchChatCurrentMessageContent(draft.document, id, {
               type: "text",
-              text: input.text,
-              thinking: input.thinking,
+              ...(input.text !== undefined && { text: input.text }),
+              ...(input.thinking !== undefined && { thinking: input.thinking }),
             });
         } else {
           if (input.remove) throw new Error("MESSAGE_REQUIRED");
           id = addChatCurrentMessage(draft.document, {
             type: "text",
-            text: input.text,
+            text: input.text ?? "",
             thinking: input.thinking,
           }).messageId;
           setChatCurrentMessageState(draft.document, id, "paused");
         }
         await draft.waitForSynced();
         return { messageId: id };
+      }),
+  );
+  add(
+    "platform_chat_draft_state",
+    "Pause or queue an unclaimed text draft in a chat you can access. Queuing a draft does not start a generation.",
+    "user",
+    false,
+    chatId.extend({
+      messageId: z.string().min(1),
+      state: z.enum(["paused", "queued"]),
+    }),
+    (input) =>
+      withChat(input, async ({ draft }) => {
+        const item = getChatCurrentMessageBatch(draft.document)
+          .toArray()
+          .map(normalizeChatCurrentMessage)
+          .find((item) => item.id === input.messageId);
+        if (
+          !item ||
+          item.content.type !== "text" ||
+          (item.state !== "paused" && item.state !== "queued")
+        )
+          throw new Error("DRAFT_NOT_EDITABLE");
+        setChatCurrentMessageState(draft.document, item.id, input.state);
+        await draft.waitForSynced();
+        return { messageId: item.id, state: input.state };
       }),
   );
   add(
@@ -280,7 +292,7 @@ export function addWorkflowTools(
     false,
     selectChatFileSchema,
     async (input) => {
-      await authorize(input);
+      await authorizePlatformChat(input, context);
       return selectChatFile(input, {
         supabase,
         serverToken,

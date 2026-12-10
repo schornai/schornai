@@ -12,7 +12,7 @@ meta:
   role_scope: "Transkriptor und zugängliche Aktivität"
   prerequisites: "Verfügbarer Transkriptor mit Modell und eine unterstützte Audio- oder Videodatei."
   status: "verfügbar"
-  last_verified: "2026-10-17"
+  last_verified: "2026-12-10"
   source_files:
     [
       "apps/web/app/(main)/app/transcribe/_components/TranscriberIconGroupActions.tsx",
@@ -63,3 +63,6 @@ Verwende für eine Zusammenfassung des fertigen Textes anschließend einen geeig
 - `platform_file_download`: Kurzlebige Downloadadresse für Originaldatei erhalten. Mindeststufe: **Benutzer:in**.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).
+
+- `platform_file_inspect` (ab **Benutzer:in**) – Metadaten einer Datei oder eines Ordners lesen. Leserecht im angegebenen Speicher.
+- `platform_storage_changes` (ab **Benutzer:in**) – Letzte Dateiaktionen und Verarbeitungsfortschritt lesen. Leserecht im angegebenen Speicher, höchstens 200 Einträge pro Aufruf.

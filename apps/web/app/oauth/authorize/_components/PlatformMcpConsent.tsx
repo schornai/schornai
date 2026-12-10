@@ -42,6 +42,7 @@ export function PlatformMcpConsent({
   levels: PlatformAccessLevel[];
 }) {
   const { t } = useT("me", { keyPrefix: "platformMcp" });
+  const rest = new URL(request.resource).pathname === "/api/v1";
   const id = useId();
   const [level, setLevel] = useState<PlatformAccessLevel>("user");
   const action = useAction(authorizePlatformMcp, {
@@ -59,7 +60,7 @@ export function PlatformMcpConsent({
               {t("labelConnectTitle")}
             </h2>
             <p className="text-base leading-relaxed">
-              {t("descriptionConnect")}
+              {t(rest ? "descriptionConnectRest" : "descriptionConnect")}
             </p>
           </div>
           <ul className="flex flex-col gap-5 text-sm leading-relaxed">
@@ -120,7 +121,7 @@ export function PlatformMcpConsent({
             <dl className="flex min-w-0 flex-col gap-5">
               <div className="flex min-w-0 flex-col gap-2">
                 <dt className="text-muted-foreground text-sm">
-                  {t("labelResource")}
+                  {t(rest ? "labelRestResource" : "labelResource")}
                 </dt>
                 <dd className="bg-muted rounded-md p-3">
                   <code className="text-xs leading-relaxed break-all">

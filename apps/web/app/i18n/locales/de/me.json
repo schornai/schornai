@@ -83,6 +83,7 @@
     "labelTitle": "Zugriff für {{client}} freigeben",
     "description": "Diese Anwendung kann in deinem Namen handeln. Prüfe die Details und gib nur Anwendungen frei, denen du vertraust.",
     "labelLevel": "Zugriffsstufe",
+    "labelRestResource": "REST-API",
     "labelResource": "MCP-Endpunkt",
     "labelRedirect": "Rückleitungsadresse",
     "labelApprove": "Freigeben",
@@ -95,6 +96,7 @@
       "admin": "Globale:r Administrator:in"
     },
     "labelConnectTitle": "Deine Werkzeuge. Deine Freigabe.",
+    "descriptionConnectRest": "Verbinde eine Anwendung mit schorn.ai und wähle, welche Daten sie lesen und welche Aktionen sie ausführen darf.",
     "descriptionConnect": "Verbinde eine KI-Anwendung mit schorn.ai und entscheide, welchen Zugriff du ihr erlaubst.",
     "descriptionPermissions": "Deine bestehenden Berechtigungen gelten weiterhin. Eine Freigabe erweitert deine Rechte nicht.",
     "descriptionExpiry": "Die Freigabe gilt bis zu 30 Tage. Unterstützt die Anwendung Refresh-Tokens, verlängert sie den Zugriff automatisch im Hintergrund.",

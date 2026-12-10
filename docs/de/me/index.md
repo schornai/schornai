@@ -8,7 +8,7 @@ meta:
   role_scope: "Eigenes Konto"
   prerequisites: "Für Passwortänderungen: ein lokales Konto; SSO-Passwörter verwaltet der Identitätsanbieter."
   status: "verfügbar"
-  last_verified: "2026-12-01"
+  last_verified: "2026-12-10"
   source_files:
     [
       "apps/web/app/(settings)/me/(main)/page.tsx",
@@ -75,3 +75,5 @@ Für Zugriffsfragen öffne [Berechtigungen](permissions.md). Ein Passwort änder
 - `platform_asset_upload`: Profilbild, Logo oder XRAG-Paket bis 10 MiB hochladen. Mindeststufe: **Benutzer:in**.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../agent/edit/plattformzugriff.md).
+
+- `platform_profile_avatar_download` (ab **Benutzer:in**) – Die Adresse des eigenen Profilbilds abrufen. Eigenes Konto, bei hochgeladenen Bildern eine Minute gültig.

@@ -22,9 +22,16 @@ export function oauthOptions() {
 /** OAuth payloads are small. Count actual streamed bytes: Content-Length can
  * be absent (chunked requests) or forged and is only an early-rejection hint. */
 export async function readOAuthBody(request: Request): Promise<string> {
-  const limit = 32 * 1024;
+  return readLimitedText(request, 32 * 1024, "OAUTH_BODY_TOO_LARGE");
+}
+
+export async function readLimitedText(
+  request: Request,
+  limit: number,
+  tooLarge: string,
+): Promise<string> {
   if (Number(request.headers.get("content-length")) > limit)
-    throw new Error("OAUTH_BODY_TOO_LARGE");
+    throw new Error(tooLarge);
   const reader = request.body?.getReader();
   if (!reader) return "";
   const chunks: Uint8Array[] = [];
@@ -36,13 +43,17 @@ export async function readOAuthBody(request: Request): Promise<string> {
       size += value.byteLength;
       if (size > limit) {
         await reader.cancel();
-        throw new Error("OAUTH_BODY_TOO_LARGE");
+        throw new Error(tooLarge);
       }
       chunks.push(value);
     }
-    return new TextDecoder("utf-8", { fatal: true }).decode(
-      Buffer.concat(chunks),
-    );
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(
+        Buffer.concat(chunks),
+      );
+    } catch {
+      throw new SyntaxError("Invalid UTF-8 body");
+    }
   } finally {
     reader.releaseLock();
   }

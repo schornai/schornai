@@ -34,7 +34,8 @@ export const authorizationSchema = z.object({
 });
 
 export function validateResource(resource: string, origin: string) {
-  if (resource !== `${origin}/mcp`) throw new Error("INVALID_RESOURCE");
+  if (resource !== `${origin}/mcp` && resource !== `${origin}/api/v1`)
+    throw new Error("INVALID_RESOURCE");
 }
 
 function validRedirectUri(value: string) {

@@ -8,8 +8,8 @@ const config: KnipConfig = {
   prettier: true,
   workspaces: {
     ".": {
-      // Invoked directly by the repository formatting workflow in AGENTS.md.
-      ignoreDependencies: ["prettier"],
+      // The signed transfer integration test creates a short-lived TLS certificate.
+      ignoreBinaries: ["openssl"],
       entry: [
         "scripts/storybook/serve-static.mjs",
         "scripts/test-report.mjs",

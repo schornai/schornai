@@ -30,6 +30,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
+export const RestApi: Story = {
+  args: {
+    clientName: "Desktop-Client",
+    request: {
+      ...meta.args.request,
+      resource: "https://schorn.example/api/v1",
+    },
+  },
+};
 export const Pending: Story = { parameters: { scenario: "pending" } };
 export const Error: Story = { parameters: { scenario: "error" } };
 

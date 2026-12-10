@@ -1,3 +1,4 @@
+import { getWorkspaceById } from "@schornio/aibox-database/workspace/getWorkspaceById";
 import { addXRAGTools } from "./xragTools.ts";
 import {
   calculate,
@@ -59,6 +60,35 @@ export function createPlatformTools(context: PlatformContext) {
     true,
     empty,
     () => getWorkspaces({ supabase }),
+  );
+  add(
+    "platform_workspace_get",
+    "Read a workspace and its documentation with your current workspace membership.",
+    "user",
+    true,
+    z.object({ workspaceId: z.string().min(1) }),
+    async ({ workspaceId }) => {
+      workspace("user", workspaceId);
+      const value = await getWorkspaceById(workspaceId, { supabase });
+      if (!value) throw new Error("NOT_FOUND");
+      return value;
+    },
+  );
+  add(
+    "platform_repository_get",
+    "Read an accessible document repository configuration.",
+    "user",
+    true,
+    id,
+    ({ id }) => getDocumentRepositoryById(id, { supabase }),
+  );
+  add(
+    "platform_transcriber_get",
+    "Read an accessible transcriber configuration.",
+    "user",
+    true,
+    id,
+    ({ id }) => getTranscriberById(id, { supabase }),
   );
   add(
     "platform_agents_list",

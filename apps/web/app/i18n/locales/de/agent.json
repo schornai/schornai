@@ -642,6 +642,15 @@
         "apiKey": "API-Schlüssel"
       },
       "tools": {
+        "platform_workspace_get": "Arbeitsplatzdetails anzeigen",
+        "platform_repository_get": "Dokumentenablage anzeigen",
+        "platform_transcriber_get": "Transkribierer anzeigen",
+        "platform_automation_get": "Automation anzeigen",
+        "platform_appearance_get": "Instanzdarstellung anzeigen",
+        "platform_file_inspect": "Dateidetails anzeigen",
+        "platform_storage_changes": "Dateivorgänge anzeigen",
+        "platform_chat_draft_state": "Entwurf pausieren oder einreihen",
+        "platform_profile_avatar_download": "Eigenes Profilbild abrufen",
         "platform_workspaces_list": "Arbeitsplätze auflisten",
         "platform_agents_list": "Agenten auflisten",
         "platform_agent_get": "Agent anzeigen",
@@ -715,6 +724,7 @@
         "platform_profile_get": "Eigenes Profil anzeigen",
         "platform_profile_name_update": "Eigenen Profilnamen ändern",
         "platform_profile_avatar_update": "Eigenes Profilbild ändern",
+        "platform_user_avatar_download": "Profilbild eines Benutzers abrufen",
         "platform_user_avatar_update": "Profilbild ändern",
         "platform_favorites_get": "Favoriten anzeigen",
         "platform_favorites_update": "Favoriten ändern",

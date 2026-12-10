@@ -8,9 +8,11 @@ meta:
   role_scope: "Gesamte Instanz und ausgewähltes Konto"
   prerequisites: "Für lokale Rollenzuweisungen: ein vorhandener Arbeitsplatz; SSO-Rollen werden über Gruppenzuordnungen gepflegt."
   status: "verfügbar"
-  last_verified: "2026-10-17"
+  last_verified: "2026-12-10"
   source_files:
     [
+      "packages/database/src/user/getUserAvatarDownload.ts",
+      "packages/realtime/src/platform/profileTools.ts",
       "apps/web/app/(settings)/settings/user/[userId]/page.tsx",
       "apps/web/app/(settings)/settings/user/[userId]/_components/UserEditorPermissions.tsx",
       "apps/web/app/(settings)/settings/user/[userId]/_components/UserEditorAdmin.tsx",
@@ -67,3 +69,5 @@ Bei SSO zeigt der Berechtigungsreiter den Hinweis **Die Rechte werden vom SSO An
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).
 
 `platform_user_access_message` erzeugt für globale Administrator:innen die konfigurierte Zugangsmail einschließlich Platzhaltern und Sprach-Fallback. Erforderlich sind Empfängerdaten, Reset-Key, Ablaufzeit und öffentliche Anwendungs-URL; Sprache und Zeitzone sind wählbar. Das Ergebnis ist ein vertraulicher Entwurf ohne Mailversand.
+
+`platform_user_avatar_download` gibt globalen Administrator:innen die Adresse des Profilbilds eines Benutzerkontos. Bei hochgeladenen Bildern gilt die signierte Adresse eine Minute. Ist kein Bild hinterlegt, lautet das Ergebnis `null`.

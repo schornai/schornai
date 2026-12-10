@@ -12,7 +12,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-11-22"
+  last_verified: "2026-12-10"
   source_files:
     [
       "apps/web/app/_actions/storageQueueProcessFiles.ts",
@@ -40,3 +40,5 @@ Zum Ändern öffnest du mit entsprechenden Rechten [Bearbeiten](edit.md).
 - `platform_transcribers_list` liest die zugänglichen Konfigurationen ab der Stufe **Benutzer:in**. Mit `platform_favorites_update` änderst du auf derselben Stufe die Favoriten deines eigenen Kontos.
 - `platform_transcriber_update` und `platform_transcriber_delete` ändern oder löschen die Konfiguration. Dafür brauchst du mindestens die Stufe **Arbeitsplatzadministrator:in** und Administratorrechte im betroffenen Arbeitsplatz.
 - `platform_xrag_export` exportiert das Objekt, `platform_xrag_saved_package_add` fügt es deiner persönlichen Paketauswahl hinzu. Beide benötigen mindestens die Stufe **Arbeitsplatzadministrator:in** und Exportrechte für die ausgewählten Objekte.
+
+- `platform_transcriber_get` (ab **Benutzer:in**) – Konfiguration eines Transkribierers lesen. Leserecht am Transkribierer.

@@ -182,3 +182,35 @@ describe("platform chat workflow", () => {
     ).rejects.toThrow("CHAT_BUSY");
   });
 });
+
+it("queues and pauses a draft, preserves omitted content and refuses claimed messages", async () => {
+  const update = tool("platform_chat_draft_update");
+  const change = tool("platform_chat_draft_state");
+  const { messageId } = (await update.execute({
+    ...input,
+    text: "Keep me",
+  })) as { messageId: string };
+  await update.execute({ ...input, messageId, thinking: true });
+  const batch = getChatCurrentMessageBatch(state.docs.get(draftName));
+  expect(batch.get(0)?.content).toMatchObject({
+    text: "Keep me",
+    thinking: true,
+  });
+  for (const next of ["queued", "paused"]) {
+    expect(await change.execute({ ...input, messageId, state: next })).toEqual({
+      messageId,
+      state: next,
+    });
+    expect(batch.get(0)?.state).toBe(next);
+  }
+  const item = batch.get(0)!;
+  batch.delete(0, 1);
+  batch.push([{ ...item, state: "claimed" }]);
+  await expect(
+    change.execute({ ...input, messageId, state: "paused" }),
+  ).rejects.toThrow("DRAFT_NOT_EDITABLE");
+  state.permission = false;
+  await expect(
+    change.execute({ ...input, messageId, state: "paused" }),
+  ).rejects.toThrow("NOT_AUTHORIZED");
+});

@@ -224,3 +224,12 @@ it("only supplies server SSO credentials when configured", async () => {
     vi.unstubAllEnvs();
   }
 });
+
+it("returns JSON null for an absent resource", async () => {
+  mocks.readOnly = true;
+  mocks.execute.mockResolvedValue(null);
+  const response = await handler(
+    request("tools/call", { name: "platform_test" }),
+  );
+  expect((await response.json()).result.content[0].text).toBe("null");
+});

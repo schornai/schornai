@@ -105,3 +105,17 @@ it("navigates only when the authorization action returns a redirect", () => {
   );
   vi.unstubAllGlobals();
 });
+
+it("names the REST resource explicitly on the consent screen", () => {
+  const resource = "https://box.test/api/v1";
+  render(
+    <PlatformMcpConsent
+      request={{ ...request, resource }}
+      clientName="CLI"
+      levels={["user"]}
+    />,
+  );
+  expect(screen.getByText("descriptionConnectRest")).toBeTruthy();
+  expect(screen.getByText("labelRestResource")).toBeTruthy();
+  expect(screen.getByText(resource)).toBeTruthy();
+});
