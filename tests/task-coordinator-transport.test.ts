@@ -139,12 +139,16 @@ function enqueueChats(source: ServerRealtimeProvider, count: number): string[] {
   }
   return ids;
 }
-function chatQueue(server: Server, workerIdentifier: string) {
+function chatQueue(
+  server: Server,
+  workerIdentifier: string,
+  websocketProvider = socket(server),
+) {
   return new TaskQueue("chat", {
     capabilities: [],
     concurrency: 4,
     serverToken: token,
-    websocketProvider: socket(server),
+    websocketProvider,
     workerIdentifier,
   });
 }
@@ -264,6 +268,98 @@ it("fills available slots when a backlog contains short jobs", async () => {
     stop.abort();
     await run;
   }
+});
+it("keeps a running worker processing new jobs after reconnecting to an older queue snapshot", async () => {
+  const store = taskClaimStore();
+  const original = await start(store);
+  const source = await producer(original);
+  const [first] = enqueueChats(source, 1);
+  const transport = socket(original);
+  const stop = new AbortController();
+  const worker = chatQueue(original, "surviving-worker", transport);
+  const handled: string[] = [];
+  let observedTasks: ReturnType<typeof getTaskQueue>["tasks"] | undefined;
+  const run = worker.handleTask(
+    async (task, _signal, document) => {
+      handled.push(task.id);
+      observedTasks = getTaskQueue(document).tasks;
+    },
+    { abortSignal: stop.signal },
+  );
+  try {
+    await vi.waitFor(() =>
+      expect(observedTasks?.get(0)?.state).toBe("finished"),
+    );
+
+    // The restarted server retained the durable claim but its queue snapshot
+    // predates the first job. Only the worker survives the transport change.
+    const restored = await start(store);
+    const nextSource = await producer(restored);
+    const [next] = enqueueChats(nextSource, 1);
+    await nextSource.waitForSynced();
+    transport.websocketProvider.setConfiguration({
+      url: restored.webSocketURL,
+    });
+    transport.websocketProvider.webSocket!.close();
+
+    await vi.waitFor(
+      () => expect(store.records.get(next)?.state).toBe("finished"),
+      {
+        timeout: 5000,
+      },
+    );
+    expect(handled).toEqual([first, next]);
+    expect(
+      getTaskQueue(nextSource.document)
+        .tasks.toArray()
+        .map((task) => task.id),
+    ).not.toContain(first);
+  } finally {
+    stop.abort();
+    await run;
+  }
+});
+it("abandons a disconnected claim and uses a free slot after the queue document reconnects", async () => {
+  const store = taskClaimStore();
+  const server = await start(store);
+  const [first] = enqueueChats(await producer(server), 1);
+  const transport = socket(server);
+  const stop = new AbortController();
+  const release = Promise.withResolvers<void>();
+  const handled: string[] = [];
+  let firstSignal: AbortSignal | undefined;
+  const run = chatQueue(server, "worker", transport).handleTask(
+    async (task, signal) => {
+      handled.push(task.id);
+      if (task.id === first) {
+        firstSignal = signal;
+        await release.promise;
+      }
+    },
+    { abortSignal: stop.signal },
+  );
+  try {
+    await vi.waitFor(() => expect(firstSignal).toBeDefined());
+    const sharedSocket = transport.websocketProvider.webSocket;
+    server.hocuspocus.closeConnections(getTaskQueueDocumentName());
+    await vi.waitFor(() =>
+      expect(firstSignal?.reason?.message).toBe("TASK_LEASE_LOST"),
+    );
+    const [next] = enqueueChats(await producer(server), 1);
+    await vi.waitFor(
+      () => expect(store.records.get(next)?.state).toBe("finished"),
+      {
+        timeout: 5000,
+      },
+    );
+    expect(transport.websocketProvider.webSocket).toBe(sharedSocket);
+    expect(handled).toEqual([first, next]);
+  } finally {
+    release.resolve();
+    stop.abort();
+    await run;
+  }
+  expect(store.records.get(first)?.state).toBe("claimed");
 });
 it("restores a crashed owner's claim after a real server restart without executing it again", async () => {
   const store = taskClaimStore();
