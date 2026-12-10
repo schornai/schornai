@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-10-18"
+  last_verified: "2026-12-10"
   source_files:
     [
       "apps/web/app/(main)/workspace/[workspaceId]/page.tsx",
@@ -33,3 +33,5 @@ Bei **Noch keine Inhalte** kann die Arbeitsplatzadministration einen [Agenten](.
 ## Arbeitsplatz bearbeiten
 
 Mit **Bearbeiten** öffnest du die [Verwaltungsseite](../settings/workspace/details.md). Dafür brauchst du Arbeitsplatzadministratorrechte in diesem Arbeitsplatz oder globale Administratorrechte. Arbeitsplatzadministrator:innen können dort Name, Beschreibung und Dokumentation bearbeiten. **Mitgliedschaften, automatischer Beitritt und SSO-Zuweisungen bleiben ausschließlich der globalen Administration vorbehalten.** Wende dich für Änderungen daran an die globale Administration.
+
+- `platform_workspace_get` (ab **Benutzer:in**) – Beschreibung und Dokumentation eines Arbeitsplatzes lesen. Mitgliedschaft im angefragten Arbeitsplatz.

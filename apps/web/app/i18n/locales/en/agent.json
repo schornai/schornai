@@ -642,6 +642,15 @@
         "apiKey": "API key"
       },
       "tools": {
+        "platform_workspace_get": "Read workspace details",
+        "platform_repository_get": "Read document repository",
+        "platform_transcriber_get": "Read transcriber",
+        "platform_automation_get": "Read automation",
+        "platform_appearance_get": "Read instance appearance",
+        "platform_file_inspect": "Read file details",
+        "platform_storage_changes": "Read file changes",
+        "platform_chat_draft_state": "Pause or queue a draft",
+        "platform_profile_avatar_download": "Download your avatar",
         "platform_workspaces_list": "List workspaces",
         "platform_agents_list": "List agents",
         "platform_agent_get": "View agent",
@@ -715,6 +724,7 @@
         "platform_profile_get": "View profile",
         "platform_profile_name_update": "Update profile name",
         "platform_profile_avatar_update": "Update profile avatar",
+        "platform_user_avatar_download": "Read a user's avatar",
         "platform_user_avatar_update": "Update user avatar",
         "platform_favorites_get": "View favorites",
         "platform_favorites_update": "Update favorites",

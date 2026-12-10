@@ -15,7 +15,7 @@ meta:
   role_scope: "Eigenes Konto"
   prerequisites: "Ein zugänglicher Agent mit einsatzbereitem Modell und laufendem Realtime-Dienst. Für Dateitrigger Zugriff auf den Speicherort."
   status: "verfügbar"
-  last_verified: "2026-11-22"
+  last_verified: "2026-12-10"
   source_files:
     - "apps/web/app/(main)/app/automation/_components/AutomationNextRun.tsx"
     - "apps/web/app/(main)/app/automation/_components/AutomationRuns.tsx"
@@ -145,3 +145,5 @@ Für schorn.ai-Agenten verlangen `platform_automation_save` und `platform_automa
 `platform_favorites_get` und `platform_favorites_update` lesen bzw. ersetzen die eigene Favoritenliste einschließlich Reihenfolge und Sidebar-Sichtbarkeit (Mindeststufe **user**). Für Automationen lautet der Eintragstyp `automation`. Favoriten gewähren keine Zugriffsrechte: Ihre Anzeige und Nutzung erfordern weiterhin Eigentümerschaft und Editorzugriff.
 
 `platform_xrag_export` exportiert eine eigene Automation mit `kind: "automation"`. `platform_xrag_related_objects` ermittelt die verbundenen Ressourcen und `platform_xrag_saved_package_add` speichert die Auswahl im eigenen Paket. Alle drei benötigen mindestens **Arbeitsplatzadministrator:in** sowie Administratorrechte im Arbeitsplatz des Agenten. Für weitere Ressourcen im Paket müssen die entsprechenden Exportrechte vorliegen.
+
+- `platform_automation_get` (ab **Bearbeiter:in**) – Auslöser, Nachricht und Zeitplan einer eigenen Automation lesen. Eigene Automation und aktuelle Bearbeitungsrechte.

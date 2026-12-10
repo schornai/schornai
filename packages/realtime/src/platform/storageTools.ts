@@ -1,3 +1,5 @@
+import { getStorageDocumentName } from "../documents/storage/_utils.ts";
+import { getStorageLog } from "../documents/storage/getStorageLog.ts";
 import { limitPlatformClaims } from "@schornio/aibox-database/mcp/platformAccess";
 import { getWorkspaces } from "@schornio/aibox-database/workspace/getWorkspaces";
 import {
@@ -137,6 +139,56 @@ export function addStorageTools(
         path,
         new StorageSession({ storage, supabaseStorage: supabase.storage }),
       );
+    },
+  );
+  add(
+    "platform_storage_changes",
+    "Read recent file processing, upload and removal events in authorized storage. Optionally filter by the exact file path. Returns the most recent limit entries in chronological order.",
+    "user",
+    true,
+    z.object({
+      ...location,
+      path: z.string().optional(),
+      limit: z.number().int().min(1).max(200).default(50),
+    }),
+    async ({ path, limit, ...location }) => {
+      const storage = await storageFor(location, false);
+      const target = path === undefined ? undefined : validateStoragePath(path);
+      await using provider = new ServerRealtimeProvider({
+        documentName: getStorageDocumentName(storage),
+        serverToken: context.serverToken,
+        websocketProvider: context.websocketProvider,
+      });
+      await provider.waitForSynced();
+      return getStorageLog(provider.document)
+        .toArray()
+        .filter((event) => target === undefined || event.target.path === target)
+        .slice(-limit)
+        .map((event) => ({
+          id: event.id,
+          target: event.target,
+          state: event.state,
+          ...(event.state === "uploading" && { progress: event.progress }),
+        }));
+    },
+  );
+  add(
+    "platform_file_inspect",
+    "Read metadata and processing indicators for a file or folder in accessible activity or repository storage.",
+    "user",
+    true,
+    file,
+    async ({ repositoryId, storage: suppliedStorage, path }) => {
+      const storage = await storageFor(
+        { repositoryId, storage: suppliedStorage },
+        false,
+      );
+      const target = await inspect(
+        path ? validateStoragePath(path) : "",
+        new StorageSession({ storage, supabaseStorage: supabase.storage }),
+      );
+      if (!target) throw new Error("FILE_NOT_FOUND");
+      return target;
     },
   );
   add(

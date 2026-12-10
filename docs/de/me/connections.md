@@ -8,7 +8,7 @@ meta:
   role_scope: "Eigenes Konto"
   prerequisites: "Für eine neue Verbindung: Zugriff auf einen Agenten mit OAuth-fähigem MCP-Dienst."
   status: "verfügbar"
-  last_verified: "2026-11-07"
+  last_verified: "2026-12-10"
   source_files:
     - "apps/web/app/(settings)/me/connections/page.tsx"
     - "apps/web/app/(settings)/me/connections/_actions/disconnectMCP.ts"
@@ -36,6 +36,8 @@ Hier stehen Anwendungen, denen du über `/mcp` Zugriff in deinem Namen erteilt h
 Über das **X** und die Bestätigung **Zugriff widerrufen** entfernst du die jeweilige Freigabe. Alle zugehörigen Zugriffs- und Refresh-Tokens werden ungültig. Bereits laufende Aufrufe können noch abschließen. Die Anwendung muss beim nächsten Zugriff erneut deine Freigabe einholen. Andere Freigaben, Anwendungen und Benutzerkonten bleiben unverändert. Bei einem Fehler bleibt die Bestätigung offen und du kannst es erneut versuchen.
 
 Du siehst und widerrufst ausschließlich deine eigenen Freigaben, auch als globale:r Administrator:in. Tokens, Token-Hashes und andere Zugangsdaten werden nicht angezeigt. Die Freigabe verwalten zu können erfordert nur ein angemeldetes Konto; eine zwischenzeitlich entzogene Arbeitsplatzmitgliedschaft verhindert den Widerruf nicht.
+
+Eingehende Freigaben umfassen auch REST-Anwendungen. Die Ressourcenadresse endet dann auf `/api/v1`. Ein Widerruf betrifft die ausgewählte Freigabe einschließlich des Refresh-Tokens. [Öffentliche REST-API](../rest-api.md)
 
 ## Verbindungen zu externen Diensten
 

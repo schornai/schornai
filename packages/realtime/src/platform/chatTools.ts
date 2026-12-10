@@ -15,8 +15,7 @@ import { limitPlatformClaims } from "@schornio/aibox-database/mcp/platformAccess
 import { getWorkspaces } from "@schornio/aibox-database/workspace/getWorkspaces";
 import { z } from "zod";
 import type { PlatformContext, platformRegistry } from "./registry.ts";
-import { getAgentById } from "@schornio/aibox-database/agent/getAgentById";
-import { getRealtimeDocumentPermission } from "@schornio/aibox-database/realtime/getRealtimeDocumentPermission";
+import { authorizePlatformChat } from "./authorizePlatformChat.ts";
 import { ServerRealtimeProvider } from "../server/ServerRealtimeProvider.ts";
 import { getChatDocumentName } from "../documents/chat/_utils.ts";
 import { getChat } from "../documents/chat/getChat.ts";
@@ -28,20 +27,11 @@ export function addChatTools(
   context: PlatformContext,
   registry: ReturnType<typeof platformRegistry>,
 ) {
-  const { add, workspace } = registry;
+  const { add } = registry;
   const { supabase, serverToken, websocketProvider } = context;
   const chatId = z.object({ activityId: z.uuid(), agentId: z.string().min(1) });
-  async function authorizeChat(input: z.infer<typeof chatId>) {
-    workspace(
-      "user",
-      (await getAgentById(input.agentId, { supabase })).workspaceId,
-    );
-    const permission = await getRealtimeDocumentPermission(
-      getChatDocumentName(input),
-      { supabase, userId: context.userId, isAdmin: context.claims === "admin" },
-    );
-    if (!permission) throw new Error("NOT_AUTHORIZED");
-  }
+  const authorizeChat = (input: z.infer<typeof chatId>) =>
+    authorizePlatformChat(input, context);
   add(
     "platform_activities_list",
     "List your own activities and chat identifiers.",

@@ -1,3 +1,6 @@
+import { getDefaultModel } from "@schornio/aibox-database/config/getDefaultModel";
+import { getInstanceTheme } from "@schornio/aibox-database/config/getInstanceTheme";
+import { getWelcomeMessage } from "@schornio/aibox-database/config/getWelcomeMessage";
 import {
   composeAccessMessage,
   parseAccessMessageTemplates,
@@ -30,6 +33,22 @@ export function addSettingsTools(
     if (!context.getSsoConfig) throw new Error("SSO_NOT_CONFIGURED");
     return { supabaseServiceRoleConfig: context.getSsoConfig() };
   };
+  add(
+    "platform_appearance_get",
+    "Read the instance theme, localized welcome message and default model available to the signed-in web client.",
+    "user",
+    true,
+    z.object({}),
+    async () => {
+      const options = { supabase: context.supabase };
+      const [theme, welcomeMessage, defaultModel] = await Promise.all([
+        getInstanceTheme(options),
+        getWelcomeMessage(options),
+        getDefaultModel(options),
+      ]);
+      return { theme, welcomeMessage, defaultModel };
+    },
+  );
   add(
     "platform_theme_get",
     "Read saved theme, welcome messages and account invitation templates. Missing values use application defaults.",

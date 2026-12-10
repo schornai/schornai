@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-11-22"
+  last_verified: "2026-12-10"
   source_files:
     [
       "apps/web/app/(main)/app/documents/[documentRepositoryId]/info/page.tsx",
@@ -38,3 +38,5 @@ Klappe die Informationsbereiche auf. Verweise wie **Zum Transkriptor** oder **Zu
 - `platform_repositories_list` liest die zugänglichen Konfigurationen ab der Stufe **Benutzer:in**. Mit `platform_favorites_update` änderst du auf derselben Stufe die Favoriten deines eigenen Kontos.
 - `platform_repository_update` und `platform_repository_delete` ändern oder löschen die Konfiguration. Dafür brauchst du mindestens die Stufe **Arbeitsplatzadministrator:in** und Administratorrechte im betroffenen Arbeitsplatz.
 - `platform_xrag_export` exportiert das Objekt, `platform_xrag_saved_package_add` fügt es deiner persönlichen Paketauswahl hinzu. Beide benötigen mindestens die Stufe **Arbeitsplatzadministrator:in** und Exportrechte für die ausgewählten Objekte.
+
+- `platform_repository_get` (ab **Benutzer:in**) – Konfiguration einer Dokumentenablage lesen. Leserecht in der Ablage.

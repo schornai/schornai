@@ -149,3 +149,26 @@ it("reduces a previously granted admin token to the current editor role", async 
     claims: [{ organization_id: "workspace", role: "editor" }],
   });
 });
+
+it.each(["/api/v1", "/mcp"])(
+  "binds grants for %s to the exact resource",
+  async (path) => {
+    const audience = "https://box.test" + path;
+    const other = "https://box.test" + (path === "/mcp" ? "/api/v1" : "/mcp");
+    io.grant.mockImplementation(async (digest, requested) =>
+      digest === hashCredential(token) && requested === audience
+        ? {
+            user_id: "user",
+            access_level: "user",
+            redirect_uri: "https://client.test/callback",
+          }
+        : null,
+    );
+    expect(
+      await authenticatePlatformMcp(request("Bearer " + token), other),
+    ).toBeNull();
+    expect(
+      await authenticatePlatformMcp(request("Bearer " + token), audience),
+    ).toMatchObject({ userId: "user", level: "user" });
+  },
+);

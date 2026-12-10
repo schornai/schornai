@@ -1,3 +1,4 @@
+import { getStorageDocumentName } from "../packages/realtime/src/documents/storage/_utils.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Doc } from "yjs";
 const io = vi.hoisted(() => ({
@@ -522,4 +523,43 @@ describe("platform storage workflows", () => {
       ),
     ).rejects.toThrow("ACTIVITY_STORAGE_REQUIRED");
   });
+});
+
+it("inspects files and filters bounded processing history after storage authorization", async () => {
+  const query = { repositoryId: "repo", path: "a.txt" };
+  const target = { name: "a.txt", type: "file", path: "a.txt" };
+  io.inspect.mockResolvedValueOnce(target).mockResolvedValueOnce(undefined);
+  expect(await execute("platform_file_inspect", query)).toEqual(target);
+  await expect(execute("platform_file_inspect", query)).rejects.toThrow(
+    "FILE_NOT_FOUND",
+  );
+  const doc = new Doc();
+  io.docs.set(getStorageDocumentName(repository), doc);
+  doc.getArray("log").push([
+    { id: "1", target, state: "processing" },
+    { id: "2", target, state: "uploading", progress: 0.75 },
+    {
+      id: "3",
+      target: { ...target, path: "b.txt" },
+      state: "error",
+      message: "private diagnostic",
+    },
+    { id: "4", target, state: "created", content: { text: "file content" } },
+  ]);
+  expect(
+    await execute("platform_storage_changes", { ...query, limit: 2 }),
+  ).toEqual([
+    { id: "2", target, state: "uploading", progress: 0.75 },
+    { id: "4", target, state: "created" },
+  ]);
+  expect(
+    await execute("platform_storage_changes", {
+      repositoryId: "repo",
+      limit: 2,
+    }),
+  ).toMatchObject([{ id: "3" }, { id: "4" }]);
+  io.access.mockRejectedValueOnce(new Error("STORAGE_NOT_AUTHORIZED"));
+  await expect(execute("platform_storage_changes", query)).rejects.toThrow(
+    "STORAGE_NOT_AUTHORIZED",
+  );
 });

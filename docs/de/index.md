@@ -8,7 +8,7 @@ meta:
   role_scope: "Eigenes Konto"
   prerequisites: "Die Adresse deiner schorn.ai-Instanz und ein eingerichteter Zugang."
   status: "verfügbar"
-  last_verified: "2026-11-22"
+  last_verified: "2026-12-10"
   source_files:
     [
       "apps/web/app/(settings)/_components/Sidebar.tsx",
@@ -22,6 +22,8 @@ meta:
 Mit schorn.ai arbeitest du mit KI-Agenten, nutzt Dokumente als Wissensbasis und wandelst Audio- oder Videoaufnahmen in Text um. Welche Inhalte du siehst, hängt von deinen Arbeitsplätzen und Berechtigungen ab.
 
 „Arbeitsplatz“ und „Workspace“ bezeichnen denselben Bereich. Frühere Versionen nannten Arbeitsplätze „Organisationen“ und Agenten „Chatbots“.
+
+Für eigene Clients stehen die [öffentliche REST-API mit OpenAPI](rest-api.md) und die [Plattformwerkzeuge über MCP](agent/edit/plattformzugriff.md) zur Verfügung.
 
 ## Dein erster Ablauf
 
@@ -74,3 +76,5 @@ Arbeitsplatzadministrator:innen können [Agenten erstellen](agent/new.md), [Doku
 - [Begriffe](hilfe/begriffe.md): Agent, Modell, Rolle, Suchindex und weitere Begriffe.
 - [Daten und Freigaben](hilfe/daten-und-freigaben.md): Speicherorte, externe Dienste und Bedeutung des Löschens im Verlauf.
 - [Dokumentationsformat](README.md): Hinweise zur Wiederverwendung als Website oder Wissensbasis.
+
+`platform_appearance_get` liefert ab **Benutzer:in** das Instanzdesign, die Begrüßung und das Standardmodell für eigene Clients. Eine aktive Arbeitsplatzberechtigung ist erforderlich.

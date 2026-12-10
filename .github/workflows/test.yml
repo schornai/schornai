@@ -87,6 +87,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: ${{ matrix.command }}
+      - name: Verify the production REST specification and OAuth discovery
+        if: matrix.target == 'web'
+        run: node tests/rest-standalone.integration.mjs
 
   sql:
     runs-on: ubuntu-26.04
@@ -99,3 +102,5 @@ jobs:
         with:
           node-version: 26
       - run: npm run test:sql
+      - name: Test signed file transfers through the bundled proxy
+        run: node tests/storage-proxy.integration.mjs

@@ -440,3 +440,9 @@ when changing retry, snapshot, authorization, or spool semantics. Checks:
 [worker behavior](../tests/xrag-export-worker.test.ts),
 [transport retries](../tests/xrag-upload-stream.test.ts), and
 [large archive backpressure](../tests/xrag-stream-archive.test.ts).
+
+## Public HTTP clients
+
+The [v1 resource routes](../apps/web/lib/rest/routes.ts) adapt URL parameters and JSON to the same executable operations as platform MCP. Both HTTP entry points use [resource-bound authentication](../apps/web/lib/platformMcp/authenticate.ts) and the [HTTP platform context](../apps/web/lib/platformMcp/httpContext.ts). The app's Server Actions call the shared package operations with the browser user's authorization. Native clients need only OAuth and HTTP. See the [German client guide](de/rest-api.md).
+
+When changing a capability, update its HTTP mapping and run `npm run api:openapi`. The [generator](../scripts/openapi/generate.mjs) combines the real tool input schemas with the public response contracts. The [contract tests](../tests/rest-contract.test.ts) compare the published document, dispatch table and MCP inventory. For subscription lifetimes and authorization, see the [chat snapshot decision](adr/0011-public-rest-chat-stream.md).

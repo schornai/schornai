@@ -130,8 +130,8 @@ export function addAdminTools(
   );
   add(
     "platform_connections_list",
-    "List shared provider connection metadata without credentials.",
-    "admin",
+    "List the secret-free shared provider connection choices available in the agent editor. Editing connections requires global administration.",
+    "workspace",
     true,
     z.object({}),
     () => listConnections(options),

@@ -9,34 +9,16 @@ import { getAgentsByIds } from "@schornio/aibox-package-database/agent/getAgents
 import { getCurrentUserConfig } from "@schornio/aibox-package-database/config/getCurrentUserConfig";
 import { getDocumentRepositoriesByIds } from "@schornio/aibox-package-database/documentRepositories/getDocumentRepositoriesByIds";
 import { getTranscribersByIds } from "@schornio/aibox-package-database/transcriber/getTranscribersByIds";
-import { z } from "zod/mini";
-
-const settingFavoritesLegacySchema = z.array(
-  z.object({
-    id: z.string(),
-    type: z.union([z.literal("chatbot"), z.literal("transcriber")]),
-  }),
-);
 
 import {
-  settingFavoritesSchema,
+  defaultFavorites,
+  parseFavorites,
   type SettingFavorites,
 } from "@schornio/aibox-package-database/config/favoritesSchema";
 export {
   settingFavoritesSchema,
   type SettingFavorites,
 } from "@schornio/aibox-package-database/config/favoritesSchema";
-
-const settingFavoritesWithLegacySupportSchema = z.union([
-  settingFavoritesSchema,
-  settingFavoritesLegacySchema,
-]);
-
-function isLegacyFavorites(
-  theme: z.infer<typeof settingFavoritesWithLegacySupportSchema>,
-): theme is z.infer<typeof settingFavoritesLegacySchema> {
-  return !("version" in theme);
-}
 
 export const getCurrentUserConfigFavorites = cache(
   async (): Promise<
@@ -52,31 +34,11 @@ export const getCurrentUserConfigFavorites = cache(
       supabase,
     });
 
-    const { data: favoritesWithLegacySupportConfig } =
-      settingFavoritesWithLegacySupportSchema.safeParse(parsedFavoritesConfig);
+    const config = parseFavorites(parsedFavoritesConfig);
+    if (!config) return defaultFavorites;
+    const { favorites, showInSidebar } = config;
 
-    if (!favoritesWithLegacySupportConfig) {
-      return {
-        favorites: [],
-        showInSidebar: true,
-        version: "favorites-v2",
-      };
-    }
-
-    const { favorites, showInSidebar }: SettingFavorites = isLegacyFavorites(
-      favoritesWithLegacySupportConfig,
-    )
-      ? {
-          favorites: favoritesWithLegacySupportConfig.map((favorite) => ({
-            ...favorite,
-            type: favorite.type === "chatbot" ? "agent" : favorite.type,
-          })),
-          showInSidebar: true,
-          version: "favorites-v2",
-        }
-      : favoritesWithLegacySupportConfig;
-
-    const favoriteIds = favorites?.map((favorite) => favorite.id);
+    const favoriteIds = favorites.map((favorite) => favorite.id);
 
     const [agents, documentRepositories, transcribers, automations] =
       await Promise.all([

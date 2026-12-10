@@ -5,7 +5,8 @@ export async function GET(
   context: { params: Promise<{ path: string[] }> },
 ) {
   const path = `/${(await context.params).path.join("/")}`;
-  if (path !== "/mcp") return new Response(null, { status: 404 });
+  if (path !== "/mcp" && path !== "/api/v1")
+    return new Response(null, { status: 404 });
   const origin = mcpRequestOrigin(request);
   return Response.json(
     {

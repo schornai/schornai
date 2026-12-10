@@ -1,3 +1,4 @@
+import { getAutomationsByIds } from "@schornio/aibox-database/automation/getAutomationsByIds";
 import { runAutomationNow } from "@schornio/aibox-database/automation/runAutomationNow";
 import { z } from "zod";
 import {
@@ -29,6 +30,20 @@ export function addAutomationTools(
     true,
     z.object({}),
     () => getAutomations(context),
+  );
+  add(
+    "platform_automation_get",
+    "Read one of your automations, including its trigger and next scheduled run.",
+    "editor",
+    true,
+    z.object({ id: z.uuid() }),
+    async ({ id }) => {
+      const [automation] = await getAutomationsByIds([id], {
+        supabase: context.supabase,
+      });
+      if (!automation) throw new Error("NOT_FOUND");
+      return automation;
+    },
   );
   add(
     "platform_automation_save",

@@ -83,6 +83,7 @@
     "labelTitle": "Authorize {{client}}",
     "description": "This application can act on your behalf. Review the details and only authorize applications you trust.",
     "labelLevel": "Access level",
+    "labelRestResource": "REST API",
     "labelResource": "MCP endpoint",
     "labelRedirect": "Redirect address",
     "labelApprove": "Authorize",
@@ -95,6 +96,7 @@
       "admin": "Global administrator"
     },
     "labelConnectTitle": "Your tools. Your permission.",
+    "descriptionConnectRest": "Connect an application to schorn.ai and choose which data it can read and which actions it can perform.",
     "descriptionConnect": "Connect an AI application to schorn.ai and decide which access to allow.",
     "descriptionPermissions": "Your existing permissions still apply. Authorizing an application does not expand your rights.",
     "descriptionExpiry": "Authorization lasts for up to 30 days. Applications that support refresh tokens renew access automatically in the background.",

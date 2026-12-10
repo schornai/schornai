@@ -1,3 +1,4 @@
+import { getUserAvatarDownload } from "@schornio/aibox-database/user/getUserAvatarDownload";
 import { listUserGrants } from "@schornio/aibox-database/platformMcp/listUserGrants";
 import { revokeUserGrant } from "@schornio/aibox-database/platformMcp/revokeUserGrant";
 import { uploadAsset } from "@schornio/aibox-database/storage/uploadAsset";
@@ -9,7 +10,11 @@ import { requirePlatformAccess } from "@schornio/aibox-database/mcp/platformAcce
 import { getUserById } from "@schornio/aibox-database/user/getUserById";
 import { updateUserProfileName } from "@schornio/aibox-database/user/updateUserProfileName";
 import { saveUserAvatar } from "@schornio/aibox-database/user/saveUserAvatar";
-import { settingFavoritesSchema } from "@schornio/aibox-database/config/favoritesSchema";
+import {
+  defaultFavorites,
+  parseFavorites,
+  settingFavoritesSchema,
+} from "@schornio/aibox-database/config/favoritesSchema";
 import { getCurrentUserConfig } from "@schornio/aibox-database/config/getCurrentUserConfig";
 import { setUserConfig } from "@schornio/aibox-database/config/setUserConfig";
 import { listMCPOAuthConnections } from "@schornio/aibox-database/mcp/listMCPOAuthConnections";
@@ -38,6 +43,22 @@ export function addProfileTools(
       await updateUserProfileName(context.userId, input, admin);
       return { userId: context.userId };
     },
+  );
+  add(
+    "platform_profile_avatar_download",
+    "Read your current avatar URL. An uploaded avatar gets a one-minute signed URL. An identity-provider URL is returned as stored. Returns null when no avatar is set.",
+    "user",
+    true,
+    z.object({}),
+    () => getUserAvatarDownload(context.userId, context),
+  );
+  add(
+    "platform_user_avatar_download",
+    "Read a user's current avatar URL as a global administrator. Uploaded avatars are signed for one minute. Returns null when no avatar is set.",
+    "admin",
+    true,
+    z.object({ userId: z.uuid() }),
+    ({ userId }) => getUserAvatarDownload(userId, context),
   );
   add(
     "platform_profile_avatar_update",
@@ -79,7 +100,10 @@ export function addProfileTools(
     "user",
     true,
     z.object({}),
-    () => getCurrentUserConfig("favorites", { supabase: context.supabase }),
+    async () =>
+      parseFavorites(
+        await getCurrentUserConfig("favorites", { supabase: context.supabase }),
+      ) ?? defaultFavorites,
   );
   add(
     "platform_favorites_update",

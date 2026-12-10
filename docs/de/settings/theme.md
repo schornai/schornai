@@ -8,7 +8,7 @@ meta:
   role_scope: "Instanzweite Darstellung; persönliche Anzeige separat"
   prerequisites: "Keine."
   status: "verifiziert"
-  last_verified: "2026-10-20"
+  last_verified: "2026-12-10"
   source_files:
     [
       "apps/web/app/(settings)/settings/theme/page.tsx",
@@ -80,3 +80,5 @@ Die Vorlage ist reiner Text. Bedingungen, Schleifen und HTML werden nicht ausgew
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../agent/edit/plattformzugriff.md).
 
 `platform_user_access_message` erzeugt für globale Administrator:innen die konfigurierte Zugangsmail einschließlich Platzhaltern und Sprach-Fallback. Erforderlich sind Empfängerdaten, Reset-Key, Ablaufzeit und öffentliche Anwendungs-URL; Sprache und Zeitzone sind wählbar. Das Ergebnis ist ein vertraulicher Entwurf ohne Mailversand.
+
+- `platform_appearance_get` (ab **Benutzer:in**) – Design, lokalisierte Begrüßung und Standardmodell lesen. Öffentliche Darstellungseinstellungen der Instanz.

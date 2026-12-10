@@ -64,6 +64,39 @@ server {
         proxy_redirect ${WEB_ENV_URL} /;
     }
 
+    # Public clients transfer bytes with a signed, short-lived Storage URL.
+    # Restrict the public Storage surface to signed uploads and downloads.
+    location ~ ^/storage/v1/object/(upload/)?sign/ {
+        access_log off; # Signed query tokens must not enter access logs.
+        if ($request_method = OPTIONS) {
+            add_header Access-Control-Allow-Origin "*" always;
+            add_header Access-Control-Allow-Methods "GET, HEAD, PUT, OPTIONS" always;
+            add_header Access-Control-Allow-Headers "Content-Type, Range" always;
+            return 204;
+        }
+        limit_except GET HEAD PUT OPTIONS { deny all; }
+        client_max_body_size 512m;
+        proxy_request_buffering off;
+        proxy_buffering off;
+        proxy_read_timeout 600s;
+        proxy_send_timeout 600s;
+        proxy_set_header Host $proxy_host;
+        proxy_set_header Authorization "";
+        proxy_set_header Cookie "";
+        proxy_ssl_server_name on;
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+        proxy_set_header apikey "";
+        proxy_hide_header Access-Control-Allow-Origin;
+        add_header Access-Control-Allow-Origin "*" always;
+        add_header Access-Control-Expose-Headers "Content-Length, Content-Range, ETag" always;
+        proxy_hide_header Content-Security-Policy;
+        add_header Content-Security-Policy "sandbox; default-src 'none'" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Cache-Control "private, no-store" always;
+        proxy_pass ${SUPABASE_ENV_HOST};
+    }
+
     location / {
         proxy_pass ${WEB_ENV_URL};
         proxy_redirect ${WEB_ENV_URL} /;

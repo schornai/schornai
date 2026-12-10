@@ -13,6 +13,7 @@
     "service": "node apps/cli/bin/schornai.js service",
     "seed:reset": "node scripts/seed-reset.mjs",
     "test": "node scripts/test-all.mjs",
+    "api:openapi": "node scripts/openapi/generate.mjs",
     "i18n:check": "node scripts/check-translations.mjs",
     "dev:web": "turbo dev --filter @schornio/aibox-app-web --filter @schornio/aibox-app-realtime --filter @schornio/aibox-app-proxy --filter @schornio/aibox-app-document-extractor --filter @schornio/aibox-app-transcriber-mac",
     "dev:service": "node --watch --watch-preserve-output packages/service/src/dev.ts",

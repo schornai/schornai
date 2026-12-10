@@ -12,7 +12,7 @@ meta:
   role_scope: "Gespräch beziehungsweise Zielablage"
   prerequisites: "Für Audio- und Videoinhalte: ein in der Agentenrolle zugeordneter Transkriptor."
   status: "verfügbar"
-  last_verified: "2026-11-27"
+  last_verified: "2026-12-10"
   source_files:
     [
       "apps/web/app/(main)/agent/[agentId]/[activityId]/files/_components/Folder.tsx",
@@ -88,3 +88,6 @@ Beim Kopieren oder Verschieben durch den Agenten muss der Zielpfad den Dateiname
 - `platform_file_download`: Kurzlebige Downloadadresse für Originaldatei erhalten. Mindeststufe: **Benutzer:in**.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).
+
+- `platform_file_inspect` (ab **Benutzer:in**) – Metadaten einer Datei oder eines Ordners lesen. Leserecht im angegebenen Speicher.
+- `platform_storage_changes` (ab **Benutzer:in**) – Letzte Dateiaktionen und Verarbeitungsfortschritt lesen. Leserecht im angegebenen Speicher, höchstens 200 Einträge pro Aufruf.

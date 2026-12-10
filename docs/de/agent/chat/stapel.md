@@ -8,7 +8,7 @@ meta:
   role_scope: "Zugängliches Gespräch"
   prerequisites: "Eine Aufgabenliste, die im selben Chat nacheinander bearbeitet werden soll."
   status: "verfügbar"
-  last_verified: "2026-11-23"
+  last_verified: "2026-12-10"
   source_files:
     [
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatComposeMessageBatch.tsx",
@@ -51,3 +51,5 @@ Wenn eine Nachricht eine Werkzeugfreigabe auslöst, benötigt der Chat zunächst
 - `platform_chat_submit_batch`: Pausierte Nachrichten als Stapel absenden, auch während die Anhänge verarbeitet werden. Mindeststufe: **Benutzer:in**.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).
+
+- `platform_chat_draft_state` (ab **Benutzer:in**) – Einen Textentwurf pausieren oder für die Stapelverarbeitung einreihen. Chatteilnahme, nur pausierte oder eingereihte Entwürfe.

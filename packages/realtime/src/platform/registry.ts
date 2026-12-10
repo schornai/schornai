@@ -68,7 +68,9 @@ export function platformRegistry(context: PlatformContext) {
       description,
       level,
       readOnly,
-      inputSchema: z.toJSONSchema(schema, { io: "input" }),
+      get inputSchema() {
+        return z.toJSONSchema(schema, { io: "input" });
+      },
       approval: context.approvals
         ? (input) => {
             const mode =

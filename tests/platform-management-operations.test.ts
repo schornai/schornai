@@ -7,6 +7,8 @@ import {
 } from "../apps/web/.storybook/platform-tool-fixtures";
 const io = vi.hoisted(() => ({
   getWorkspaces: vi.fn(),
+  workspace: vi.fn(),
+  automations: vi.fn(),
   getAgents: vi.fn(),
   getAgentById: vi.fn(),
   createAgent: vi.fn(),
@@ -68,6 +70,12 @@ const io = vi.hoisted(() => ({
 }));
 vi.mock("../packages/database/src/xrag/publishArtifact.ts", () => ({
   publishArtifact: io.publish,
+}));
+vi.mock("@schornio/aibox-database/workspace/getWorkspaceById", () => ({
+  getWorkspaceById: io.workspace,
+}));
+vi.mock("@schornio/aibox-database/automation/getAutomationsByIds", () => ({
+  getAutomationsByIds: io.automations,
 }));
 vi.mock("@schornio/aibox-database/workspace/getWorkspaces", () => ({
   getWorkspaces: io.getWorkspaces,
@@ -314,6 +322,20 @@ describe("platform management operations", () => {
       { id: agent.id },
     ],
     ["platform_repositories_list", "getDocumentRepositories", [], { supabase }],
+    [
+      "platform_repository_get",
+      "getDocumentRepositoryById",
+      [repository.id],
+      { supabase },
+      { id: repository.id },
+    ],
+    [
+      "platform_transcriber_get",
+      "getTranscriberById",
+      [transcriber.id],
+      { supabase },
+      { id: transcriber.id },
+    ],
     ["platform_transcribers_list", "getTranscribers", [], { supabase }],
     ["platform_users_list", "getUsers", [], { supabaseServiceRole: service }],
     ["platform_connections_list", "listConnections", [], { supabase: service }],
@@ -329,12 +351,6 @@ describe("platform management operations", () => {
       "getUserById",
       [userId],
       { supabaseServiceRole: service },
-    ],
-    [
-      "platform_favorites_get",
-      "getCurrentUserConfig",
-      ["favorites"],
-      { supabase },
     ],
     [
       "platform_view_preferences_get",
@@ -841,4 +857,126 @@ describe("platform management operations", () => {
       ).rejects.toThrow("EMAIL_ACCOUNT_REQUIRED");
     }
   });
+});
+
+it("returns current, legacy and missing favorites using the caller's client", async () => {
+  for (const [stored, expected, visible] of [
+    [
+      [
+        { id: "a", type: "chatbot" },
+        { id: "b", type: "transcriber" },
+      ],
+      [
+        { id: "a", type: "agent" },
+        { id: "b", type: "transcriber" },
+      ],
+      true,
+    ],
+    [
+      { version: "favorites-v2", favorites: [], showInSidebar: false },
+      [],
+      false,
+    ],
+    [{ invalid: true }, [], true],
+  ] as const) {
+    io.getCurrentUserConfig.mockResolvedValueOnce(stored);
+    expect(await execute("platform_favorites_get")).toEqual({
+      version: "favorites-v2",
+      favorites: expected,
+      showInSidebar: visible,
+    });
+    expect(io.getCurrentUserConfig).toHaveBeenLastCalledWith("favorites", {
+      supabase,
+    });
+  }
+});
+
+it("checks workspace membership and resolves individual automations through the caller's RLS client", async () => {
+  const caller = context({
+    claims: [{ organization_id: workspaceId, role: "editor" }],
+    level: "editor",
+  });
+  io.workspace.mockResolvedValue({ id: workspaceId, documentation: "Read me" });
+  expect(
+    await execute("platform_workspace_get", { workspaceId }, caller),
+  ).toMatchObject({ documentation: "Read me" });
+  await expect(
+    execute("platform_workspace_get", { workspaceId: "other" }, caller),
+  ).rejects.toThrow("NOT_AUTHORIZED");
+  expect(io.workspace).toHaveBeenCalledExactlyOnceWith(workspaceId, {
+    supabase,
+  });
+  io.workspace.mockResolvedValue(undefined);
+  await expect(
+    execute("platform_workspace_get", { workspaceId }, caller),
+  ).rejects.toThrow("NOT_FOUND");
+  io.automations
+    .mockResolvedValueOnce([{ id: userId }])
+    .mockResolvedValueOnce([]);
+  expect(
+    await execute("platform_automation_get", { id: userId }, caller),
+  ).toEqual({ id: userId });
+  expect(io.automations).toHaveBeenCalledWith([userId], { supabase });
+  await expect(
+    execute("platform_automation_get", { id: userId }, caller),
+  ).rejects.toThrow("NOT_FOUND");
+});
+
+it("signs only an owned avatar and preserves identity-provider URLs", async () => {
+  const sign = vi
+    .fn()
+    .mockResolvedValue({ data: { signedUrl: "https://storage.test/signed" } });
+  const from = vi.fn(() => ({ createSignedUrl: sign }));
+  const avatar = () =>
+    execute(
+      "platform_profile_avatar_download",
+      {},
+      context({ supabase: { storage: { from } } as any }),
+    );
+  expect(await avatar()).toBeNull();
+  io.getUserById.mockResolvedValue({
+    avatarUrl: "https://identity.test/me.png",
+  });
+  expect(await avatar()).toEqual({ url: "https://identity.test/me.png" });
+  for (const path of [
+    "user_avatars/another/me.png",
+    "user_avatars/" + userId + "/../another/me.png",
+  ]) {
+    io.getUserById.mockResolvedValue({ avatarUrl: path });
+    await expect(avatar()).rejects.toThrow("INVALID_AVATAR_PATH");
+  }
+  expect(from).not.toHaveBeenCalled();
+  io.getUserById.mockResolvedValue({
+    avatarUrl: "user_avatars/" + userId + "/me.png",
+  });
+  expect(await avatar()).toEqual({
+    url: "https://storage.test/signed",
+    expiresIn: 60,
+  });
+  expect(from).toHaveBeenCalledWith("user_avatars");
+  expect(sign).toHaveBeenLastCalledWith(userId + "/me.png", 60);
+  io.getUserById.mockResolvedValue({ avatarUrl: "user_avatars/legacy.png" });
+  expect(await avatar()).toEqual({
+    url: "https://storage.test/signed",
+    expiresIn: 60,
+  });
+  expect(sign).toHaveBeenLastCalledWith("legacy.png", 60);
+  io.getUserById.mockResolvedValue({
+    avatarUrl: "https://identity.test/other.png",
+  });
+  const other = "22222222-2222-4222-8222-222222222222";
+  expect(
+    await execute("platform_user_avatar_download", { userId: other }),
+  ).toEqual({ url: "https://identity.test/other.png" });
+  expect(io.getUserById).toHaveBeenLastCalledWith(other, {
+    supabaseServiceRole: service,
+  });
+  expect(
+    createPlatformTools(context({ level: "workspace" })).some(
+      (t) => t.name === "platform_user_avatar_download",
+    ),
+  ).toBe(false);
+  io.getUserById.mockResolvedValue({ avatarUrl: "user_avatars/legacy.png" });
+  sign.mockResolvedValue({ data: null, error: new Error("internal") });
+  await expect(avatar()).rejects.toThrow("FILE_NOT_FOUND");
 });

@@ -1,0 +1,71 @@
+import type { SupabaseClient } from "../_shared/_types.ts";
+import { getSystemConfig } from "./getSystemConfig.ts";
+import { trySync } from "@schornio/aibox-package-utils/trySync";
+import { z } from "zod/mini";
+import { themeColorSchema, themeSchema } from "./theme.ts";
+
+const themeLegacySchema = z.object({
+  chatbot: z.optional(
+    z.object({
+      colors: z.array(
+        z.object({
+          color: themeColorSchema,
+          name: z.string(),
+        }),
+      ),
+    }),
+  ),
+  logo: z.optional(
+    z.object({
+      url: z.string(),
+    }),
+  ),
+});
+
+const themeWithLegacySupportSchema = z.union([themeSchema, themeLegacySchema]);
+
+function isLegacyTheme(
+  theme: z.infer<typeof themeWithLegacySupportSchema>,
+): theme is z.infer<typeof themeLegacySchema> {
+  return !("version" in theme);
+}
+
+export async function getInstanceTheme({
+  supabase,
+}: {
+  supabase: SupabaseClient;
+}): Promise<z.infer<typeof themeSchema>> {
+  const themeConfigString = await getSystemConfig("theme", { supabase });
+
+  const { data: parsedThemeConfig } = trySync(
+    () => JSON.parse(themeConfigString ?? "") as unknown,
+  );
+
+  const { data: themeWithLegacySupportConfig } =
+    themeWithLegacySupportSchema.safeParse(parsedThemeConfig);
+
+  if (!themeWithLegacySupportConfig) {
+    return {
+      version: "theme-v2",
+    };
+  }
+
+  const legacyLogoDe = isLegacyTheme(themeWithLegacySupportConfig)
+    ? themeWithLegacySupportConfig.logo
+    : undefined;
+
+  const legacyLogo = legacyLogoDe ? { de: legacyLogoDe } : undefined;
+
+  return {
+    colors: isLegacyTheme(themeWithLegacySupportConfig)
+      ? themeWithLegacySupportConfig.chatbot?.colors.map((color) => ({
+          ...color,
+          id: crypto.randomUUID(),
+        }))
+      : themeWithLegacySupportConfig?.colors,
+    logo: isLegacyTheme(themeWithLegacySupportConfig)
+      ? legacyLogo
+      : themeWithLegacySupportConfig.logo,
+    version: "theme-v2",
+  };
+}

@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/api/v1/openapi.json",
+        headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
+      },
+      {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },

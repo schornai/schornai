@@ -1,1 +1,2 @@
 coverage==7.18.0
+openapi-spec-validator==0.9.0

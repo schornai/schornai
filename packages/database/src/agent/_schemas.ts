@@ -175,7 +175,13 @@ export const agentConfigSchema = z.object({
       ),
 
       // Todo: remove _default because its mandatory but my db is "corrupted"
-      id: z._default(z.string(), crypto.randomUUID()),
+      id: z
+        ._default(z.string(), crypto.randomUUID())
+        .register(z.globalRegistry, {
+          description: "Supply a persistent identifier for this role.",
+          // The legacy fallback is process-local, so it has no literal wire default.
+          default: undefined,
+        }),
       mcps: z.optional(
         z.array(
           z.object({
