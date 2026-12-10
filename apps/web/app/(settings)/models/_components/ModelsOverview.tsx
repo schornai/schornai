@@ -1,4 +1,5 @@
 "use client";
+import { isExternalModelType } from "@schornio/aibox-package-database/aiModel/_schema";
 import {
   Brain,
   Cloud,
@@ -84,9 +85,15 @@ export function ModelsOverview({
     keys: ["name", "description", "identifier", "modelId"],
   });
   const modelType = (model: ModelSummary) =>
-    model.type === "external_llm_v1" ? "ollama_llm_v1" : model.type;
+    model.type === "external_llm_v1"
+      ? "ollama_llm_v1"
+      : model.type === "external_embedding_v1"
+        ? "ollama_embedding_v1"
+        : model.type === "external_transcription_v1"
+          ? "mlx_whisper_v1"
+          : model.type;
   const origin = (model: ModelSummary) =>
-    model.type === "external_llm_v1" ? "external" : "internal";
+    isExternalModelType(model.type) ? "external" : "internal";
   const typeLabel = (model: ModelSummary) => t(`types.${modelType(model)}`);
   const originLabel = (model: ModelSummary) =>
     t(

@@ -116,6 +116,10 @@ export const resourceSchema = z.object({
         identifier: z.string().min(1),
         externalModel: z
           .object({
+            type: z
+              .enum(["external_embedding_v1", "external_transcription_v1"])
+              .optional(),
+            embeddingVectorSize: z.literal([384, 768, 1024, 1536]).optional(),
             provider: z.string().min(1).max(100),
             modelId: z.string().min(1).max(500),
           })

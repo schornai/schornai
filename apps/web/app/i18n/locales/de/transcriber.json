@@ -97,6 +97,7 @@
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Prompt",
+      "descriptionExternalPrompt": "Der externe Anbieter erhält diesen Prompt zusammen mit der Tonspur als Erkennungshinweis oder Fachwortliste.",
       "descriptionWhisperPrompt": "Der Prompt wird dem Transkriptionsmodell (Whisper) übergeben, damit es fachspezifische Begriffe besser versteht."
     },
     "TranscriberEditorSettingsAppearance": {

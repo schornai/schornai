@@ -10,6 +10,11 @@ Start with the [repository map](../../docs/architecture.md) to follow chat
 submission, OAuth resumption, file processing, and their behavior tests. The
 [development guide](../../docs/development.md) covers local startup and credentials.
 
+External transcription runs on the realtime host. Its worker uses FFmpeg to
+extract audio from uploaded files and check the five-minute limit for voice
+messages. The realtime image includes FFmpeg. For development outside the
+container, install `ffmpeg` on the realtime process's `PATH`.
+
 ## Model changes
 
 The realtime server watches the Ollama manifests and notifies its task queues

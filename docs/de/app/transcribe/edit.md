@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Ein verfügbares Transkriptionsmodell; optional Namen und Fachbegriffe für den Prompt."
   status: "verfügbar"
-  last_verified: "2026-11-22"
+  last_verified: "2026-12-03"
   source_files:
     [
       "apps/web/app/(main)/app/transcribe/[transcriberId]/_components/TranscriberEditorOverview.tsx",
@@ -35,7 +35,9 @@ Unter **Prompt** hinterlegst du Hinweise für die Spracherkennung, besonders Nam
 
 Wähle anschließend **Speichern** beziehungsweise **Transkriptor speichern**. Rücksetzsymbole verwerfen einzelne Änderungen. Über **Änderungen verwerfen** kannst du nach Bestätigung alle noch nicht gespeicherten Änderungen zurücksetzen.
 
-Unter **Einstellungen → Automatische Wiederholungsversuche** gibt es einen Regler mit drei Stufen:
+Bei einem externen Modell sendet der Realtime-Server die Tonspur und den Prompt an den konfigurierten Anbieter. Liefert er ausschließlich Text, erscheint das Ergebnis als ein bearbeitbarer Abschnitt über die gesamte Aufnahme.
+
+Für lokale Whisper-Modelle stehen unter **Einstellungen → Automatische Wiederholungsversuche** drei Stufen zur Auswahl.
 
 - **Schnell:** ein Versuch pro Audioabschnitt, ohne automatische Wiederholung.
 - **Ausgewogen:** bis zu drei Versuche pro Audioabschnitt.
@@ -57,6 +59,6 @@ Für die Konfiguration brauchst du Arbeitsplatzadministratorrechte oder globale 
 
 ## Zugehörige MCP-Werkzeuge
 
-**Mindeststufe:** Arbeitsplatzadministrator:in. `platform_transcribers_list` liest zugängliche Konfigurationen ab Benutzerstufe. `platform_transcriber_create`, `platform_transcriber_update` und `platform_transcriber_delete` verwalten Transkriptoren im berechtigten Arbeitsplatz.
+**Mindeststufe:** Arbeitsplatzadministrator:in. `platform_transcribers_list` liest zugängliche Konfigurationen ab Benutzerstufe. `platform_transcriber_create`, `platform_transcriber_update` und `platform_transcriber_delete` verwalten Transkriptoren im berechtigten Arbeitsplatz. Beim Anlegen und Bearbeiten kann `modelIdentifier` die Kennung eines registrierten externen Transkriptionsmodells enthalten.
 
 Verbindung und gemeinsame Berechtigungsregeln: [Plattformzugriff](../../agent/edit/plattformzugriff.md).

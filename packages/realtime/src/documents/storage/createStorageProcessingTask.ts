@@ -42,7 +42,11 @@ export async function createStorageProcessingTask(
     return {
       ...base,
       type: "transcribe",
-      requiredCapabilities: [`transcriber:${transcriber.modelIdentifier}`],
+      requiredCapabilities: [
+        transcriber.modelIdentifier.startsWith("external:")
+          ? "external-transcription"
+          : `transcriber:${transcriber.modelIdentifier}`,
+      ],
       parameters: {
         ...parameters,
         modelIdentifier: transcriber.modelIdentifier,

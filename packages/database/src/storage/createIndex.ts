@@ -68,12 +68,13 @@ export async function createIndex(
         }))
       : [];
   // Prepare every external result first. Failed batches leave the published index intact.
-  if (embedding) {
+  if (embedding && chunks.length) {
+    const model = embeddingModel(embedding.modelIdentifier!);
     for (const batch of toBatches(chunks, 100)) {
       abortSignal.throwIfAborted();
       const { embeddings } = await embedMany({
         abortSignal,
-        model: embeddingModel(embedding.modelIdentifier!),
+        model,
         values: batch.map((chunk) => chunk.content),
       });
       if (

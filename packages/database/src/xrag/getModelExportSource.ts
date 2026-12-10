@@ -1,3 +1,4 @@
+import { isExternalAIModel } from "../aiModel/_types.ts";
 import { installedModelArchive } from "./installedModelArchive.ts";
 import { nativeResourceId } from "xrag/identity";
 import { identifierFromTitle } from "xrag/identifier";
@@ -32,7 +33,7 @@ export async function getModelExportSource(
     .single()
     .throwOnError();
   const model = mapAIModel(row);
-  if (model.type === "external_llm_v1")
+  if (isExternalAIModel(model))
     throw new Error("XRAG_MODEL_ARCHIVE_UNAVAILABLE");
   const identity = {
     resourceId: nativeResourceId("model", model.identifier),

@@ -5,6 +5,9 @@ ARG NODE_VERSION=26.14.0-slim
 
 FROM node:${NODE_VERSION}
 
+# Decode the selected audio track for external transcription, including voice duration checks.
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+
 # Set working directory
 WORKDIR /app
 

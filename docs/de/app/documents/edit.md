@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Für semantische Suche: ein Embedding-Modell; für Audio und Video: ein Transkriptor."
   status: "verfügbar"
-  last_verified: "2026-11-22"
+  last_verified: "2026-12-03"
   source_files:
     [
       "apps/web/app/(main)/app/documents/[documentRepositoryId]/_components/DocumentRepositoryEditorOverview.tsx",
@@ -28,7 +28,7 @@ Die **Übersicht** gruppiert Suche und Transkriptor unter **Funktionen**, den Ar
 
 ## Funktionen ändern
 
-Unter **Suchindex** schaltest du Schlüsselwortsuche und semantische Suche unabhängig ein oder aus. Für die semantische Suche wählst du zusätzlich ein verfügbares Embedding-Modell. Werden beide Verfahren deaktiviert, ist die Ablage weiterhin ein Dateibereich, bietet aber keinen aktivierten Volltextsuch-Reiter.
+Unter **Suchindex** schaltest du Schlüsselwortsuche und semantische Suche unabhängig ein oder aus. Für die semantische Suche wählst du ein lokales oder externes Embedding-Modell. Ein externer Anbieter erhält beim Indexieren die Textabschnitte der Dateien und bei der Suche den Suchtext. Verarbeite bestehende Dateien nach einem Modellwechsel erneut, damit Suchanfragen und Dokumentvektoren dasselbe Modell verwenden. Werden beide Verfahren deaktiviert, ist die Ablage weiterhin ein Dateibereich, bietet aber keinen aktivierten Volltextsuch-Reiter.
 
 Unter **Transkriptor** wählst du die Konfiguration für neue Audio- und Videodateien. Ein zugeordneter Transkriptor ermöglicht außerdem die direkte [Aufnahme](../transcribe/aufnahme.md).
 
@@ -48,6 +48,6 @@ Rücksetzsymbole verwerfen einzelne Änderungen. **Änderungen verwerfen** setzt
 
 ## Zugehörige MCP-Werkzeuge
 
-**Mindeststufe:** Arbeitsplatzadministrator:in. `platform_repositories_list` liest zugängliche Ablagen ab Benutzerstufe. `platform_repository_create`, `platform_repository_update` und `platform_repository_delete` verwalten Ablagen; Änderungen prüfen Quell- und Zielarbeitsplatz.
+**Mindeststufe:** Arbeitsplatzadministrator:in. `platform_repositories_list` liest zugängliche Ablagen ab Benutzerstufe. `platform_repository_create`, `platform_repository_update` und `platform_repository_delete` verwalten Ablagen; Änderungen prüfen Quell- und Zielarbeitsplatz. Bei einem externen Embedding-Modell übergibst du dessen Kennung und Vektordimension im semantischen Index. `platform_documents_search` nutzt den konfigurierten Anbieter ab Benutzerstufe mit Lesezugriff auf die Ablage.
 
 Verbindung und gemeinsame Berechtigungsregeln: [Plattformzugriff](../../agent/edit/plattformzugriff.md).

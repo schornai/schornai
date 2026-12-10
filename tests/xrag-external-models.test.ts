@@ -137,6 +137,48 @@ it("deduplicates references across resources and auto-selects only the exact pro
   });
   expect(calls.models).toHaveBeenCalledTimes(1);
 });
+it("preserves external model type and embedding dimensions when remapping connections", async () => {
+  const embedding = (identifier: string, embeddingVectorSize: number) => ({
+    ...model(identifier),
+    type: "external_embedding_v1",
+    config: { ...model().config, embeddingVectorSize },
+  });
+  calls.models.mockResolvedValueOnce([embedding(source, 768)]);
+  calls.root.mockResolvedValueOnce({
+    id: "repo",
+    workspaceId: "workspace",
+    identifier: "repo",
+    name: "Documents",
+    description: "",
+    type: "database-v2",
+    index: {
+      embedding: {
+        active: true,
+        modelIdentifier: source,
+        modelVectorSize: 768,
+      },
+    },
+  });
+  const { resource: exported } = await getResourceExport(
+    "documentRepository",
+    "repo",
+    options(),
+  );
+  expect(exported.references[0]?.externalModel).toEqual({
+    ...descriptor,
+    type: "external_embedding_v1",
+    embeddingVectorSize: 768,
+  });
+  calls.models.mockResolvedValue([
+    model(),
+    { ...model("transcription"), type: "external_transcription_v1" },
+    embedding("wrong-size", 384),
+    embedding("matching", 768),
+  ]);
+  const result = await resolveExternalXRAGModels([exported], options());
+  expect(result.mappings[source]).toBe("matching");
+  expect(result.choices[0]?.candidates).toHaveLength(1);
+});
 it("requires a choice for ambiguous matches, including when the original identifier happens to exist", async () => {
   calls.models.mockResolvedValue([model(source), model("external:second")]);
   const opts = options();

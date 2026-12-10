@@ -700,12 +700,14 @@ it("adopts provider context metadata without overwriting a manual value", async 
     target: { value: "https://example.com/v1" },
   });
   const field = screen.getByLabelText("labelContextSize");
-  fireEvent.change(screen.getByRole("combobox"), { target: { value: "chat" } });
+  fireEvent.change(screen.getByRole("combobox", { name: "fields.modelId" }), {
+    target: { value: "chat" },
+  });
   await waitFor(() => expect((field as HTMLInputElement).value).toBe("32768"), {
     timeout: 3000,
   });
   fireEvent.change(field, { target: { value: "8192" } });
-  fireEvent.change(screen.getByRole("combobox"), {
+  fireEvent.change(screen.getByRole("combobox", { name: "fields.modelId" }), {
     target: { value: "custom" },
   });
   expect((field as HTMLInputElement).value).toBe("8192");

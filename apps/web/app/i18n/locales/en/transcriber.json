@@ -97,6 +97,7 @@
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Prompt",
+      "descriptionExternalPrompt": "The external provider receives this prompt as recognition hints or vocabulary alongside the audio.",
       "descriptionWhisperPrompt": "The prompt is passed to the transcription model (Whisper) to help it understand domain-specific terms."
     },
     "TranscriberEditorSettingsAppearance": {

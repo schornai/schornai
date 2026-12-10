@@ -1,6 +1,6 @@
 ---
 title: "Modelle verwalten"
-description: "Lokale Modelle ansehen und externe Sprachmodelle verschiedener Anbieter verbinden."
+description: "Lokale Modelle ansehen und externe Modelle für Chat, Dokumentensuche und Transkription verbinden."
 lang: de
 meta:
   app_urls:
@@ -8,8 +8,8 @@ meta:
   required_role: "Arbeitsplatzadministrator:in für Modellinformationen und den XRAG-Export lokaler Modelle. Globale Administrator:in für die Verbindungsverwaltung und Änderungen."
   role_scope: "Gesamte Instanz"
   prerequisites: "Registrierte lokale Modelle oder Zugangsdaten für einen unterstützten externen Anbieter."
-  status: "verfügbar; schorn.ai Cloud angekündigt"
-  last_verified: "2026-11-22"
+  status: "verfügbar"
+  last_verified: "2026-12-10"
   source_files:
     - "apps/web/app/(settings)/_components/Sidebar.tsx"
     - "apps/web/app/_components/SidebarFooter.tsx"
@@ -35,6 +35,7 @@ meta:
     - "packages/database/src/aiModel/updateAIModelMetadata.ts"
     - "packages/database/src/aiModel/deleteAIModel.ts"
     - "apps/web/app/_components/InfoModel.tsx"
+    - "packages/realtime/src/models/externalMediaModel.ts"
     - "packages/realtime/src/models/getChatModel.ts"
     - "packages/realtime/src/models/withContextCompression.ts"
     - "apps/web/app/_components/ModelContextSize.tsx"
@@ -68,9 +69,14 @@ Bei einem Speicherfehler bleiben die bisherige Verbindung und ihr Schlüssel erh
 
 ![Tabellenansicht nach intern und extern gruppiert](../assets/modelle-extern.png)
 
-**schorn.ai Cloud** ist mit **Coming 2027** angekündigt und lässt sich derzeit nicht hinzufügen oder buchen.
+In einem verwalteten Cloud-Pod richtet die Cloud die für den Pod freigegebenen Modelle und den Instanzschlüssel automatisch ein. Ist **BGE M3** freigegeben, kannst du es als Embedding-Modell für eine Dokumentenablage auswählen. Es verwendet 1.024 Dimensionen. Die Buchung und das Modellguthaben verwaltest du in der Cloud-Konsole.
 
 Darunter sowie im **Optionen**-Menü öffnet **Externes Modell hinzufügen** die Anbieterauswahl. Verfügbar sind Mistral, Hugging Face, OpenAI, Azure OpenAI, Anthropic, Anthropic über Amazon Bedrock, Google und OpenAI-kompatible Endpunkte. Jeder Anbieter hat eine eigene Einrichtungsseite.
+
+Für OpenAI, Azure OpenAI, Mistral, Google und OpenAI-kompatible Endpunkte wählst du beim Anlegen den **Modelltyp**. Verwende eine Modellkennung oder Bereitstellung, die den gewählten Aufruf unterstützt. Bei Google benötigt die Transkription ein Modell für Datei-Transkription.
+
+- **Externes Embedding-Modell**. Wähle die vom Modell unterstützte Vektordimension (384, 768, 1024 oder 1536). Diese Größe gilt für Indexierung und Suche und wird beim Anlegen festgelegt. In der [Dokumentenablage](../app/documents/edit.md) kannst du das Modell für die semantische Suche auswählen. Der Anbieter erhält beim Indexieren Textabschnitte und bei einer semantischen Suche den Suchtext.
+- **Externes Transkriptionsmodell**. Wähle es in den [Transkriptor-Einstellungen](../app/transcribe/edit.md). Der Realtime-Server extrahiert die Tonspur und sendet sie mit den konfigurierten Erkennungshinweisen an den Anbieter. Dies funktioniert auch für Sprachnachrichten und ohne lokalen Whisper-Worker. Es gelten die Datei- und Laufzeitgrenzen des Anbieters.
 
 Gib auf der Einrichtungsseite einen Anzeigenamen und die Zugangsdaten ein. Unter dem API-Schlüssel steht die Modellkennung. Nach Eingabe des Schlüssels wird die Modellliste automatisch geladen; **Modelle laden** startet einen erneuten Abruf. Im Suchfeld kannst du die geladenen Modelle filtern und auswählen. Für eine eigene Kennung wählst du den Eintrag **„… verwenden“**. Du kannst jederzeit eine Kennung manuell eingeben, auch wenn der Anbieter keinen Katalog bereitstellt oder der Abruf fehlschlägt.
 
@@ -89,9 +95,9 @@ Bestehende Modelle ohne Grenze bleiben unverändert deaktiviert.
 
 Zugangsdaten in URLs, Query-Parameter und Fragmente sind nicht erlaubt. Schlüssel werden ausschließlich serverseitig gespeichert und nie erneut angezeigt. Auf der Detailseite eines gespeicherten externen Modells kannst du Anzeigename, Modellkennung, Verbindungseinstellungen und Schlüssel ändern. Ein leeres Schlüsselfeld behält den bisherigen Schlüssel. Die Modellliste verwendet die gespeicherten Zugangsdaten serverseitig; du musst den Schlüssel nicht erneut eingeben. Bei einer noch nicht gespeicherten Änderung der Adresse oder Region speicherst du zuerst oder gibst einen neuen Schlüssel ein.
 
-Nach dem Speichern erscheint das Modell in der gemeinsamen Übersicht. Es kann als [Agentenmodell](../agent/edit/einstellungen.md) oder als Modell einer Rolle ausgewählt werden. Bei Verwendung werden Gesprächsinhalte und gegebenenfalls Anhänge an den konfigurierten Anbieter übertragen. Dessen Unterstützung für Bilder, Werkzeuge und andere Funktionen ist Voraussetzung für den jeweiligen Einsatz.
+Nach dem Speichern erscheint das Modell in der gemeinsamen Übersicht. Ein Sprachmodell kann als [Agentenmodell](../agent/edit/einstellungen.md) oder als Modell einer Rolle ausgewählt werden. Bei Verwendung werden Gesprächsinhalte und gegebenenfalls Anhänge an den konfigurierten Anbieter übertragen. Dessen Unterstützung für Bilder, Werkzeuge und andere Funktionen ist Voraussetzung für den jeweiligen Einsatz.
 
-Teste das gespeicherte Modell in einem neuen Chat. Wird der Aufruf abgelehnt, prüfe beim Anbieter, ob der Schlüssel für die gewählte Modellkennung freigeschaltet ist. Trage bei einer Weiterleitungsantwort die endgültige HTTPS-API-Adresse ein; die App folgt keinen HTTP-Weiterleitungen. Diese Verwaltung unterstützt externe Sprachmodelle; Embedding- und Transkriptionsmodelle werden lokal bereitgestellt.
+Teste das gespeicherte Modell in einem neuen Chat. Wird der Aufruf abgelehnt, prüfe beim Anbieter, ob der Schlüssel für die gewählte Modellkennung freigeschaltet ist. Trage bei einer Weiterleitungsantwort die endgültige HTTPS-API-Adresse ein; die App folgt keinen HTTP-Weiterleitungen.
 
 ## Modelldetails
 
@@ -122,7 +128,9 @@ Als globale Administrator:in kannst du auf der Detailseite jedes Modells den **A
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../agent/edit/plattformzugriff.md).
 
-Die Modellwerkzeuge zum Anlegen und Bearbeiten akzeptieren das optionale Feld
+Bei `platform_model_create`, `platform_models_discover` und `platform_model_connection_update` wählt `modelType` den Typ (`external_llm_v1` als Standard, `external_embedding_v1` oder `external_transcription_v1`). Beim Anlegen und Bearbeiten eines Embedding-Modells ist `embeddingVectorSize` erforderlich. Bei einer Verbindungsänderung müssen Modelltyp und Vektordimension mit der Registrierung übereinstimmen.
+
+Für Sprachmodelle akzeptieren die Werkzeuge zum Anlegen und Bearbeiten das optionale Feld
 `contextSize` (positive ganze Tokenzahl; `null` entfernt die Grenze). Der Mindestzugriff
 bleibt **admin** mit globale:r Administrator:inberechtigung. `platform_models_discover`
 liefert zusätzlich verfügbare Kontextgrenzen; der Abruf allein ändert kein gespeichertes

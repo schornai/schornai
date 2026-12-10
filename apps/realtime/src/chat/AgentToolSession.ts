@@ -189,7 +189,10 @@ export class AgentToolSession {
                   "storage-search": storageSearchTool(
                     this.#role.documentRepositoryMounts,
                     mountedDocumentRepositories,
-                    { supabase: this.#supabase },
+                    {
+                      supabase: this.#supabase,
+                      supabaseServiceRole: this.#supabaseServiceRole,
+                    },
                   ),
                 }
               : {}),
