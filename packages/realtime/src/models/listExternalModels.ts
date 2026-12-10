@@ -1,4 +1,7 @@
-import type { ExternalModelProvider } from "@schornio/aibox-package-database/aiModel/_schema";
+import type {
+  ExternalModelProvider,
+  ExternalModelType,
+} from "@schornio/aibox-package-database/aiModel/_schema";
 
 export type DiscoveredModel = {
   id: string;
@@ -7,6 +10,7 @@ export type DiscoveredModel = {
 };
 export async function listExternalModels(input: {
   provider: ExternalModelProvider;
+  modelType?: ExternalModelType;
   baseUrl: string;
   apiKey: string;
   region?: string;
@@ -97,7 +101,12 @@ export async function listExternalModels(input: {
       for (const row of rows) {
         if (
           input.provider === "google" &&
-          !row.supportedGenerationMethods?.includes("generateContent")
+          input.modelType !== "external_transcription_v1" &&
+          !row.supportedGenerationMethods?.includes(
+            input.modelType === "external_embedding_v1"
+              ? "embedContent"
+              : "generateContent",
+          )
         )
           continue;
         const id =

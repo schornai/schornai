@@ -184,6 +184,7 @@ export function addStorageTools(
           skip,
           embeddingModel: (modelId) =>
             aiboxModelEmbedding(modelId, {
+              supabaseServiceRole: context.supabaseServiceRole,
               serverToken: context.serverToken,
               websocketProvider: context.websocketProvider,
             }),

@@ -8,7 +8,7 @@ meta:
   role_scope: "Arbeitsplatz des Agenten und zugängliches Gespräch"
   prerequisites: "Ein verfügbares Sprachmodell in der Agentenkonfiguration."
   status: "verfügbar"
-  last_verified: "2026-11-28"
+  last_verified: "2026-12-03"
   source_files:
     [
       "apps/web/app/(main)/agent/[agentId]/[activityId]/page.tsx",
@@ -106,7 +106,7 @@ Gesprächsverlauf, bevor du die Nachricht erneut sendest.
 
 ## Sprachnachricht senden
 
-Ist der Entwurf leer, erscheint rechts in der Eingabe **Aufnehmen** mit einem Mikrofon. Dafür brauchst du Zugriff auf den zugeordneten Transkriptor und ein eingerichtetes Whisper-Modell. Sobald du Text eingibst oder eine Datei anhängst, erscheint an dieser Stelle **Senden**. Entfernst du den Inhalt wieder, kehrt das Mikrofon zurück. Ohne zugeordneten Transkriptor siehst du die normale Texteingabe. Ist ein zugeordneter Transkriptor nicht einsatzbereit, zeigt die Eingabe den Grund an.
+Ist der Entwurf leer, erscheint rechts in der Eingabe **Aufnehmen** mit einem Mikrofon. Dafür brauchst du Zugriff auf den zugeordneten Transkriptor und ein eingerichtetes lokales oder externes Transkriptionsmodell. Sobald du Text eingibst oder eine Datei anhängst, erscheint an dieser Stelle **Senden**. Entfernst du den Inhalt wieder, kehrt das Mikrofon zurück. Ohne zugeordneten Transkriptor siehst du die normale Texteingabe. Ist ein zugeordneter Transkriptor nicht einsatzbereit, zeigt die Eingabe den Grund an.
 
 Tippe auf **Aufnehmen** und erlaube bei Bedarf den Mikrofonzugriff. Die Aufnahme startet sofort. Die Balken zeigen tiefe bis hohe Frequenzen in der Farbe des Agenten. Mit dem Kreuz verwirfst du die Aufnahme. Der Sendepfeil beendet sie und lädt sie hoch. Nach fünf Minuten stoppt die Aufnahme automatisch. Auch dann entscheidest du, ob du sie sendest oder verwirfst.
 
@@ -228,4 +228,4 @@ Berechtigung für Agent und Gespräch) automatisch. Es gibt kein separates Kompr
 die Prüfung erfolgt zwingend vor jedem betroffenen Modellaufruf. Die Modellgrenze verwalten
 globale Administrator:innen mit den Modellwerkzeugen (Mindestzugriff **admin**).
 
-`platform_chat_voice_send` (Mindeststufe **Benutzer**) verarbeitet eine bereits hochgeladene Audiodatei des konkreten Chats. Erforderlich sind Zugriff auf den Arbeitsplatz und das Gespräch, ein zugänglicher Transkriptor mit eingerichtetem Whisper-Modell sowie ein freier Chat ohne offene Werkzeugfreigabe. Übergib den Dateipfad, die Dauer in Sekunden (bis 300) und bis zu 48 normalisierte Wellenformwerte. Auch bei gespeicherten Transkripten überprüft der Worker die Audiodauer und übernimmt vorhandene Textkorrekturen. Bei fehlender Zuordnung, unzugänglichem Transkriptor oder fehlendem Modell liefert das Werkzeug den Status `unavailable` mit dem jeweiligen Grund. `platform_chat_read` liefert Aufnahmeverweis und Transkript. Mikrofonaufnahme und Wiedergabe benötigen den Browser und sind keine MCP-Werkzeuge.
+`platform_chat_voice_send` (Mindeststufe **Benutzer**) verarbeitet eine bereits hochgeladene Audiodatei des konkreten Chats. Erforderlich sind Zugriff auf den Arbeitsplatz und das Gespräch, ein zugänglicher Transkriptor mit eingerichtetem lokalem oder externem Transkriptionsmodell sowie ein freier Chat ohne offene Werkzeugfreigabe. Übergib den Dateipfad, die Dauer in Sekunden (bis 300) und bis zu 48 normalisierte Wellenformwerte. Auch bei gespeicherten Transkripten überprüft der Worker die Audiodauer und übernimmt vorhandene Textkorrekturen. Bei fehlender Zuordnung, unzugänglichem Transkriptor oder fehlendem Modell liefert das Werkzeug den Status `unavailable` mit dem jeweiligen Grund. `platform_chat_read` liefert Aufnahmeverweis und Transkript. Mikrofonaufnahme und Wiedergabe benötigen den Browser und sind keine MCP-Werkzeuge.

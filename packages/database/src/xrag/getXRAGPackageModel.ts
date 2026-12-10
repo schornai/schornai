@@ -1,3 +1,4 @@
+import { isExternalAIModel } from "../aiModel/_types.ts";
 import { getAIModelById } from "../aiModel/getAIModelById.ts";
 import type { XRAGOptions } from "./authentication.ts";
 
@@ -7,7 +8,7 @@ export async function getXRAGPackageModel(
   options: Pick<XRAGOptions, "supabase">,
 ) {
   const model = await getAIModelById(id, options);
-  if (model.type === "external_llm_v1")
+  if (isExternalAIModel(model))
     throw new Error("XRAG_MODEL_ARCHIVE_UNAVAILABLE");
   return model;
 }

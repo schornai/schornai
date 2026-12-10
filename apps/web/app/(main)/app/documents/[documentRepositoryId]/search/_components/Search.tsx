@@ -1,3 +1,4 @@
+import { createSupabaseServiceRoleClient } from "@/lib/supabase/createSupabaseServiceRoleClient";
 import { getRealtimeServerToken } from "@schornio/aibox-realtime/server/getRealtimeServerToken";
 import {
   Empty,
@@ -38,6 +39,7 @@ export default async function Search({
     {
       embeddingModel: (modelId) =>
         aiboxModelEmbedding(modelId, {
+          supabaseServiceRole: createSupabaseServiceRoleClient(),
           serverToken: getRealtimeServerToken(),
           websocketProvider,
         }),

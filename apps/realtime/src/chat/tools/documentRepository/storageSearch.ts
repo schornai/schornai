@@ -19,7 +19,10 @@ import { getRealtimeServerToken } from "@schornio/aibox-realtime/server/getRealt
 export function storageSearchTool(
   mounts: Agent["roles"][number]["documentRepositoryMounts"],
   mountedDocumentRepositories: DocumentRepository[],
-  { supabase }: { supabase: SupabaseClient },
+  {
+    supabase,
+    supabaseServiceRole,
+  }: { supabase: SupabaseClient; supabaseServiceRole: SupabaseClient },
 ) {
   return tool({
     description:
@@ -57,6 +60,7 @@ export function storageSearchTool(
                 abortSignal,
                 embeddingModel: (modelId) =>
                   aiboxModelEmbedding(modelId, {
+                    supabaseServiceRole,
                     serverToken: getRealtimeServerToken(),
                     websocketProvider,
                   }),

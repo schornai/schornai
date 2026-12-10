@@ -809,7 +809,7 @@
       "errorFileTimeout": "Die Dateiverarbeitung dauert länger als erwartet. Sobald sie abgeschlossen ist, kannst du die Antwort erneut starten.",
       "errorFileProcessing": "Ein Anhang konnte nicht verarbeitet werden. Prüfe die Datei und starte ihre Verarbeitung bei Bedarf erneut.",
       "errorVoiceTranscription": "Die Aufnahme konnte nicht transkribiert werden. Prüfe den Transkriptor und versuche es erneut.",
-      "errorVoiceTimeout": "Der Transkriptionsdienst hat innerhalb von zehn Minuten kein Ergebnis geliefert. Prüfe, ob ein Worker mit dem ausgewählten Whisper-Modell läuft, und versuche es erneut.",
+      "errorVoiceTimeout": "Der Transkriptionsdienst hat innerhalb von zehn Minuten kein Ergebnis geliefert. Prüfe, ob der Transkriptionsdienst das ausgewählte Modell erreicht, und versuche es erneut.",
       "errorVoiceEmpty": "In der Aufnahme wurde keine Sprache erkannt."
     },
     "AgentEditorRoleSupport": {
@@ -866,7 +866,7 @@
       "labelAwaitingTranscript": "Noch kein Transkript",
       "errorTranscriberRequired": "Sprachnachricht nicht verfügbar.",
       "errorTranscriberNotFound": "Der zugeordnete Transkriptor fehlt oder du hast keinen Zugriff darauf. Bitte die Arbeitsplatzverwaltung, in den Agenteneinstellungen unter „Zusätzliche Funktionen“ einen verfügbaren Transkriptor auszuwählen.",
-      "errorTranscriberModel": "Dem Transkriptor fehlt ein verfügbares Spracherkennungsmodell. Bitte die Arbeitsplatzverwaltung, in den Transkriptoreinstellungen ein Whisper-Modell auszuwählen.",
+      "errorTranscriberModel": "Dem Transkriptor fehlt ein verfügbares Spracherkennungsmodell. Bitte die Arbeitsplatzverwaltung, in den Transkriptoreinstellungen ein Transkriptionsmodell auszuwählen.",
       "errorTranscriberCheck": "Der Transkriptor konnte nicht geprüft werden. Lade den Chat erneut.",
       "errorPlayback": "Die Aufnahme konnte nicht abgespielt werden.",
       "errorSend": "Der Versand konnte nicht gestartet werden. Prüfe die Verbindung und versuche es erneut, sobald der Chat frei ist."

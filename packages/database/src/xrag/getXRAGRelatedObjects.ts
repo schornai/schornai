@@ -1,3 +1,4 @@
+import { isExternalAIModel } from "../aiModel/_types.ts";
 import { getAgents } from "../agent/getAgents.ts";
 import { getAIModels } from "../aiModel/getAIModels.ts";
 import { getXRAGPackageModel } from "./getXRAGPackageModel.ts";
@@ -40,7 +41,7 @@ export async function getXRAGRelatedObjects(
         const found = (await models).find(
           (model) => model.identifier === reference.identifier,
         );
-        if (!found || found.type === "external_llm_v1") continue;
+        if (!found || isExternalAIModel(found)) continue;
         const key = `model:${found.id}`;
         if (!seen.has(key)) {
           seen.add(key);

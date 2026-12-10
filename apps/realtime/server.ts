@@ -14,6 +14,7 @@ import { createSupabaseExtension } from "@schornio/aibox-realtime/_lib/createSup
 import { modelDoEmbedWorker } from "./src/modelDoEmbed/worker.ts";
 import { modelDoGenerateWorker } from "./src/modelDoGenerate/worker.ts";
 import { modelDoStreamWorker } from "./src/modelDoStream/worker.ts";
+import { externalTranscriptionWorker } from "./src/transcription/worker.ts";
 import { processFileWorker } from "./src/processFile/worker.ts";
 import { createRealtimeAuthentication } from "@schornio/aibox-realtime/server/createRealtimeAuthentication";
 import { getRealtimeServerSecret } from "@schornio/aibox-realtime/server/getRealtimeServerToken";
@@ -104,12 +105,19 @@ try {
     ["model-do-embed", modelDoEmbedWorker, 1],
   ] as const) {
     void worker({
+      supabaseServiceRole,
       capabilitiesChanged,
       concurrency,
       token,
       workerIdentifier: `${workerInstance}:${id}`,
     }).catch(fatal);
   }
+  void externalTranscriptionWorker({
+    supabaseServiceRole,
+    token,
+    workerIdentifier: `${workerInstance}:external-transcription`,
+    abortSignal: schedulerAbort.signal,
+  }).catch(fatal);
   void chatWorker({
     concurrency: chatConcurrency,
     supabaseServiceRole,

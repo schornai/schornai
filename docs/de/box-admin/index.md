@@ -25,6 +25,7 @@ meta:
       "packages/service/src/environment.ts",
       "packages/utils/src/prepareTranscriberEnvironment.ts",
       "apps/transcriber-mac/src/service/transcribeWorker.ts",
+      "apps/realtime/src/transcription/worker.ts",
       "packages/service/src/dev.ts",
       "packages/service/src/services.ts",
       "packages/service/src/serviceCommands.ts",
@@ -232,6 +233,10 @@ Der Transcriber meldet nur Modelle als Fähigkeit an, deren Konfiguration und
 Gewichte lokal vorhanden sind. Neue Transkriptionsaufträge werden dadurch einem
 passenden Worker zugewiesen. Nach einer Modellinstallation startet der Service
 die ausgewählten Dienste neu, sodass der Worker seine Fähigkeiten neu einliest.
+
+Bei externen Transkriptionsmodellen übernimmt der Realtime-Dienst im `core` die
+Aufträge. Das Realtime-Containerimage enthält das dafür benötigte FFmpeg. Beim
+direkten Start aus dem Repository muss `ffmpeg` im `PATH` des Realtime-Prozesses liegen.
 
 Bei einer Komplettinstallation mit `supabase`, `core` und `transcriber-mlx` sind keine
 zusätzlichen Endpunkte nötig: Der native Transcriber verwendet die lokale

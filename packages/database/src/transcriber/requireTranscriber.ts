@@ -48,7 +48,7 @@ export async function requireTranscriber(
       .from("ai_models")
       .select("identifier")
       .eq(row.ai_model_id ? "id" : "identifier", modelReference)
-      .eq("type", "mlx_whisper_v1")
+      .in("type", ["mlx_whisper_v1", "external_transcription_v1"])
       .maybeSingle()
       .throwOnError();
     if (data)

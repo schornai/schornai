@@ -11,15 +11,13 @@ export const aiModelOllamaLLMV1Schema = z.object({
   type: z.literal("ollama_llm_v1"),
 });
 
+export const embeddingVectorSizes = [384, 768, 1024, 1536] as const;
+export const embeddingVectorSizeSchema = z.literal(embeddingVectorSizes);
+
 export const aiModelOllamaEmbeddingV1Schema = z.object({
   config: z.object({
     contextSize: z.number().int().positive(),
-    embeddingVectorSize: z.union([
-      z.literal(384),
-      z.literal(768),
-      z.literal(1024),
-      z.literal(1536),
-    ]),
+    embeddingVectorSize: embeddingVectorSizeSchema,
     ollamaIdentifier: z.string(),
   }),
   type: z.literal("ollama_embedding_v1"),
@@ -45,14 +43,54 @@ export const externalModelProviders = [
 export const externalModelProviderSchema = z.enum(externalModelProviders);
 export type ExternalModelProvider = z.infer<typeof externalModelProviderSchema>;
 
-export const aiModelExternalLLMV1Schema = z.object({
-  config: z.object({
-    provider: externalModelProviderSchema,
-    contextSize: z.number().int().positive().optional(),
-    modelId: z.string().min(1),
-    baseUrl: z.string(),
-    region: z.string().optional(),
-    headers: z.record(z.string(), z.string()).default({}),
-  }),
-  type: z.literal("external_llm_v1"),
+export const externalModelTypes = [
+  "external_llm_v1",
+  "external_embedding_v1",
+  "external_transcription_v1",
+] as const;
+export type ExternalModelType = (typeof externalModelTypes)[number];
+export function isExternalModelType(type: string): type is ExternalModelType {
+  return externalModelTypes.some((external) => external === type);
+}
+
+export const mediaModelProviders = [
+  "openai",
+  "openai-azure",
+  "openai-compatible",
+  "mistral",
+  "google",
+] as const;
+export function supportsExternalMediaModels(provider: ExternalModelProvider) {
+  return mediaModelProviders.some((supported) => supported === provider);
+}
+const connectionSchema = z.object({
+  provider: externalModelProviderSchema,
+  modelId: z.string().min(1),
+  baseUrl: z.string(),
+  region: z.string().optional(),
+  headers: z.record(z.string(), z.string()).default({}),
 });
+const mediaConnectionSchema = connectionSchema.extend({
+  provider: z.enum(mediaModelProviders),
+});
+export const aiModelExternalLLMV1Schema = z.object({
+  type: z.literal("external_llm_v1"),
+  config: connectionSchema.extend({
+    contextSize: z.number().int().positive().optional(),
+  }),
+});
+export const aiModelExternalEmbeddingSchema = z.object({
+  type: z.literal("external_embedding_v1"),
+  config: mediaConnectionSchema.extend({
+    embeddingVectorSize: embeddingVectorSizeSchema,
+  }),
+});
+export const aiModelExternalTranscriptionSchema = z.object({
+  type: z.literal("external_transcription_v1"),
+  config: mediaConnectionSchema,
+});
+export const externalAIModelSchema = z.discriminatedUnion("type", [
+  aiModelExternalLLMV1Schema,
+  aiModelExternalEmbeddingSchema,
+  aiModelExternalTranscriptionSchema,
+]);

@@ -1,3 +1,4 @@
+import { isExternalAIModel } from "../aiModel/_types.ts";
 import { getAgents } from "../agent/getAgents.ts";
 import { getAIModels } from "../aiModel/getAIModels.ts";
 import type { XRAGResource } from "xrag/schema";
@@ -52,15 +53,19 @@ export async function getResourceExport(
       );
       if (
         reference.identifier.startsWith("external:") &&
-        model?.type !== "external_llm_v1"
+        (!model || !isExternalAIModel(model))
       )
         throw new Error("XRAG_REFERENCE_UNAVAILABLE");
       references.push({
         ...reference,
         id: nativeResourceId("model", reference.identifier),
-        ...(model?.type === "external_llm_v1"
+        ...(model && isExternalAIModel(model)
           ? {
               externalModel: {
+                ...(model.type !== "external_llm_v1" && { type: model.type }),
+                ...(model.type === "external_embedding_v1" && {
+                  embeddingVectorSize: model.config.embeddingVectorSize,
+                }),
                 provider: model.config.provider,
                 modelId: model.config.modelId,
               },

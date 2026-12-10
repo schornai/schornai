@@ -17,7 +17,7 @@ import { getSAMLMetadata } from "@schornio/aibox-database/sso/getSAMLMetadata";
 import { createUserWithResetKey } from "@schornio/aibox-database/user/createUserWithResetKey";
 import { reissuePasswordResetKey } from "@schornio/aibox-database/user/reissuePasswordResetKey";
 import { getExternalAIModelConnection } from "@schornio/aibox-database/aiModel/getExternalAIModelConnection";
-import { externalModelInputSchema } from "@schornio/aibox-database/aiModel/externalModelInputSchema";
+import { externalModelDiscoverySchema } from "@schornio/aibox-database/aiModel/externalModelInputSchema";
 import { listExternalModels } from "../models/listExternalModels.ts";
 import { ArtifactCatalogSession } from "../documents/artifactCatalog/ArtifactCatalogSession.ts";
 
@@ -166,16 +166,16 @@ export function addSettingsTools(
     z.object({
       connection: z.union([
         z.object({ id: z.string().min(1) }).strict(),
-        externalModelInputSchema,
+        externalModelDiscoverySchema,
       ]),
     }),
     async ({ connection: input }) => {
       if ("id" in input) {
-        const { config, apiKey } = await getExternalAIModelConnection(
+        const { config, apiKey, type } = await getExternalAIModelConnection(
           { id: input.id },
           options,
         );
-        return listExternalModels({ ...config, apiKey });
+        return listExternalModels({ ...config, apiKey, modelType: type });
       }
       return listExternalModels(input);
     },

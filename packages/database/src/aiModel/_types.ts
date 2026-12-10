@@ -1,5 +1,8 @@
+import { isExternalModelType, type ExternalModelType } from "./_schema.ts";
 import type {
   aiModelExternalLLMV1Schema,
+  aiModelExternalEmbeddingSchema,
+  aiModelExternalTranscriptionSchema,
   aiModelMLXWhisperV1Schema,
   aiModelOllamaEmbeddingV1Schema,
   aiModelOllamaLLMV1Schema,
@@ -28,9 +31,21 @@ export type AIModelLLM = AIModelBase &
   (z.infer<typeof aiModelOllamaLLMV1Schema> | AIModelExternalLLM);
 
 export type AIModelEmbedding = AIModelBase &
-  z.infer<typeof aiModelOllamaEmbeddingV1Schema>;
+  (
+    | z.infer<typeof aiModelOllamaEmbeddingV1Schema>
+    | z.infer<typeof aiModelExternalEmbeddingSchema>
+  );
 
 export type AIModelTranscription = AIModelBase &
-  z.infer<typeof aiModelMLXWhisperV1Schema>;
+  (
+    | z.infer<typeof aiModelMLXWhisperV1Schema>
+    | z.infer<typeof aiModelExternalTranscriptionSchema>
+  );
 
 export type AIModel = AIModelLLM | AIModelEmbedding | AIModelTranscription;
+
+export function isExternalAIModel(
+  model: AIModel,
+): model is Extract<AIModel, { type: ExternalModelType }> {
+  return isExternalModelType(model.type);
+}

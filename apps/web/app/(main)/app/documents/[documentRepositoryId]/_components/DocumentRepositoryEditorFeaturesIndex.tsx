@@ -41,7 +41,11 @@ export function DocumentRepositoryEditorFeaturesIndex() {
   } = useDocumentRepositoryEditor();
 
   const modelItems = relations.models
-    .filter((model) => model.type === "ollama_embedding_v1")
+    .filter(
+      (model) =>
+        model.type === "ollama_embedding_v1" ||
+        model.type === "external_embedding_v1",
+    )
     .map((model) => ({ label: model.name, value: model.identifier }));
 
   return (
@@ -150,7 +154,8 @@ export function DocumentRepositoryEditorFeaturesIndex() {
                           defaultDocumentRepository?.index?.embedding
                             ?.modelIdentifier,
                         modelVectorSize:
-                          defaultDocumentRepository?.index?.embedding?.modelVectorSize,
+                          defaultDocumentRepository?.index?.embedding
+                            ?.modelVectorSize,
                       },
                     },
                   }))
@@ -162,7 +167,11 @@ export function DocumentRepositoryEditorFeaturesIndex() {
               disabled={!documentRepository?.index?.embedding?.active}
               onValueChange={(value) => {
                 const model = relations.models
-                  .filter((model) => model.type === "ollama_embedding_v1")
+                  .filter(
+                    (model) =>
+                      model.type === "ollama_embedding_v1" ||
+                      model.type === "external_embedding_v1",
+                  )
                   .find((model) => model.identifier === value);
 
                 setDocumentRepository((prev) => ({

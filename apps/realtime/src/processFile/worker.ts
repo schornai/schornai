@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@schornio/aibox-database/_shared/_types";
 import { getDocumentContent } from "@schornio/aibox-database/storage/getDocumentContent";
 import { recoverFileText } from "@schornio/aibox-database/storage/recoverFileText";
 import { transcriptionToText } from "@schornio/aibox-database/storage/transcriptionToText";
@@ -21,10 +22,12 @@ import { aiboxModelEmbedding } from "@schornio/aibox-realtime/_lib/aiboxModelEmb
 
 export async function processFileWorker({
   token,
+  supabaseServiceRole,
   workerIdentifier,
   capabilitiesChanged,
 }: {
   token: string;
+  supabaseServiceRole: SupabaseClient;
   workerIdentifier: string;
   capabilitiesChanged?: EventTarget;
 }) {
@@ -127,6 +130,7 @@ export async function processFileWorker({
                   abortSignal,
                   embeddingModel: (modelId) =>
                     aiboxModelEmbedding(modelId, {
+                      supabaseServiceRole,
                       serverToken,
                       websocketProvider,
                     }),

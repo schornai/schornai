@@ -1,1 +1,4 @@
-export { externalModelInputSchema } from "@schornio/aibox-package-database/aiModel/externalModelInputSchema";
+export {
+  externalModelInputSchema,
+  externalModelDiscoverySchema,
+} from "@schornio/aibox-package-database/aiModel/externalModelInputSchema";
