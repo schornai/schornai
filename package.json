@@ -71,7 +71,7 @@
     "react-i18next": "^18.0.0",
     "rollup": "^4.67.4",
     "standardwebhooks": "1.4.2",
-    "tar": "8.1.4",
+    "tar": "8.1.5",
     "tinyglobby": "^0.2.17",
     "turbo": "^2.11.9",
     "tus-js-client": "^4.3.1",
