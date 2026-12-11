@@ -25,7 +25,7 @@ Die Seiten folgen den App-Routen. Gleiche geänderte Abläufe anhand der jeweili
 
 Erfasst sind alle gegenwärtigen `page.tsx`-Routen unter `apps/web/app`, ihre bedienbaren Funktionen und die Abläufe der Desktop-App, Service-CLI und Mac-App. Die ergänzenden Betriebsanleitungen beschreiben Service-Konfiguration, lokale und entfernte Supabase-Instanzen sowie Worker-Installationen auf macOS und Linux. Interne API-Routen werden nicht als eigene Benutzerkapitel dargestellt; die Service-Schnittstellen sind im XRAG-Kapitel erklärt.
 
-Die [Routenübersicht](routen.md) ordnet jede Web-Seite einer Anleitung zu. Die Abbildungen zeigen Storybook-Beispieldaten; ihre Story-IDs stehen im [Bildverzeichnis](bilder.md).
+Die [Routenübersicht](routen.md) ordnet jede Web-Seite einer Anleitung zu. Die Abbildungen stammen aus Storybook und aus der Einrichtung einer Demo-Integration in Asana und schorn.ai. Die Herkunft der Aufnahmen steht im [Bildverzeichnis](bilder.md).
 
 ## Besonders wichtige Einschränkungen
 
@@ -46,6 +46,6 @@ Wenn sich eine dieser Funktionen ändert, aktualisiere die betroffene Anleitung,
 
 ## Verifikation und ihre Reichweite
 
-Die redaktionelle Prüfung umfasst Seitenrouten, Komponenten, relevante Aktionen und Rollenregeln. Alle eingebundenen Abbildungen wurden visuell kontrolliert. Die Dokumentationsbilder wurden mit kompaktem Bildausschnitt aus dem vorhandenen statischen Storybook mit beispielhaften Formulareingaben erzeugt. Bildherkunft und Story-ID stehen im [Bildverzeichnis](bilder.md).
+Die redaktionelle Prüfung umfasst Seitenrouten, Komponenten, relevante Aktionen und Rollenregeln. Alle eingebundenen Abbildungen wurden visuell kontrolliert.
 
 Prüfe nach redaktionellen Änderungen lokale Links, Bilddateien, Frontmatter, Quellpfade und Routenabdeckung. Rendere geänderte Tabellen und Bildabschnitte zur Sichtkontrolle. Funktionale Testergebnisse der App stehen getrennt in den [Testhinweisen](../../../TESTING.md) und den datierten Security-Reviews unter `docs/`.

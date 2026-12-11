@@ -16,7 +16,7 @@ meta:
   role_scope: "Gesamte Instanz"
   prerequisites: "Registrierte OAuth-App oder API-Schlüssel des Suchanbieters."
   status: "verfügbar"
-  last_verified: "2026-12-01"
+  last_verified: "2026-12-11"
   source_files:
     - "apps/web/app/(settings)/settings/connections/page.tsx"
     - "apps/web/app/(settings)/settings/connections/_components/ConnectionsManager.tsx"
@@ -49,6 +49,8 @@ Wähle **Neue Verbindung** im leeren Zustand oder unter **Optionen → Neue Verb
 - **Staan Search:** API-Schlüssel für Staan sowie optional einen Markt wie `de-de`. Ohne Angabe gilt `en-us`.
 
 Nach **Speichern** ist die Verbindung in den passenden Agenten-Dropdowns verfügbar. Auch neue Agenten und neue MCP-Einträge können sofort eine Verbindung auswählen; sie müssen dafür nicht vorab gespeichert werden. Im Agenten wird nur die Referenz gespeichert.
+
+Die Callback-URL bei Asana und die Zuordnung von Aussteller und MCP-Endpunkt erklärt das Tutorial [Asana über MCP mit einem bestehenden Agenten verbinden](../agent/edit/asana.md).
 
 ## Bearbeiten und löschen
 
