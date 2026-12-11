@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "MCP-Endpunkt und gegebenenfalls Zugangsdaten von der zuständigen Administration."
   status: "verfügbar"
-  last_verified: "2026-12-01"
+  last_verified: "2026-12-11"
   source_files:
     [
       "apps/web/app/(main)/agent/_components/AgentEditorRoleMCPs.tsx",
@@ -35,6 +35,8 @@ meta:
 **MCP** ist eine Schnittstelle, über die ein externer Dienst Werkzeuge für den Agenten bereitstellt. Welche Daten gelesen oder Aktionen ausgeführt werden können, bestimmt der angebundene Dienst.
 
 ![Auswahl der optionalen OAuth-App im MCP](../../assets/agent-mcp.png)
+
+Wie du die OAuth-App für Asana registrierst, sie in einer bestehenden Rolle auswählst und die Verbindung im Chat prüfst, zeigt das Tutorial [Asana über MCP mit einem bestehenden Agenten verbinden](asana.md).
 
 ## Verbindung hinzufügen
 
