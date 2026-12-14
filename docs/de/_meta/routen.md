@@ -8,7 +8,7 @@ meta:
   role_scope: "Dokumentation"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-11-19"
+  last_verified: "2026-12-11"
   source_files: ["apps/web/app"]
 ---
 
@@ -88,6 +88,8 @@ Setze vor eine App-Route die Adresse deiner Instanz, etwa `https://box.example.o
 | `/artifacts`                                                     | [Artefakte verwalten](../artifacts/index.md)                                                | Administrator:in (admin), global.                                                                                                                            |
 
 ## Ergänzende Bedienabläufe
+
+Das Tutorial führt von der zentralen OAuth-App unter `/settings/connections/new/oauth` über die bestehende Rolle unter `/agent/[agentId]/edit?view=roles` zur Anmeldung im Chat und zur persönlichen Verbindung unter `/me/connections`. [Asana über MCP mit einem bestehenden Agenten verbinden](../agent/edit/asana.md)
 
 Reiter und Dialoge ohne eigene Seitenroute sind in den Kapiteln zu [Agentenrollen](../agent/edit/rollen.md), [Web-Zugriff](../agent/edit/web.md), [MCP](../agent/edit/mcp.md), [Nachrichtenstapeln](../agent/chat/stapel.md), [Freigaben](../agent/chat/freigaben.md), [Aufnahmen](../app/transcribe/aufnahme.md) und [Transkriptbearbeitung](../app/transcribe/transkription.md) dokumentiert. Die [vollständige Navigation](../navigation.md) führt zu allen Anleitungen.
 
