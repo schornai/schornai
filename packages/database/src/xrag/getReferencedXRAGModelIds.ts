@@ -1,3 +1,4 @@
+import { isExternalAIModel } from "../aiModel/_types.ts";
 import { createReadStream } from "node:fs";
 import { inspectArchive } from "xrag/archive";
 import { getAIModels } from "../aiModel/getAIModels.ts";
@@ -28,7 +29,7 @@ export async function getReferencedXRAGModelIds(
       (model) => model.identifier === reference.identifier,
     );
     if (!model) throw new Error("XRAG_MODEL_ARCHIVE_UNAVAILABLE");
-    if (model.type !== "external_llm_v1") ids.add(model.id);
+    if (!isExternalAIModel(model)) ids.add(model.id);
   }
   return [...ids];
 }

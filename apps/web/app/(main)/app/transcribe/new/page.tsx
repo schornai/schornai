@@ -24,7 +24,9 @@ export default async function Page() {
     notFound();
 
   const transcriberModels = models.filter(
-    (model) => model.type === "mlx_whisper_v1",
+    (model) =>
+      model.type === "mlx_whisper_v1" ||
+      model.type === "external_transcription_v1",
   );
 
   const defaultTranscriptor: Partial<Transcriber_new> = {

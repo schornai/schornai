@@ -13,7 +13,7 @@ export function TranscriberEditorSettings({
 }: {
   mode?: "create" | "update";
 }) {
-  const { defaultTranscriber } = useTranscriberEditor();
+  const { defaultTranscriber, transcriber } = useTranscriberEditor();
   return (
     <>
       <TranscriberEditorSettingsDescription />
@@ -26,9 +26,12 @@ export function TranscriberEditorSettings({
 
       <TranscriberEditorSettingsModel />
 
-      <Separator className="my-10" />
-
-      <TranscriberEditorSettingsRetries />
+      {!transcriber?.modelIdentifier?.startsWith("external:") && (
+        <>
+          <Separator className="my-10" />
+          <TranscriberEditorSettingsRetries />
+        </>
+      )}
 
       <hr className="my-10" />
 

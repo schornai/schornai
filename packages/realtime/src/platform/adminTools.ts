@@ -26,7 +26,7 @@ export function addAdminTools(
   const options = { supabase: supabaseServiceRole };
   add(
     "platform_model_create",
-    "Register an external model. API keys are write-only and never returned.",
+    "Register an external language, embedding or transcription model. Embedding models require embeddingVectorSize. API keys are write-only and never returned.",
     "admin",
     false,
     externalModelInputSchema,
@@ -38,7 +38,7 @@ export function addAdminTools(
   );
   add(
     "platform_model_connection_update",
-    "Update an external model connection. Empty API key retains its existing secret.",
+    "Update an external model connection using its registered modelType and, for embeddings, its original embeddingVectorSize. Empty API key retains its existing secret.",
     "admin",
     false,
     externalModelInputSchema.safeExtend({ id: z.string().min(1) }),

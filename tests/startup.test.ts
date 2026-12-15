@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   embed: vi.fn(),
   files: vi.fn(),
   transcribe: vi.fn(),
+  externalTranscribe: vi.fn(),
   spawn: vi.fn(),
   mkdir: vi.fn(),
   watchModels: vi.fn(),
@@ -43,6 +44,9 @@ vi.mock("../apps/realtime/src/modelDoEmbed/worker", () => ({
 vi.mock("../apps/realtime/src/processFile/worker", () => ({
   processFileWorker: mocks.files,
 }));
+vi.mock("../apps/realtime/src/transcription/worker", () => ({
+  externalTranscriptionWorker: mocks.externalTranscribe,
+}));
 vi.mock("../apps/transcriber-mac/src/service/transcribeWorker", () => ({
   transcribeWorker: mocks.transcribe,
 }));
@@ -65,6 +69,7 @@ beforeEach(() => {
     mocks.embed,
     mocks.files,
     mocks.transcribe,
+    mocks.externalTranscribe,
   ])
     worker.mockResolvedValue(undefined);
   mocks.scheduler.mockReturnValue(new Promise(() => {}));
@@ -83,6 +88,12 @@ describe("application startup and Python packaging", () => {
       await import("../apps/realtime/server");
       expect(mocks.serverConfig.port).toBe(port ? 9010 : 9000);
       expect(mocks.listen).toHaveBeenCalledOnce();
+      expect(mocks.externalTranscribe).toHaveBeenCalledWith(
+        expect.objectContaining({
+          workerIdentifier: expect.stringMatching(/:external-transcription$/),
+          abortSignal: expect.any(AbortSignal),
+        }),
+      );
       expect(mocks.scheduler).toHaveBeenCalledWith({
         serverToken: `Worker ${process.env.REALTIME_SERVER_SECRET ?? "test-only-realtime-secret-not-for-production"}`,
         supabase: { service: true },

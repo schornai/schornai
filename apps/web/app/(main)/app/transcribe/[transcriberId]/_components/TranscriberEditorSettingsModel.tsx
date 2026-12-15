@@ -36,7 +36,11 @@ export function TranscriberEditorSettingsModel() {
   } = useTranscriberEditor();
 
   const modelSelectItems = relations.models
-    .filter((model) => model.type === "mlx_whisper_v1")
+    .filter(
+      (model) =>
+        model.type === "mlx_whisper_v1" ||
+        model.type === "external_transcription_v1",
+    )
     .map((model) => ({
       label: model.name,
       value: model.identifier,

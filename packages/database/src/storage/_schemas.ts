@@ -19,14 +19,14 @@ export const storageSchema = z.union([
 ]);
 
 export const transcriptionSegmentSchema = z.object({
-  noSpeechProbability: z.number(),
+  noSpeechProbability: z.optional(z.number()),
   reviewed: z.optional(z.boolean()),
   segmentOverride: z.optional(z.string()),
   timeEnd: z.number(),
   timeStart: z.number(),
   words: z.array(
     z.object({
-      probability: z.number(),
+      probability: z.optional(z.number()),
       timeEnd: z.number(),
       timeStart: z.number(),
       word: z.string(),

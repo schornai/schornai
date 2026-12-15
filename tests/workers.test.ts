@@ -142,6 +142,14 @@ vi.mock("@schornio/aibox-database/storage/createDocumentTranscription", () => ({
   createDocumentTranscription: mocks.saveTranscription,
 }));
 
+const external = vi.hoisted(() => ({ prepare: vi.fn(), transcribe: vi.fn() }));
+vi.mock("../apps/realtime/src/transcription/prepareAudio", () => ({
+  prepareAudio: external.prepare,
+}));
+vi.mock("@schornio/aibox-realtime/models/transcribeExternalAudio", () => ({
+  transcribeExternalAudio: external.transcribe,
+}));
+import { externalTranscriptionWorker } from "../apps/realtime/src/transcription/worker";
 const config = { token: "token", workerIdentifier: "worker" };
 const signal = new AbortController().signal;
 const file = { file: true, name: "file.txt", path: "folder/file.txt" };
@@ -559,4 +567,56 @@ it("passes the selected retry level and preserves user authorization through sav
     expect.objectContaining({ retryLevel: "balanced" }),
   );
   expect(mocks.saveTranscription).toHaveBeenCalled();
+});
+
+it("claims external transcription on realtime and publishes the provider transcript using the caller's storage", async () => {
+  mocks.model.mockResolvedValue({
+    type: "external_transcription_v1",
+    identifier: "external:test",
+  });
+  const prepared = {
+    audio: new Uint8Array([0]),
+    duration: 3,
+    mediaType: "audio/wav",
+  };
+  const result = { segments: [] };
+  external.prepare.mockResolvedValue(prepared);
+  external.transcribe.mockResolvedValue(result);
+  await externalTranscriptionWorker(config);
+  expect(mocks.taskConfig.capabilities).toEqual(["external-transcription"]);
+  const voiceTask = {
+    ...task,
+    parameters: {
+      ...task.parameters,
+      modelIdentifier: "external:test",
+      voiceMessage: true,
+    },
+  };
+  await mocks.handler(voiceTask, signal);
+  expect(external.prepare).toHaveBeenCalledWith(
+    expect.objectContaining({ voiceMode: "transcribe", abortSignal: signal }),
+  );
+  expect(external.transcribe).toHaveBeenCalledWith(
+    "external:test",
+    prepared,
+    "prompt",
+    expect.objectContaining({ abortSignal: signal }),
+  );
+  expect(mocks.saveTranscription).toHaveBeenCalledWith(
+    file,
+    result,
+    mocks.storage,
+  );
+  mocks.savedContent.mockResolvedValue({
+    type: "transcript",
+    segments: [],
+    textOverride: "Corrected",
+  });
+  external.prepare.mockResolvedValue(undefined);
+  await mocks.handler(voiceTask, signal);
+  expect(external.prepare).toHaveBeenLastCalledWith(
+    expect.objectContaining({ voiceMode: "validate" }),
+  );
+  expect(external.transcribe).toHaveBeenCalledOnce();
+  expect(mocks.saveTranscription).toHaveBeenCalledOnce();
 });

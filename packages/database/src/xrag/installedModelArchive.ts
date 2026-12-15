@@ -11,7 +11,8 @@ import {
   xragSchemaOllamaModel,
 } from "xrag/schema";
 import { seekableArchive, type SeekableArchiveEntry } from "xrag/streamArchive";
-import type { AIModel, AIModelExternalLLM } from "../aiModel/_types.ts";
+import type { ExternalModelType } from "../aiModel/_schema.ts";
+import type { AIModel } from "../aiModel/_types.ts";
 
 const layer = z.object({
   digest: z.string().regex(/^sha256:[a-f0-9]{64}$/),
@@ -29,7 +30,7 @@ function fileVersion(info: BigIntStats) {
  * Snapshot regular files under the real root, then verify the opened descriptor
  * before and after reading (including resumed requests and the package hash pass). */
 export async function installedModelArchive(
-  model: Exclude<AIModel, AIModelExternalLLM>,
+  model: Exclude<AIModel, { type: ExternalModelType }>,
   identifier: string,
 ) {
   const home = process.env.SCHORNAI_HOME ?? join(homedir(), ".aibox");

@@ -83,12 +83,18 @@ export function TranscriptionSegment({
               : segment.words.map((word, index) => (
                   <span
                     key={index}
-                    title={t("descriptionConfidence", {
-                      percent: Math.round(word.probability * 100),
-                    })}
+                    title={
+                      word.probability !== undefined
+                        ? t("descriptionConfidence", {
+                            percent: Math.round(word.probability * 100),
+                          })
+                        : undefined
+                    }
                     className={cn({
                       "underline decoration-dotted underline-offset-4":
-                        !segment.reviewed && word.probability < 0.85,
+                        !segment.reviewed &&
+                        word.probability !== undefined &&
+                        word.probability < 0.85,
                       "bg-primary/10 rounded-sm":
                         active &&
                         currentTime >= word.timeStart &&

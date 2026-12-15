@@ -1,17 +1,10 @@
-import type { ExternalModelProvider } from "./_schema.ts";
+import type { externalModelInputSchema } from "./externalModelInputSchema.ts";
+import type { z } from "zod";
 import type { SupabaseClient } from "../_shared/_types.ts";
 
 /** Server-only operation: callers must authorize an administrator before passing a service-role client. */
 export async function createExternalAIModel(
-  input: {
-    name: string;
-    modelId: string;
-    baseUrl: string;
-    apiKey: string;
-    provider?: ExternalModelProvider;
-    region?: string;
-    contextSize?: number | null;
-  },
+  input: z.input<typeof externalModelInputSchema>,
   { supabase }: { supabase: SupabaseClient },
 ) {
   try {
@@ -22,6 +15,10 @@ export async function createExternalAIModel(
       base_url: input.baseUrl,
       api_key: input.apiKey,
       provider: input.provider ?? "openai-compatible",
+      ...(input.modelType && { model_type: input.modelType }),
+      ...(input.embeddingVectorSize && {
+        embedding_vector_size: input.embeddingVectorSize,
+      }),
       ...(input.contextSize !== undefined
         ? { context_size: input.contextSize ?? undefined }
         : {}),

@@ -1,3 +1,4 @@
+import { isExternalAIModel } from "@schornio/aibox-database/aiModel/_types";
 import { addXRAGTools } from "./xragTools.ts";
 import {
   calculate,
@@ -105,13 +106,17 @@ export function createPlatformTools(context: PlatformContext) {
           context.level === "admin" &&
           (!context.approvals || context.approvals.admin === "auto"));
       return (await getAIModels({ supabase })).map((model) => {
-        if (model.type !== "external_llm_v1") return model;
-        const { contextSize, provider, modelId, baseUrl, region } =
-          model.config;
+        if (!isExternalAIModel(model)) return model;
+        const { provider, modelId, baseUrl, region } = model.config;
         return {
           ...model,
           config: {
-            contextSize,
+            ...(model.type === "external_llm_v1" && {
+              contextSize: model.config.contextSize,
+            }),
+            ...(model.type === "external_embedding_v1" && {
+              embeddingVectorSize: model.config.embeddingVectorSize,
+            }),
             ...(showConnection && { provider, modelId, baseUrl, region }),
           },
         };

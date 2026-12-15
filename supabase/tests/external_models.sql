@@ -6,10 +6,10 @@ BEGIN
      OR has_table_privilege('authenticated', 'public.ai_model_credentials', 'SELECT') THEN
     RAISE EXCEPTION 'Model credentials are exposed';
   END IF;
-  IF has_function_privilege('anon', 'public.create_external_ai_model(text,text,text,text,text,text,integer)', 'EXECUTE')
-     OR has_function_privilege('authenticated', 'public.create_external_ai_model(text,text,text,text,text,text,integer)', 'EXECUTE')
-     OR has_function_privilege('anon', 'public.update_external_ai_model(text,text,text,text,text,text,integer)', 'EXECUTE')
-     OR has_function_privilege('authenticated', 'public.update_external_ai_model(text,text,text,text,text,text,integer)', 'EXECUTE') THEN
+  IF has_function_privilege('anon', 'public.create_external_ai_model(text,text,text,text,text,text,integer,public.ai_model_type,integer)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.create_external_ai_model(text,text,text,text,text,text,integer,public.ai_model_type,integer)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.update_external_ai_model(text,text,text,text,text,text,integer,public.ai_model_type,integer)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.update_external_ai_model(text,text,text,text,text,text,integer,public.ai_model_type,integer)', 'EXECUTE') THEN
     RAISE EXCEPTION 'Model mutation RPC is exposed';
   END IF;
 END $test$;
@@ -31,6 +31,7 @@ SET LOCAL ROLE service_role;
 DO $test$
 DECLARE
   test_model_id text;
+  media_id text;
   original_config jsonb;
   before_count bigint;
 BEGIN
@@ -108,6 +109,46 @@ BEGIN
   IF (SELECT config ? 'contextSize' FROM public.ai_models WHERE id = test_model_id) THEN
     RAISE EXCEPTION 'Clearing context size failed';
   END IF;
+  FOREACH media_id IN ARRAY ARRAY[
+    -- The managed pod passes named RPC arguments and omits the chat-only fields.
+    public.create_external_ai_model(
+      model_name => 'BGE M3', external_model_id => 'BAAI/bge-m3',
+      base_url => 'https://router.example.test/v1', api_key => 'test-key',
+      provider => 'openai-compatible', model_type => 'external_embedding_v1', embedding_vector_size => 1024
+    ),
+    public.create_external_ai_model('Transcription', 'speech', 'https://example.test/v1', 'test-key', 'mistral', NULL, NULL, 'external_transcription_v1')
+  ] LOOP
+    SELECT config INTO original_config FROM public.ai_models WHERE id = media_id;
+    IF original_config->>'modelId' = 'BAAI/bge-m3' THEN
+      PERFORM public.update_external_ai_model(
+        target_model_id => media_id, external_model_id => 'BAAI/bge-m3',
+        base_url => 'https://router.example.test/v1', api_key => 'test-key',
+        provider => 'openai-compatible', model_type => 'external_embedding_v1', embedding_vector_size => 1024
+      );
+      IF NOT EXISTS (
+        SELECT 1 FROM public.ai_models WHERE id = media_id AND identifier = 'external:' || media_id
+          AND config = original_config AND (config->>'embeddingVectorSize')::integer = 1024
+      ) THEN
+        RAISE EXCEPTION 'Pod synchronization changed the registered embedding model';
+      END IF;
+    END IF;
+    PERFORM public.update_external_ai_model(media_id, 'updated', 'https://example.test/v1', '', original_config->>'provider', NULL, NULL,
+      (SELECT type FROM public.ai_models WHERE id = media_id), (original_config->>'embeddingVectorSize')::integer);
+    IF NOT EXISTS (SELECT 1 FROM public.ai_model_credentials WHERE model_id = media_id AND api_key = 'test-key') THEN
+      RAISE EXCEPTION 'Missing external model credential';
+    END IF;
+
+    BEGIN
+      PERFORM public.update_external_ai_model(media_id, 'wrong-type', 'https://example.test/v1', 'changed', original_config->>'provider');
+      RAISE EXCEPTION 'Registered media model type changed';
+    EXCEPTION WHEN invalid_parameter_value THEN NULL;
+    END;
+  END LOOP;
+  BEGIN
+    PERFORM public.create_external_ai_model('Invalid', 'vectors', 'https://example.test/v1', '', 'openai-compatible', NULL, NULL, 'external_embedding_v1');
+    RAISE EXCEPTION 'Missing vector size accepted';
+  EXCEPTION WHEN invalid_parameter_value THEN NULL;
+  END;
   DELETE FROM public.ai_models WHERE id = test_model_id;
   IF EXISTS (SELECT 1 FROM public.ai_model_credentials WHERE model_id = test_model_id) THEN
     RAISE EXCEPTION 'Credentials were not removed with their model';

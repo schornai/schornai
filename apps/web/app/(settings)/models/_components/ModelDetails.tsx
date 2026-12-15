@@ -1,4 +1,5 @@
 "use client";
+import { isExternalModelType } from "@schornio/aibox-package-database/aiModel/_schema";
 import { XRAGObjectActions } from "../../../_components/xrag/XRAGObjectActions";
 import { ModelContextSize } from "../../../_components/ModelContextSize";
 import { Brain, Book, Settings2, ChevronsUpDown, Pencil } from "lucide-react";
@@ -31,7 +32,7 @@ export function ModelDetails({
   readOnly?: boolean;
 }) {
   const { t } = useT("settings", { keyPrefix: "models" });
-  const external = model.type === "external_llm_v1";
+  const external = isExternalModelType(model.type);
   const details = [
     [t("labelType"), t(`types.${model.type}`)],
     [t("labelIdentifier"), model.modelId || model.identifier],

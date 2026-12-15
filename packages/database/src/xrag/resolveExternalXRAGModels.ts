@@ -1,3 +1,5 @@
+import type { XRAGResource } from "xrag/schema";
+import { isExternalAIModel } from "../aiModel/_types.ts";
 import { getAIModels } from "../aiModel/getAIModels.ts";
 import { nativeResourceId } from "xrag/identity";
 import { getXRAGClaims, type XRAGOptions } from "./authentication.ts";
@@ -15,7 +17,7 @@ export async function resolveExternalXRAGModels(
   requirePlatformAccess(await getXRAGClaims(options), "admin", "workspace");
   const references = new Map<
     string,
-    { provider: string; modelId: string } | undefined
+    XRAGResource["references"][number]["externalModel"]
   >();
   for (const resource of resources.map(parseResource)) {
     for (const ref of resource.archive.references) {
@@ -41,9 +43,13 @@ export async function resolveExternalXRAGModels(
     const candidates = models
       .filter(
         (model) =>
-          model.type === "external_llm_v1" &&
+          isExternalAIModel(model) &&
           (descriptor
-            ? model.config.provider === descriptor.provider &&
+            ? model.type === (descriptor.type ?? "external_llm_v1") &&
+              (model.type !== "external_embedding_v1" ||
+                model.config.embeddingVectorSize ===
+                  descriptor.embeddingVectorSize) &&
+              model.config.provider === descriptor.provider &&
               model.config.modelId === descriptor.modelId
             : model.identifier === sourceIdentifier),
       )

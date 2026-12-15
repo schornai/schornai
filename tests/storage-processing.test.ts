@@ -44,6 +44,7 @@ const context = {
           value = filter;
           return query;
         },
+        in: () => query,
         order: () => query,
         limit: () => query,
         maybeSingle: () => query,
@@ -127,6 +128,20 @@ describe("shared storage processing", () => {
         },
       });
     }
+  });
+  it("routes external audio to realtime without a local model capability", async () => {
+    mocks.agent.mockResolvedValue({ transcriberIdentifier: "whisper" });
+    model.mockResolvedValue({ data: { identifier: "external:model" } });
+    expect(
+      await createStorageProcessingTask(
+        { ...parameters, path: "voice.webm", userClaims: [] },
+        context,
+      ),
+    ).toMatchObject({
+      type: "transcribe",
+      requiredCapabilities: ["external-transcription"],
+      parameters: { modelIdentifier: "external:model" },
+    });
   });
   it("reports the unavailable dependency before queuing a required transcription", async () => {
     const resolve = () =>

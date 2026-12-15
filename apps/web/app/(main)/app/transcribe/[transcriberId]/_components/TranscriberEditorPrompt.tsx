@@ -36,7 +36,13 @@ export function TranscriberEditorPrompt() {
             variant="inline"
           />
         </FieldLegend>
-         <FieldDescription>{t("descriptionWhisperPrompt")}</FieldDescription>
+        <FieldDescription>
+          {t(
+            transcriber?.modelIdentifier?.startsWith("external:")
+              ? "descriptionExternalPrompt"
+              : "descriptionWhisperPrompt",
+          )}
+        </FieldDescription>
         <Field className="flex-1">
           <Textarea
             className="min-h-[40ch] font-mono"

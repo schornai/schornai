@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "../_shared/_types.ts";
-import { aiModelExternalLLMV1Schema } from "./_schema.ts";
+import { externalAIModelSchema } from "./_schema.ts";
 
 /**
  * Server-only: caller must authorize a global administrator or a trusted worker
@@ -17,8 +17,7 @@ export async function getExternalAIModelConnection(
   try {
     let query = supabase
       .from("ai_models")
-      .select("type, config, ai_model_credentials!inner(api_key)")
-      .eq("type", "external_llm_v1");
+      .select("type, config, ai_model_credentials!inner(api_key)");
     query =
       reference.id !== undefined
         ? query.eq("id", reference.id)
@@ -26,8 +25,8 @@ export async function getExternalAIModelConnection(
     if (abortSignal) query = query.abortSignal(abortSignal);
     const { data, error } = await query.single();
     if (error || !data?.ai_model_credentials) throw new Error();
-    const { config } = aiModelExternalLLMV1Schema.parse(data);
-    return { config, apiKey: data.ai_model_credentials.api_key };
+    const model = externalAIModelSchema.parse(data);
+    return { ...model, apiKey: data.ai_model_credentials.api_key };
   } catch {
     throw new Error("MODEL_CREDENTIALS_UNAVAILABLE");
   }

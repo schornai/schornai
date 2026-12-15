@@ -425,6 +425,8 @@
       "ollama_llm_v1": "Language model",
       "ollama_embedding_v1": "Embedding model",
       "mlx_whisper_v1": "Transcription model",
+      "external_embedding_v1": "External embedding model",
+      "external_transcription_v1": "External transcription model",
       "external_llm_v1": "External language model"
     },
     "labelOrigin": "Internal/external",

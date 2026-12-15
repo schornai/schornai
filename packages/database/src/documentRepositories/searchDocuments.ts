@@ -57,6 +57,7 @@ export async function searchDocuments(
       }
 
       const { embedding } = await embed({
+        abortSignal,
         model: embeddingModel(
           documentRepository.index.embedding.modelIdentifier,
         ),

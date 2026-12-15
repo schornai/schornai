@@ -26,7 +26,22 @@ import {
   Alert,
   AlertDescription,
 } from "@schornio/aibox-package-ui/components/alert";
-import type { ExternalModelProvider } from "@schornio/aibox-package-database/aiModel/_schema";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@schornio/aibox-package-ui/components/select";
+import {
+  externalModelTypes,
+  embeddingVectorSizes,
+  isExternalModelType,
+  supportsExternalMediaModels,
+  type ExternalModelType,
+  type ExternalModelProvider,
+} from "@schornio/aibox-package-database/aiModel/_schema";
 import type { DiscoveredModel } from "@schornio/aibox-realtime/models/listExternalModels";
 import { addExternalModel } from "../_actions/addExternalModel";
 import { updateExternalModel } from "../_actions/updateExternalModel";
@@ -45,6 +60,8 @@ export function ExternalModelForm({
     modelId?: string;
     region?: string;
     contextSize?: number;
+    type?: string;
+    embeddingVectorSize?: (typeof embeddingVectorSizes)[number];
   };
 }) {
   const { t } = useT("settings", { keyPrefix: "models" });
@@ -55,6 +72,18 @@ export function ExternalModelForm({
     initial?.baseUrl ?? providers[provider].baseUrl,
   );
   const [region, setRegion] = useState(initial?.region ?? "eu-central-1");
+  const [type, setType] = useState<ExternalModelType>(
+    initial?.type && isExternalModelType(initial.type)
+      ? initial.type
+      : "external_llm_v1",
+  );
+  const [embeddingVectorSize, setEmbeddingVectorSize] = useState<
+    (typeof embeddingVectorSizes)[number]
+  >(initial?.embeddingVectorSize ?? 1536);
+  const typeItems = externalModelTypes.map((value) => ({
+    value,
+    label: t(`types.${value}`),
+  }));
   const [apiKey, setApiKey] = useState("");
   const [modelId, setModelId] = useState(initial?.modelId ?? "");
   const [contextSizeOverride, setContextSizeOverride] = useState<string>();
@@ -106,6 +135,7 @@ export function ExternalModelForm({
           savedConnection && initialId
             ? { id: initialId }
             : {
+                modelType: type,
                 provider,
                 baseUrl: endpoint,
                 apiKey,
@@ -135,6 +165,7 @@ export function ExternalModelForm({
     region,
     savedConnection,
     initialId,
+    type,
   ]);
   return (
     <div
@@ -172,7 +203,11 @@ export function ExternalModelForm({
             baseUrl: endpoint,
             apiKey,
             modelId,
-            contextSize: contextSize.trim() ? Number(contextSize) : null,
+            ...(type !== "external_llm_v1" && { modelType: type }),
+            ...(type === "external_llm_v1" && {
+              contextSize: contextSize.trim() ? Number(contextSize) : null,
+            }),
+            ...(type === "external_embedding_v1" && { embeddingVectorSize }),
             ...(provider === "antropic-aws" ? { region } : {}),
           };
           try {
@@ -201,6 +236,37 @@ export function ExternalModelForm({
                 maxLength={500}
                 disabled={pending}
               />
+            </Field>
+          )}
+          {!initial && supportsExternalMediaModels(provider) && (
+            <Field>
+              <FieldLabel htmlFor={`${id}-type`}>{t("labelType")}</FieldLabel>
+              <Select
+                value={type}
+                items={typeItems}
+                disabled={pending}
+                onValueChange={(value) => {
+                  if (value) {
+                    setType(value);
+                    setModelId("");
+                    setContextSizeOverride(undefined);
+                    setError(false);
+                  }
+                }}
+              >
+                <SelectTrigger id={`${id}-type`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {typeItems.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
             </Field>
           )}
           {(provider === "openai-compatible" ||
@@ -347,22 +413,55 @@ export function ExternalModelForm({
               )}
             </FieldDescription>
           </Field>
-          <Field>
-            <FieldLabel htmlFor={`${id}-context`}>
-              {t("labelContextSize")}
-            </FieldLabel>
-            <Input
-              id={`${id}-context`}
-              type="number"
-              min={1}
-              max={2147483647}
-              step={1}
-              value={contextSize}
-              disabled={pending}
-              onChange={(event) => setContextSizeOverride(event.target.value)}
-            />
-            <FieldDescription>{t("descriptionContextSize")}</FieldDescription>
-          </Field>
+          {type === "external_embedding_v1" && (
+            <Field>
+              <FieldLabel htmlFor={`${id}-dimensions`}>
+                {t("labelEmbeddingSize")}
+              </FieldLabel>
+              <Select
+                value={embeddingVectorSize}
+                items={embeddingVectorSizes.map((value) => ({
+                  value,
+                  label: String(value),
+                }))}
+                disabled={pending || Boolean(initial)}
+                onValueChange={(value) => {
+                  if (value) setEmbeddingVectorSize(value);
+                }}
+              >
+                <SelectTrigger id={`${id}-dimensions`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {embeddingVectorSizes.map((size) => (
+                      <SelectItem key={size} value={size}>
+                        {size}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+          {type === "external_llm_v1" && (
+            <Field>
+              <FieldLabel htmlFor={`${id}-context`}>
+                {t("labelContextSize")}
+              </FieldLabel>
+              <Input
+                id={`${id}-context`}
+                type="number"
+                min={1}
+                max={2147483647}
+                step={1}
+                value={contextSize}
+                disabled={pending}
+                onChange={(event) => setContextSizeOverride(event.target.value)}
+              />
+              <FieldDescription>{t("descriptionContextSize")}</FieldDescription>
+            </Field>
+          )}
         </FieldGroup>
         {!manual && (
           <div className="flex flex-wrap items-center gap-3">

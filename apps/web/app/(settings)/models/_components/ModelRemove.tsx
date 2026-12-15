@@ -1,4 +1,5 @@
 "use client";
+import { isExternalModelType } from "@schornio/aibox-package-database/aiModel/_schema";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useT } from "next-i18next/client";
@@ -25,7 +26,7 @@ export function ModelRemove({
       label={t("labelDelete")}
       title={t("labelDeleteConfirm", { name: model.name })}
       description={t(
-        model.type === "external_llm_v1"
+        isExternalModelType(model.type)
           ? "descriptionDeleteExternal"
           : "descriptionDeleteLocal",
       )}

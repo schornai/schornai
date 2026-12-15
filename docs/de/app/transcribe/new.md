@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Verwaltbarer Arbeitsplatz und verfügbares Transkriptionsmodell."
   status: "verfügbar"
-  last_verified: "2026-10-17"
+  last_verified: "2026-12-03"
   source_files:
     [
       "apps/web/app/(main)/app/transcribe/new/page.tsx",
@@ -25,7 +25,7 @@ Lege einen Transkriptor an, wenn du eine wiederverwendbare Konfiguration für Au
 
 1. Öffne **Apps → Transkription → Neuer Transkriptor**.
 2. Vergib unter **Einstellungen** Name und Beschreibung.
-3. Wähle den Arbeitsplatz und ein verfügbares Transkriptionsmodell.
+3. Wähle den Arbeitsplatz und ein lokales oder externes Transkriptionsmodell. Bei externen Modellen werden Tonspur und Prompt an den konfigurierten Anbieter gesendet.
 4. Passe bei Bedarf Farbe und Icon an.
 5. Hinterlege unter **Prompt** wichtige Namen, Fachbegriffe und gewünschte Schreibweisen.
 6. Prüfe die Übersicht und wähle **Erstellen** beziehungsweise **Transkriptor erstellen**.
@@ -47,4 +47,6 @@ Halte den Text passend zum tatsächlich gesprochenen Inhalt. Prüfe anschließen
 
 Weiter: [Konfiguration ändern](edit.md) · [Datei transkribieren](files.md)
 
-Für das Erstellen brauchst du Arbeitsplatzadministratorrechte im gewählten Arbeitsplatz oder globale Administratorrechte.
+## Zugehörige MCP-Werkzeuge
+
+`platform_transcriber_create` erstellt die Konfiguration ab Stufe **Arbeitsplatzadministrator:in** mit Administratorrechten im Zielarbeitsplatz. Verwende die Modellkennung aus `platform_models_list` (ab Stufe **Benutzer:in**). Externe Modellverbindungen registriert die globale Administration unter **Modelle**.

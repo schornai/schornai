@@ -81,3 +81,28 @@ export const KeyboardSelection: Story = {
     await expect(input).toHaveValue("example-chat");
   },
 };
+
+export const Embedding: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(canvas.getByRole("combobox", { name: "Modelltyp" }));
+    await userEvent.click(
+      await within(canvasElement.ownerDocument.body).findByRole("option", {
+        name: "Externes Embedding-Modell",
+      }),
+    );
+    await expect(
+      canvas.getByRole("combobox", { name: "Vektordimensionen" }),
+    ).toBeVisible();
+  },
+};
+export const Transcription: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(canvas.getByRole("combobox", { name: "Modelltyp" }));
+    await userEvent.click(
+      await within(canvasElement.ownerDocument.body).findByRole("option", {
+        name: "Externes Transkriptionsmodell",
+      }),
+    );
+    await expect(canvas.queryByRole("spinbutton")).toBeNull();
+  },
+};

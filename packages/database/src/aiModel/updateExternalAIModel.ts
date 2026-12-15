@@ -1,17 +1,9 @@
 import type { SupabaseClient } from "../_shared/_types.ts";
-import type { ExternalModelProvider } from "./_schema.ts";
+import type { externalModelInputSchema } from "./externalModelInputSchema.ts";
+import type { z } from "zod";
 /** Server-only: caller must authorize an administrator. Blank keys retain the stored key. */
 export async function updateExternalAIModel(
-  input: {
-    id: string;
-    name: string;
-    modelId: string;
-    baseUrl: string;
-    apiKey: string;
-    provider: ExternalModelProvider;
-    region?: string;
-    contextSize?: number | null;
-  },
+  input: z.output<typeof externalModelInputSchema> & { id: string },
   { supabase }: { supabase: SupabaseClient },
 ) {
   try {
@@ -22,6 +14,10 @@ export async function updateExternalAIModel(
       base_url: input.baseUrl,
       api_key: input.apiKey,
       provider: input.provider,
+      ...(input.modelType && { model_type: input.modelType }),
+      ...(input.embeddingVectorSize && {
+        embedding_vector_size: input.embeddingVectorSize,
+      }),
       ...(input.contextSize !== undefined
         ? { context_size: input.contextSize ?? undefined }
         : {}),

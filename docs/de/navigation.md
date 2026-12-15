@@ -8,7 +8,7 @@ meta:
   role_scope: "Dokumentation"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-10-25"
+  last_verified: "2026-12-11"
   source_files: []
 ---
 
@@ -33,6 +33,7 @@ meta:
 - [Eine Dokumentenablage mit einem Agenten verbinden](agent/edit/dokumentenablagen.md)
 - [Web-Zugriff konfigurieren](agent/edit/web.md)
 - [Externe Werkzeuge über MCP anbinden](agent/edit/mcp.md)
+  - [Asana über MCP mit einem bestehenden Agenten verbinden](agent/edit/asana.md)
 - [Plattformzugriff und schorn.ai als MCP-Server](agent/edit/plattformzugriff.md)
 - [Anleitungen und Nachrichtenvorschläge für einen Agenten](agent/edit/unterstuetzung.md)
 - [Modelle und allgemeine Agenteneinstellungen](agent/edit/einstellungen.md)

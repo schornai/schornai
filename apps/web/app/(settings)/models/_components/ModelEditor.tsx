@@ -1,4 +1,5 @@
 "use client";
+import { isExternalModelType } from "@schornio/aibox-package-database/aiModel/_schema";
 import { Brain, Settings2, FilePenLine } from "lucide-react";
 import { useT } from "next-i18next/client";
 import {
@@ -24,7 +25,7 @@ export function ModelEditor({
   readOnly?: boolean;
 }) {
   const { t } = useT("settings", { keyPrefix: "models" });
-  const external = model.type === "external_llm_v1" && model.provider;
+  const external = isExternalModelType(model.type) && model.provider;
   const overview = (
     <ContainerMain>
       <ModelDetails model={model} readOnly={readOnly} />

@@ -1,3 +1,6 @@
+import type { SupabaseClient } from "@schornio/aibox-database/_shared/_types";
+import { APICallError, embedMany } from "ai";
+import { externalMediaModel } from "../models/externalMediaModel.ts";
 import type { EmbeddingModelV4 } from "../documents/modelDoEmbed/_types.ts";
 import { ServerRealtimeProvider } from "../server/ServerRealtimeProvider.ts";
 import type { ServerRealtimeWebsocketProvider } from "../server/ServerRealtimeWebsocketProvider.ts";
@@ -11,13 +14,71 @@ export function aiboxModelEmbedding(
   {
     serverToken,
     websocketProvider,
+    supabaseServiceRole,
   }: {
+    supabaseServiceRole: SupabaseClient;
     serverToken: `Worker ${string}`;
     websocketProvider: ServerRealtimeWebsocketProvider;
   },
 ): EmbeddingModelV4 {
+  let connectionPromise: ReturnType<typeof externalMediaModel> | undefined;
+  let useNativeDimensions = false;
   return {
     async doEmbed({ abortSignal, ...options }) {
+      if (modelId.startsWith("external:")) {
+        connectionPromise ??= externalMediaModel(
+          modelId,
+          supabaseServiceRole,
+          abortSignal,
+        ).catch((error) => {
+          connectionPromise = undefined;
+          abortSignal?.throwIfAborted();
+          throw error;
+        });
+        const connection = await connectionPromise;
+        if (connection.type !== "external_embedding_v1")
+          throw new Error("INVALID_EMBEDDING_MODEL");
+        try {
+          const embedBatch = (dimensions?: number) =>
+            embedMany({
+              model: connection.model,
+              values: options.values,
+              dimensions,
+              abortSignal,
+              maxRetries: 0,
+            });
+          const dimensions = useNativeDimensions
+            ? undefined
+            : connection.dimensions;
+          const { embeddings, usage } = await embedBatch(dimensions).catch(
+            (error) => {
+              // Fixed-width models may reject the optional dimensions parameter.
+              if (
+                dimensions === undefined ||
+                !APICallError.isInstance(error) ||
+                (error.statusCode !== 400 && error.statusCode !== 422) ||
+                !/dimension/i.test(error.message)
+              )
+                throw error;
+              useNativeDimensions = true;
+              return embedBatch();
+            },
+          );
+          if (
+            embeddings.length !== options.values.length ||
+            embeddings.some(
+              (vector) =>
+                vector.length !== connection.dimensions ||
+                vector.some((value) => !Number.isFinite(value)),
+            )
+          )
+            throw new Error();
+          return { embeddings, usage, warnings: [] };
+        } catch {
+          abortSignal?.throwIfAborted();
+          throw new Error("EXTERNAL_EMBEDDING_FAILED");
+        }
+      }
       const modelDoEmbedDocumentId = crypto.randomUUID();
 
       await using modelDoEmbed = new ServerRealtimeProvider({

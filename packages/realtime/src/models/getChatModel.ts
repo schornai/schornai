@@ -31,13 +31,16 @@ export async function getChatModel(
       context.onCompression,
     );
   }
-  const { config, apiKey } = await getExternalAIModelConnection(
+  const connection = await getExternalAIModelConnection(
     { identifier },
     {
       supabase: context.supabaseServiceRole,
       abortSignal: context.abortSignal,
     },
   );
+  if (connection.type !== "external_llm_v1")
+    throw new Error("INVALID_CHAT_MODEL");
+  const { config, apiKey } = connection;
   return withContextCompression(
     createExternalLanguageModel(config, apiKey),
     async () => config.contextSize,

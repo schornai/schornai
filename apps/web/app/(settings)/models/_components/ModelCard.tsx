@@ -1,4 +1,5 @@
 "use client";
+import { isExternalModelType } from "@schornio/aibox-package-database/aiModel/_schema";
 import { ModelContextSize } from "../../../_components/ModelContextSize";
 import { Brain, Pencil } from "lucide-react";
 import Link from "next/link";
@@ -24,8 +25,9 @@ export function ModelCard({
   readOnly?: boolean;
 }) {
   const { t } = useT("settings", { keyPrefix: "models" });
-  const external = model.type === "external_llm_v1";
-  const showContextSize = model.type === "ollama_llm_v1" || external;
+  const external = isExternalModelType(model.type);
+  const showContextSize =
+    model.type === "ollama_llm_v1" || model.type === "external_llm_v1";
   return (
     <CardApp className="max-w-full">
       <CardAppHeader>

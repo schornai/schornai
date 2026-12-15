@@ -2077,8 +2077,10 @@ export type Database = {
           api_key: string;
           base_url: string;
           context_size?: number;
+          embedding_vector_size?: number;
           external_model_id: string;
           model_name: string;
+          model_type?: Database["public"]["Enums"]["ai_model_type"];
           provider?: string;
           region?: string;
         };
@@ -2416,7 +2418,9 @@ export type Database = {
           api_key: string;
           base_url: string;
           context_size?: number;
+          embedding_vector_size?: number;
           external_model_id: string;
+          model_type?: Database["public"]["Enums"]["ai_model_type"];
           provider: string;
           region?: string;
           target_model_id: string;
@@ -2455,7 +2459,9 @@ export type Database = {
         | "ollama_llm_v1"
         | "ollama_embedding_v1"
         | "mlx_whisper_v1"
-        | "external_llm_v1";
+        | "external_llm_v1"
+        | "external_embedding_v1"
+        | "external_transcription_v1";
       box_xrag_action_state: "pending" | "running" | "success" | "error";
       chatbot_endpoint_visibility: "draft" | "internal" | "public";
       chatbot_visibility: "public" | "users" | "editors";
@@ -2594,6 +2600,8 @@ export const Constants = {
         "ollama_embedding_v1",
         "mlx_whisper_v1",
         "external_llm_v1",
+        "external_embedding_v1",
+        "external_transcription_v1",
       ],
       box_xrag_action_state: ["pending", "running", "success", "error"],
       chatbot_endpoint_visibility: ["draft", "internal", "public"],

@@ -1,3 +1,4 @@
+import { externalProviderOptions } from "./externalProviderOptions.ts";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createAzure } from "@ai-sdk/azure";
 import { createAnthropic } from "@ai-sdk/anthropic";
@@ -17,15 +18,7 @@ export function createExternalLanguageModel(
   },
   apiKey: string,
 ) {
-  // Never use this server's environment credentials for a user-configured provider.
-  if (!apiKey && config.provider !== "openai-compatible")
-    throw new Error("MODEL_API_KEY_REQUIRED");
-  const options = {
-    apiKey,
-    baseURL: config.baseUrl,
-    fetch: ((input, init) =>
-      fetch(input, { ...init, redirect: "error" })) as typeof fetch,
-  };
+  const options = externalProviderOptions(config, apiKey);
   switch (config.provider) {
     case "openai":
       return createOpenAI(options).responses(config.modelId);
