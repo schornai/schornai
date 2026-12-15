@@ -9,14 +9,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@schornio/aibox-package-ui/components/select";
+import { fallbackLanguage, languages } from "../../lib/languages";
 import { useChangeLanguage, useT } from "next-i18next/client";
 import { useEffect, useState } from "react";
-import { Button } from "@schornio/aibox-package-ui/components/button";
 import Link from "next/link";
 import { LogoSchornAI } from "@schornio/aibox-package-ui/components/logo-schornai";
-import { useTheme } from "next-themes";
-import { fallbackLanguage, languages } from "../../lib/languages";
 import { RELEASE_NAME } from "@schornio/aibox-package-ui/lib/release";
+import { buttonVariants } from "@schornio/aibox-package-ui/components/button";
+import { useTheme } from "next-themes";
 
 export function Footer({
   releaseName = RELEASE_NAME,
@@ -36,46 +36,38 @@ export function Footer({
   }, [resolvedTheme]);
 
   return (
-    <footer className="bg-muted">
+    <footer className="bg-muted @container">
       <hr />
       <div className="flex flex-col-reverse items-center justify-between gap-3 px-5 py-1 lg:flex-row">
-        <div className="flex items-end gap-2">
-          <Link href="/">
-            <LogoSchornAI className="text-muted-foreground w-20" />
-          </Link>
+        <div className="flex items-center gap-2">
+          <a href="https://schorn.ai" target="_blank" rel="noopener noreferrer">
+            <LogoSchornAI
+              variant="signet"
+              className="text-muted-foreground w-6"
+            />
+          </a>
           <span className="text-muted-foreground text-xs">{releaseName}</span>
         </div>
-        <div className="flex flex-col gap-3 lg:flex-row">
-          <div className="max-lg:grid max-lg:w-full max-lg:grid-cols-2 lg:flex">
-            {/* <Button
-              nativeButton={false}
-              render={
-                <Link href="https://schorn.ai/docs" target="_blank">
-                  {t("footer.docs")}
-                </Link>
-              }
-              variant="ghost"
-            /> */}
-            {/* <Button
-            nativeButton={false}
-            render={
-              <Link href="https://schorn.ai/help" target="_blank">
-                {t("footer.help")} max-lg:grid-cols-2 --> max-lg:grid-cols-3
-              </Link>
-            }
-            variant="ghost"
-          /> */}
-            <Button
-              nativeButton={false}
-              render={
-                <Link className="relative" href="/feedback">
-                  {t("footer.feedback")}
-                </Link>
-              }
-              variant="ghost"
-            />
+        <div className="flex max-w-full flex-col gap-3 lg:flex-row">
+          <div className="grid lg:flex @min-[18rem]:grid-cols-2">
+            <Link
+              data-slot="button"
+              className={buttonVariants({ variant: "ghost" })}
+              href="/feedback"
+            >
+              {t("footer.feedback")}
+            </Link>
+            <a
+              data-slot="button"
+              className={buttonVariants({ variant: "ghost" })}
+              href="https://schorn.ai/docs"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("footer.docs")}
+            </a>
           </div>
-          <div className="gap-3 max-lg:grid max-lg:w-full max-lg:grid-cols-2 lg:flex">
+          <div className="grid gap-3 lg:flex @min-[18rem]:grid-cols-2">
             <Select
               onValueChange={(value) =>
                 void changeLanguage(value ?? fallbackLanguage)
@@ -87,7 +79,7 @@ export function Footer({
                 aria-label={t("footer.labelLanguage")}
               >
                 <Languages />
-                <span className="lg:hidden">
+                <span className="truncate lg:hidden">
                   {
                     languages.find(
                       ({ code }) =>

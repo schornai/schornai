@@ -37,8 +37,8 @@ import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ChatExpirationSettings } from "./ChatExpirationSettings";
 import { ChatCancelGeneration } from "./ChatCancelGeneration";
 import { CollapsibleTrigger } from "@schornio/aibox-package-ui/components/collapsible";
+import { InputGroupTextarea } from "@schornio/aibox-package-ui/components/input-group";
 import { StorageObjectTile } from "../../../../../_components/StorageObjectTile";
-import { Textarea } from "@schornio/aibox-package-ui/components/textarea";
 import { cn } from "@schornio/aibox-package-ui/lib/utils";
 import { logError } from "@schornio/aibox-package-ui/components/error-log";
 import { submitCurrentMessage } from "../_actions/submitCurrentMessage";
@@ -184,13 +184,10 @@ export function ChatComposeMessageSelected({
 
   return (
     <form
-      className={cn(
-        "bg-background ring-muted-foreground rounded-lg focus-within:ring-1",
-        className,
-        {
-          "ring-destructive ring-1": hasErrored || syncError,
-        },
-      )}
+      data-slot="input-group"
+      className={cn("bg-background rounded-lg", className, {
+        "ring-destructive ring-1": hasErrored || syncError,
+      })}
       onSubmit={(event) => {
         event.preventDefault();
         if (submittingRef.current || sendDisabled) return;
@@ -280,8 +277,8 @@ export function ChatComposeMessageSelected({
             {voiceLabel(voiceTranscriberErrorKeys[voiceStatus])}
           </p>
         )}
-      <Textarea
-        className="max-h-[40vh] min-h-[2ch] resize-none border-none bg-transparent! focus-visible:ring-0"
+      <InputGroupTextarea
+        className="max-h-[40vh] min-h-[2ch]"
         disabled={selectedCurrentMessage?.state === "submitted"}
         onChange={({ currentTarget: { value } }) =>
           setSelectedCurrentMessageText(value)

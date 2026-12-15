@@ -1,3 +1,4 @@
+import { workspaceColors } from "@schornio/aibox-package-ui/lib/app-colors";
 import { connectionFixtures } from "../../../../.storybook/connection-fixtures";
 import {
   openMenu,
@@ -155,12 +156,27 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const Mode_create: Story = { args: {} };
 export const CreateSettings: Story = {
+  args: {
+    agent: { ...meta.args.agent, color: workspaceColors.petrol },
+    relations: {
+      ...meta.args.relations,
+      theme: { version: "theme-v2", logo: {} },
+    },
+  },
   parameters: { nextjs: { navigation: { query: { view: "settings" } } } },
   play: async ({ canvas }) => {
     await expect(canvas.getByLabelText("Globale ID")).toHaveValue("beispiel");
+    await expect(
+      canvas.getByRole("button", { name: "Petrol" }),
+    ).toHaveAttribute("aria-pressed", "true");
   },
 };
-export const Mode_update: Story = { args: { mode: "update" } };
+export const Mode_update: Story = {
+  args: {
+    mode: "update",
+    agent: { ...meta.args.agent, color: workspaceColors.petrol },
+  },
+};
 export const Agent_missing: Story = { args: { agent: undefined } };
 export const Empty: Story = { parameters: { scenario: "empty" } };
 export const Pending: Story = { parameters: { scenario: "pending" } };

@@ -71,6 +71,15 @@ export const McpsMultiple: Story = {
 export const ConfirmationOpened: Story = { play: openDialog };
 
 export const OAuthOpened: Story = {
+  args: {
+    mcps: [
+      {
+        ...meta.args.mcps[0]!,
+        name: "Beispiel",
+        url: "https://mcp.example.com/mcp",
+      },
+    ],
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "OAuth-App" }));

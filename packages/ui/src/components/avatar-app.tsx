@@ -36,16 +36,15 @@ export function AvatarApp({
       ) : (
         <AvatarFallback
           className={cn(
-            "group-data-[collapsible=icon]:border-none group-data-[collapsible=icon]:bg-transparent",
+            "text-foreground group-data-[collapsible=icon]:border-none group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:text-inherit",
             {
-              // "bg-muted": !icon,
-              "border border-black bg-transparent dark:border-white": icon,
+              "border border-current bg-transparent text-inherit": icon,
             },
           )}
         >
           {icon ? (
             <DynamicIcon
-              className="text-black group-data-[size=default]/avatar:size-4 group-data-[size=lg]/avatar:size-5 group-data-[size=sm]/avatar:size-3 dark:text-white"
+              className="group-data-[size=default]/avatar:size-4 group-data-[size=lg]/avatar:size-5 group-data-[size=sm]/avatar:size-3"
               name={icon.iconName as IconName}
             />
           ) : (

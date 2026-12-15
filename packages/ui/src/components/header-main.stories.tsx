@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { workspaceColors } from "../lib/app-colors.ts";
 import { HeaderMain } from "./header-main.tsx";
 import { HeaderMainContent, HeaderMainAsideContent } from "./header-main.tsx";
 import { Star, SlidersHorizontal } from "lucide-react";
@@ -73,3 +74,5 @@ export const MobileLongTitleWithActions: Story = {
     ),
   },
 };
+
+export const Cobalt: Story = { args: { appColor: workspaceColors.cobalt } };

@@ -57,7 +57,7 @@ OAuth-App schon in schorn.ai gespeichert? [Weiter zur Agentenrolle](#2-asana-im-
 
 Lass die HTTP-Header leer und klicke auf **Speichern**.
 
-![Asana-MCP-Adresse und ausgewählte OAuth-App in der Agentenrolle.](../../assets/asana-mcp.png)
+![Im Reiter Externe Werkzeuge (MCP) ist für Asana die OAuth-App „Asana Demo“ ausgewählt.](../../assets/asana-mcp.png)
 
 ## 3. Verbindung im Chat testen
 

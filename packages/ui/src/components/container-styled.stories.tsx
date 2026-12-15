@@ -42,3 +42,11 @@ export const Hover: Story = {
     await userEvent.hover(canvas.getByText("Inhalt"));
   },
 };
+
+export const MissingResourceColor: Story = {
+  render: () => (
+    <ContainerStyled variant="card" appColor={undefined}>
+      Steingrau
+    </ContainerStyled>
+  ),
+};

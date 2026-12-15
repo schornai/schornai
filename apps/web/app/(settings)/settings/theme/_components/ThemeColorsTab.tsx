@@ -13,7 +13,7 @@ import {
   FieldSet,
 } from "@schornio/aibox-package-ui/components/field";
 import { TabsContent } from "@schornio/aibox-package-ui/components/tabs";
-import { defaultColors } from "@/lib/defaultColors";
+import { useDefaultColors } from "@/lib/useDefaultColors";
 import type { Theme } from "@/lib/theme";
 import { ThemeColorEditor } from "./ThemeColorEditor";
 
@@ -28,6 +28,7 @@ export function ThemeColorsTab({
 }) {
   const { t } = useT("settings", { keyPrefix: "_components.ThemeEditor" });
   const [newestColorId, setNewestColorId] = useState<string>();
+  const defaultColors = useDefaultColors();
   const colors = theme.colors ?? defaultColors;
   const setColors = (colors: Theme["colors"]) =>
     setTheme((current) => ({ ...current, colors }));

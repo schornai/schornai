@@ -331,3 +331,29 @@ export const EmptyWithMicrophone: Story = {
     ).toBeNull();
   },
 };
+
+export const Focused: Story = {
+  parameters: EmptyWithMicrophone.parameters,
+  decorators: [
+    (Story) => (
+      <div className="p-2">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole("textbox");
+    const composer = input.closest("form")!;
+    await userEvent.click(input);
+    await expect(input).toHaveFocus();
+    await expect(getComputedStyle(input).outlineStyle).toBe("none");
+    await expect(getComputedStyle(composer).outlineStyle).toBe("solid");
+    await userEvent.tab();
+    await expect(getComputedStyle(composer).outlineStyle).toBe("none");
+    await expect(getComputedStyle(document.activeElement!).outlineStyle).toBe(
+      "solid",
+    );
+    await userEvent.tab({ shift: true });
+    await expect(input).toHaveFocus();
+  },
+};

@@ -26,7 +26,10 @@ export const AgentColor_color_rgb_color_rgb: Story = {
     },
   },
 };
-export const Empty: Story = { parameters: { scenario: "empty" } };
+export const Empty: Story = {
+  args: { agentIcon: { type: "icon-lucide", iconName: "telescope" } },
+  parameters: { scenario: "empty", contextFixtures: { useMessages: [] } },
+};
 export const Pending: Story = { parameters: { scenario: "pending" } };
 export const Error: Story = { parameters: { scenario: "error" } };
 export const Success: Story = { parameters: { scenario: "success" } };

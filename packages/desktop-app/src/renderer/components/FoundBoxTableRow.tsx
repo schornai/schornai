@@ -1,5 +1,8 @@
-import { TableCell, TableRow } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
+import {
+  TableCell,
+  TableRow,
+} from "@schornio/aibox-package-ui/components/table";
+import { Button } from "@schornio/aibox-package-ui/components/button";
 import { Unplug } from "lucide-react";
 import { useCallback } from "react";
 
@@ -22,7 +25,7 @@ export function FoundBoxTableRow({
     <TableRow key={box.hostname}>
       <TableCell>{box.hostname}</TableCell>
       <TableCell>
-        <span className="block max-w-48 overflow-hidden text-ellipsis whitespace-nowrap">
+        <span className="block max-w-48 truncate font-mono">
           {box.certificateFingerprint256}
         </span>
       </TableCell>

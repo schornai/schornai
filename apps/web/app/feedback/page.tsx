@@ -22,9 +22,7 @@ export default function Page() {
               <br />
               {t("headingLine2")}
             </p>
-            <h1 className="my-10 text-center text-3xl font-bold">
-              {t("headingMain")}
-            </h1>
+            <h1 className="sa-title my-10 text-center">{t("headingMain")}</h1>
 
             <StarRatingCard />
 

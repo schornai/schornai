@@ -60,7 +60,13 @@ export function ChatMessagePartToolWebFetch({
             </p>
           )}
           {output.content !== undefined && (
-            <div className="break-words whitespace-pre-wrap">
+            <div
+              className={
+                output.content
+                  ? "font-heading break-words whitespace-pre-wrap"
+                  : undefined
+              }
+            >
               {output.content || t("labelEmptyPage")}
             </div>
           )}
@@ -79,7 +85,13 @@ export function ChatMessagePartToolWebFetch({
             })}
           </p>
           {output.truncated && <p>{t("descriptionTruncated")}</p>}
-          <div className="break-words whitespace-pre-wrap">
+          <div
+            className={
+              output.content
+                ? "font-heading break-words whitespace-pre-wrap"
+                : undefined
+            }
+          >
             {output.content || t("labelEmptyPage")}
           </div>
         </>

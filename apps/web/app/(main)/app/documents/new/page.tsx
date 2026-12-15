@@ -1,12 +1,12 @@
 import type { DocumentRepository } from "@schornio/aibox-package-database/documentRepositories/_types";
 import { DocumentRepositoryEditor } from "../[documentRepositoryId]/_components/DocumentRepositoryEditor";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
-import { defaultColors } from "@/lib/defaultColors";
 import { defaultDocumentRepositoryIcons } from "@/lib/defaultDocumentRepositoryIcons";
 import { getAIModels } from "../../../../_models/getAIModels";
 import { getSystemConfigTheme } from "../../../../_models/systemConfigTheme";
 import { getTranscribers } from "@schornio/aibox-package-database/transcriber/getTranscribers";
 import { getWorkspaceClaims } from "../../../../_models/getWorkspaceClaims";
+import { initialAppColor } from "@/lib/defaultColors";
 import { pickRandom } from "@schornio/aibox-package-utils/pickRandom";
 
 export default async function Page() {
@@ -20,13 +20,7 @@ export default async function Page() {
     ]);
 
   const defaultDocumentRepository: Partial<DocumentRepository> = {
-    color: pickRandom(
-      (theme.colors ?? defaultColors).map(({ color }) => color),
-      {
-        oklchHue: 0,
-        type: "color-oklch-hue",
-      },
-    ),
+    color: initialAppColor(theme.colors),
     description: "",
     icon: {
       iconName: pickRandom(defaultDocumentRepositoryIcons, "x"),

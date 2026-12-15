@@ -53,6 +53,21 @@
     }
   },
   "_components": {
+    "AppColorPicker": {
+      "labelMoreColors": "Weitere Farben",
+      "labelFewerColors": "Weniger Farben",
+      "labelRuby": "Rubinrot",
+      "labelCopper": "Kupferorange",
+      "labelOchre": "Goldocker",
+      "labelOlive": "Olivgrün",
+      "labelEmerald": "Smaragdgrün",
+      "labelPetrol": "Petrol",
+      "labelAzure": "Azurblau",
+      "labelCobalt": "Kobaltblau",
+      "labelAmethyst": "Amethyst",
+      "labelBerry": "Beerenpink",
+      "labelGray": "Steingrau"
+    },
     "DialogPickerIcons": {
       "dialogTitle": "Icon auswählen",
       "buttonMoreIcons": "Weitere Icons",

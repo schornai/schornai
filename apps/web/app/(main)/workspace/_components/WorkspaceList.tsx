@@ -24,6 +24,7 @@ import {
 } from "@schornio/aibox-package-ui/components/table";
 import { CardAppGrid } from "@schornio/aibox-package-ui/components/card-app";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
+import { ContainerStyled } from "@schornio/aibox-package-ui/components/container-styled";
 import { ContainerTable } from "@schornio/aibox-package-ui/components/container-table";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -32,6 +33,7 @@ import { UserRoleIcon } from "../../../_components/UserRoleIcon";
 import { UserRoleText } from "../../../_components/UserRoleText";
 import { WorkspaceCard } from "./WorkspaceCard";
 import { WorkspaceIconGroupActions } from "./WorkspaceIconGroupActions";
+import { fallbackAppColor } from "@schornio/aibox-package-ui/lib/app-colors";
 import { useT } from "next-i18next/client";
 import { useWorkspaceList } from "./WorkspaceListProvider";
 
@@ -100,7 +102,14 @@ export function WorkspaceList({ favorites }: { favorites: SettingFavorites }) {
                     {workspaces.map((workspace) => (
                       <TableRow key={workspace.id}>
                         <TableCell>
-                          <Link href={`/workspace/${workspace.id}`}>
+                          <Link
+                            className="flex items-center gap-1"
+                            href={`/workspace/${workspace.id}`}
+                          >
+                            <ContainerStyled
+                              appColor={fallbackAppColor}
+                              className="size-4 rounded-full"
+                            />
                             {workspace.name}
                           </Link>
                         </TableCell>

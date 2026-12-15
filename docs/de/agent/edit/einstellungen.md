@@ -11,6 +11,7 @@ meta:
   last_verified: "2026-11-12"
   source_files:
     [
+      "apps/web/app/(main)/agent/_components/AgentEditorSettingsAppearance.tsx",
       "apps/web/app/(main)/agent/_components/AgentEditorSettings.tsx",
       "apps/web/app/(main)/agent/_components/AgentEditorSettingsModel.tsx",
       "apps/web/app/(main)/agent/_components/AgentEditorSettingsAdditionalFunctions.tsx",
@@ -25,7 +26,7 @@ Im Reiter **Einstellungen** legst du die gemeinsamen Eigenschaften des Agenten f
 
 ## Name, Beschreibung und Arbeitsplatz
 
-Wähle einen Namen, der die Aufgabe erkennen lässt, und eine kurze Beschreibung. Farbe und Icon helfen bei der Wiedererkennung. Der Arbeitsplatz bestimmt, für welchen Personenkreis der Agent verfügbar ist. In der Auswahl stehen Arbeitsplätze, in denen du die benötigten Verwaltungsrechte hast.
+Wähle einen Namen, der die Aufgabe erkennen lässt, und eine kurze Beschreibung. Farbe und Icon helfen bei der Wiedererkennung. Der Arbeitsplatz bestimmt, für welchen Personenkreis der Agent verfügbar ist. In der Auswahl stehen Arbeitsplätze, in denen du die benötigten Verwaltungsrechte hast. Für frühere Farben öffnest du in der [Standardpalette](../../settings/theme.md#farbauswahl) **Weitere Farben**.
 
 ## Standardmodell und Nachdenken
 

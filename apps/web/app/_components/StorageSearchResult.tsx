@@ -55,7 +55,7 @@ export default function StorageSearchResult({
               <div>
                 <div className="text-muted-foreground line-clamp-3 text-xs">
                   ({result.digestOffset} {t("labelCharacters")}) ...{" "}
-                  {result.digest}
+                  <span className="font-heading text-sm">{result.digest}</span>
                 </div>
               </div>
             </div>

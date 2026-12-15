@@ -16,6 +16,7 @@ import { WorkspaceEditorDescription } from "../_components/WorkspaceEditorDescri
 import { WorkspaceEditorDocs } from "../_components/WorkspaceEditorDocs";
 import { WorkspaceEditorPermissions } from "./_components/WorkspaceEditorPermissions";
 import { WorkspaceEditorSSOMappings } from "../_components/WorkspaceEditorSSOMappings";
+import { fallbackAppColor } from "@schornio/aibox-package-ui/lib/app-colors";
 import { getT } from "next-i18next/server";
 import { getWorkspaceById } from "@schornio/aibox-package-database/workspace/getWorkspaceById";
 import { notFound } from "next/navigation";
@@ -42,7 +43,7 @@ export default async function (
 
   return (
     <TabsMainListContext searchParamView="section">
-      <HeaderMain>
+      <HeaderMain appColor={fallbackAppColor}>
         <HeaderMainContent>
           <Library /> {t("labelTitle")}
         </HeaderMainContent>

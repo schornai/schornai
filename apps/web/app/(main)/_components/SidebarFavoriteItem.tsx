@@ -34,6 +34,10 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@schornio/aibox-package-ui/components/dropdown-menu";
+import {
+  appColorForeground,
+  fallbackAppColor,
+} from "@schornio/aibox-package-ui/lib/app-colors";
 import { useRouter } from "next/navigation";
 
 import { AgentIconGroupActions } from "../agent/_components/AgentIconGroupActions";
@@ -72,7 +76,10 @@ function SidebarFavoriteItem({
     keyPrefix: "main._components.SidebarFavorites",
   });
   return (
-    <SidebarMenuItem className="flex items-center">
+    <SidebarMenuItem
+      className="flex items-center"
+      style={{ color: appColorForeground(color ?? fallbackAppColor) }}
+    >
       <ContainerStyled
         appColor={color}
         interactive

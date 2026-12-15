@@ -1,4 +1,5 @@
 import { getServiceFixture } from "../../../service-fixtures";
+import { workspaceColors } from "@schornio/aibox-package-ui/lib/app-colors";
 export { settingFavoritesSchema } from "@schornio/aibox-package-database/config/favoritesSchema";
 export const getCurrentUserConfigFavorites = async () =>
   getServiceFixture("getCurrentUserConfigFavorites", {
@@ -18,7 +19,7 @@ export const getCurrentUserConfigFavorites = async () =>
           nightshift: false,
           pursueGoal: false,
         },
-        color: { type: "color-oklch-hue", oklchHue: 284 },
+        color: workspaceColors.petrol,
         documentation: "Beispiel",
         icon: { type: "icon-lucide", iconName: "bot" },
         modelIdentifier: "example-model",

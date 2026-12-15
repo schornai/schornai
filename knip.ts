@@ -44,12 +44,6 @@ const config: KnipConfig = {
       // React.lazy uses default; package consumers may use the named export.
       ignoreIssues: { "src/components/math.tsx": ["duplicates"] },
     },
-    "packages/desktop-app": {
-      // Keep the original shadcn primitives' public composition API intact.
-      ignoreIssues: {
-        "src/renderer/components/ui/*.tsx": ["exports", "types"],
-      },
-    },
   },
 };
 export default config;

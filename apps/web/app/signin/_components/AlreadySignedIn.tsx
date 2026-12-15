@@ -24,7 +24,9 @@ export async function AlreadySignedIn({ user }: { user: User }) {
         size8XL
       />
       <div className="prose dark:prose-invert text-center">
-        <h2>{currentUserName.length > 0 ? currentUserName : user.email}</h2>
+        <h2 className="font-sans">
+          {currentUserName.length > 0 ? currentUserName : user.email}
+        </h2>
         <p>{t("info")}</p>
       </div>
       <Field className="mt-10">

@@ -30,8 +30,8 @@ export function AutomationAvatar({
         className,
       )}
     >
-      <AvatarFallback className="border-foreground border bg-transparent group-data-[collapsible=icon]:border-none">
-        <CircleChevronsRight className="text-foreground group-data-[size=default]/avatar:size-4 group-data-[size=lg]/avatar:size-5 group-data-[size=sm]/avatar:size-3" />
+      <AvatarFallback className="border border-current bg-transparent text-inherit group-data-[collapsible=icon]:border-none">
+        <CircleChevronsRight className="group-data-[size=default]/avatar:size-4 group-data-[size=lg]/avatar:size-5 group-data-[size=sm]/avatar:size-3" />
       </AvatarFallback>
     </Avatar>
   );

@@ -27,6 +27,7 @@ import { UserRoleIcon } from "../../../_components/UserRoleIcon";
 import { UserRoleText } from "../../../_components/UserRoleText";
 import { WorkspaceIconGroupActions } from "../_components/WorkspaceIconGroupActions";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
+import { fallbackAppColor } from "@schornio/aibox-package-ui/lib/app-colors";
 import { getAIModels } from "../../../_models/getAIModels";
 import { getAgents } from "@schornio/aibox-package-database/agent/getAgents";
 import { getCurrentUserConfigFavorites } from "../../../_models/currentUserConfigFavorites";
@@ -91,7 +92,7 @@ export default async function Page({
 
   return (
     <>
-      <HeaderMain>
+      <HeaderMain appColor={fallbackAppColor}>
         <HeaderMainContent>
           <Library /> {workspace.name}
         </HeaderMainContent>

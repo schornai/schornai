@@ -1,6 +1,26 @@
-import type { Theme } from "../app/_models/systemConfigTheme";
+import {
+  fallbackAppColor,
+  workspaceColors,
+} from "@schornio/aibox-package-ui/lib/app-colors";
+import type { Theme } from "./theme";
+import { pickRandom } from "@schornio/aibox-package-utils/pickRandom";
 
-export const defaultColors: NonNullable<Theme["colors"]> = [
+export const defaultColors = Object.entries(workspaceColors).map(
+  ([key, color]) => ({
+    color,
+    id: "default-color-" + key,
+    name: "label" + key.charAt(0).toUpperCase() + key.slice(1),
+  }),
+);
+
+export function initialAppColor(colors: Theme["colors"]) {
+  return pickRandom(
+    (colors ?? defaultColors).map(({ color }) => color),
+    fallbackAppColor,
+  );
+}
+
+export const legacyColors: NonNullable<Theme["colors"]> = [
   {
     color: {
       oklchHue: 30,

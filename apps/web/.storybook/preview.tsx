@@ -171,7 +171,9 @@ const preview: Preview = {
                   <div className="bg-background text-foreground min-h-40 w-full p-6">
                     <MessageScrollerProvider>
                       <MessageScroller className="min-h-40">
-                        <MessageScrollerViewport>
+                        {/* This fixture wraps every story, including non-chat controls that must be available immediately. */}
+                        {/* A mask on this global fixture would isolate sticky navigation from its backdrop. */}
+                        <MessageScrollerViewport className="scroll-fade-none data-pending-scroll:visible">
                           <MessageScrollerContent>
                             <Tabs defaultValue="example">
                               <TabsMainListContext>

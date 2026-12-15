@@ -26,5 +26,5 @@
  * ```
  */
 
-import "./renderer/globals.css";
+import "@schornio/aibox-package-ui/desktop.css";
 import "./renderer/App";
