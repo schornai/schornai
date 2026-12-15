@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { ComponentProps } from "react";
-import { ExternalLink } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { cn } from "@schornio/aibox-package-ui/lib/utils";
 
 export function Link({
@@ -23,13 +23,15 @@ export function Link({
 
   return (
     <a {...props} className={cn("underline", className)} href={href}>
-      {isSameHost ? (
-        children
-      ) : (
-        <>
-          {children}
-          <ExternalLink className="inline" size={14} />
-        </>
+      {children}
+      {href && !isSameHost && (
+        <span
+          aria-hidden="true"
+          data-icon="inline-end"
+          className="whitespace-nowrap before:me-[0.125em] before:content-['\2060']"
+        >
+          <ArrowUpRight className="inline-block size-4 align-[-0.125em]" />
+        </span>
       )}
     </a>
   );
