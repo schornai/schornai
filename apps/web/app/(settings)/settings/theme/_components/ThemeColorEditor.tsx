@@ -166,7 +166,9 @@ export function ThemeColorEditor({
             </Field>
             {color.type === "color-oklch-hue" ? (
               <Field data-invalid={hueInvalid}>
-                <FieldLabel htmlFor={`${id}-hue`}>{t("labelHue")}</FieldLabel>
+                <FieldLabel id={`${id}-hue-label`} htmlFor={`${id}-hue`}>
+                  {t("labelHue")}
+                </FieldLabel>
                 <Input
                   disabled={disabled}
                   id={`${id}-hue`}
@@ -185,7 +187,7 @@ export function ThemeColorEditor({
                   }
                 />
                 <Slider
-                  aria-label={t("labelHue")}
+                  aria-labelledby={`${id}-hue-label`}
                   min={0}
                   max={360}
                   value={[hueInvalid ? 0 : color.oklchHue]}
@@ -225,15 +227,13 @@ export function ThemeColorEditor({
                   />
                 </Field>
                 <Field>
-                  <FieldLabel>
+                  <FieldLabel id={`${id}-opacity-label`}>
                     {t("labelOpacity", {
                       value: Math.round((color.opacity ?? 1) * 100),
                     })}
                   </FieldLabel>
                   <Slider
-                    aria-label={t("labelOpacity", {
-                      value: Math.round((color.opacity ?? 1) * 100),
-                    })}
+                    aria-labelledby={`${id}-opacity-label`}
                     min={0}
                     max={1}
                     step={0.01}

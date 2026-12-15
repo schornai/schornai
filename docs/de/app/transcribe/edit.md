@@ -11,6 +11,7 @@ meta:
   last_verified: "2026-12-03"
   source_files:
     [
+      "apps/web/app/(main)/app/transcribe/[transcriberId]/_components/TranscriberEditorSettingsAppearance.tsx",
       "apps/web/app/(main)/app/transcribe/[transcriberId]/_components/TranscriberEditorOverview.tsx",
       "apps/web/app/_actions/storageQueueProcessFiles.ts",
       "apps/web/app/(main)/app/transcribe/[transcriberId]/_components/TranscriberEditor.tsx",
@@ -27,11 +28,11 @@ Wähle **Bearbeiten** am Transkriptor. Im Editor findest du **Übersicht**, **Pr
 
 Die **Übersicht** zeigt den Prompt und die Einstellungen in eigenen Abschnitten. Über den jeweiligen Titel oder Hilfetext öffnest du den Reiter. Am Ende der Übersicht kannst du den Transkriptor speichern, als neuen Transkriptor speichern oder löschen. Beim Anlegen steht dort **Transkriptor erstellen**.
 
-![Prompt-Feld eines Transkriptors für Fachbegriffe und Namen](../../assets/transkriptor-prompt.png)
+![Prompt-Feld mit Fachbegriffen und dem Projektnamen „Nordstern“](../../assets/transkriptor-prompt.png)
 
 ## Konfiguration anpassen
 
-Unter **Prompt** hinterlegst du Hinweise für die Spracherkennung, besonders Namen und Fachwörter. Unter **Einstellungen** wählst du Modell, Arbeitsplatz, Name, Beschreibung, Farbe und Icon.
+Unter **Prompt** hinterlegst du Hinweise für die Spracherkennung, besonders Namen und Fachwörter. Unter **Einstellungen** wählst du Modell, Arbeitsplatz, Name, Beschreibung, Farbe und Icon. In der [Standardpalette](../../settings/theme.md#farbauswahl) findest du frühere Farbtöne unter **Weitere Farben**.
 
 Wähle anschließend **Speichern** beziehungsweise **Transkriptor speichern**. Rücksetzsymbole verwerfen einzelne Änderungen. Über **Änderungen verwerfen** kannst du nach Bestätigung alle noch nicht gespeicherten Änderungen zurücksetzen.
 

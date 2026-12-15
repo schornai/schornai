@@ -1,8 +1,8 @@
-import { BotMessageSquare, Unplug } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@schornio/aibox-package-ui/components/button";
 import { FindBoxesScreen } from "@/components/FindBoxesScreen";
-import { LogoMain } from "@/components/LogoMain";
+import { LogoSchornAI } from "@schornio/aibox-package-ui/components/logo-schornai";
+import { Unplug } from "lucide-react";
 import { createRoot } from "react-dom/client";
 
 function App() {
@@ -34,13 +34,14 @@ function App() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <div className="bg-primary flex h-7 items-center justify-center gap-2">
+      <div className="bg-primary text-primary-foreground flex h-9 items-center justify-center gap-2">
         <div className="flex w-full items-center justify-center gap-2 [app-region:drag]">
-          <BotMessageSquare className="h-5 text-white" />
-          <LogoMain className="w-20 text-white" />
+          <LogoSchornAI variant="mono" className="w-32" />
         </div>
         <Button
-          className="mr-1 h-5 w-5 cursor-pointer text-white"
+          className="mr-1"
+          size="icon-sm"
+          aria-label="Verbindung trennen"
           onClick={clearBox}
           variant="ghost"
         >
@@ -49,7 +50,7 @@ function App() {
       </div>
       {trustedBoxLoading ? (
         <div className="bg-muted flex flex-1 items-center justify-center">
-          <LogoMain className="text-muted-foreground animate-pulse" />
+          <LogoSchornAI className="motion-safe:animate-pulse" />
         </div>
       ) : (
         <>

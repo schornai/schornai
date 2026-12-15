@@ -81,7 +81,10 @@ export function ChatMessagePartToolStorageSearch({
                     />
                     <div>
                       <div className="text-muted-foreground line-clamp-3 text-xs">
-                        ({result.digestOffset} Zeichen) ... {result.digest}
+                        ({result.digestOffset} Zeichen) ...{" "}
+                        <span className="font-heading text-sm">
+                          {result.digest}
+                        </span>
                       </div>
                     </div>
                   </div>

@@ -26,7 +26,7 @@ Ein **Arbeitsplatz** bündelt Agenten, Dokumentenablagen und Transkriptoren, zum
 2. Suche nach einem Arbeitsplatz oder wähle ihn in der Übersicht.
 3. Öffne ihn über **Arbeitsplatz öffnen**. Die [Detailseite](details.md) zeigt seine Inhalte und deine Rolle.
 
-![Arbeitsplatzkarte mit Beschreibung und Aktionen](../assets/arbeitsplatz.png)
+![Steingraue Arbeitsplatzkarte mit Beschreibung und Aktionen](../assets/arbeitsplatz.png)
 
 ## Übersicht anpassen
 

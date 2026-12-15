@@ -207,6 +207,7 @@ it("ignores empty data chunks and uses the chunk MIME type when the recorder omi
 });
 
 it.each([
+  [undefined, "var(--sa-color-gray)"],
   [{ type: "color-oklch-hue" as const, oklchHue: 42 }, "oklch(70% 0.15 42)"],
   [{ type: "color-rgb" as const, red: 1, green: 2, blue: 3 }, "rgb(1 2 3)"],
 ])("uses the configured recording colour (%j)", (appColor, expected) => {

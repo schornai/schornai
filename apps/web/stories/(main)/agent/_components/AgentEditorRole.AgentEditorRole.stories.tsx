@@ -1,4 +1,6 @@
 import { repeatFixtures } from "../../../../.storybook/repeat-fixtures";
+import { connectionFixtures } from "../../../../.storybook/connection-fixtures";
+import { expect } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { AgentEditorRole } from "../../../../app/(main)/agent/_components/AgentEditorRole";
 
@@ -248,5 +250,47 @@ export const PlatformAccess: Story = {
         query: { "role-11111111-1111-4111-8111-111111111111": "tool-platform" },
       },
     },
+  },
+};
+
+const asana = {
+  ...connectionFixtures[0]!,
+  name: "Asana Demo",
+  issuer: "https://app.asana.com",
+};
+
+export const AsanaMCP: Story = {
+  args: {
+    role: {
+      ...meta.args.role,
+      documentRepositoryMounts: [],
+      mcps: [
+        {
+          ...meta.args.role.mcps[0]!,
+          name: "Asana",
+          url: "https://mcp.asana.com/v2/mcp",
+          oauthConnectionId: asana.id,
+        },
+      ],
+    },
+  },
+  parameters: {
+    contextFixtures: {
+      useAgentEditor: {
+        relations: {
+          connections: [asana],
+          documentRepositories: [],
+          models: [],
+        },
+      },
+    },
+    nextjs: {
+      navigation: { query: { [`role-${meta.args.role.id}`]: "mcps" } },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("combobox", { name: "OAuth-App" }),
+    ).toHaveTextContent("Asana Demo (OAuth)");
   },
 };

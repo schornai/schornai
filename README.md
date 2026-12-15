@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="apps/web/public/brand/squared.png" alt="schorn.ai" width="88" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mina-collaboration-dark.gif" />
+    <img src=".github/assets/mina-collaboration.gif" alt="Mina, the smiling schorn.ai owl, thinking about teamwork" width="144" height="144" />
+  </picture>
 </p>
 
 # schorn.ai

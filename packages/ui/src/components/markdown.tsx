@@ -133,45 +133,45 @@ export function Markdown({
       switch (blockquote?.alert) {
         case "[!CAUTION]":
           return (
-            <Alert className="prose-p:my-0 my-5 border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-50">
+            <Alert className="prose-p:my-0 border-destructive/30 bg-destructive-bg text-destructive my-5">
               <OctagonAlert />
-              <AlertDescription>
+              <AlertDescription className="text-inherit">
                 <Markdown>{blockquote.children}</Markdown>
               </AlertDescription>
             </Alert>
           );
         case "[!IMPORTANT]":
           return (
-            <Alert className="prose-p:my-0 my-5 border-fuchsia-200 bg-fuchsia-50 text-fuchsia-900 dark:border-fuchsia-900 dark:bg-fuchsia-950 dark:text-fuchsia-50">
+            <Alert className="prose-p:my-0 border-primary/30 bg-accent text-accent-foreground my-5">
               <Megaphone />
-              <AlertDescription>
+              <AlertDescription className="text-inherit">
                 <Markdown>{blockquote.children}</Markdown>
               </AlertDescription>
             </Alert>
           );
         case "[!NOTE]":
           return (
-            <Alert className="prose-p:my-0 my-5 border-indigo-200 bg-indigo-50 text-indigo-900 dark:border-indigo-900 dark:bg-indigo-950 dark:text-indigo-50">
+            <Alert className="prose-p:my-0 border-primary/30 bg-accent text-accent-foreground my-5">
               <Info />
-              <AlertDescription>
+              <AlertDescription className="text-inherit">
                 <Markdown>{blockquote.children}</Markdown>
               </AlertDescription>
             </Alert>
           );
         case "[!TIP]":
           return (
-            <Alert className="prose-p:my-0 my-5 border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-50">
+            <Alert className="prose-p:my-0 border-success/30 bg-success-bg text-success my-5">
               <Lightbulb />
-              <AlertDescription>
+              <AlertDescription className="text-inherit">
                 <Markdown>{blockquote.children}</Markdown>
               </AlertDescription>
             </Alert>
           );
         case "[!WARNING]":
           return (
-            <Alert className="prose-p:my-0 my-5 border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-50">
+            <Alert className="prose-p:my-0 border-warning/30 bg-warning-bg text-warning my-5">
               <TriangleAlert />
-              <AlertDescription>
+              <AlertDescription className="text-inherit">
                 <Markdown>{blockquote.children}</Markdown>
               </AlertDescription>
             </Alert>
@@ -179,7 +179,7 @@ export function Markdown({
       }
 
       return (
-        <blockquote className="border-l-4 pl-2">
+        <blockquote className="sa-quote border-s-4 ps-3">
           <Markdown>{mdast.children}</Markdown>
         </blockquote>
       );
@@ -205,7 +205,7 @@ export function Markdown({
     case "heading": {
       const Heading = `h${mdast.depth}` as keyof JSX.IntrinsicElements;
       return (
-        <Heading>
+        <Heading className="font-heading font-[540]">
           <Markdown>{mdast.children}</Markdown>
         </Heading>
       );

@@ -48,7 +48,7 @@ meta:
 
 Starte einen Chat über **Neuer Chat** am Agenten. Vorhandene Gespräche öffnest du über den [Verlauf](../../activity/index.md).
 
-In der mobilen Chatansicht ist die Fußzeile mit Feedback, Sprach- und Designauswahl ausgeblendet, damit unter dem Chat kein zusätzlicher Scrollbereich entsteht. Auf anderen Seiten und in der Desktopansicht bleibt sie verfügbar.
+In der mobilen Chatansicht ist die Fußzeile ausgeblendet, damit unter dem Chat kein zusätzlicher Scrollbereich entsteht. Auf anderen Seiten und in der Desktopansicht findest du dort **Feedback**, **Dokumentation** sowie die Sprach- und Designauswahl.
 
 ![Nachrichteneingabe mit Nachdenken, Nachrichtenstapel, Dateiupload und Senden](../../assets/chat-eingabe.png)
 

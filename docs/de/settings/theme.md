@@ -8,7 +8,7 @@ meta:
   role_scope: "Instanzweite Darstellung; persönliche Anzeige separat"
   prerequisites: "Keine."
   status: "verifiziert"
-  last_verified: "2026-10-20"
+  last_verified: "2026-12-15"
   source_files:
     [
       "apps/web/app/(settings)/settings/theme/page.tsx",
@@ -21,6 +21,12 @@ meta:
       "apps/web/app/(settings)/settings/theme/_components/ThemeAccessMessageEditor.tsx",
       "apps/web/lib/accessMessage.ts",
       "apps/web/app/_components/Logo.tsx",
+      "apps/web/app/_components/Footer.tsx",
+      "apps/web/app/_components/AppColorPicker.tsx",
+      "apps/web/app/(settings)/settings/theme/_components/ThemeColorsTab.tsx",
+      "apps/web/app/(settings)/settings/theme/_components/ThemeColorEditor.tsx",
+      "apps/web/lib/defaultColors.ts",
+      "packages/ui/src/lib/app-colors.ts",
       "supabase/migrations/20261020084830_public_theme_settings.sql",
       "packages/database/src/config/saveThemeSettings.ts",
       "packages/database/src/config/themeSettings.ts",
@@ -36,7 +42,7 @@ Unter **Einstellungen → Darstellung** verwalten globale Administrator:innen da
 
 Wähle im Reiter **Logo** eine Sprache über **Sprache hinzufügen**. Lade mit **Logo hochladen** eine PNG-, JPEG-, WebP-, GIF- oder SVG-Datei mit maximal 5 MB hoch oder ziehe die Datei auf die Karte der gewünschten Sprache. Ergänze bei Bedarf einen Alternativtext. Klicke anschließend auf **Speichern** in der oben haftenden Reiterleiste. Der Upload allein übernimmt das Logo noch nicht dauerhaft.
 
-Das gespeicherte Logo erscheint oben in der Sidebar. Die erste gespeicherte Variante gilt für alle Sprachen; weitere Sprachvarianten ersetzen sie nur in der jeweiligen Sprache. Ohne eigenes Logo erscheint das Systemlogo. Entferne zum Zurücksetzen die Varianten und speichere erneut.
+Das gespeicherte Logo erscheint oben in der Sidebar. Die erste gespeicherte Variante gilt für alle Sprachen; weitere Sprachvarianten ersetzen sie nur in der jeweiligen Sprache. Ohne eigenes Logo erscheint das schorn.ai-Logo. In der Fußzeile bleibt immer das einfarbige Mina-Signet sichtbar. Entferne zum Zurücksetzen die Varianten und speichere erneut.
 
 Logo-Dateien und die Darstellungskonfiguration sind ohne Anmeldung lesbar. Verwende dafür keine vertraulichen Inhalte. Änderungen bleiben globalen Administrator:innen vorbehalten.
 
@@ -46,9 +52,19 @@ Im Reiter **Text** kannst du den Begrüßungstext mit Vorschau und Sprachvariant
 
 Im Farbbereich kannst du Vorlagen bearbeiten, hinzufügen, entfernen und umsortieren. Über **Speichern** in der Reiterleiste werden die Änderungen dauerhaft übernommen; du kannst auch die Standardvorlagen wiederherstellen.
 
-![Farbvorlage mit Vorschau und Regler](../assets/farbvorschau.png)
+![Kobaltblau mit Farbvorschau und Regler für die Deckkraft](../assets/farbvorschau.png)
 
-Die konkrete Farbe eines Agenten, einer Dokumentenablage oder eines Transkriptors wählst du weiterhin in den Aussehenseinstellungen des jeweiligen Editors und speicherst die Ressource dort.
+## Farbauswahl
+
+Für Agenten, Dokumentenablagen, Transkriptoren und Automationen wählst du die Farbe in den Einstellungen des jeweiligen Editors aus. Speichere die Änderung dort.
+
+Die Standardpalette enthält elf Farben. Über **Weitere Farben** blendest du die acht bisherigen Farbtöne ein. Eine bereits gespeicherte Farbe bleibt erhalten. Ist ein früherer Farbton ausgewählt, steht sein Name auch im eingeklappten Zustand neben **Weitere Farben**.
+
+![Standardpalette mit Steingrau und der Schaltfläche Weitere Farben](../assets/farbpalette.png)
+
+Hat die Instanz eigene Farbvorlagen, zeigt die Auswahl nur diese Vorlagen. Ohne festgelegte Farbe erscheint die Ressource in **Steingrau** (`#666666`). Das gilt auch für Arbeitsplätze.
+
+In der Fußzeile öffnet das Mina-Signet [schorn.ai](https://schorn.ai) in einem neuen Tab. Der Link **Dokumentation** neben **Feedback** öffnet die [Anleitungen](https://schorn.ai/docs) ebenfalls in einem neuen Tab.
 
 Den persönlichen **Hell-/Dunkelmodus**, die Übernahme der Betriebssystemeinstellung und die Sprache stellst du im Fußbereich der App um. Dazu brauchst du keine globalen Administratorrechte. Siehe [Profil und persönliche Einstellungen](../me/index.md).
 

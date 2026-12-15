@@ -6,9 +6,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@schornio/aibox-package-ui/components/table";
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@schornio/aibox-package-ui/components/button";
 import { FoundBoxTableRow } from "./FoundBoxTableRow";
 
 export function FindBoxesScreen({
@@ -44,7 +44,7 @@ export function FindBoxesScreen({
 
   return (
     <div className="flex flex-col gap-5 p-5">
-      <h1 className="text-2xl font-bold">
+      <h1 className="sa-title">
         Box finden{" "}
         {findingBoxes ? (
           <RotateCw className="inline-block animate-spin" />

@@ -159,6 +159,45 @@ export const MCP: Story = {
   },
 };
 
+export const AsanaRead: Story = {
+  args: {
+    message: {
+      id: "asana",
+      role: "assistant",
+      parts: [
+        {
+          type: "tool-mcp",
+          toolCallId: "discover",
+          state: "output-available",
+          input: { serverId: "asana" },
+          output: { content: [] },
+        },
+        {
+          type: "tool-mcp",
+          toolCallId: "read",
+          state: "output-available",
+          input: { serverId: "asana", toolName: "get_user" },
+          output: {
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify({ workspaces: [{ name: "Demo" }] }),
+              },
+            ],
+          },
+        },
+        { type: "text", state: "done", text: "1" },
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: /2 Schritte|2 steps/i }),
+    );
+    await expect(await canvas.findByText(/get_user/)).toBeVisible();
+  },
+};
+
 type Message = ComponentProps<typeof ChatMessage>["message"];
 const calculation = {
   type: "tool-calculator",

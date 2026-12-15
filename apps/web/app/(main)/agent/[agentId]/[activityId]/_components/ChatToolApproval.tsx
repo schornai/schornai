@@ -70,6 +70,7 @@ export function ChatToolApproval({
   return (
     <ContainerStyled
       appColor={agentColor}
+      variant="accent"
       className="bg-background dark:bg-background rounded-lg border border-(--color-default) shadow-[0_0_24px_2px_color-mix(in_oklab,var(--color-default)_35%,transparent)] ring-(--color-default) focus-within:ring-1"
     >
       <ChatToolApprovalDetails request={request} mcpServer={mcpServer} />

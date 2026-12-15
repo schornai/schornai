@@ -8,18 +8,14 @@ import {
   FieldLegend,
   FieldSet,
 } from "@schornio/aibox-package-ui/components/field";
+import { AppColorPicker } from "../../../_components/AppColorPicker";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonDiscardChanges } from "@schornio/aibox-package-ui/components/button-discard-changes";
-import { Check } from "lucide-react";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
-import { ContainerStyled } from "@schornio/aibox-package-ui/components/container-styled";
 import { DialogPickerIcons } from "../../../_components/DialogPickerIcons";
 import { DynamicIcon } from "lucide-react/dynamic";
 import type { IconName } from "lucide-react/dynamic";
-import { cn } from "@schornio/aibox-package-ui/lib/utils";
-import { composite } from "@schornio/aibox-package-utils/composite";
 import { defaultAgentIcons } from "@/lib/defaultAgentIcons";
-import { defaultColors } from "@/lib/defaultColors";
 import { useAgentEditor } from "./AgentEditor";
 import { useT } from "next-i18next/client";
 
@@ -28,8 +24,6 @@ export function AgentEditorSettingsAppearance() {
     keyPrefix: "_components.AgentEditorSettingsAppearance",
   });
   const { agent, defaultAgent, setAgent, relations } = useAgentEditor();
-
-  const colors = relations.theme.colors ?? defaultColors;
 
   const isAdditionalIcon =
     agent?.icon?.iconName &&
@@ -109,30 +103,13 @@ export function AgentEditorSettingsAppearance() {
                 variant="inline"
               />
             </FieldLabel>
-            <ul className="flex flex-wrap justify-center gap-2">
-              {colors.map(({ color, name }) => (
-                <li key={name}>
-                  <ContainerStyled
-                    appColor={color}
-                    className={cn("relative aspect-video h-auto w-36")}
-                    interactive
-                    render={
-                      <Button
-                        onClick={() => {
-                          setAgent((prev) => ({ ...prev, color }));
-                        }}
-                        variant="outline"
-                      />
-                    }
-                  >
-                    {name}
-                    {composite(color) === composite(agent?.color) ? (
-                      <Check className="absolute right-1 bottom-1 size-8" />
-                    ) : undefined}
-                  </ContainerStyled>
-                </li>
-              ))}
-            </ul>
+            <AppColorPicker
+              colors={relations.theme.colors}
+              value={agent?.color}
+              onValueChange={(color) =>
+                setAgent((prev) => ({ ...prev, color }))
+              }
+            />
           </Field>
         </FieldGroup>
       </FieldSet>

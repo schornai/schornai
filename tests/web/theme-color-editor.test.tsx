@@ -87,7 +87,11 @@ it("preserves identity and name when switching colour types", async () => {
 
 it("edits hue using the keyboard and marks an empty name", () => {
   const { changed, removed } = mount(hue);
-  fireEvent.keyDown(screen.getByRole("slider", { hidden: true }), {
+  const slider = screen.getByRole("slider", { hidden: true });
+  expect(slider.getAttribute("aria-labelledby")).toBe(
+    screen.getByText("labelHue").id,
+  );
+  fireEvent.keyDown(slider, {
     key: "ArrowRight",
   });
   expect(changed).toHaveBeenLastCalledWith({
@@ -118,7 +122,11 @@ it("preserves opacity while editing RGB and updates it using keyboard input", ()
     ...hue,
     color: { type: "color-rgb", red: 170, green: 187, blue: 204, opacity: 0.4 },
   });
-  fireEvent.keyDown(screen.getByRole("slider", { hidden: true }), {
+  const slider = screen.getByRole("slider", { hidden: true });
+  expect(slider.getAttribute("aria-labelledby")).toBe(
+    screen.getByText("labelOpacity").id,
+  );
+  fireEvent.keyDown(slider, {
     key: "ArrowLeft",
   });
   expect(changed.mock.lastCall![0].color.opacity).toBeCloseTo(0.39);

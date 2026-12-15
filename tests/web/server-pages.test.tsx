@@ -3,6 +3,10 @@ vi.mock("@schornio/aibox-package-database/chat/isChatDeleted", () => ({
 }));
 import { getChatExpiration } from "@schornio/aibox-package-database/chat/getChatExpiration";
 import { isChatDeleted } from "@schornio/aibox-package-database/chat/isChatDeleted";
+import {
+  fallbackAppColor,
+  workspaceColors,
+} from "@schornio/aibox-package-ui/lib/app-colors";
 import { ensureActivity } from "../../apps/web/lib/ensureActivity";
 vi.mock("@schornio/aibox-package-database/chat/getChatExpiration", () => ({
   getChatExpiration: vi.fn(async () => ({ seconds: null, expiresAt: null })),
@@ -253,13 +257,13 @@ describe("server catalog pages", () => {
       const second = component(await page(), editor).props[property];
       expect(second.id).not.toBe(props[property].id);
       state.theme = { colors: [] };
-      expect(
-        component(await page(), editor).props[property].color.oklchHue,
-      ).toBe(0);
+      expect(component(await page(), editor).props[property].color).toEqual(
+        fallbackAppColor,
+      );
       state.theme = {};
-      expect(
+      expect(Object.values(workspaceColors)).toContainEqual(
         component(await page(), editor).props[property].color,
-      ).toBeDefined();
+      );
     },
   );
   it("selects a transcriber model only when the choice is unambiguous", async () => {

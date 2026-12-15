@@ -17,11 +17,11 @@ import {
 import { Badge } from "@schornio/aibox-package-ui/components/badge";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import {
-  CardApp,
-  CardAppHeader,
-  CardAppMain,
-  CardAppFooter,
-} from "@schornio/aibox-package-ui/components/card-app";
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+} from "@schornio/aibox-package-ui/components/card";
 import {
   Collapsible,
   CollapsibleContent,
@@ -36,7 +36,7 @@ import { cn } from "@schornio/aibox-package-ui/lib/utils";
 import { getThemeLocalized } from "@/lib/themeLanguages";
 import { InfoActions } from "../../../../_components/InfoActions";
 import { InfoTitle } from "../../../../_components/InfoTitle";
-import { defaultColors } from "@/lib/defaultColors";
+import { useDefaultColors } from "@/lib/useDefaultColors";
 import type { Theme } from "@/lib/theme";
 import {
   isThemeLogoUrl,
@@ -115,6 +115,7 @@ export function ThemeOverview({
     keyPrefix: "_components.ThemeOverview",
   });
   const { t: tCommon } = useT("common");
+  const defaultColors = useDefaultColors();
   const colors = theme.colors ?? defaultColors;
   const normalizedTheme = normalizeThemeSettings(theme);
   const normalizedWelcome = normalizeWelcomeMessage(welcomeMessage);
@@ -131,20 +132,20 @@ export function ThemeOverview({
         className="h-16 max-w-full object-contain"
       />
     ) : (
-      <LogoSchornAI className="text-muted-foreground h-16 max-w-full" />
+      <LogoSchornAI className="h-16 max-w-full" />
     );
 
   return (
     <>
       <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-[auto_1fr]">
-        <CardApp className="max-w-full">
-          <CardAppHeader>
+        <Card className="w-80 max-w-full gap-2 py-3">
+          <CardHeader className="text-muted-foreground flex items-center justify-center gap-1 text-xs [&>svg]:size-4">
             <Palette /> {t("labelAppearance")}
-          </CardAppHeader>
-          <CardAppMain className="justify-center p-3">
+          </CardHeader>
+          <CardContent className="flex justify-center p-3">
             {logoPreview}
-          </CardAppMain>
-          <CardAppFooter className="flex-wrap justify-center gap-1 p-2">
+          </CardContent>
+          <CardFooter className="flex-wrap justify-center gap-1 p-2">
             {colors.map((entry) => (
               <ContainerStyled
                 key={entry.id}
@@ -153,8 +154,8 @@ export function ThemeOverview({
                 title={entry.name}
               />
             ))}
-          </CardAppFooter>
-        </CardApp>
+          </CardFooter>
+        </Card>
         <div className="flex min-w-0 flex-col gap-1">
           <ThemeOverviewSection
             icon={<Image />}

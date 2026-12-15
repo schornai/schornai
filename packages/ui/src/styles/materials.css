@@ -1,0 +1,35 @@
+.sa-glass {
+  --sa-glass-solid: var(--sa-surface);
+  --sa-glass-fill: color-mix(
+    in srgb,
+    var(--sa-surface) var(--sa-glass-opacity),
+    transparent
+  );
+  /* Keep the navigation legible even as dark or light content scrolls underneath. */
+  --sa-glass-filter: blur(var(--sa-blur)) saturate(145%) contrast(70%)
+    brightness(125%);
+  background-color: var(--sa-glass-solid);
+  color: var(--sa-text);
+}
+.dark .sa-glass {
+  --sa-glass-filter: blur(var(--sa-blur)) brightness(65%) saturate(170%);
+}
+.sa-glass[data-tint] {
+  --sa-glass-filter: blur(var(--sa-tinted-glass-blur));
+  color: var(--sa-color-white);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))
+  and (background: color-mix(in srgb, white, transparent)) {
+  .sa-glass {
+    background-color: var(--sa-glass-fill);
+    -webkit-backdrop-filter: var(--sa-glass-filter);
+    backdrop-filter: var(--sa-glass-filter);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .sa-glass {
+    background-color: var(--sa-glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

@@ -46,7 +46,7 @@ export function ChatMessagePartToolWebSearch({
                   <p className="text-muted-foreground break-words">
                     {result.url}
                   </p>
-                  <p>{result.snippet}</p>
+                  <p className="font-heading">{result.snippet}</p>
                 </li>
               ))}
             </ol>

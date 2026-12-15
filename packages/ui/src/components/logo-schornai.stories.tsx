@@ -9,5 +9,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
-export const Small: Story = { args: { className: "w-24" } };
+export const Small: Story = { args: { className: "w-32" } };
 export const Large: Story = { args: { className: "w-96" } };
+
+export const Signet: Story = { args: { variant: "signet" } };
+export const Mono: Story = { args: { variant: "mono" } };

@@ -49,6 +49,7 @@
     "zod": "^4.6.7"
   },
   "exports": {
+    "./desktop.css": "./src/styles/desktop.css",
     "./globals.css": "./src/styles/globals.css",
     "./postcss.config": "./postcss.config.mjs",
     "./lib/*": "./src/lib/*.ts",

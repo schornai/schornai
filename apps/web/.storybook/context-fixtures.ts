@@ -1,4 +1,5 @@
 import { useChatError } from "../app/(main)/agent/[agentId]/[activityId]/_components/ChatContext.tsx";
+import { workspaceColors } from "@schornio/aibox-package-ui/lib/app-colors";
 import {
   createContext,
   createElement,
@@ -633,7 +634,7 @@ export function configureContextFixtures(
               nightshift: false,
               pursueGoal: false,
             },
-            color: { oklchHue: 284, type: "color-oklch-hue" },
+            color: workspaceColors.petrol,
             documentation: "Beispiel",
             icon: { iconName: "bot", type: "icon-lucide" },
             modelIdentifier: "example-model",
@@ -701,7 +702,7 @@ export function configureContextFixtures(
               nightshift: false,
               pursueGoal: false,
             },
-            color: { oklchHue: 284, type: "color-oklch-hue" },
+            color: workspaceColors.petrol,
             documentation: "Beispiel",
             icon: { iconName: "bot", type: "icon-lucide" },
             modelIdentifier: "example-model",
@@ -800,13 +801,6 @@ export function configureContextFixtures(
             ],
             theme: {
               version: "theme-v2",
-              colors: [
-                {
-                  color: { oklchHue: 284, type: "color-oklch-hue" },
-                  id: "11111111-1111-4111-8111-111111111111",
-                  name: "Beispiel",
-                },
-              ],
               logo: {},
             },
             workspaces: [

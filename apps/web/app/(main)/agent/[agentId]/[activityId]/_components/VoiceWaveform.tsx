@@ -17,6 +17,7 @@ export function VoiceWaveform({
   return (
     <ContainerStyled
       appColor={agentColor}
+      variant="accent"
       aria-hidden="true"
       className={cn(
         "text-primary flex h-11 w-full min-w-0 items-center gap-px bg-transparent backdrop-blur-none dark:bg-transparent",

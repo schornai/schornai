@@ -3,8 +3,6 @@ import { cn } from "cn";
 
 function Slider({
   className,
-  "aria-label": ariaLabel,
-  "aria-labelledby": ariaLabelledBy,
   defaultValue,
   value,
   min = 0,
@@ -40,8 +38,6 @@ function Slider({
         </SliderPrimitive.Track>
         {Array.from({ length: _values.length }, (_, index) => (
           <SliderPrimitive.Thumb
-            aria-label={ariaLabel}
-            aria-labelledby={ariaLabelledBy}
             data-slot="slider-thumb"
             key={index}
             className="border-ring ring-ring/50 relative block size-3 shrink-0 rounded-full border bg-white transition-[color,box-shadow] select-none after:absolute after:-inset-2 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-50"

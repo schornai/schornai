@@ -3,6 +3,7 @@ import { VoiceMessagePlayer } from "../../../../../../app/(main)/agent/[agentId]
 
 import { voiceMessageFixture } from "../../../../../../.storybook/voice-message-fixture";
 import { expect } from "storybook/test";
+import { workspaceColors } from "@schornio/aibox-package-ui/lib/app-colors";
 
 const meta = {
   title: "Web/Chat/VoiceMessagePlayer",
@@ -17,7 +18,7 @@ const meta = {
   args: {
     duration: voiceMessageFixture.duration,
     peaks: voiceMessageFixture.peaks,
-    agentColor: { type: "color-oklch-hue", oklchHue: 284 },
+    agentColor: workspaceColors.petrol,
     src:
       "/api/storage/realtime_files/activity_chat___chat_agent/" +
       voiceMessageFixture.path,

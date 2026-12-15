@@ -23,11 +23,12 @@ export function ButtonAction({
     <Button
       className={cn(
         {
-          "bg-green-500/10 text-green-500 hover:bg-green-500/20 focus-visible:border-green-500/40 focus-visible:ring-green-500/20 dark:bg-green-500/20 dark:hover:bg-green-500/30 dark:focus-visible:ring-green-500/40":
+          "bg-success-bg text-success hover:bg-success-bg focus-visible:border-success":
             hasSucceeded,
         },
         className,
       )}
+      aria-busy={isPending}
       disabled={disabled || isPending}
       variant={hasErrored ? "destructive" : hasSucceeded ? "default" : variant}
       {...buttonProps}
