@@ -153,16 +153,18 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const settingsArgs = {
+  agent: { ...meta.args.agent, color: workspaceColors.petrol },
+  relations: {
+    ...meta.args.relations,
+    theme: { version: "theme-v2", logo: {} },
+  },
+} satisfies Story["args"];
+
 export const Default: Story = {};
 export const Mode_create: Story = { args: {} };
 export const CreateSettings: Story = {
-  args: {
-    agent: { ...meta.args.agent, color: workspaceColors.petrol },
-    relations: {
-      ...meta.args.relations,
-      theme: { version: "theme-v2", logo: {} },
-    },
-  },
+  args: settingsArgs,
   parameters: { nextjs: { navigation: { query: { view: "settings" } } } },
   play: async ({ canvas }) => {
     await expect(canvas.getByLabelText("Globale ID")).toHaveValue("beispiel");
@@ -174,7 +176,7 @@ export const CreateSettings: Story = {
 export const Mode_update: Story = {
   args: {
     mode: "update",
-    agent: { ...meta.args.agent, color: workspaceColors.petrol },
+    agent: settingsArgs.agent,
   },
 };
 export const Agent_missing: Story = { args: { agent: undefined } };
@@ -293,6 +295,8 @@ export const ConfirmationOpened: Story = {
   play: openDeleteDialog,
 };
 
+const renamedAgent = { ...settingsArgs.agent, name: "Suchmaschine" };
+
 export const MobileUnsavedName: Story = {
   decorators: [
     (Story) => (
@@ -301,13 +305,13 @@ export const MobileUnsavedName: Story = {
       </div>
     ),
   ],
-  args: { mode: "update", agent: { ...meta.args.agent, name: "Suchmaschine" } },
+  args: { ...settingsArgs, mode: "update", agent: renamedAgent },
   parameters: {
     nextjs: { navigation: { query: { view: "settings" } } },
     contextFixtures: {
       useAgentEditor: {
-        agent: { ...meta.args.agent, name: "Suchmaschine" },
-        defaultAgent: meta.args.agent,
+        agent: renamedAgent,
+        defaultAgent: settingsArgs.agent,
       },
     },
   },
@@ -319,5 +323,8 @@ export const MobileUnsavedName: Story = {
     const bounds = action.getBoundingClientRect();
     await expect(bounds.top).toBeGreaterThanOrEqual(header.top);
     await expect(bounds.bottom).toBeLessThanOrEqual(header.bottom);
+    await expect(
+      canvas.getByRole("button", { name: "Petrol" }),
+    ).toHaveAttribute("aria-pressed", "true");
   },
 };
