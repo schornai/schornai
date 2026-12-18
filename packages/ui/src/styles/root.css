@@ -1,5 +1,6 @@
 /* schorn.ai · shadcn/ui Nova · tokens/schorn.json */
-:root {
+:root,
+[data-theme-preview] {
   color-scheme: light;
   --radius: 8px;
   --font-sans: Inter, system-ui, sans-serif;

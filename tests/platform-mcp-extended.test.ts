@@ -188,10 +188,36 @@ describe("extended platform permissions", () => {
     ).rejects.toThrow();
     expect(io.config).not.toHaveBeenCalled();
     const input = {
-      theme: { version: "theme-v2" },
+      theme: {
+        version: "theme-v2",
+        design: {
+          base: "gray",
+          font: "system",
+          heading: "body",
+          primary: "#123abc",
+          radius: 12,
+        } as const,
+      },
       welcomeMessage: { de: "Willkommen" },
       accessMessage: {},
+      defaultLanguages: { welcomeMessage: "de" },
     };
+    await expect(
+      tool("platform_theme_update", c).execute({
+        ...input,
+        defaultLanguages: { welcomeMessage: "fr" },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      tool("platform_theme_update", c).execute({
+        ...input,
+        theme: {
+          ...input.theme,
+          design: { ...input.theme.design, radius: 13 },
+        },
+      }),
+    ).rejects.toThrow();
+    expect(io.config).not.toHaveBeenCalled();
     await tool("platform_theme_update", c).execute(input);
     expect(io.config).toHaveBeenCalledWith(input, { supabase: {} });
   });

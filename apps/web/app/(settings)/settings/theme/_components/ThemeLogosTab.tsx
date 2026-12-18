@@ -11,6 +11,7 @@ import {
 import { TabsContent } from "@schornio/aibox-package-ui/components/tabs";
 import type { Theme } from "@/lib/theme";
 import { normalizeThemeSettings } from "@/lib/themeSettings";
+import { withDefaultLanguage } from "@/lib/themeEditorSettings";
 import { ThemeLogoEditor } from "./ThemeLogoEditor";
 import { ThemeLanguageAdd } from "./ThemeLanguageAdd";
 
@@ -42,6 +43,16 @@ export function ThemeLogosTab({
                 Object.keys(normalizedTheme.logo ?? {})[0] === language
               }
               disabled={isBusy}
+              onSetDefault={() =>
+                setTheme((current) =>
+                  current.logo
+                    ? {
+                        ...current,
+                        logo: withDefaultLanguage(current.logo, language),
+                      }
+                    : current,
+                )
+              }
               onUploadStateChange={(uploading) =>
                 setUploadingLanguages((current) =>
                   uploading
@@ -75,6 +86,7 @@ export function ThemeLogosTab({
         </div>
         <Field orientation="horizontal">
           <ThemeLanguageAdd
+            kind="logo"
             languages={languages}
             disabled={isBusy}
             onAdd={(language) =>

@@ -2,6 +2,7 @@ import type { SupabaseClient } from "../_shared/_types.ts";
 import {
   themeEditorSettingsSchema,
   type ThemeEditorSettings,
+  withDefaultLanguage,
 } from "./themeEditorSettings.ts";
 import {
   normalizeThemeSettings,
@@ -15,13 +16,24 @@ export async function saveThemeSettings(
   options: { supabase: SupabaseClient },
 ) {
   const parsed = themeEditorSettingsSchema.parse(input);
+  const defaults = parsed.defaultLanguages;
+  const theme = normalizeThemeSettings(parsed.theme);
+  if (theme.logo) theme.logo = withDefaultLanguage(theme.logo, defaults?.logo);
   await setSystemConfigs(
     {
-      theme: JSON.stringify(normalizeThemeSettings(parsed.theme)),
+      theme: JSON.stringify(theme),
       welcomeMessage: JSON.stringify({
-        localized: normalizeWelcomeMessage(parsed.welcomeMessage),
+        localized: withDefaultLanguage(
+          normalizeWelcomeMessage(parsed.welcomeMessage),
+          defaults?.welcomeMessage,
+        ),
       }),
-      accessMessage: JSON.stringify({ localized: parsed.accessMessage }),
+      accessMessage: JSON.stringify({
+        localized: withDefaultLanguage(
+          parsed.accessMessage,
+          defaults?.accessMessage,
+        ),
+      }),
     },
     options,
   );

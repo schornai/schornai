@@ -179,7 +179,7 @@
     "ThemeEditorDiscardChanges": {
       "labelDiscardTheme": "Discard changes",
       "labelDiscardTitle": "Discard changes?",
-      "labelDiscardConfirm": "All unsaved changes to logos, colors, and texts will be discarded.",
+      "labelDiscardConfirm": "All unsaved changes to the logo, colors, text and design will be discarded.",
       "labelCancel": "Cancel",
       "labelDiscard": "Discard"
     },
@@ -191,15 +191,54 @@
       "labelDefaultColors": "Restore default colors",
       "descriptionEmptyColors": "No colors are offered for selection. You can add a color or restore the default palette.",
       "labelLogos": "Logos",
-      "descriptionLogos": "Without a custom logo, the system logo is shown everywhere. Your first logo applies to all languages. Additional language variants replace it only for their respective language.",
+      "descriptionLogos": "Use the star to choose the logo for languages without their own logo. If you remove all logos, the system logo appears.",
       "labelSave": "Save",
       "labelDiscard": "Discard",
       "errorValidation": "Check color names, color values, and logos before saving.",
       "errorSave": "The theme could not be saved. Your changes have been kept. Please try again.",
       "labelWelcome": "Text",
       "labelTabColors": "Color",
+      "labelTabDesign": "Design",
+      "errorDesign": "Check the primary color in the Design tab.",
       "labelOverview": "Overview",
       "labelTabLogo": "Logo"
+    },
+    "ThemeDesignTab": {
+      "labelPresets": "Design presets",
+      "descriptionPresets": "Choose a preset or adjust individual settings. Saving applies the design to the web app and sign-in page for everyone.",
+      "presets": {
+        "schorn": "schorn.ai",
+        "minimal": "Minimal",
+        "modern": "Modern",
+        "elegant": "Elegant",
+        "nature": "Nature",
+        "business": "Business"
+      },
+      "labelPrimary": "Primary color",
+      "labelPicker": "Open color picker",
+      "labelApplyColor": "Use {{color}} as primary color",
+      "errorPrimary": "Enter a six-digit hex color starting with #, e.g. #184BF5.",
+      "labelBase": "Base color",
+      "bases": {
+        "neutral": "Neutral",
+        "slate": "Slate",
+        "gray": "Gray",
+        "zinc": "Zinc",
+        "stone": "Stone"
+      },
+      "labelRadius": "Corner radius",
+      "labelFont": "Body font",
+      "labelSystem": "System font",
+      "labelHeading": "Heading font",
+      "labelBody": "Same as body",
+      "labelReset": "Restore default design",
+      "labelPreview": "Live preview",
+      "labelLight": "Light",
+      "labelDark": "Dark",
+      "labelWelcome": "Welcome back",
+      "descriptionPreview": "What would you like to work on today?",
+      "labelNewChat": "New chat",
+      "labelHistory": "History"
     },
     "ThemeColorEditor": {
       "labelName": "Name",
@@ -229,7 +268,7 @@
     },
     "ThemeWelcomeEditor": {
       "labelTitle": "Welcome text",
-      "descriptionText": "Without custom text, the system texts are used. Your first text applies to all languages. Additional language variants replace it only for their respective language. Markdown is supported.",
+      "descriptionText": "Use the star to choose the text for languages without their own text. If you remove all texts, the system defaults apply. Markdown is supported.",
       "labelText": "Text ({{language}})",
       "labelRemoveButton": "Remove",
       "labelPreview": "Preview",
@@ -258,14 +297,24 @@
       "labelColorCount_other": "{{count}} colors",
       "descriptionEmptyColors": "No colors are available for selection.",
       "labelHelp": "Help",
-      "descriptionLogo": "Your first logo becomes the default for all languages without their own variant. Removing all custom logos restores the system logo.",
-      "descriptionText": "The welcome text appears on the home and sign-in pages. Your first text also applies to languages without their own variant. Without custom text, the system texts are used.",
-      "descriptionColors": "The color palette is available for agents, document repositories, and transcriptions. Drag and drop colors to change their order."
+      "descriptionLogo": "The starred logo is used for languages without their own logo. Removing all custom logos restores the system logo.",
+      "descriptionText": "The welcome text appears on the home and sign-in pages. The starred text is used for languages without their own text. If you remove all texts, the system defaults apply.",
+      "descriptionColors": "The color palette is available for agents, document repositories, and transcriptions. Drag and drop colors to change their order.",
+      "labelDesign": "Design",
+      "labelEditDesign": "Edit design",
+      "labelCustomDesign": "Custom"
     },
     "ThemeLanguageAdd": {
-      "labelAdd": "Add language",
       "labelTitle": "Add language variant",
-      "descriptionLanguage": "Choose the language for your logo or text. The first variant is also used for all languages without their own variant.",
+      "labelAddLogo": "Add logo",
+      "labelAddText": "Add text",
+      "labelAddTemplate": "Add template",
+      "descriptionFirstLogo": "Choose the language for your logo. It will also appear in all languages without their own logo.",
+      "descriptionAdditionalLogo": "Choose another language. The new logo will appear only in that language.",
+      "descriptionFirstText": "Choose the language for your text. It will also be used for all languages without their own text.",
+      "descriptionAdditionalText": "Choose another language to add a separate version of your text.",
+      "descriptionFirstTemplate": "Choose the language for your email template. It will also be used for all languages without their own template.",
+      "descriptionAdditionalTemplate": "Choose another language. The new email template will apply only to that language.",
       "labelLanguage": "Language",
       "labelCancel": "Cancel",
       "labelCreate": "Add"
@@ -306,7 +355,7 @@
     },
     "ThemeAccessMessageEditor": {
       "labelTitle": "Email template for new accounts",
-      "descriptionText": "Subject and message for newly created users. Without a custom template, the German or English default is used. The first saved language is the fallback for languages without their own template. Remove all variants to restore the defaults.",
+      "descriptionText": "Subject and message for new accounts. Use the star to choose the template for languages without their own template. Without custom templates, the German or English default is used.",
       "descriptionPlaceholders": "Available placeholders (plain text, no conditions or HTML):",
       "labelSubject": "Subject",
       "labelBody": "Message",
@@ -317,10 +366,14 @@
       "errorSaveTemplates": "Could not save the templates.",
       "labelPreview": "Preview",
       "labelRemoveButton": "Remove",
-      "descriptionDefault": "Default for all languages without their own text",
+      "descriptionDefault": "Default for all languages without their own template",
       "descriptionPreview": "Preview with example data. Actual account details are inserted when creating an access message.",
       "labelExampleKey": "EXAMPLE-KEY",
       "labelExampleExpiry": "27 October 2026, 2:00 PM"
+    },
+    "ThemeLanguageHeader": {
+      "labelDefault": "{{language}} is the default",
+      "labelSetDefault": "Set {{language}} as default"
     }
   },
   "page": {

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import "./client-setup";
+import userEvent from "@testing-library/user-event";
 import { client } from "./client-setup";
 import {
   act,
@@ -110,8 +111,8 @@ function discardTheme() {
 function disabled(name: string) {
   return (screen.getByRole("button", { name }) as HTMLButtonElement).disabled;
 }
-async function addOverride() {
-  fireEvent.click(screen.getAllByRole("button", { name: "labelAdd" })[0]!);
+async function addOverride(name: string) {
+  fireEvent.click(screen.getByRole("button", { name }));
   fireEvent.click(screen.getByRole("button", { name: "labelCreate" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 }
@@ -127,6 +128,192 @@ async function uploadLogo(index = 0) {
 }
 
 describe("theme editor", () => {
+  it("can discard just a star change and keeps three independent defaults after saving", () => {
+    const logos = { de: { url: "/de.svg" }, en: { url: "/en.svg" } };
+    const texts = { de: "Willkommen", en: "Welcome" };
+    const templates = {
+      de: { subject: "Zugang", body: "Hallo" },
+      en: { subject: "Access", body: "Hello" },
+    };
+    client.params = new URLSearchParams("view=logos");
+    render(
+      <ThemeEditor
+        defaultTheme={{ version: "theme-v2", logo: logos }}
+        defaultWelcomeMessage={texts}
+        defaultAccessMessage={templates}
+      />,
+    );
+    const stars = (selected: boolean) =>
+      screen.getAllByRole("button", {
+        name: selected ? "labelDefault" : "labelSetDefault",
+        pressed: selected,
+      });
+    const selectedLanguages = () =>
+      stars(true).map(
+        (star) =>
+          star
+            .closest('[data-slot="card-header"]')
+            ?.querySelector('[data-slot="card-title"]')?.textContent,
+      );
+    expect(selectedLanguages()).toEqual(["German"]);
+    expect(disabled("labelDefault")).toBe(true);
+    fireEvent.click(stars(false)[0]!);
+    expect(selectedLanguages()).toEqual(["English"]);
+    expect(disabled("labelSave")).toBe(false);
+    discardTheme();
+    expect(selectedLanguages()).toEqual(["German"]);
+    expect(disabled("labelSave")).toBe(true);
+
+    fireEvent.click(stars(false)[0]!);
+    fireEvent.click(screen.getByRole("tab", { name: "labelWelcome" }));
+    expect(selectedLanguages()).toEqual(["German", "German"]);
+    fireEvent.click(stars(false)[1]!);
+    expect(selectedLanguages()).toEqual(["German", "English"]);
+    const input = submitSettings();
+    expect(input.defaultLanguages).toEqual({
+      logo: "en",
+      welcomeMessage: "de",
+      accessMessage: "en",
+    });
+    expect(input.theme.logo).toEqual(logos);
+    expect(input.welcomeMessage).toEqual(texts);
+    expect(input.accessMessage).toEqual(templates);
+    act(() =>
+      client.actionOptionsByAction.get(updateTheme).onSuccess({ input }),
+    );
+    expect(disabled("labelSave")).toBe(true);
+    fireEvent.click(stars(false)[0]!);
+    expect(selectedLanguages()).toEqual(["English", "English"]);
+    act(() => client.actionOptionsByAction.get(updateTheme).onError());
+    expect(selectedLanguages()).toEqual(["English", "English"]);
+    discardTheme();
+    expect(selectedLanguages()).toEqual(["German", "English"]);
+    fireEvent.click(screen.getAllByRole("button", { name: "labelRemove" })[2]!);
+    expect(selectedLanguages()).toEqual(["German", "German"]);
+    expect(submitSettings().defaultLanguages.accessMessage).toBe("de");
+  });
+
+  it("prevents choosing an empty logo or blank text as default", async () => {
+    client.params = new URLSearchParams("view=logos");
+    render(
+      <ThemeEditor
+        defaultTheme={{ version: "theme-v2", logo: { de: { url: "/de.svg" } } }}
+        defaultWelcomeMessage={{ de: "Hallo", en: "Hello" }}
+      />,
+    );
+    await addOverride("labelTitle");
+    expect(disabled("labelSetDefault")).toBe(true);
+    discardTheme();
+    fireEvent.click(screen.getByRole("tab", { name: "labelWelcome" }));
+    fireEvent.click(screen.getByRole("button", { name: "labelSetDefault" }));
+    expect(submitSettings().defaultLanguages.welcomeMessage).toBe("en");
+    fireEvent.change(screen.getByDisplayValue("Hello"), {
+      target: { value: "  " },
+    });
+    expect(disabled("labelSetDefault")).toBe(true);
+    expect(submitSettings().defaultLanguages.welcomeMessage).toBe("de");
+  });
+
+  it("customizes a preset, previews both modes, saves across tabs and resets only design", () => {
+    const { container } = render(<ThemeEditor defaultTheme={theme} />);
+    fireEvent.click(screen.getByRole("button", { name: "labelEditDesign" }));
+    expect(client.params.get("view")).toBe("design");
+    expect(disabled("labelReset")).toBe(true);
+    fireEvent.click(screen.getByText("presets.nature"));
+    expect(screen.getAllByDisplayValue("#047857")).toHaveLength(2);
+    fireEvent.click(screen.getByText("0 px"));
+    fireEvent.change(screen.getByLabelText("labelPicker"), {
+      target: { value: "#123456" },
+    });
+    const samples = container.querySelectorAll<HTMLElement>(
+      "[data-theme-preview]",
+    );
+    expect(samples).toHaveLength(2);
+    expect(samples[0]?.style.getPropertyValue("--primary")).toBe("#123456");
+    expect(samples[1]?.style.getPropertyValue("--primary")).not.toBe("#123456");
+    for (const sample of samples) {
+      expect(sample.style.getPropertyValue("--radius")).toBe("0px");
+      expect(sample.style.getPropertyValue("--font-sans")).toContain("DM Sans");
+      expect(sample.style.getPropertyValue("--font-heading")).toContain("Lora");
+    }
+    expect(document.documentElement.style.getPropertyValue("--primary")).toBe(
+      "",
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "labelOverview" }));
+    expect(screen.getByText("labelCustomDesign")).toBeTruthy();
+    const settings = submitSettings();
+    expect(settings.theme).toEqual({
+      ...theme,
+      design: {
+        base: "stone",
+        font: "dm-sans",
+        heading: "lora",
+        primary: "#123456",
+        radius: 0,
+      },
+    });
+    act(() =>
+      client.actionOptionsByAction
+        .get(updateTheme)
+        .onSuccess({ input: settings }),
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "labelTabDesign" }));
+    fireEvent.click(screen.getByRole("button", { name: "labelReset" }));
+    expect(save()).toEqual(theme);
+    discardTheme();
+    expect(screen.getAllByDisplayValue("#123456")).toHaveLength(2);
+    expect(disabled("labelSave")).toBe(true);
+  });
+
+  it("edits all three dropdowns independently of a preset", async () => {
+    client.params = new URLSearchParams("view=design");
+    render(<ThemeEditor defaultTheme={theme} />);
+    for (const [label, option] of [
+      ["labelBase", "bases.zinc"],
+      ["labelFont", "Geist"],
+      ["labelHeading", "Playfair Display"],
+    ] as const) {
+      const trigger = screen.getByRole("combobox", { name: new RegExp(label) });
+      await userEvent.click(trigger);
+      await userEvent.click(
+        await screen.findByRole("option", { name: option }),
+      );
+      await waitFor(() => expect(trigger.textContent).toContain(option));
+    }
+    expect(save().design).toEqual({
+      base: "zinc",
+      font: "geist",
+      heading: "playfair-display",
+      primary: "#184bf5",
+      radius: 8,
+    });
+  });
+
+  it("keeps an invalid hex draft editable and blocks submission from every tab", () => {
+    client.params = new URLSearchParams("view=design");
+    render(<ThemeEditor defaultTheme={theme} />);
+    const input = screen.getByRole("textbox", { name: "labelPrimary" });
+    fireEvent.change(input, { target: { value: "#123" } });
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText("errorPrimary")).toBeTruthy();
+    expect(disabled("labelSave")).toBe(true);
+    openColors();
+    expect(screen.getByText("errorDesign")).toBeTruthy();
+    expect(disabled("labelSave")).toBe(true);
+    expect(client.execute).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("tab", { name: "labelTabDesign" }));
+    fireEvent.change(screen.getByDisplayValue("#123"), {
+      target: { value: "#123ABC" },
+    });
+    expect(save().design.primary).toBe("#123abc");
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /labelApplyColor/ })[1]!,
+    );
+    expect(save().design.primary).toBe("#000000");
+    fireEvent.click(screen.getByText("presets.schorn"));
+    expect(disabled("labelSave")).toBe(true);
+  });
+
   it("reads deep links, preserves query parameters and restores views from navigation", () => {
     client.params = new URLSearchParams("view=colors&keep=1");
     const { rerender } = render(<ThemeEditor defaultTheme={theme} />);
@@ -257,7 +444,7 @@ describe("theme editor", () => {
     expect(screen.queryByLabelText("labelUrl")).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "labelRemove" })[0]!);
     expect(save().logo).toEqual({ fr: { url: "/fr.svg" } });
-    await addOverride();
+    await addOverride("labelTitle");
     expect(disabled("labelSave")).toBe(true);
     fireEvent.change(screen.getAllByLabelText("labelAlt")[1]!, {
       target: { value: "English logo" },
@@ -415,7 +602,7 @@ describe("theme editor", () => {
     render(<ThemeEditor defaultTheme={{ version: "theme-v2" }} />);
     fireEvent.click(screen.getByRole("tab", { name: "labelTabLogo" }));
     expect(screen.queryByLabelText("labelAlt")).toBeNull();
-    await addOverride();
+    await addOverride("labelAddLogo");
     expect(screen.getAllByLabelText("labelAlt")).toHaveLength(1);
     fireEvent.change(screen.getAllByLabelText("labelAlt")[0]!, {
       target: { value: "Draft logo text" },
@@ -425,6 +612,26 @@ describe("theme editor", () => {
     discardTheme();
     expect(screen.queryByDisplayValue("Draft logo text")).toBeNull();
     expect(screen.queryByLabelText("labelAlt")).toBeNull();
+    expect(disabled("labelAddLogo")).toBe(false);
+  });
+
+  it("explains the default logo only for the first language and restores that action after removal", async () => {
+    client.params = new URLSearchParams("view=logos");
+    render(<ThemeEditor defaultTheme={{ version: "theme-v2" }} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "labelAddLogo" }));
+    const first = within(screen.getByRole("dialog", { name: "labelAddLogo" }));
+    expect(first.getByText("descriptionFirstLogo")).toBeTruthy();
+    await user.click(first.getByRole("button", { name: "labelCreate" }));
+    const upload = await uploadLogo();
+    await act(async () => upload.options.onSuccess());
+    await user.click(screen.getByRole("button", { name: "labelTitle" }));
+    const next = within(screen.getByRole("dialog", { name: "labelTitle" }));
+    expect(next.getByText("descriptionAdditionalLogo")).toBeTruthy();
+    expect(next.queryByText("descriptionFirstLogo")).toBeNull();
+    await user.click(next.getByRole("button", { name: "labelCancel" }));
+    await user.click(screen.getByRole("button", { name: "labelRemove" }));
+    expect(disabled("labelAddLogo")).toBe(false);
   });
 
   it("keeps uploads alive across tabs and uses a new path without replacing the saved logo", async () => {
@@ -521,16 +728,40 @@ describe("theme editor", () => {
   });
 });
 
+it("tracks the first text and first email template independently", async () => {
+  client.params = new URLSearchParams("view=texts");
+  render(<ThemeEditor defaultTheme={{ version: "theme-v2" }} />);
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "labelAddTemplate" }));
+  const first = within(
+    screen.getByRole("dialog", { name: "labelAddTemplate" }),
+  );
+  expect(first.getByText("descriptionFirstTemplate")).toBeTruthy();
+  await user.click(first.getByRole("button", { name: "labelCreate" }));
+  expect(disabled("labelAddText")).toBe(false);
+  await user.click(screen.getByRole("button", { name: "labelTitle" }));
+  const next = within(screen.getByRole("dialog", { name: "labelTitle" }));
+  expect(next.getByText("descriptionAdditionalTemplate")).toBeTruthy();
+  await user.click(next.getByRole("button", { name: "labelCancel" }));
+  await user.click(screen.getByRole("button", { name: "labelRemove" }));
+  expect(disabled("labelAddTemplate")).toBe(false);
+  await addOverride("labelAddText");
+  expect(disabled("labelAddTemplate")).toBe(false);
+  expect(disabled("labelTitle")).toBe(false);
+  await user.click(screen.getByRole("button", { name: "labelRemove" }));
+  expect(disabled("labelAddText")).toBe(false);
+});
+
 it("creates text overrides only for selected supported languages and removes them to restore defaults", async () => {
   client.supportedLanguages = ["ja", "fr", "en", "de", "cimode"];
   render(<ThemeEditor defaultTheme={{ version: "theme-v2" }} />);
   fireEvent.click(screen.getByRole("tab", { name: "labelWelcome" }));
   expect(screen.queryByRole("textbox")).toBeNull();
-  await addOverride();
+  await addOverride("labelAddText");
   expect(screen.getByText("Japanese")).toBeTruthy();
   expect(screen.getAllByRole("textbox")).toHaveLength(1);
   expect(submitSettings().welcomeMessage).toEqual({ ja: "_welcomeMessage" });
-  await addOverride();
+  await addOverride("labelTitle");
   expect(screen.getByText("French")).toBeTruthy();
   expect(screen.getAllByRole("textbox")).toHaveLength(2);
   fireEvent.click(screen.getAllByRole("button", { name: "labelRemove" })[0]!);
@@ -557,7 +788,7 @@ it("uses the first language variant in the overview and when adding a text langu
   fireEvent.click(screen.getByRole("button", { name: "labelText" }));
   expect(overview().getByText("Shared welcome")).toBeTruthy();
   fireEvent.click(screen.getByRole("tab", { name: "labelWelcome" }));
-  await addOverride();
+  await addOverride("labelTitle");
   expect(
     screen
       .getAllByRole("textbox")
@@ -598,6 +829,7 @@ it("saves and discards text and color drafts together across tabs", () => {
     "labelTabLogo",
     "labelWelcome",
     "labelTabColors",
+    "labelTabDesign",
   ]);
   expect(
     screen

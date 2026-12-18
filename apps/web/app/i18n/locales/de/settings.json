@@ -179,7 +179,7 @@
     "ThemeEditorDiscardChanges": {
       "labelDiscardTheme": "Änderungen verwerfen",
       "labelDiscardTitle": "Änderungen verwerfen?",
-      "labelDiscardConfirm": "Alle ungespeicherten Änderungen an Logo, Farben und Texten werden verworfen.",
+      "labelDiscardConfirm": "Alle ungespeicherten Änderungen an Logo, Farben, Texten und Design werden verworfen.",
       "labelCancel": "Abbrechen",
       "labelDiscard": "Verwerfen"
     },
@@ -191,15 +191,54 @@
       "labelDefaultColors": "Standardfarben wiederherstellen",
       "descriptionEmptyColors": "Es werden keine Farben zur Auswahl angeboten. Füge eine Farbe hinzu oder stelle die Standardpalette wieder her.",
       "labelLogos": "Logos",
-      "descriptionLogos": "Ohne eigenes Logo wird überall das Systemlogo angezeigt. Dein erstes Logo gilt für alle Sprachen. Weitere Sprachvarianten ersetzen es nur in der jeweiligen Sprache.",
+      "descriptionLogos": "Mit dem Stern wählst du das Logo für alle Sprachen ohne eigenes Logo. Ohne eigene Logos erscheint das Systemlogo.",
       "labelSave": "Speichern",
       "labelDiscard": "Verwerfen",
       "errorValidation": "Prüfe die Farbnamen, Farbwerte und Logos vor dem Speichern.",
       "errorSave": "Das Theme konnte nicht gespeichert werden. Deine Änderungen bleiben erhalten. Bitte versuche es erneut.",
       "labelWelcome": "Text",
       "labelTabColors": "Color",
+      "labelTabDesign": "Design",
+      "errorDesign": "Prüfe die Primärfarbe im Reiter Design.",
       "labelOverview": "Übersicht",
       "labelTabLogo": "Logo"
+    },
+    "ThemeDesignTab": {
+      "labelPresets": "Designvorlagen",
+      "descriptionPresets": "Wähle eine Vorlage oder passe einzelne Werte an. Nach dem Speichern gilt das Design für alle in der Web-App und auf der Anmeldeseite.",
+      "presets": {
+        "schorn": "schorn.ai",
+        "minimal": "Minimal",
+        "modern": "Modern",
+        "elegant": "Elegant",
+        "nature": "Nature",
+        "business": "Business"
+      },
+      "labelPrimary": "Primärfarbe",
+      "labelPicker": "Farbauswahl öffnen",
+      "labelApplyColor": "{{color}} als Primärfarbe verwenden",
+      "errorPrimary": "Gib eine sechsstellige Hex-Farbe mit # ein, z. B. #184BF5.",
+      "labelBase": "Grundfarbe",
+      "bases": {
+        "neutral": "Neutral",
+        "slate": "Slate",
+        "gray": "Gray",
+        "zinc": "Zinc",
+        "stone": "Stone"
+      },
+      "labelRadius": "Eckenradius",
+      "labelFont": "Schrift für Fließtext",
+      "labelSystem": "Systemschrift",
+      "labelHeading": "Schrift für Überschriften",
+      "labelBody": "Wie Fließtext",
+      "labelReset": "Standarddesign wiederherstellen",
+      "labelPreview": "Live-Vorschau",
+      "labelLight": "Hell",
+      "labelDark": "Dunkel",
+      "labelWelcome": "Willkommen zurück",
+      "descriptionPreview": "Woran möchtest du heute arbeiten?",
+      "labelNewChat": "Neuer Chat",
+      "labelHistory": "Verlauf"
     },
     "ThemeColorEditor": {
       "labelName": "Name",
@@ -229,7 +268,7 @@
     },
     "ThemeWelcomeEditor": {
       "labelTitle": "Willkommenstext",
-      "descriptionText": "Ohne eigenen Text gelten die Systemtexte. Dein erster Text gilt für alle Sprachen. Weitere Sprachvarianten ersetzen ihn nur in der jeweiligen Sprache. Markdown wird unterstützt.",
+      "descriptionText": "Mit dem Stern wählst du den Text für alle Sprachen ohne eigenen Text. Ohne eigene Texte gelten die Systemtexte. Markdown wird unterstützt.",
       "labelText": "Text ({{language}})",
       "labelRemoveButton": "Entfernen",
       "labelPreview": "Vorschau",
@@ -258,14 +297,24 @@
       "labelColorCount_other": "{{count}} Farben",
       "descriptionEmptyColors": "Es werden keine Farben zur Auswahl angeboten.",
       "labelHelp": "Hilfe",
-      "descriptionLogo": "Dein erstes Logo wird zum Standard für alle Sprachen ohne eigene Sprachvariante. Wenn du alle eigenen Logos entfernst, erscheint wieder das Systemlogo.",
-      "descriptionText": "Der Willkommenstext erscheint auf der Start- und Anmeldeseite. Dein erster Text gilt auch für Sprachen ohne eigene Sprachvariante. Ohne eigene Texte gelten die Systemtexte.",
-      "descriptionColors": "Die Farbpalette steht für Agenten, Dokumentensammlungen und Transkriptionen zur Verfügung. Ihre Reihenfolge lässt sich per Drag-and-drop ändern."
+      "descriptionLogo": "Das Logo mit dem Stern gilt für alle Sprachen ohne eigenes Logo. Wenn du alle eigenen Logos entfernst, erscheint wieder das Systemlogo.",
+      "descriptionText": "Der Willkommenstext erscheint auf der Start- und Anmeldeseite. Der Text mit dem Stern gilt für alle Sprachen ohne eigenen Text. Ohne eigene Texte gelten die Systemtexte.",
+      "descriptionColors": "Die Farbpalette steht für Agenten, Dokumentensammlungen und Transkriptionen zur Verfügung. Ihre Reihenfolge lässt sich per Drag-and-drop ändern.",
+      "labelDesign": "Design",
+      "labelEditDesign": "Design bearbeiten",
+      "labelCustomDesign": "Individuell"
     },
     "ThemeLanguageAdd": {
-      "labelAdd": "Sprache hinzufügen",
       "labelTitle": "Sprachvariante hinzufügen",
-      "descriptionLanguage": "Wähle die Sprache für dein Logo oder deinen Text. Die erste Variante wird auch für alle Sprachen ohne eigene Variante verwendet.",
+      "labelAddLogo": "Logo hinzufügen",
+      "labelAddText": "Text hinzufügen",
+      "labelAddTemplate": "Vorlage hinzufügen",
+      "descriptionFirstLogo": "Wähle die Sprache für dein Logo. Es wird auch in allen Sprachen ohne eigenes Logo angezeigt.",
+      "descriptionAdditionalLogo": "Wähle eine weitere Sprache. Das neue Logo wird nur in dieser Sprache angezeigt.",
+      "descriptionFirstText": "Wähle die Sprache für deinen Text. Er gilt auch für alle Sprachen ohne eigenen Text.",
+      "descriptionAdditionalText": "Wähle die Sprache, für die du einen eigenen Text anlegen möchtest.",
+      "descriptionFirstTemplate": "Wähle die Sprache für deine E-Mail-Vorlage. Sie gilt auch für alle Sprachen ohne eigene Vorlage.",
+      "descriptionAdditionalTemplate": "Wähle eine weitere Sprache. Die neue E-Mail-Vorlage gilt nur für diese Sprache.",
       "labelLanguage": "Sprache",
       "labelCancel": "Abbrechen",
       "labelCreate": "Hinzufügen"
@@ -306,7 +355,7 @@
     },
     "ThemeAccessMessageEditor": {
       "labelTitle": "E-Mail-Vorlage für neue Zugänge",
-      "descriptionText": "Betreff und Nachricht für neu angelegte Benutzer. Ohne eigene Vorlage wird der deutsche oder englische Standardtext verwendet. Die erste gespeicherte Sprache dient als Ersatz für Sprachen ohne eigene Vorlage. Das Entfernen aller Varianten stellt die Standardtexte wieder her.",
+      "descriptionText": "Betreff und Nachricht für neue Konten. Mit dem Stern wählst du die Vorlage für alle Sprachen ohne eigene Vorlage. Ohne eigene Vorlagen gilt der deutsche oder englische Standardtext.",
       "descriptionPlaceholders": "Verfügbare Platzhalter (reiner Text, keine Bedingungen oder HTML):",
       "labelSubject": "Betreff",
       "labelBody": "Nachricht",
@@ -317,10 +366,14 @@
       "errorSaveTemplates": "Die Vorlagen konnten nicht gespeichert werden.",
       "labelPreview": "Vorschau",
       "labelRemoveButton": "Entfernen",
-      "descriptionDefault": "Standard für alle Sprachen ohne eigenen Text",
+      "descriptionDefault": "Standard für alle Sprachen ohne eigene Vorlage",
       "descriptionPreview": "Vorschau mit Beispieldaten. Beim Erstellen einer Zugangsnachricht werden die tatsächlichen Kontodaten eingesetzt.",
       "labelExampleKey": "BEISPIEL-SCHLÜSSEL",
       "labelExampleExpiry": "27.10.2026, 14:00"
+    },
+    "ThemeLanguageHeader": {
+      "labelDefault": "{{language}} ist Standard",
+      "labelSetDefault": "{{language}} als Standard festlegen"
     }
   },
   "page": {

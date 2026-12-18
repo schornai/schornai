@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { fn } from "storybook/test";
+import { expect, fn } from "storybook/test";
 import { useState } from "react";
 import { Tabs } from "@schornio/aibox-package-ui/components/tabs";
 import { ThemeTextTab } from "../../../../../app/(settings)/settings/theme/_components/ThemeTextTab";
@@ -39,3 +39,43 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
+export const Empty: Story = {
+  args: { welcomeMessage: {}, accessMessage: {} },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: "Text hinzufügen" }),
+    ).toBeEnabled();
+    await expect(
+      canvas.getByRole("button", { name: "Vorlage hinzufügen" }),
+    ).toBeEnabled();
+  },
+};
+
+export const IndependentDefaults: Story = {
+  args: {
+    welcomeMessage: { de: "Willkommen", en: "Welcome" },
+    accessMessage: {
+      de: { subject: "Dein Zugang", body: "Hallo {{firstName}}" },
+      en: { subject: "Your account", body: "Hello {{firstName}}" },
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getAllByRole("button", {
+        name: "Englisch als Standard festlegen",
+      })[1]!,
+    );
+    await expect(
+      canvas.getByRole("button", {
+        name: "Deutsch ist Standard",
+        pressed: true,
+      }),
+    ).toBeDisabled();
+    await expect(
+      canvas.getByRole("button", {
+        name: "Englisch ist Standard",
+        pressed: true,
+      }),
+    ).toBeDisabled();
+  },
+};
