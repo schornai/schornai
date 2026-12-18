@@ -25,11 +25,31 @@ import {
 } from "@schornio/aibox-package-ui/components/select";
 import { getThemeLanguageName } from "@/lib/themeLanguages";
 
+const languageLabels = {
+  logo: {
+    title: "labelAddLogo",
+    first: "descriptionFirstLogo",
+    additional: "descriptionAdditionalLogo",
+  },
+  template: {
+    title: "labelAddTemplate",
+    first: "descriptionFirstTemplate",
+    additional: "descriptionAdditionalTemplate",
+  },
+  text: {
+    title: "labelAddText",
+    first: "descriptionFirstText",
+    additional: "descriptionAdditionalText",
+  },
+} as const;
+
 export function ThemeLanguageAdd({
+  kind = "text",
   languages,
   disabled,
   onAdd,
 }: {
+  kind?: keyof typeof languageLabels;
   languages: string[];
   disabled?: boolean;
   onAdd: (language: string) => void;
@@ -38,6 +58,10 @@ export function ThemeLanguageAdd({
   const { t, i18n } = useT("settings", {
     keyPrefix: "_components.ThemeLanguageAdd",
   });
+  const first = languages.length === 0;
+  const labels = languageLabels[kind];
+  const title = t(first ? labels.title : "labelTitle");
+  const description = t(first ? labels.first : labels.additional);
   const [open, setOpen] = useState(false);
   const [language, setLanguage] = useState<string | null>(null);
   const supported = i18n.options?.supportedLngs;
@@ -70,12 +94,12 @@ export function ThemeLanguageAdd({
           />
         }
       >
-        <Plus data-icon="inline-start" /> {t("labelAdd")}
+        <Plus data-icon="inline-start" /> {title}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t("labelTitle")}</DialogTitle>
-          <DialogDescription>{t("descriptionLanguage")}</DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <Field>
           <FieldLabel htmlFor={id}>{t("labelLanguage")}</FieldLabel>

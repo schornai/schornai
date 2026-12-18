@@ -26,7 +26,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole("button", { name: "Sprache hinzufügen" }),
+      canvas.getByRole("button", { name: "Sprachvariante hinzufügen" }),
     ).toBeEnabled();
   },
 };

@@ -29,7 +29,8 @@ it.each(["supported", "resources", "languages", "absent"])(
     const user = userEvent.setup(),
       onAdd = vi.fn();
     render(<ThemeLanguageAdd languages={["en"]} onAdd={onAdd} />);
-    await user.click(screen.getByRole("button", { name: "labelAdd" }));
+    await user.click(screen.getByRole("button", { name: "labelTitle" }));
+    expect(screen.getByText("descriptionAdditionalText")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "labelCreate" }));
     expect(onAdd).toHaveBeenCalledExactlyOnceWith("de");
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -46,8 +47,11 @@ it.each([true, false])(
       />,
     );
     expect(
-      (screen.getByRole("button", { name: "labelAdd" }) as HTMLButtonElement)
-        .disabled,
+      (
+        screen.getByRole("button", {
+          name: disabled ? "labelAddText" : "labelTitle",
+        }) as HTMLButtonElement
+      ).disabled,
     ).toBe(true);
   },
 );
@@ -55,7 +59,9 @@ it("cancels without modifying language configuration", async () => {
   const user = userEvent.setup(),
     onAdd = vi.fn();
   render(<ThemeLanguageAdd languages={[]} onAdd={onAdd} />);
-  await user.click(screen.getByRole("button", { name: "labelAdd" }));
+  await user.click(screen.getByRole("button", { name: "labelAddText" }));
+  expect(screen.getByRole("dialog", { name: "labelAddText" })).toBeTruthy();
+  expect(screen.getByText("descriptionFirstText")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "labelCancel" }));
   expect(onAdd).not.toHaveBeenCalled();
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -64,7 +70,7 @@ it("disables a selection that became unavailable while the dialog was open", asy
   const user = userEvent.setup(),
     onAdd = vi.fn();
   const view = render(<ThemeLanguageAdd languages={["en"]} onAdd={onAdd} />);
-  await user.click(screen.getByRole("button", { name: "labelAdd" }));
+  await user.click(screen.getByRole("button", { name: "labelTitle" }));
   view.rerender(<ThemeLanguageAdd languages={["en", "de"]} onAdd={onAdd} />);
   expect(
     (screen.getByRole("button", { name: "labelCreate" }) as HTMLButtonElement)
