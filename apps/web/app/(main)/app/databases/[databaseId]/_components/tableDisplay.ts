@@ -1,3 +1,4 @@
+import type { ColumnLayout } from "@schornio/aibox-package-database/config/viewPreferences";
 import type {
   CellValue,
   DatabaseColumn,
@@ -8,6 +9,29 @@ import {
   type GroupSortFunctions,
   NO_GROUP_KEY,
 } from "@/lib/groupSortView/hook";
+
+// Resolve saved IDs against the current schema, including changes made while the view is open.
+export function columnLayout(
+  columns: DatabaseColumn[],
+  saved: ColumnLayout = [],
+): ColumnLayout {
+  const remaining = new Set(columns.map(({ id }) => id));
+  const layout = saved.filter(({ id }) => remaining.delete(id));
+  for (const id of remaining) layout.push({ id, hidden: false });
+  return layout;
+}
+
+export function canGroupColumn(type: DatabaseColumn["type"]) {
+  return ![
+    "markdown",
+    "attachment",
+    "number",
+    "currency",
+    "percent",
+    "duration",
+    "time",
+  ].includes(type);
+}
 
 export function isNumeric(type: DatabaseColumn["type"]) {
   return type === "number" || type === "percent" || type === "currency";

@@ -16,9 +16,9 @@ import {
 import {
   ArrowDown,
   ArrowUp,
-  ArrowUpDown,
   Calendar,
   CheckSquare,
+  ChevronDown,
   Clock,
   Coins,
   FileText,
@@ -32,6 +32,7 @@ import {
   Paperclip,
   Percent,
   Phone,
+  Pencil,
   Plus,
   Square,
   Star,
@@ -50,9 +51,11 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@schornio/aibox-package-ui/components/dropdown-menu";
 import { Fragment, useEffect, useEffectEvent, useState } from "react";
@@ -70,15 +73,22 @@ import {
   TableHeader,
   TableRow,
 } from "@schornio/aibox-package-ui/components/table";
-import { isNumeric, tableDisplay } from "./tableDisplay";
+import {
+  canGroupColumn,
+  columnLayout,
+  isNumeric,
+  tableDisplay,
+} from "./tableDisplay";
 import { AvatarUser } from "@schornio/aibox-package-ui/components/avatar-user";
 import { Badge } from "@schornio/aibox-package-ui/components/badge";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
+import type { ColumnLayout } from "@schornio/aibox-package-database/config/viewPreferences";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
 import { ContainerTable } from "@schornio/aibox-package-ui/components/container-table";
 import { DatabaseCellEditor } from "./DatabaseCellEditor";
 import { DatabaseColumnEditor } from "./DatabaseColumnEditor";
+import { DatabaseColumnView } from "./DatabaseColumnView";
 import { MarkdownProse } from "@schornio/aibox-package-ui/components/markdown-prose";
 import type { Preferences } from "@/lib/groupSortView/types";
 import { addRow } from "../_actions/addRow";
@@ -108,6 +118,97 @@ const icons = {
   time: Clock,
   url: Globe,
 };
+
+function ColumnHeader({
+  column,
+  sort,
+  group,
+  setSort,
+  setGroup,
+  onEdit,
+}: {
+  column: DatabaseColumn;
+  sort?: string;
+  group?: string;
+  setSort: (value: string) => void;
+  setGroup: (value: string) => void;
+  onEdit?: () => void;
+}) {
+  const { t } = useT("databaseTable");
+  const Icon = icons[column.type];
+  const ascending = column.id + ":asc";
+  const descending = column.id + ":desc";
+  const sorted = sort === ascending || sort === descending;
+  const grouped = group === column.id;
+  return (
+    <TableHead
+      className="border-s p-0"
+      aria-sort={
+        sorted ? (sort === descending ? "descending" : "ascending") : undefined
+      }
+    >
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-10 w-full justify-start rounded-none px-3"
+            />
+          }
+          title={column.description ?? t(`types.${column.type}`)}
+        >
+          <Icon className="size-4 shrink-0" />
+          <span className="max-w-64 truncate">{column.name}</span>
+          {sorted && (sort === descending ? <ArrowDown /> : <ArrowUp />)}
+          {grouped && <Group aria-label={t("labelGrouped")} />}
+          <ChevronDown className="text-muted-foreground ms-auto" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>{t("labelSort")}</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={sorted ? sort : ""}
+              onValueChange={(value) => setSort(String(value))}
+            >
+              <DropdownMenuRadioItem value={ascending}>
+                <ArrowUp />
+                {t("labelAscending")}
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value={descending}>
+                <ArrowDown />
+                {t("labelDescending")}
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+            {sorted && (
+              <DropdownMenuItem onClick={() => setSort("none:asc")}>
+                <X />
+                {t("labelNoSort")}
+              </DropdownMenuItem>
+            )}
+            {canGroupColumn(column.type) && (
+              <DropdownMenuItem
+                onClick={() => setGroup(grouped ? "none" : column.id)}
+              >
+                <Group />
+                {t(grouped ? "labelNoGroup" : "labelGroup")}
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuGroup>
+          {onEdit && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={onEdit}>
+                <Pencil />
+                {t("labelEditColumn")}
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </TableHead>
+  );
+}
 
 function Preview({
   column,
@@ -198,6 +299,8 @@ type Editing = {
 };
 type Removal = { rowId: string } | { columnId: string };
 
+const defaultView = { group: "none", sort: "none:asc" };
+
 export function DatabaseGrid({
   database,
   table,
@@ -218,28 +321,31 @@ export function DatabaseGrid({
     i18n.language,
     [t("labelNo"), t("labelYes")],
   );
+  const [draft, setDraft] = useState<ColumnLayout>();
+  const saved = columnLayout(table.columns, preferences?.columns);
+  const layout = draft ? columnLayout(table.columns, draft) : saved;
+  const layoutChanged = layout.some(
+    ({ id, hidden }, i) => id !== saved[i]?.id || hidden !== saved[i]?.hidden,
+  );
+  // Once saved, follow future preference changes from the server again.
+  if (draft && !layoutChanged) setDraft(undefined);
+  const byId = new Map(table.columns.map((item) => [item.id, item]));
+  const columns = layout
+    .filter((item) => !item.hidden)
+    .map(({ id }) => byId.get(id)!);
+  const allHidden = !columns.length && table.columns.length > 0;
   const list = useGroupSortView(
     `/app/databases/${database.id}/${table.id}`,
     table.rows,
     functions,
-    preferences,
-    { group: "none", sort: "none:asc" },
+    { ...defaultView, ...preferences },
+    defaultView,
+    { columns: layout },
   );
-  const { columns } = table;
-  const sorted = columns.find(({ id }) => id === list.sort?.split(":")[0]);
-  const groupable = columns.filter(
-    ({ type }) =>
-      ![
-        "markdown",
-        "attachment",
-        "number",
-        "currency",
-        "percent",
-        "duration",
-        "time",
-      ].includes(type),
+  const itemGroups = allHidden ? [] : list.itemGroups;
+  const grouped = table.columns.find(
+    ({ id, type }) => id === list.group && canGroupColumn(type),
   );
-  const grouped = groupable.find(({ id }) => id === list.group);
   const [column, setColumn] = useState<DatabaseColumn | "new">();
   const [removal, setRemoval] = useState<Removal>();
   const [edit, setEdit] = useState<Editing>();
@@ -287,87 +393,12 @@ export function DatabaseGrid({
   return (
     <ContainerMain className="flex max-w-none flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant={sorted ? "secondary" : "outline"}
-                size="sm"
-                disabled={!columns.length}
-              />
-            }
-          >
-            <ArrowUpDown />
-            {t("labelSort")}
-            {sorted && (
-              <>
-                <span className="max-w-40 truncate">{sorted.name}</span>
-                {list.sort?.endsWith(":desc") ? <ArrowDown /> : <ArrowUp />}
-              </>
-            )}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>{t("labelSort")}</DropdownMenuLabel>
-              <DropdownMenuRadioGroup
-                value={sorted ? list.sort : "none:asc"}
-                onValueChange={(value) => list.setSort(String(value))}
-              >
-                <DropdownMenuRadioItem value="none:asc">
-                  {t("labelNoSort")}
-                </DropdownMenuRadioItem>
-                {columns.map(({ id, name }) => (
-                  <Fragment key={id}>
-                    <DropdownMenuRadioItem value={id + ":asc"}>
-                      <ArrowUp />
-                      {name} · {t("labelAscending")}
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value={id + ":desc"}>
-                      <ArrowDown />
-                      {name} · {t("labelDescending")}
-                    </DropdownMenuRadioItem>
-                  </Fragment>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                size="sm"
-                variant={grouped ? "secondary" : "outline"}
-                disabled={!groupable.length}
-              />
-            }
-          >
-            <Group />
-            {t("labelGroup")}
-            {grouped && (
-              <span className="max-w-40 truncate">{grouped.name}</span>
-            )}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>{t("labelGroup")}</DropdownMenuLabel>
-              <DropdownMenuRadioGroup
-                value={grouped?.id ?? "none"}
-                onValueChange={(value) => list.setGroup(String(value))}
-              >
-                <DropdownMenuRadioItem value="none">
-                  {t("labelNoGroup")}
-                </DropdownMenuRadioItem>
-                {groupable.map(({ id, name }) => (
-                  <DropdownMenuRadioItem key={id} value={id}>
-                    {name}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        {!list.isUserPreferences && (
+        <DatabaseColumnView
+          columns={table.columns}
+          layout={layout}
+          onApply={setDraft}
+        />
+        {(!list.isUserPreferences || layoutChanged) && (
           <>
             <ButtonAction
               size="sm"
@@ -378,7 +409,15 @@ export function DatabaseGrid({
             >
               {t("labelSaveView")}
             </ButtonAction>
-            <Button variant="ghost" size="sm" onClick={list.resetPreferences}>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={list.savePreferencesIsPending}
+              onClick={() => {
+                setDraft(undefined);
+                list.resetPreferences();
+              }}
+            >
               {t("labelReset")}
             </Button>
           </>
@@ -399,35 +438,17 @@ export function DatabaseGrid({
           <TableHeader>
             <TableRow className="bg-muted/50">
               <TableHead className="w-14 text-center">#</TableHead>
-              {columns.map((item) => {
-                const Icon = icons[item.type];
-                const content = (
-                  <>
-                    <Icon className="size-4 shrink-0" />
-                    <span className="truncate">{item.name}</span>
-                  </>
-                );
-                const title = item.description ?? t(`types.${item.type}`);
-                return (
-                  <TableHead key={item.id} className="border-s">
-                    {canConfigure ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        title={title}
-                        aria-label={t("labelConfigure", { name: item.name })}
-                        onClick={() => setColumn(item)}
-                      >
-                        {content}
-                      </Button>
-                    ) : (
-                      <span title={title} className="flex items-center gap-2">
-                        {content}
-                      </span>
-                    )}
-                  </TableHead>
-                );
-              })}
+              {columns.map((item) => (
+                <ColumnHeader
+                  key={item.id}
+                  column={item}
+                  sort={list.sort}
+                  group={list.group}
+                  setSort={list.setSort}
+                  setGroup={list.setGroup}
+                  onEdit={canConfigure ? () => setColumn(item) : undefined}
+                />
+              ))}
               <TableHead className="w-12 border-s text-center">
                 {canConfigure && (
                   <Button
@@ -444,23 +465,25 @@ export function DatabaseGrid({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {!table.rows.length && (
+            {(allHidden || !table.rows.length) && (
               <TableRow>
                 <TableCell
                   className="text-muted-foreground h-24 text-center whitespace-normal"
                   colSpan={width}
                 >
                   {t(
-                    !columns.length && canConfigure
-                      ? "descriptionFirstColumn"
-                      : canWrite
-                        ? "descriptionFirstRow"
-                        : "descriptionEmptyTable",
+                    allHidden
+                      ? "descriptionAllHidden"
+                      : !columns.length && canConfigure
+                        ? "descriptionFirstColumn"
+                        : canWrite
+                          ? "descriptionFirstRow"
+                          : "descriptionEmptyTable",
                   )}
                 </TableCell>
               </TableRow>
             )}
-            {list.itemGroups.map(([key, rows]) => (
+            {itemGroups.map(([key, rows]) => (
               <Fragment key={toKey(key)}>
                 {grouped && (
                   <TableRow>
@@ -560,7 +583,7 @@ export function DatabaseGrid({
               </Fragment>
             ))}
           </TableBody>
-          {canWrite && (
+          {canWrite && !allHidden && (
             <TableFooter>
               <TableRow>
                 <TableCell colSpan={width} className="p-1">

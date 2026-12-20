@@ -23,6 +23,7 @@ import type {
 import { getDatabaseUpdates } from "@schornio/aibox-realtime/documents/database/_schema";
 import {
   tableDisplay,
+  columnLayout,
   linkOptions,
 } from "../../apps/web/app/(main)/app/databases/[databaseId]/_components/tableDisplay";
 import { DatabaseGrid } from "../../apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseGrid";
@@ -275,15 +276,16 @@ it("sorts and groups by selected columns with table-specific preferences", async
     sort: "title:asc",
   });
   render(<DatabaseGrid {...grid} />);
-  await user.click(screen.getByRole("button", { name: /labelSort/ }));
-  await user.click(await screen.findByText("Jahr · labelDescending"));
+  await user.click(screen.getByRole("button", { name: "Jahr" }));
+  expect(screen.queryByText("labelGroup")).toBeNull();
+  await user.click(
+    await screen.findByRole("menuitemradio", { name: "labelDescending" }),
+  );
   expect(client.push).toHaveBeenLastCalledWith(
     expect.stringContaining("sort=year%3Adesc"),
   );
-  await user.click(screen.getByRole("button", { name: /labelGroup/ }));
-  await user.click(
-    (await screen.findAllByRole("menuitemradio", { name: "Gesehen" }))[0]!,
-  );
+  await user.click(screen.getByRole("button", { name: "Gesehen" }));
+  await user.click(await screen.findByRole("menuitem", { name: "labelGroup" }));
   expect(client.push).toHaveBeenLastCalledWith(
     expect.stringContaining("group=seen"),
   );
@@ -296,6 +298,138 @@ it("sorts and groups by selected columns with table-specific preferences", async
   expect(client.push).toHaveBeenLastCalledWith(
     client.pathname + "?table=" + films.id,
   );
+});
+
+it("lets readers clear active sorting and grouping from a header without editing the schema", async () => {
+  const user = userEvent.setup();
+  render(
+    <DatabaseGrid
+      {...grid}
+      canConfigure={false}
+      canWrite={false}
+      preferences={{ sort: "genre:desc", group: "genre" }}
+    />,
+  );
+  const genre = screen.getByRole("columnheader", { name: /Genre/ });
+  expect(genre.getAttribute("aria-sort")).toBe("descending");
+  await user.click(within(genre).getByRole("button"));
+  const menu = within(await screen.findByRole("menu"));
+  expect(menu.queryByRole("separator")).toBeNull();
+  expect(menu.queryByText("labelEditColumn")).toBeNull();
+  expect(menu.getByRole("menuitemradio", { checked: true }).textContent).toBe(
+    "labelDescending",
+  );
+  await user.click(menu.getByText("labelNoSort"));
+  expect(client.push).toHaveBeenLastCalledWith(
+    expect.stringContaining("sort=none%3Aasc"),
+  );
+  await user.click(within(genre).getByRole("button"));
+  await user.click(await screen.findByText("labelNoGroup"));
+  expect(client.push).toHaveBeenLastCalledWith(
+    expect.stringContaining("group=none"),
+  );
+});
+
+it("reconciles column preferences with added, removed and duplicate IDs", () => {
+  expect(
+    columnLayout(films.columns, [
+      { id: "gone", hidden: false },
+      { id: "year", hidden: true },
+      { id: "year", hidden: false },
+    ]),
+  ).toEqual([
+    { id: "year", hidden: true },
+    ...["title", "genre", "rating", "seen"].map((id) => ({
+      id,
+      hidden: false,
+    })),
+  ]);
+});
+
+it("previews, saves and resets a personal column order and visibility without changing the table", async () => {
+  const user = userEvent.setup();
+  render(<DatabaseGrid {...grid} canWrite={false} canConfigure={false} />);
+  await user.click(screen.getByText("labelView"));
+  const dialog = within(await screen.findByRole("dialog"));
+  const drag = (canceled: boolean) =>
+    act(() =>
+      client.onDragEnd({
+        canceled,
+        operation: {
+          source: { id: "title", initialIndex: 0, index: 1 },
+          target: { id: "year" },
+          canceled,
+        },
+      }),
+    );
+  drag(true);
+  expect(dialog.getAllByRole("listitem")[0]!.textContent).toContain("Titel");
+  drag(false);
+  expect(dialog.getAllByRole("listitem")[0]!.textContent).toContain("Jahr");
+  await user.click(dialog.getByRole("switch", { name: "Genre" }));
+  await user.click(dialog.getByText("labelApply"));
+  const headers = () =>
+    screen.getAllByRole("columnheader").map((h) => h.textContent);
+  expect(headers()).toEqual(["#", "Jahr", "Titel", "Bewertung", "Gesehen", ""]);
+  expect(screen.getAllByRole("row")[1]!.children[1]!.textContent).toContain(
+    "1,902",
+  );
+  expect(screen.queryByText("Drama")).toBeNull();
+  expect(client.execute).not.toHaveBeenCalled();
+  await user.click(screen.getByText("labelSaveView"));
+  expect(client.execute).toHaveBeenCalledWith({
+    id: `/app/databases/${journal.id}/${films.id}`,
+    preferences: expect.objectContaining({
+      sort: "none:asc",
+      group: "none",
+      columns: ["year", "title", "genre", "rating", "seen"].map((id) => ({
+        id,
+        hidden: id === "genre",
+      })),
+    }),
+  });
+  await user.click(screen.getByText("labelReset"));
+  expect(headers()).toEqual([
+    "#",
+    "Titel",
+    "Jahr",
+    "Genre",
+    "Bewertung",
+    "Gesehen",
+    "",
+  ]);
+});
+
+it("keeps all-hidden views recoverable and supports canceling the draft", async () => {
+  const user = userEvent.setup();
+  const columns = films.columns.map(({ id }) => ({ id, hidden: true }));
+  const { rerender } = render(
+    <DatabaseGrid {...grid} preferences={{ columns }} />,
+  );
+  expect(screen.queryByText("labelSaveView")).toBeNull();
+  expect(screen.getByText("descriptionAllHidden")).toBeTruthy();
+  expect(screen.queryByLabelText("labelDeleteRow")).toBeNull();
+  for (const action of ["labelCancel", "labelApply"]) {
+    await user.click(screen.getByText("labelView"));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getAllByRole("switch", { checked: false })).toHaveLength(
+      columns.length,
+    );
+    await user.click(dialog.getByText("labelDefaultColumns"));
+    await user.click(dialog.getByText(action));
+  }
+  expect(screen.getByText("Die Reise zum Mond")).toBeTruthy();
+  expect(screen.getByText("labelSaveView")).toBeTruthy();
+  await user.click(screen.getByText("labelSaveView"));
+  rerender(
+    <DatabaseGrid
+      {...grid}
+      preferences={{ columns: columnLayout(films.columns) }}
+    />,
+  );
+  expect(screen.queryByText("labelSaveView")).toBeNull();
+  rerender(<DatabaseGrid {...grid} preferences={{ columns }} />);
+  expect(screen.getByText("descriptionAllHidden")).toBeTruthy();
 });
 
 it("requires a row lock before editing, uses the latest value and saves only the edited cell", async () => {
@@ -346,7 +480,10 @@ it("adds and confirms removal of rows, and confirms column removal separately", 
   act(() => client.actionOptionsByAction.get(deleteRow).onSuccess());
   fireEvent.click(screen.getByLabelText("labelNewColumn"));
   fireEvent.click(await screen.findByText("labelCancel"));
-  fireEvent.click(screen.getAllByLabelText("labelConfigure")[0]!);
+  await userEvent.click(screen.getByRole("button", { name: "Titel" }));
+  await userEvent.click(
+    await screen.findByRole("menuitem", { name: "labelEditColumn" }),
+  );
   fireEvent.click(await screen.findByText("labelDeleteColumn"));
   fireEvent.click(await screen.findByText("labelDelete"));
   expect(client.execute).toHaveBeenCalledWith({ ...target, columnId: "title" });
@@ -715,7 +852,10 @@ it("distinguishes empty views, pending and failed mutations, and keeps failed re
   expect(await screen.findByText("errorTable")).toBeTruthy();
   await userEvent.keyboard("{Escape}");
   expect(screen.queryByRole("dialog")).toBeNull();
-  fireEvent.click(screen.getAllByLabelText("labelConfigure")[0]!);
+  await userEvent.click(screen.getByRole("button", { name: "Titel" }));
+  await userEvent.click(
+    await screen.findByRole("menuitem", { name: "labelEditColumn" }),
+  );
   expect(await screen.findByText("errorColumn")).toBeTruthy();
   fireEvent.change(screen.getByLabelText("labelName"), {
     target: { value: "Changed" },

@@ -168,7 +168,7 @@ export function addProfileTools(
   );
   add(
     "platform_view_preferences_get",
-    "Read your saved grouping, sorting and table/card layout for a view ID.",
+    "Read your saved grouping, sorting and layout. For database tables use /app/databases/{databaseId}/{tableId}. The columns array gives column IDs in display order and their hidden flags.",
     "user",
     true,
     z.object({ id: z.string().min(1).max(100) }),
@@ -179,7 +179,7 @@ export function addProfileTools(
   );
   add(
     "platform_view_preferences_update",
-    "Save your grouping, sorting and table/card layout for a view ID.",
+    "Save your grouping, sorting and layout. For /app/databases/{databaseId}/{tableId}, set columns to an ordered array of {id, hidden}. Unlisted columns appear last and visible. Use [] to restore the default columns. Only your view changes.",
     "user",
     false,
     z.object({

@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import type { ColumnLayout } from "@schornio/aibox-package-database/config/viewPreferences";
 import type { Preferences } from "@/lib/groupSortView/types";
 import { savePreferences as savePreferencesAction } from "@/lib/groupSortView/action";
 import { useAction } from "next-safe-action/hooks";
@@ -78,6 +79,7 @@ export function useGroupSortView<
     searchParamNameGroup?: string;
     searchParamNameSort?: string;
     searchParamNameView?: string;
+    columns?: ColumnLayout;
   },
 ) {
   const searchParamNameGroup = config?.searchParamNameGroup ?? "group";
@@ -212,7 +214,9 @@ export function useGroupSortView<
   const savePreferences = () => {
     savePreferencesExecute({
       id,
-      preferences,
+      preferences: config?.columns
+        ? { ...preferences, columns: config.columns }
+        : preferences,
     });
   };
 

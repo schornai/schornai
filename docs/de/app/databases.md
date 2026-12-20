@@ -13,7 +13,7 @@ meta:
   role_scope: "Arbeitsplatz der Datenbank"
   prerequisites: "Zugriff auf den Arbeitsplatz. Für Live-Änderungen muss der Realtime-Dienst erreichbar sein."
   status: "verfügbar"
-  last_verified: "2026-12-19"
+  last_verified: "2026-12-20"
   source_files:
     - "apps/web/app/(main)/app/databases/page.tsx"
     - "apps/web/app/(main)/app/databases/_components/DatabaseList.tsx"
@@ -24,11 +24,14 @@ meta:
     - "apps/web/app/(main)/app/databases/[databaseId]/page.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseView.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseGrid.tsx"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseColumnView.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseColumnEditor.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseCellEditor.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/tableDisplay.ts"
     - "apps/web/app/(main)/agent/_components/AgentEditorRoleDatabaseMounts.tsx"
     - "apps/web/app/_models/getDatabaseContext.ts"
+    - "apps/web/lib/groupSortView/hook.ts"
+    - "packages/database/src/config/viewPreferences.ts"
     - "packages/database/src/database/_validation.ts"
     - "packages/database/src/database/requireDatabaseAccess.ts"
     - "packages/database/src/database/uploadDatabaseAttachment.ts"
@@ -68,7 +71,7 @@ Alle Mitglieder des Arbeitsplatzes können die Inhalte lesen. Eine eingeschränk
 
 ![Filmtagebuch mit Tabellenreitern, Filmtiteln, Genres und einer gesperrten Zeile](../assets/datenbank-tabelle.png)
 
-Klicke auf eine Spaltenüberschrift, um die Einstellungen zu ändern. Vorhandene Werte müssen weiterhin zu den Regeln passen. Sind bereits Werte gespeichert, bleiben Spaltentyp, Zieltabelle und bei einer Auswahl der Wechsel zwischen Einzel- und Mehrfachauswahl gesperrt.
+Um die Einstellungen einer Spalte zu ändern, klicke auf die Spaltenüberschrift und wähle **Spalte bearbeiten** unter der Trennlinie. Diesen Eintrag siehst du nur mit Administrationsrechten. Vorhandene Werte müssen weiterhin zu den Regeln passen. Sind bereits Werte gespeichert, bleiben Spaltentyp, Zieltabelle und bei einer Auswahl der Wechsel zwischen Einzel- und Mehrfachauswahl gesperrt.
 
 ## Den passenden Spaltentyp wählen
 
@@ -88,9 +91,17 @@ Für Zahl, Währung und Prozent kannst du **Standardwert**, **Minimum** und **Ma
 
 Ein hochgeladener Anhang ist erst nach dem Speichern der Zelle für den Arbeitsplatz abrufbar. Ungespeicherte Uploads verfallen nach einer Stunde. Öffne gespeicherte Dateien über den Dateinamen.
 
-## Gemeinsam arbeiten
+## Tabellenansicht anpassen
 
-Jeder Tabellenreiter hat eigene Einstellungen für **Sortieren** und **Gruppieren**. Wähle eine Spalte und die Sortierrichtung. Gruppiere zum Beispiel nach Genre. Ein Film mit zwei ausgewählten Genres erscheint in beiden Gruppen. Beide Einträge zeigen dieselbe Zeile. Mit **Ansicht speichern** übernimmst du die Auswahl für dein Konto.
+Klicke auf eine **Spaltenüberschrift**. Wähle unter **Sortieren** die Richtung **Aufsteigend** oder **Absteigend**. Mit **Sortierung aufheben** stellst du die Reihenfolge der Erstellung wieder her.
+
+Wähle **Gruppieren** etwa in der Spalte **Genre**. Ein Film mit zwei ausgewählten Genres erscheint in beiden Gruppen. Beide Einträge zeigen dieselbe Zeile. Über dieselbe Überschrift kannst du die **Gruppierung aufheben**. Für Zahlen, Währungen, Prozentwerte, Dauer, Uhrzeit, Markdown und Anhänge steht die Gruppierung nicht zur Verfügung.
+
+Unter **Ansicht** über der Tabelle blendest du Spalten mit den Schaltern ein oder aus. Ziehe eine Spalte am Griff links an die gewünschte Stelle. Mit **Standard** zeigst du alle Spalten in ihrer ursprünglichen Reihenfolge an. Wähle **Übernehmen**, um die Tabelle mit dieser Auswahl anzusehen. Die Daten und Zugriffsrechte bleiben unverändert. Auch nach dem Ausblenden einer Spalte bleibt ihre Sortierung oder Gruppierung aktiv.
+
+Mit **Ansicht speichern** speicherst du Sichtbarkeit, Spaltenreihenfolge, Sortierung und Gruppierung für dein Konto und den aktuellen Tabellenreiter. **Zurücksetzen** verwirft ungespeicherte Änderungen an der Ansicht. Neue Spalten erscheinen rechts und sind zunächst sichtbar.
+
+## Gemeinsam arbeiten
 
 Änderungen erscheinen bei bestehender Live-Verbindung automatisch. Sobald du eine Zelle öffnest, sperrt die App die ganze Zeile. Schloss und Profilbild zeigen anderen, wer sie gerade bearbeitet. Andere Zeilen bleiben frei. **Speichern** oder **Abbrechen** gibt die Zeile wieder frei. Der Editor erneuert die Sperre alle 20 Sekunden. Nach einem Verbindungsabbruch läuft sie spätestens 60 Sekunden nach der letzten Erneuerung aus. Kopiere bei einer abgelaufenen Sperre deine Eingabe und öffne die Zelle erneut.
 
@@ -124,6 +135,8 @@ Der [Plattformzugriff](../agent/edit/plattformzugriff.md) über `/mcp` erfordert
 | `platform_agent_get`                                                                                                       | `user`       | Konfiguration eines zugänglichen Agenten einsehen.                                                                                                                                 |
 | `platform_agent_create`, `platform_agent_update`                                                                           | `workspace`  | Verbindungen unter `roles[].databaseMounts` konfigurieren. Erfordert Administrationsrechte im Agenten-Arbeitsplatz und Zugriff auf die ausgewählten Tabellen.                      |
 | `platform_favorites_get`, `platform_favorites_update`, `platform_view_preferences_get`, `platform_view_preferences_update` | `user`       | Eigene Favoriten und Ansichten lesen oder speichern. Dadurch entstehen keine zusätzlichen Rechte.                                                                                  |
+
+Für eine Datenbanktabelle verwenden die beiden Werkzeuge für Ansichten die ID `/app/databases/{databaseId}/{tableId}`. Das Feld `columns` enthält je Spalte `id` und `hidden` in der gewünschten Reihenfolge. Fehlende Spalten erscheinen rechts und sichtbar. Mit `columns: []` stellst du die ursprüngliche Spaltenansicht wieder her.
 
 In einer verbundenen Agentenrolle lesen `database-list` und `database-read` ab **Benutzer:in** die freigegebene Struktur und Zeilen. Ab **Bearbeiter:in** können `database-add-row`, `database-update-row` und `database-delete-row` je nach Regel Zeilen anlegen, ändern oder löschen. Bei **Vor Änderungen nachfragen** ist pro Schreibvorgang eine [Freigabe](../agent/chat/freigaben.md#datenbankzeilen) nötig. Diese Werkzeuge übertragen keine Dateien und ändern keine Tabellenstruktur.
 

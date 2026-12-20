@@ -17,39 +17,65 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const Editor: Story = {};
 export const SortMenu: Story = {
-  play: async ({ canvas, canvasElement }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Sortieren" }));
+  args: { canConfigure: true },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Bewertung" }));
+    const menu = within(
+      await within(canvasElement.ownerDocument.body).findByRole("menu"),
+    );
     await expect(
-      await within(canvasElement.ownerDocument.body).findByRole(
-        "menuitemradio",
-        {
-          name: "Bewertung · Absteigend",
-        },
-      ),
+      menu.getByRole("menuitemradio", { name: "Absteigend" }),
+    ).toBeVisible();
+    await expect(
+      menu.getByRole("menuitem", { name: "Spalte bearbeiten" }),
     ).toBeVisible();
   },
 };
 export const GroupMenu: Story = {
+  args: { canWrite: false, preferences: { group: "genre", sort: "genre:asc" } },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /Genre/ }));
+    const menu = within(
+      await within(canvasElement.ownerDocument.body).findByRole("menu"),
+    );
+    await expect(
+      menu.getByRole("menuitem", { name: "Gruppierung aufheben" }),
+    ).toBeVisible();
+    await expect(
+      menu.queryByRole("menuitem", { name: "Spalte bearbeiten" }),
+    ).toBeNull();
+    await expect(menu.queryByRole("separator")).toBeNull();
+  },
+};
+export const ColumnView: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Ansicht" }));
+    const dialog = within(
+      await within(canvasElement.ownerDocument.body).findByRole("dialog"),
+    );
+    await userEvent.click(dialog.getByRole("switch", { name: "Genre" }));
+    await expect(
+      dialog.getByRole("button", { name: "Spalte „Titel“ verschieben" }),
+    ).toBeVisible();
+  },
+};
+export const PersonalView: Story = {
   args: {
-    table: {
-      ...films,
-      columns: films.columns.map((column) =>
-        column.id === "rating"
-          ? { ...column, name: "Bewertung beim ersten Kinobesuch" }
-          : column,
-      ),
+    preferences: {
+      group: "none",
+      sort: "none:asc",
+      columns: [
+        { id: "rating", hidden: false },
+        { id: "genre", hidden: true },
+      ],
     },
   },
-  play: async ({ canvas, canvasElement }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Gruppieren" }));
+  play: async ({ canvas }) => {
+    const headers = canvas.getAllByRole("columnheader");
+    await expect(headers[1]).toHaveTextContent("Bewertung");
     await expect(
-      await within(canvasElement.ownerDocument.body).findByRole(
-        "menuitemradio",
-        {
-          name: "Bewertung beim ersten Kinobesuch",
-        },
-      ),
-    ).toBeVisible();
+      canvas.queryByRole("columnheader", { name: "Genre" }),
+    ).toBeNull();
   },
 };
 export const Grouped: Story = {

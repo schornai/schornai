@@ -764,6 +764,22 @@ describe("platform management operations", () => {
       { id: "agents", preferences: { view: "table" } },
       c,
     );
+    const tableViewId = `/app/databases/${userId}/${userId}`;
+    const columns = [
+      { id: "rating", hidden: false },
+      { id: "genre", hidden: true },
+    ];
+    await execute(
+      "platform_view_preferences_update",
+      { id: tableViewId, preferences: { columns } },
+      c,
+    );
+    expect(io.setUserConfig).toHaveBeenCalledWith(
+      userId,
+      `groupSortView-${tableViewId}`,
+      { columns },
+      { supabase },
+    );
     await execute(
       "platform_personal_mcp_disconnect",
       { serverUrl: "https://mcp.test" },
