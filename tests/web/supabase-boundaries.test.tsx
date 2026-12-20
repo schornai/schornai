@@ -9,7 +9,10 @@ import { createSupabaseServerClient } from "../../apps/web/lib/supabase/createSu
 import { createSupabaseServiceRoleClient } from "../../apps/web/lib/supabase/createSupabaseServiceRoleClient";
 import { saveCreateSupabaseServiceRoleClient } from "../../apps/web/lib/supabase/saveCreateSupabaseServiceRoleClient";
 import { saveGetSupabaseServiceRoleConfig } from "../../apps/web/lib/supabase/saveGetSupabaseServiceRoleConfig";
-import { useSessionToken } from "../../apps/web/lib/supabase/use-session-token";
+import {
+  createRealtimeSession,
+  useSessionToken,
+} from "../../apps/web/lib/supabase/use-session-token";
 import { SUPABASE_COOKIE_NAME } from "../../apps/web/lib/supabase/_shared";
 import { createChunks, stringToBase64URL } from "@supabase/ssr";
 const mocks = vi.hoisted(() => ({
@@ -245,5 +248,87 @@ describe("Supabase HTTP and session boundaries", () => {
     });
     expect(result.current).toBe("refreshed");
     unmount();
+  });
+  it("renews before expiry, observes silent cookie replacement and cancels renewal on unmount", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("cookieStore", undefined);
+    const setSession = (access_token: string) => {
+      const session = { access_token, expires_at: Date.now() / 1000 + 60 };
+      document.cookie = `${SUPABASE_COOKIE_NAME}=base64-${stringToBase64URL(JSON.stringify(session))}`;
+    };
+    try {
+      setSession("first");
+      const refresh = vi.fn(() => setSession("second"));
+      const realtime = createRealtimeSession(refresh);
+      const { result, unmount } = renderHook(() => useSessionToken(realtime));
+      act(() => {
+        vi.advanceTimersByTime(44_999);
+      });
+      expect(refresh).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(1_001);
+      });
+      expect(refresh).toHaveBeenCalledOnce();
+      expect(result.current).toBe("second");
+      act(() => {
+        vi.advanceTimersByTime(44_000);
+      });
+      expect(refresh).toHaveBeenCalledTimes(2);
+      unmount();
+      act(() => {
+        window.dispatchEvent(new Event("pageshow"));
+        vi.advanceTimersByTime(90_000);
+      });
+      expect(refresh).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("waits for visibility and connectivity, throttles unsuccessful renewal and stops on logout", () => {
+    vi.useFakeTimers();
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      const refresh = vi.fn();
+      const session = {
+        access_token: "expired",
+        expires_at: Date.now() / 1000 - 3600,
+      };
+      document.cookie = `${SUPABASE_COOKIE_NAME}=base64-${stringToBase64URL(JSON.stringify(session))}`;
+      const realtime = createRealtimeSession(refresh);
+      const { result, unmount } = renderHook(() => useSessionToken(realtime));
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      hidden.mockReturnValue(false);
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      expect(refresh).not.toHaveBeenCalled();
+      online.mockReturnValue(true);
+      act(() => {
+        window.dispatchEvent(new Event("online"));
+        window.dispatchEvent(new Event("pageshow"));
+        window.dispatchEvent(new Event("focus"));
+        vi.advanceTimersByTime(29_999);
+      });
+      expect(refresh).toHaveBeenCalledOnce();
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(refresh).toHaveBeenCalledTimes(2);
+      act(() => {
+        document.cookie = `${SUPABASE_COOKIE_NAME}=; Max-Age=0`;
+        mocks.listeners.forEach((notify) => notify());
+        vi.advanceTimersByTime(60_000);
+      });
+      expect(result.current).toBeUndefined();
+      expect(refresh).toHaveBeenCalledTimes(2);
+      unmount();
+    } finally {
+      hidden.mockRestore();
+      online.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });

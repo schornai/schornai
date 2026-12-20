@@ -67,6 +67,10 @@ it("tracks synchronization and disconnection and detaches listeners when the pro
     original.emit("synced", { state: true });
   });
   expect(result.current).toBe(true);
+  act(() => original.emit("authenticationFailed", { reason: "Unauthorized" }));
+  expect(result.current).toBe(false);
+  act(() => original.emit("synced", { state: true }));
+  expect(result.current).toBe(true);
   act(() => original.emit("status", { status: "disconnected" }));
   expect(result.current).toBe(false);
   act(() => original.emit("status", { status: "connected" }));
@@ -76,6 +80,8 @@ it("tracks synchronization and disconnection and detaches listeners when the pro
   expect(result.current).toBe(false);
   expect(original.listenerCount("status")).toBe(0);
   expect(original.listenerCount("synced")).toBe(0);
+  expect(original.listenerCount("close")).toBe(0);
+  expect(original.listenerCount("authenticationFailed")).toBe(0);
   unmount();
   expect(realtime.provider.listenerCount("status")).toBe(0);
   expect(realtime.provider.listenerCount("synced")).toBe(0);

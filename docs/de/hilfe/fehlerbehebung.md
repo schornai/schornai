@@ -14,6 +14,9 @@ meta:
       "apps/web/app/(settings)/settings/workspace/[workspaceId]/_components/WorkspaceEditorPermissions.tsx",
       "apps/web/app/(settings)/settings/user/[userId]/_components/UserResetKey.tsx",
       "apps/web/app/_actions/storageQueueProcessFiles.ts",
+      "apps/web/lib/RealtimeProvider.tsx",
+      "apps/web/lib/RealtimeRoom.tsx",
+      "apps/web/lib/supabase/use-session-token.ts",
       "apps/web/app/i18n/locales/de/agent.json",
       "apps/web/app/i18n/locales/de/common.json",
       "apps/web/app/i18n/locales/de/transcriber.json",
@@ -35,6 +38,12 @@ Beginne mit dem betroffenen Ablauf und der genauen Meldung. Notiere Zeitpunkt, R
 Prüfe, ob der Agent noch existiert und du Zugriff auf seinen Arbeitsplatz hast. Verwende die Agentenübersicht statt eines möglicherweise veralteten Links. Fehlt nach einer Rollenänderung weiter der Zugriff, gib der Administration die betroffene URL und deine sichtbare Rolle.
 
 Eine **vorgeschlagene Nachricht** öffnet einen neuen Chat und füllt die Texteingabe. Sie wird erst mit **Senden** oder `Enter` abgeschickt.
+
+## Nach einer Pause fehlen Live-Aktualisierungen
+
+Bring den Tab in den Vordergrund und prüfe deine Netzwerkverbindung. Sobald du wieder online bist, versucht schorn.ai bei Bedarf, deine Sitzung zu erneuern und die geöffneten Inhalte erneut abzugleichen. Du kannst einen angefangenen Entwurf dabei offen lassen.
+
+Erscheint die [Anmeldung](../signin/index.md), melde dich erneut an. Bleibt die Live-Verbindung in mehreren Bereichen unterbrochen, bitte die Administration, die Erreichbarkeit des Realtime-Dienstes zu prüfen.
 
 ## „Senden“ ist nicht verfügbar
 
