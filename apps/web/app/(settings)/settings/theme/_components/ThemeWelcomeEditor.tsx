@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeLanguageHeader } from "./ThemeLanguageHeader";
 import { useId } from "react";
 import { Eye, X } from "lucide-react";
 import { useT } from "next-i18next/client";
@@ -7,10 +8,7 @@ import { Button } from "@schornio/aibox-package-ui/components/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
-  CardHeader,
-  CardTitle,
 } from "@schornio/aibox-package-ui/components/card";
 import {
   Collapsible,
@@ -32,6 +30,7 @@ import {
   normalizeWelcomeMessage,
   welcomeMessageSettingsSchema,
 } from "@/lib/themeSettings";
+import { withDefaultLanguage } from "@/lib/themeEditorSettings";
 import { ThemeLanguageAdd } from "./ThemeLanguageAdd";
 import { getThemeLanguageName, getThemeLocalized } from "@/lib/themeLanguages";
 
@@ -66,14 +65,15 @@ export function ThemeWelcomeEditor({
             return (
               <Collapsible key={language}>
                 <Card>
-                  <CardHeader>
-                    <CardTitle>{languageLabel}</CardTitle>
-                    {Object.keys(normalized)[0] === language && (
-                      <CardDescription>
-                        {t("descriptionDefault")}
-                      </CardDescription>
-                    )}
-                  </CardHeader>
+                  <ThemeLanguageHeader
+                    language={languageLabel}
+                    defaultDescription={t("descriptionDefault")}
+                    isDefault={Object.keys(normalized)[0] === language}
+                    disabled={disabled || !normalized[language]}
+                    onSetDefault={() =>
+                      onChange(withDefaultLanguage(localized, language))
+                    }
+                  />
                   <CardContent>
                     <FieldGroup>
                       <Field>

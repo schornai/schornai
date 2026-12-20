@@ -37,8 +37,9 @@ export function ThemeEditorDiscardChanges({
       <AlertDialogTrigger
         render={
           <ButtonDiscardChanges
-            objA={savedSettings}
-            objB={settings}
+            // The first variant is significant. The generic comparison sorts object keys.
+            objA={JSON.stringify(savedSettings)}
+            objB={JSON.stringify(settings)}
             disabled={disabled}
             aria-label={t("labelDiscardTheme")}
           />

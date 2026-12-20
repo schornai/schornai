@@ -659,11 +659,31 @@ describe("platform management operations", () => {
     ).rejects.toThrow("SSO_NOT_CONFIGURED");
   });
   it("reads theme settings and resolves model discovery credentials without returning them", async () => {
-    io.getSystemConfig.mockImplementation(async (key) => ({ key }));
+    const themeSettings = {
+      theme: JSON.stringify({
+        version: "theme-v2",
+        logo: { de: { url: "/de.svg" }, en: { url: "/en.svg" } },
+      }),
+      welcomeMessage: JSON.stringify({
+        localized: { en: "Welcome", de: "Hallo" },
+      }),
+      accessMessage: JSON.stringify({
+        localized: { fr: { subject: "Accès", body: "Bonjour" } },
+      }),
+    };
+    io.getSystemConfig.mockImplementation(
+      async (key: keyof typeof themeSettings) => themeSettings[key],
+    );
     expect(await execute("platform_theme_get")).toEqual({
-      theme: { key: "theme" },
-      welcomeMessage: { key: "welcomeMessage" },
-      accessMessage: { key: "accessMessage" },
+      ...themeSettings,
+      defaultLanguages: {
+        logo: "de",
+        welcomeMessage: "en",
+        accessMessage: "fr",
+      },
+      designPresets: expect.arrayContaining([
+        expect.objectContaining({ id: "modern" }),
+      ]),
     });
     io.getExternalAIModelConnection.mockResolvedValue({
       config: {

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { designPresets } from "@schornio/aibox-package-database/config/themeDesign";
 import { ThemeEditor } from "../../../../../app/(settings)/settings/theme/_components/ThemeEditor";
 
 const meta = {
@@ -56,6 +57,20 @@ export const Empty: Story = {
 };
 export const Pending: Story = { parameters: { scenario: "pending" } };
 export const Error: Story = { parameters: { scenario: "error" } };
+
+export const Design: Story = {
+  parameters: {
+    nextjs: {
+      navigation: { pathname: "/settings/theme", query: { view: "design" } },
+    },
+  },
+  args: {
+    defaultTheme: {
+      version: "theme-v2",
+      design: designPresets.find((preset) => preset.id === "nature")!.design,
+    },
+  },
+};
 
 export const Texts: Story = {
   parameters: {

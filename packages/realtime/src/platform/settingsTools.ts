@@ -8,7 +8,17 @@ import { samlMappingSchema } from "@schornio/aibox-database/sso/_schemas";
 import { ssoProviderInputSchema } from "@schornio/aibox-database/sso/_schemas";
 import { z } from "zod";
 import type { PlatformContext, platformRegistry } from "./registry.ts";
-import { themeEditorSettingsSchema } from "@schornio/aibox-database/config/themeEditorSettings";
+import {
+  themeDefaultLanguages,
+  themeEditorSettingsSchema,
+} from "@schornio/aibox-database/config/themeEditorSettings";
+import { themeSchema } from "@schornio/aibox-database/config/theme";
+import {
+  normalizeThemeSettings,
+  normalizeWelcomeMessage,
+  welcomeMessageSettingsSchema,
+} from "@schornio/aibox-database/config/themeSettings";
+import { designPresets } from "@schornio/aibox-database/config/themeDesign";
 import { saveThemeSettings } from "@schornio/aibox-database/config/saveThemeSettings";
 import { getSystemConfig } from "@schornio/aibox-database/config/getSystemConfig";
 import { getSSOProvider } from "@schornio/aibox-database/sso/getSSOProvider";
@@ -21,6 +31,14 @@ import { externalModelDiscoverySchema } from "@schornio/aibox-database/aiModel/e
 import { listExternalModels } from "../models/listExternalModels.ts";
 import { ArtifactCatalogSession } from "../documents/artifactCatalog/ArtifactCatalogSession.ts";
 
+function parseSetting(value: string | undefined): unknown {
+  try {
+    return JSON.parse(value ?? "null");
+  } catch {
+    return undefined;
+  }
+}
+
 export function addSettingsTools(
   context: PlatformContext,
   { add }: ReturnType<typeof platformRegistry>,
@@ -32,26 +50,36 @@ export function addSettingsTools(
   };
   add(
     "platform_theme_get",
-    "Read saved theme, welcome messages and account invitation templates. Missing values use application defaults.",
+    "Read saved theme, welcome messages and account invitation templates, plus available designPresets and the defaultLanguages for logo, welcomeMessage and accessMessage. Missing values use application defaults.",
     "admin",
     true,
     z.object({}),
-    async () =>
-      Object.fromEntries(
-        await Promise.all(
-          ["theme", "welcomeMessage", "accessMessage"].map(async (key) => [
-            key,
-            await getSystemConfig(
-              key as "theme" | "welcomeMessage" | "accessMessage",
-              options,
-            ),
-          ]),
-        ),
-      ),
+    async () => {
+      const [theme, welcomeMessage, accessMessage] = await Promise.all([
+        getSystemConfig("theme", options),
+        getSystemConfig("welcomeMessage", options),
+        getSystemConfig("accessMessage", options),
+      ]);
+      const parsedTheme = themeSchema.safeParse(parseSetting(theme)).data;
+      const welcome = welcomeMessageSettingsSchema.safeParse(
+        parseSetting(welcomeMessage),
+      ).data;
+      return {
+        theme,
+        welcomeMessage,
+        accessMessage,
+        designPresets,
+        defaultLanguages: themeDefaultLanguages({
+          theme: normalizeThemeSettings(parsedTheme ?? { version: "theme-v2" }),
+          welcomeMessage: normalizeWelcomeMessage(welcome?.localized ?? {}),
+          accessMessage: parseAccessMessageTemplates(accessMessage),
+        }),
+      };
+    },
   );
   add(
     "platform_theme_update",
-    "Save theme colors/logos, localized welcome messages and account invitation templates atomically. Replaces these settings; read existing settings first.",
+    "Replace theme, localized welcome messages and account invitation templates atomically. Read platform_theme_get first. Set defaultLanguages.logo, .welcomeMessage and .accessMessage to existing language keys independently. Omitted defaults use the first variant supplied. Set theme.design to a preset's design or customize its primary (#RRGGBB), base, radius (px), font and heading. Heading body follows the text font. Omit design to restore schorn.ai.",
     "admin",
     false,
     themeEditorSettingsSchema,

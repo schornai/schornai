@@ -134,6 +134,13 @@ describe("system config models", () => {
     });
     const theme = {
       version: "theme-v2",
+      design: {
+        base: "gray",
+        font: "system",
+        heading: "body",
+        primary: "#123abc",
+        radius: 12,
+      } as const,
       colors: [
         {
           id: "color",
@@ -145,6 +152,14 @@ describe("system config models", () => {
     };
     mocks.configs.theme = JSON.stringify(theme);
     expect(await getSystemConfigTheme()).toEqual(theme);
+    mocks.configs.theme = JSON.stringify({
+      ...theme,
+      design: { ...theme.design, font: "remote" },
+    });
+    expect(await getSystemConfigTheme()).toEqual({
+      ...theme,
+      design: undefined,
+    });
   });
   it("uses the v2 model first, then the legacy ID, then no model", async () => {
     expect(await getSystemConfigDefaultModel()).toBeUndefined();

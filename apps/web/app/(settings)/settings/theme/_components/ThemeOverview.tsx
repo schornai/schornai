@@ -1,21 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
-import {
-  ChevronsUpDown,
-  Image,
-  Info,
-  Palette,
-  Pencil,
-  Type,
-} from "lucide-react";
-import { useT } from "next-i18next/client";
 import {
   Alert,
   AlertDescription,
 } from "@schornio/aibox-package-ui/components/alert";
-import { Badge } from "@schornio/aibox-package-ui/components/badge";
-import { Button } from "@schornio/aibox-package-ui/components/button";
 import {
   Card,
   CardContent,
@@ -23,26 +11,44 @@ import {
   CardHeader,
 } from "@schornio/aibox-package-ui/components/card";
 import {
+  ChevronsUpDown,
+  Image,
+  Info,
+  Palette,
+  Pencil,
+  SwatchBook,
+  Type,
+} from "lucide-react";
+import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@schornio/aibox-package-ui/components/collapsible";
-import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
-import { ContainerStyled } from "@schornio/aibox-package-ui/components/container-styled";
-import { LogoSchornAI } from "@schornio/aibox-package-ui/components/logo-schornai";
-import { MarkdownProse } from "@schornio/aibox-package-ui/components/markdown-prose";
-import { Separator } from "@schornio/aibox-package-ui/components/separator";
-import { cn } from "@schornio/aibox-package-ui/lib/utils";
-import { getThemeLocalized } from "@/lib/themeLanguages";
-import { InfoActions } from "../../../../_components/InfoActions";
-import { InfoTitle } from "../../../../_components/InfoTitle";
-import { useDefaultColors } from "@/lib/useDefaultColors";
-import type { Theme } from "@/lib/theme";
+import {
+  defaultDesign,
+  designPresetId,
+} from "@schornio/aibox-package-database/config/themeDesign";
 import {
   isThemeLogoUrl,
   normalizeThemeSettings,
   normalizeWelcomeMessage,
 } from "@/lib/themeSettings";
+import { Badge } from "@schornio/aibox-package-ui/components/badge";
+import { Button } from "@schornio/aibox-package-ui/components/button";
+import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
+import { ContainerStyled } from "@schornio/aibox-package-ui/components/container-styled";
+import { InfoActions } from "../../../../_components/InfoActions";
+import { InfoTitle } from "../../../../_components/InfoTitle";
+import { LogoSchornAI } from "@schornio/aibox-package-ui/components/logo-schornai";
+import { MarkdownProse } from "@schornio/aibox-package-ui/components/markdown-prose";
+import type { ReactNode } from "react";
+import { Separator } from "@schornio/aibox-package-ui/components/separator";
+import type { Theme } from "@/lib/theme";
+import { cn } from "@schornio/aibox-package-ui/lib/utils";
+import { fontNames } from "@/lib/themeDesign";
+import { getThemeLocalized } from "@/lib/themeLanguages";
+import { useDefaultColors } from "@/lib/useDefaultColors";
+import { useT } from "next-i18next/client";
 
 function ThemeOverviewSection({
   icon,
@@ -109,12 +115,17 @@ export function ThemeOverview({
   savedTheme: Theme;
   welcomeMessage: Record<string, string>;
   savedWelcomeMessage: Record<string, string>;
-  onEdit: (tab: "logos" | "texts" | "colors") => void;
+  onEdit: (tab: "logos" | "texts" | "colors" | "design") => void;
 }) {
   const { t, i18n } = useT("settings", {
     keyPrefix: "_components.ThemeOverview",
   });
   const { t: tCommon } = useT("common");
+  const { t: tDesign } = useT("settings", {
+    keyPrefix: "_components.ThemeDesignTab",
+  });
+  const design = theme.design ?? defaultDesign;
+  const preset = designPresetId(design);
   const defaultColors = useDefaultColors();
   const colors = theme.colors ?? defaultColors;
   const normalizedTheme = normalizeThemeSettings(theme);
@@ -207,6 +218,34 @@ export function ThemeOverview({
                 </div>
               ))}
               {colors.length === 0 && t("descriptionEmptyColors")}
+            </div>
+          </ThemeOverviewSection>
+          <ThemeOverviewSection
+            icon={<SwatchBook />}
+            title={t("labelDesign")}
+            summary={
+              preset ? tDesign("presets." + preset) : t("labelCustomDesign")
+            }
+            changed={
+              JSON.stringify(theme.design) !== JSON.stringify(savedTheme.design)
+            }
+            editLabel={t("labelEditDesign")}
+            onEdit={() => onEdit("design")}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className="size-4 rounded-full border"
+                style={{ backgroundColor: design.primary }}
+              />
+              <span dir="ltr">{design.primary}</span> ·{" "}
+              {tDesign("bases." + design.base)} · {design.radius} px ·{" "}
+              {design.font === "system"
+                ? tDesign("labelSystem")
+                : fontNames[design.font]}{" "}
+              ·{" "}
+              {design.heading === "body"
+                ? tDesign("labelBody")
+                : fontNames[design.heading]}
             </div>
           </ThemeOverviewSection>
         </div>

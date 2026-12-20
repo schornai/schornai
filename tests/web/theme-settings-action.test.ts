@@ -1,6 +1,12 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { database } from "../helpers/supabase";
 import { revalidatePath, updateTag } from "next/cache";
+import { getThemeLocalized } from "../../apps/web/lib/themeLanguages";
+import {
+  getAccessMessageTemplate,
+  parseAccessMessageTemplates,
+} from "../../apps/web/lib/accessMessage";
+import { themeSchema } from "../../apps/web/lib/theme";
 
 const state = vi.hoisted(() => ({
   claims: "admin" as unknown,
@@ -35,7 +41,16 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }));
 import { updateThemeSettings } from "../../apps/web/app/(settings)/settings/theme/_actions/updateThemeSettings";
 
 const input = {
-  theme: { version: "theme-v2" as const },
+  theme: {
+    version: "theme-v2" as const,
+    design: {
+      base: "gray",
+      font: "system",
+      heading: "body",
+      primary: "#123abc",
+      radius: 12,
+    } as const,
+  },
   welcomeMessage: { de: "Welcome", en: "  " },
   accessMessage: { de: { subject: "Access", body: "Hello {{firstName}}" } },
 };
@@ -68,6 +83,46 @@ it("saves all sections in a single atomic upsert and invalidates all consumers",
   expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   expect(revalidatePath).toHaveBeenCalledWith("/settings/user/new");
 });
+it("persists each default through serialization while exact language matches take priority", async () => {
+  const { supabase, builders } = database({ system_settings: {} });
+  state.service = supabase;
+  const logo = { de: { url: "/de.svg" }, en: { url: "/en.svg" } };
+  const welcomeMessage = { de: "Hallo", en: "Hello", fr: "Bonjour" };
+  const accessMessage = {
+    de: { subject: "Zugang", body: "Hallo" },
+    en: { subject: "Account", body: "Hello" },
+  };
+  await updateThemeSettings({
+    theme: { version: "theme-v2", logo },
+    welcomeMessage,
+    accessMessage,
+    defaultLanguages: { logo: "en", welcomeMessage: "fr", accessMessage: "en" },
+  });
+  const rows = builders.system_settings.upsert.mock.calls[0][0];
+  const saved = Object.fromEntries(
+    rows.map(({ key, value }: { key: string; value: string }) => [key, value]),
+  );
+  const logos = themeSchema.parse(JSON.parse(saved.theme)).logo;
+  const texts = JSON.parse(saved.welcomeMessage).localized;
+  const templates = parseAccessMessageTemplates(saved.accessMessage);
+  expect(getThemeLocalized(logos, "it")).toEqual(logo.en);
+  expect(getThemeLocalized(texts, "it")).toEqual(welcomeMessage.fr);
+  expect(getAccessMessageTemplate(templates, "it")).toEqual(accessMessage.en);
+  expect(getThemeLocalized(logos, "de")).toEqual(logo.de);
+  expect(getThemeLocalized(texts, "de")).toEqual(welcomeMessage.de);
+  expect(getAccessMessageTemplate(templates, "de")).toEqual(accessMessage.de);
+});
+
+it.each([{ logo: "de" }, { welcomeMessage: "en" }, { accessMessage: "fr" }])(
+  "rejects a missing or blank default before writing %j",
+  async (defaultLanguages) => {
+    await expect(
+      updateThemeSettings({ ...input, defaultLanguages }),
+    ).rejects.toThrow();
+    expect(state.createService).not.toHaveBeenCalled();
+  },
+);
+
 it.each([undefined, [], [{ organization_id: "workspace", role: "admin" }]])(
   "rejects non-global-admin claims before creating a privileged client: %j",
   async (claims) => {
@@ -77,6 +132,15 @@ it.each([undefined, [], [{ organization_id: "workspace", role: "admin" }]])(
   },
 );
 it("validates every section before writing anything", async () => {
+  await expect(
+    updateThemeSettings({
+      ...input,
+      theme: {
+        ...input.theme,
+        design: { ...input.theme.design, primary: "invalid" },
+      },
+    }),
+  ).rejects.toThrow();
   await expect(
     updateThemeSettings({
       ...input,
