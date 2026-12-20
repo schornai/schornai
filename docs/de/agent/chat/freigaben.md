@@ -8,10 +8,12 @@ meta:
   role_scope: "Gespräch und Zielressource"
   prerequisites: "Für die Anzeige einer Freigabe: ein Werkzeug mit aktivierter Bestätigung in der Agentenrolle."
   status: "verfügbar"
-  last_verified: "2026-12-01"
+  last_verified: "2026-12-19"
   source_files:
     [
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApproval.tsx",
+      "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/PlatformToolPreview.tsx",
+      "apps/realtime/src/chat/tools/database/tools.ts",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatComposeMessageContext.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatCancelGeneration.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApprovalStorageWriteFile.tsx",
@@ -41,6 +43,12 @@ Die Rückfrage unten im Chat erscheint, sobald die laufende Generierung beendet 
 4. Warte, bis die Entscheidung verarbeitet wurde und der Chat weiterläuft.
 
 ![Schreibfreigabe mit eingeblendetem Dokumentinhalt](../../assets/chat-freigabe.png)
+
+## Datenbankzeilen
+
+Ist bei einer [Datenbankverbindung der Rolle](../edit/rollen.md#datenbank-anbinden) **Vor Änderungen nachfragen** gewählt, erscheint vor jedem Anlegen, Ändern oder Löschen einer Zeile eine eigene Rückfrage. Prüfe Datenbank, Tabelle und bei bestehenden Zeilen die Zeilen-ID. Vergleiche beim Anlegen oder Ändern auch die vorgeschlagenen Spalten und Werte. Ein Löschauftrag betrifft die ganze Zeile. Öffne bei Unklarheiten die [Datenbank](../../app/databases.md), um den aktuellen Inhalt zu prüfen.
+
+Du brauchst mindestens die Rolle **Bearbeiter:in** im Arbeitsplatz der Datenbank. Auch nach deiner Freigabe kann eine Änderung scheitern, etwa wenn jemand gerade die Zeile bearbeitet.
 
 ## Dokument speichern
 
@@ -78,6 +86,8 @@ Die einzelne Freigabe ändert keine Arbeitsplatzrechte. Bei automatisch erlaubte
 
 - `platform_chat_tool_approval`: Exakte offene Werkzeuganfrage freigeben oder ablehnen. Mindeststufe: **Benutzer:in**.
 - `platform_chat_read`: Chatnachrichten und Zustand lesen. Mindeststufe: **Benutzer:in**.
+
+Die Freigabe einer offenen Anfrage von `database-add-row`, `database-update-row` oder `database-delete-row` gilt jeweils für die angezeigte Zeile und Aktion. Die Ausführung setzt die entsprechende Rollenverbindung und Bearbeitungsrechte im Zielarbeitsplatz voraus.
 
 Die persönliche OAuth-Zustimmung erteilst du im Browser.
 

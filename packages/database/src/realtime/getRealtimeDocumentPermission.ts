@@ -1,4 +1,5 @@
 import { parseAutomationRunsDocumentName } from "../automation/_realtime.ts";
+import { parseDatabaseDocumentName } from "../database/_realtime.ts";
 import type { SupabaseClient } from "../_shared/_types.ts";
 
 const uuid =
@@ -40,6 +41,16 @@ export async function getRealtimeDocumentPermission(
     )
   ) {
     return isAdmin ? "read" : undefined;
+  }
+
+  const databaseId = parseDatabaseDocumentName(documentName);
+  if (databaseId) {
+    const { data, error } = await supabase
+      .from("workspace_databases")
+      .select("id")
+      .eq("id", databaseId)
+      .maybeSingle();
+    return !error && data ? "read" : undefined;
   }
 
   const automationId = parseAutomationRunsDocumentName(documentName);

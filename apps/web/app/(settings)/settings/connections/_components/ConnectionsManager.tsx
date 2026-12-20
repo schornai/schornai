@@ -216,7 +216,7 @@ export function ConnectionsManager({
               <SlidersHorizontal />
               {t("labelOptions")}
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-fit">
+            <DropdownMenuContent>
               <DropdownMenuGroup>
                 <DropdownMenuLabel>{t("labelView")}</DropdownMenuLabel>
                 {[

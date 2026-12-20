@@ -16,6 +16,7 @@ meta:
       "apps/web/lib/supabase/getWorkspaceAdminContext.ts",
       "apps/web/app/(settings)/me/permissions/page.tsx",
       "apps/web/lib/hasPermission.ts",
+      "packages/database/src/database/requireDatabaseAccess.ts",
       "packages/database/src/user/buildAccessToken.ts",
       "apps/web/app/(settings)/settings/workspace/[workspaceId]/page.tsx",
       "apps/web/app/(settings)/settings/_actions/updatePermission.ts",
@@ -31,13 +32,13 @@ Unter **Profil → Berechtigungen** findest du deine Rolle je Arbeitsplatz. Eine
 
 ## Arbeitsplatzrollen
 
-| Rolle                                                | Was sie im regulären Bedienablauf ermöglicht                                                                                                                                                                      |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Nicht berechtigt**                                 | Kein Zugriff auf die Inhalte dieses Arbeitsplatzes.                                                                                                                                                               |
-| **Benutzer:in** (`user`)                             | Agenten verwenden, eigene Chats und Transkriptionen bearbeiten, freigegebene Ablagen und deren Inhalte lesen und durchsuchen.                                                                                     |
-| **Bearbeiter:in** (`editor`)                         | Zusätzlich Dateien und verarbeitete Inhalte in gemeinsamen Dokumentenablagen bearbeiten, soweit die jeweilige Funktion angeboten wird.                                                                            |
-| **Arbeitsplatzadministrator:in** (`workspace-admin`) | Zusätzlich Agenten, Dokumentenablagen und Transkriptoren anlegen, konfigurieren und löschen sowie Name, Beschreibung und Dokumentation des eigenen Arbeitsplatzes bearbeiten.                                     |
-| **Administrator:in** (`admin`)                       | Zugriff auf alle Arbeitsplätze sowie Benutzer- und Mitgliederverwaltung, automatischer Beitritt, SSO-Zuweisungen, Arbeitsplatzverwaltung, Modelle, XRAG sowie Cluster mit Service, Aufgabenstapel und Artefakten. |
+| Rolle                                                | Was sie im regulären Bedienablauf ermöglicht                                                                                                                                                                               |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Nicht berechtigt**                                 | Kein Zugriff auf die Inhalte dieses Arbeitsplatzes.                                                                                                                                                                        |
+| **Benutzer:in** (`user`)                             | Agenten verwenden, eigene Chats und Transkriptionen bearbeiten, freigegebene Ablagen durchsuchen und [Datenbanken](../app/databases.md) samt Anhängen lesen.                                                               |
+| **Bearbeiter:in** (`editor`)                         | Zusätzlich Dateien und verarbeitete Inhalte in gemeinsamen Dokumentenablagen bearbeiten sowie Datenbankzeilen anlegen, ändern und löschen.                                                                                 |
+| **Arbeitsplatzadministrator:in** (`workspace-admin`) | Zusätzlich Agenten, Dokumentenablagen, Datenbanken und Transkriptoren anlegen, konfigurieren und löschen, Tabellen und Spalten verwalten sowie Name, Beschreibung und Dokumentation des eigenen Arbeitsplatzes bearbeiten. |
+| **Administrator:in** (`admin`)                       | Zugriff auf alle Arbeitsplätze sowie Benutzer- und Mitgliederverwaltung, automatischer Beitritt, SSO-Zuweisungen, Arbeitsplatzverwaltung, Modelle, XRAG sowie Cluster mit Service, Aufgabenstapel und Artefakten.          |
 
 Bei den Rollenangaben in den Metadaten dieser Dokumentation sind höhere Rollen eingeschlossen, sofern kein anderer Geltungsbereich angegeben ist. Eigene Chatdateien benötigen beispielsweise keine Bearbeiterrolle für eine gemeinsame Ablage.
 
@@ -69,6 +70,7 @@ Wird eine Aktion trotz passender angezeigter Rolle abgelehnt, notiere die betrof
 
 ## Zugehörige MCP-Werkzeuge
 
+- Die [Datenbankwerkzeuge](../app/databases.md#plattform-mcp-und-agentenwerkzeuge) erfordern je nach Vorgang die Stufe `user`, `editor` oder `workspace` und die entsprechende Arbeitsplatzrolle.
 - `platform_permissions_get`: Eigene Berechtigungen und Werkzeugstufe lesen. Mindeststufe: **Benutzer:in**.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../agent/edit/plattformzugriff.md).

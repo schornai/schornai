@@ -8,12 +8,17 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Eine Aufgabenbeschreibung und bei abweichender Modellauswahl ein verfügbares Sprachmodell."
   status: "verfügbar"
-  last_verified: "2026-11-08"
+  last_verified: "2026-12-19"
   source_files:
     [
       "apps/web/app/(main)/agent/_components/AgentEditorRole.tsx",
       "apps/web/app/(main)/agent/_components/AgentEditorRoleSettings.tsx",
       "apps/web/app/(main)/agent/_components/AgentEditorRoleTools.tsx",
+      "apps/web/app/(main)/agent/_components/AgentEditorRoleDatabaseMounts.tsx",
+      "apps/web/app/(main)/agent/_components/AgentInfoRoleDatabases.tsx",
+      "apps/realtime/src/chat/tools/database/tools.ts",
+      "packages/database/src/agent/requireDatabaseMounts.ts",
+      "packages/database/src/agent/_schemas.ts",
       "apps/realtime/src/chat/selectRole.ts",
       "apps/web/app/(main)/agent/_components/AgentEditorRoleSupport.tsx",
       "apps/web/app/(main)/agent/_components/AgentEditorRoleRemoveTool.tsx",
@@ -46,12 +51,33 @@ Unter **Modell überschreiben** kannst du ein anderes Modell als das Standardmod
 ## Verfügbare Werkzeuge
 
 - [Dokumentenablage anbinden](dokumentenablagen.md): Wissen lesen, suchen und je Freigabemodus schreiben.
+- [Datenbank anbinden](#datenbank-anbinden) für den Zugriff auf alle oder einzelne Tabellen.
 - [Internet-Zugriff](web.md): Webseiten abrufen oder über einen Suchanbieter suchen.
 - [Externes Werkzeug (MCP) anbinden](mcp.md): Funktionen eines eingerichteten externen Dienstes bereitstellen.
 
 **Chat Erweiterung** und **Taschenrechner** lassen sich unter **Werkzeuge** hinzufügen. Das Hinzufügen aktiviert das jeweilige Werkzeug. Seine Reiter bieten Einstellungen, Zurücksetzen und **Werkzeug entfernen** mit Bestätigung. Speichere anschließend den Agenten. **schorn.ai Plattform Zugang** öffnet einen eigenen [Plattformzugriff-Tab](plattformzugriff.md), in dem du die Freigaberegel je Zugriffsstufe einstellst.
 
 Die Reiter und die Rollenübersicht zeigen Chat Support, Taschenrechner und Plattformzugriff in dieser Reihenfolge. Alle drei werden beim Hinzufügen aktiviert; einen separaten Aktiv-Schalter gibt es nicht. **Werkzeug entfernen** entfernt die Konfiguration und den zugehörigen Reiter. Die Änderung gilt dauerhaft nach dem Speichern des Agenten. Über **Werkzeuge** kannst du die Funktion erneut hinzufügen. Ältere deaktivierte Konfigurationen erscheinen nicht als Reiter und können dort wieder hinzugefügt werden.
+
+## Datenbank anbinden
+
+1. Öffne in der Rolle **Werkzeuge → Datenbank anbinden**.
+2. Wähle im Reiter **Datenbanken** eine für dich zugängliche [Datenbank](../../app/databases.md).
+3. Wähle eine einzelne **Tabelle** oder **Alle aktuellen und künftigen Tabellen**. Die Auswahl der ganzen Datenbank schließt damit auch später angelegte Tabellen ein.
+4. Lege die **Berechtigung** fest. Über **Weitere Verbindung** kannst du für jede weitere Tabelle eine eigene Regel vergeben. Jede Tabelle darf pro Rolle nur einmal erfasst sein.
+5. Beschreibe im Rollenprompt, wann der Agent welche Tabellen verwenden soll. Speichere den Agenten.
+
+| Berechtigung                  | Verhalten im Chat                                                                                                                                    |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Nur lesen**                 | Der Agent kann die Tabellenstruktur lesen, Zeilen suchen und anzeigen. Das ist die Voreinstellung.                                                   |
+| **Vor Änderungen nachfragen** | Der Agent liest direkt. Das Anlegen, Ändern und Löschen einer Zeile erfordert jeweils eine [Freigabe im Chat](../chat/freigaben.md#datenbankzeilen). |
+| **Lesen und schreiben**       | Der Agent darf Zeilen ohne Rückfrage lesen, anlegen, ändern und löschen.                                                                             |
+
+Für ein Filmtagebuch kannst du etwa **Film** zum Nachschlagen mit **Nur lesen** verbinden und für **Kritik** die Einstellung **Vor Änderungen nachfragen** wählen. Bitte den Agenten im Prompt, den Film zuerst zu suchen, bei mehrdeutigen Treffern nachzufragen und die Kritik über die gefundene Zeilen-ID mit dem Film zu verknüpfen.
+
+Maßgeblich sind immer auch deine Rechte im Arbeitsplatz der Datenbank. Als **Benutzer:in** kannst du lesen, ab **Bearbeiter:in** auch schreiben. Gesperrte Zeilen kann der Agent weder ändern noch löschen. Das Ändern der Tabellenstruktur und das Übertragen von Dateien gehören nicht zu diesen Rollenwerkzeugen. Bei Anhängen sieht der Agent die gespeicherten Dateiangaben.
+
+Sobald eine Verbindung besteht, ersetzen diese Regeln für die Rolle die Datenbankwerkzeuge des [Plattformzugriffs](plattformzugriff.md). Bevor die Rolle über den Plattformzugriff eine Nachricht sendet oder einen fehlgeschlagenen Chat fortsetzt, fragt sie nach. Der beauftragte Agent kann andere Tabellenrechte haben. **Verbindung entfernen** löscht nach Bestätigung und Speichern nur die Verbindung. Entfernst du die letzte, können die allgemeinen Plattformrechte der Rolle wieder Zugriff auf weitere Datenbanken erlauben.
 
 ## Chat Support
 
@@ -78,6 +104,10 @@ Ergebnisse sind endliche reelle Zahlen mit JavaScript-Gleitkommapräzision, kein
 Eine gute Kontrolle ist ein neuer Chat mit einer passenden und einer unpassenden Anfrage. So erkennst du, ob Rollenauswahl und Prompt die gewünschte Abgrenzung vermitteln.
 
 ## Zugehörige MCP-Werkzeuge
+
+`platform_agent_create` und `platform_agent_update` speichern Datenbankverbindungen ab Stufe **Arbeitsplatzadministrator:in** mit Administrationsrechten im betroffenen Arbeitsplatz und Lesezugriff auf die gewählten Datenbanken und Tabellen. Jeder Eintrag unter `roles[].databaseMounts` enthält eine eindeutige `id`, die `databaseId` und eine `permission` mit dem Wert `read-only`, `confirm-write` oder `write`. Eine optionale `tableId` begrenzt den Zugriff auf eine Tabelle. Ohne sie gilt die Regel für die ganze Datenbank.
+
+Die rolleninternen Werkzeuge `database-list` und `database-read` lesen die freigegebene Struktur und Zeilen ab **Benutzer:in**. `database-add-row`, `database-update-row` und `database-delete-row` legen ab **Bearbeiter:in** je eine Zeile an, ändern oder löschen sie. Die Rollenregel kann dies weiter einschränken. Externe MCP-Clients verwenden dafür die [Plattformwerkzeuge für Datenbanken](../../app/databases.md) mit ihrer eigenen OAuth-Zustimmung.
 
 `platform_agent_get` liest die zugängliche Agentenkonfiguration ab Stufe **Benutzer:in**. `platform_agent_update` speichert Rollen einschließlich `toolCalculator` und `toolChatAwareness` ab Stufe **Arbeitsplatzadministrator:in**; erforderlich sind Administratorrechte im bisherigen und im Zielarbeitsplatz.
 

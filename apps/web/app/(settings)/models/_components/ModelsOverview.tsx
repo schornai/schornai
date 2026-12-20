@@ -176,7 +176,7 @@ export function ModelsOverview({
                 {optionsT("labelOptions")}
               </span>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-fit">
+            <DropdownMenuContent>
               <DropdownMenuGroup>
                 <DropdownMenuLabel>{optionsT("labelView")}</DropdownMenuLabel>
                 {controls.map((control) => (

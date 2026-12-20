@@ -8,13 +8,14 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Verwaltbarer Arbeitsplatz und verfügbares Sprachmodell."
   status: "verfügbar"
-  last_verified: "2026-11-19"
+  last_verified: "2026-12-19"
   source_files:
     [
       "apps/web/app/(main)/agent/new/page.tsx",
       "apps/web/app/(main)/agent/_components/AgentEditor.tsx",
       "apps/web/app/(main)/agent/_components/AgentEditorSettingsWorkspace.tsx",
       "apps/web/app/(main)/agent/_components/AgentEditorSettings.tsx",
+      "apps/web/app/(main)/agent/_components/AgentEditorRoleDatabaseMounts.tsx",
     ]
 ---
 
@@ -45,6 +46,8 @@ Verantwortlichen oder Termine.
 
 Für Antworten aus einer Dokumentenablage [binde diese in der Rolle ein](edit/dokumentenablagen.md). Nenne im Prompt den dort gewählten Agentenpfad, zum Beispiel `/wissen`.
 
+Soll der Agent Zeilen nachschlagen oder erfassen, [verbinde eine Datenbank oder einzelne Tabellen](edit/rollen.md#datenbank-anbinden). Beschreibe im Prompt, welche Angaben der Agent übernehmen soll und wann er nachfragen muss. Die Berechtigung **Vor Änderungen nachfragen** verlangt für jeden Schreibvorgang eine Freigabe.
+
 ## Ergebnis und typische Probleme
 
 Erst mit **Erstellen** werden Agent und globale ID gemeinsam gespeichert. Ist der automatische Vorschlag im Arbeitsplatz belegt, erhält er einen kurzen Zusatz. Ist eine selbst gewählte ID belegt, bleibt der Entwurf geöffnet und du kannst sie ändern.
@@ -58,3 +61,5 @@ Weiter: [Editor und Speichern](edit/index.md) · [Modelle und zusätzliche Funkt
 ## Zugehöriges MCP-Werkzeug
 
 Mit `platform_agent_create` können Arbeitsplatzadministrator:innen Agenten im verwalteten Arbeitsplatz erstellen. Das optionale Feld `globalId` legt die globale ID fest. Ohne Angabe wird sie aus dem Namen erzeugt. Eine bereits vergebene Wunsch-ID verhindert das Erstellen.
+
+Für Verbindungen in `roles[].databaseMounts` brauchst du Lesezugriff auf die gewählten Datenbanken und Tabellen. Die Schreibrechte der Personen im Chat werden bei der Verwendung geprüft.

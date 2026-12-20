@@ -1,3 +1,8 @@
+import { databaseColumnSchema } from "../../packages/database/src/database/_schema";
+import {
+  validateCells,
+  validateColumn,
+} from "../../packages/database/src/database/_validation";
 import { automationTriggerSchema } from "../../packages/database/src/automation/_schemas";
 import { getRealtimeDocumentPermission } from "../../packages/database/src/realtime/getRealtimeDocumentPermission";
 import { describe, expect, it, vi } from "vitest";
@@ -89,6 +94,24 @@ describe("seed matches application schemas", () => {
   const configs = [...sql.matchAll(/'(\{[^']*\})'/g)].map((match) =>
     JSON.parse(match[1]),
   );
+  it("links a valid example table and row to a role requiring write approval", () => {
+    const columns = databaseColumnSchema
+      .array()
+      .parse(JSON.parse(sql.match(/\$columns\$([\s\S]*?)\$columns\$/)![1]));
+    columns.forEach(validateColumn);
+    const values = JSON.parse(sql.match(/\$cells\$([\s\S]*?)\$cells\$/)![1]);
+    expect(validateCells(columns, values)).toEqual(values);
+    expect(Object.keys(values)).toEqual(columns.map((column) => column.id));
+    const role = agentConfigSchema.parse(
+      JSON.parse(sql.match(/\$film\$([\s\S]*?)\$film\$/)![1]),
+    ).roles[0]!;
+    const mount = role.databaseMounts![0]!;
+    expect(mount.permission).toBe("confirm-write");
+    expect(sql).toContain(
+      `VALUES ('${mount.tableId}', '${mount.databaseId}', 'Vorschläge'`,
+    );
+    expect(sql).toContain(`'${mount.tableId}',\n$cells$`);
+  });
   it("has a valid paused automation example", () => {
     const trigger = automationTriggerSchema.parse(
       JSON.parse(sql.match(/\$automation\$([\s\S]*?)\$automation\$/)![1]),
@@ -197,7 +220,7 @@ it("seed resources work with the unchanged realtime ID validation", async () => 
       /INSERT INTO public\.(organizations|transcribers|databases|chatbots) \(id,[\s\S]*?VALUES \('([^']+)'/g,
     ),
   ];
-  expect(rows).toHaveLength(5);
+  expect(rows).toHaveLength(6);
   const workspaceId = rows.find((row) => row[1] === "organizations")![2];
   const activityId = "00000000-0000-4000-8000-000000000001";
   for (const [, table, id] of rows) {

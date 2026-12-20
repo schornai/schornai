@@ -1,0 +1,752 @@
+// @vitest-environment jsdom
+import { client } from "./client-setup";
+import { EventEmitter } from "node:events";
+import { Doc } from "yjs";
+import type { ReactNode } from "react";
+import { beforeEach, afterEach, vi, it, expect } from "vitest";
+import {
+  act,
+  render,
+  screen,
+  cleanup,
+  fireEvent,
+  within,
+  waitFor,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { SidebarProvider } from "@schornio/aibox-package-ui/components/sidebar";
+import type {
+  DatabaseTable,
+  DatabaseColumn,
+  CellValue,
+} from "@schornio/aibox-package-database/database/_types";
+import { getDatabaseUpdates } from "@schornio/aibox-realtime/documents/database/_schema";
+import {
+  tableDisplay,
+  linkOptions,
+} from "../../apps/web/app/(main)/app/databases/[databaseId]/_components/tableDisplay";
+import { DatabaseGrid } from "../../apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseGrid";
+import { DatabaseView } from "../../apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseView";
+import { DatabaseColumnEditor } from "../../apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseColumnEditor";
+import { DatabaseCellEditor } from "../../apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseCellEditor";
+import { deleteColumn } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteColumn";
+import { deleteRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteRow";
+import { addTable } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/addTable";
+import { lockRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/lockRow";
+import { updateRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/updateRow";
+import {
+  films,
+  reviews,
+  journal,
+  editor,
+} from "../../apps/web/stories/(main)/app/databases/[databaseId]/fixtures";
+
+vi.mock("@/lib/RealtimeRoom", () => ({
+  RealtimeRoom: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("@hocuspocus/provider-react", () => ({
+  useHocuspocusProvider: () => provider,
+}));
+vi.mock("../../apps/web/app/_models/getDatabaseContext", () => ({
+  getDatabaseContext: vi.fn(),
+}));
+const provider = Object.assign(new EventEmitter(), {
+  document: new Doc(),
+  isSynced: true,
+});
+const grid = {
+  database: journal,
+  table: films,
+  canWrite: true,
+  canConfigure: true,
+};
+const openColumn = (column?: DatabaseColumn) => {
+  const onClose = vi.fn();
+  const onRemove = vi.fn();
+  render(
+    <DatabaseColumnEditor
+      {...grid}
+      column={column}
+      onClose={onClose}
+      onRemove={onRemove}
+    />,
+  );
+  return { onClose, onRemove };
+};
+function openCell(
+  type: DatabaseColumn["type"],
+  value: CellValue = null,
+  options?: Partial<DatabaseColumn>,
+) {
+  const onClose = vi.fn();
+  const column = { id: "test", name: "Test", type, ...options };
+  const result = render(
+    <DatabaseCellEditor
+      {...editor}
+      value={value}
+      column={column}
+      onClose={onClose}
+    />,
+  );
+  return { ...result, onClose };
+}
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    },
+  );
+  Element.prototype.scrollIntoView = vi.fn();
+  client.execute.mockReset();
+  client.params = new URLSearchParams();
+  client.actionErrored = false;
+  client.refresh.mockClear();
+  client.push.mockClear();
+  client.pending = false;
+  provider.document = new Doc();
+});
+afterEach(() => {
+  cleanup();
+  provider.document.destroy();
+  provider.removeAllListeners();
+});
+
+it("localizes numeric previews with half-up rounding, SI suffixes, percentages and currency", () => {
+  const table: DatabaseTable = {
+    ...films,
+    columns: [
+      { type: "number", id: "n", name: "n", scale: 3, fixedDecimals: 2 },
+      { type: "currency", id: "c", name: "c", fixedDecimals: 2 },
+      { type: "percent", id: "p", name: "p", fixedDecimals: 1 },
+      { type: "number", id: "a", name: "a", scale: 6 },
+      { type: "number", id: "b", name: "b", scale: 9 },
+    ],
+  };
+  const row = {
+    id: "preview",
+    values: { n: -1005, c: 1025.325, p: 12.25, a: 1000000, b: 1250000000 },
+  };
+  const { preview } = tableDisplay(table, [], "de-DE", ["Nein", "Ja"]);
+  expect(preview("n", row)).toBe("-1,01k");
+  expect(preview("c", row)).toMatch(/^1\.025,33\s€$/);
+  expect(preview("p", row)).toMatch(/^12,3\s%$/);
+  expect(preview("a", row)).toBe("1M");
+  expect(preview("b", row)).toBe("1,25G");
+  expect(
+    tableDisplay(table, [], "en-US", ["No", "Yes"]).preview("c", row),
+  ).toBe("€1,025.33");
+  expect(row.values.n).toBe(-1005);
+});
+
+it("renders dates without timezone shifts, links, durations and multi-value groups", () => {
+  const table: DatabaseTable = {
+    ...reviews,
+    columns: [
+      ...reviews.columns,
+      { type: "time", id: "at", name: "at" },
+      { type: "duration", id: "d", name: "d" },
+    ],
+  };
+  const row = {
+    ...reviews.rows[0]!,
+    values: { ...reviews.rows[0]!.values, at: "17:06", d: 3661 },
+  };
+  const display = tableDisplay(table, journal.tables, "en-US", ["No", "Yes"]);
+  expect(display.preview("film", row)).toBe("Die Reise zum Mond");
+  expect(display.preview("date", row)).toBe("Mar 30, 2026");
+  expect(display.preview("at", row)).toMatch(/5:06:00\sPM/);
+  expect(display.preview("d", row)).toBe("1 hr 1 min 1 sec");
+  expect(display.preview("d", { ...row, values: { d: 0 } })).toBe("0 sec");
+  expect(
+    display.functions.sort!("date", row, {
+      ...row,
+      values: { date: "2025-12-30" },
+    }),
+  ).toBeGreaterThan(0);
+  const filmsDisplay = tableDisplay(films, [], "de", ["Nein", "Ja"]);
+  expect(filmsDisplay.functions.group!("genre", films.rows[0]!)).toEqual(
+    new Set(["Science-Fiction", "Abenteuer"]),
+  );
+  expect(filmsDisplay.preview("seen", films.rows[2]!)).toBe("Nein");
+  expect(
+    filmsDisplay.functions.sort!("year", films.rows[0]!, films.rows[1]!),
+  ).toBeLessThan(0);
+  expect(
+    filmsDisplay.functions.sort!("title", films.rows[0]!, films.rows[1]!),
+  ).toBeLessThan(0);
+  expect(linkOptions(undefined, "en", ["No", "Yes"])).toEqual([]);
+  expect(
+    linkOptions(
+      {
+        ...films,
+        rows: [films.rows[0]!, { ...films.rows[0]!, id: "copy" }],
+      },
+      "en",
+      ["No", "Yes"],
+    ).map((item) => item.label),
+  ).toEqual(["Die Reise zum Mond · first", "Die Reise zum Mond · copy"]);
+  expect(
+    linkOptions({ ...films, columns: [], rows: [films.rows[0]!] }, "en", [
+      "No",
+      "Yes",
+    ]),
+  ).toEqual([{ value: "first", label: "first" }]);
+});
+
+it("refreshes on revisions and reconnection, and navigates to the new table after success", async () => {
+  render(<DatabaseView {...grid} />, { wrapper: SidebarProvider });
+  expect(client.refresh).toHaveBeenCalledTimes(1);
+  act(() => getDatabaseUpdates(provider.document).set("revision", "updated"));
+  expect(client.refresh).toHaveBeenCalledTimes(2);
+  act(() => provider.emit("status", { status: "disconnected" }));
+  expect(screen.getByText("descriptionConnecting")).toBeTruthy();
+  act(() => provider.emit("synced", { state: true }));
+  expect(client.refresh).toHaveBeenCalledTimes(3);
+  fireEvent.click(screen.getByLabelText("labelNewTable"));
+  const dialog = within(await screen.findByRole("dialog"));
+  fireEvent.change(dialog.getByLabelText("labelName"), {
+    target: { value: "Second" },
+  });
+  fireEvent.click(dialog.getByText("labelCreate"));
+  expect(client.execute).toHaveBeenCalledWith({
+    databaseId: journal.id,
+    name: "Second",
+  });
+  act(() =>
+    client.actionOptionsByAction
+      .get(addTable)
+      .onSuccess({ data: { id: "next" } }),
+  );
+  expect(client.push).toHaveBeenCalledWith(
+    "/app/databases/" + journal.id + "?table=next",
+  );
+});
+
+it("offers the first table only to administrators", () => {
+  const props = { ...grid, database: { ...journal, tables: [] } };
+  const result = render(<DatabaseView {...props} canConfigure={false} />, {
+    wrapper: SidebarProvider,
+  });
+  expect(screen.queryByText("labelNewTable")).toBeNull();
+  result.rerender(<DatabaseView {...props} />);
+  fireEvent.click(screen.getByText("labelNewTable"));
+  fireEvent.click(screen.getByText("labelCancel"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("renders each selected group and omits write actions for readers", () => {
+  const result = render(
+    <DatabaseGrid
+      {...grid}
+      preferences={{ group: "genre", sort: "year:desc" }}
+      canConfigure={false}
+      canWrite={false}
+    />,
+  );
+  expect(screen.getAllByText("Die Reise zum Mond")).toHaveLength(2);
+  expect(screen.getByText("labelEmpty")).toBeTruthy();
+  expect(screen.queryByLabelText("labelNewColumn")).toBeNull();
+  expect(screen.queryByLabelText("labelEditCell")).toBeNull();
+  expect(screen.queryByText("labelNewRow")).toBeNull();
+  result.rerender(
+    <DatabaseGrid {...grid} table={reviews} canConfigure={false} />,
+  );
+  expect(screen.getByText("Die Reise zum Mond")).toBeTruthy();
+  expect(screen.getByText(/fantastische/)).toBeTruthy();
+  expect(screen.getAllByLabelText("labelEditCell")).toHaveLength(
+    reviews.columns.length,
+  );
+});
+
+it("sorts and groups by selected columns with table-specific preferences", async () => {
+  const user = userEvent.setup();
+  client.pathname = "/app/databases/" + journal.id;
+  client.params = new URLSearchParams({
+    table: films.id,
+    group: "genre",
+    sort: "title:asc",
+  });
+  render(<DatabaseGrid {...grid} />);
+  await user.click(screen.getByRole("button", { name: /labelSort/ }));
+  await user.click(await screen.findByText("Jahr · labelDescending"));
+  expect(client.push).toHaveBeenLastCalledWith(
+    expect.stringContaining("sort=year%3Adesc"),
+  );
+  await user.click(screen.getByRole("button", { name: /labelGroup/ }));
+  await user.click(
+    (await screen.findAllByRole("menuitemradio", { name: "Gesehen" }))[0]!,
+  );
+  expect(client.push).toHaveBeenLastCalledWith(
+    expect.stringContaining("group=seen"),
+  );
+  fireEvent.click(screen.getByText("labelSaveView"));
+  expect(client.execute).toHaveBeenLastCalledWith({
+    id: client.pathname + "/" + films.id,
+    preferences: expect.objectContaining({ group: "genre", sort: "title:asc" }),
+  });
+  fireEvent.click(screen.getByText("labelReset"));
+  expect(client.push).toHaveBeenLastCalledWith(
+    client.pathname + "?table=" + films.id,
+  );
+});
+
+it("requires a row lock before editing, uses the latest value and saves only the edited cell", async () => {
+  const target = { databaseId: journal.id, tableId: films.id, rowId: "first" };
+  const inputLock = { ...target, columnId: "title" };
+  render(<DatabaseGrid {...grid} />);
+  expect(screen.getAllByLabelText("labelEditCell")).toHaveLength(15);
+  fireEvent.click(screen.getAllByLabelText("labelEditCell")[0]!);
+  expect(client.execute).toHaveBeenCalledWith(inputLock);
+  act(() =>
+    client.actionOptionsByAction.get(lockRow).onSuccess({
+      input: inputLock,
+      data: { value: "Changed elsewhere", lockToken: "token" },
+    }),
+  );
+  const input = await screen.findByDisplayValue("Changed elsewhere");
+  fireEvent.change(input, { target: { value: "New value" } });
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenLastCalledWith({
+    ...target,
+    lockToken: "token",
+    values: { title: "New value" },
+  });
+  act(() => client.actionOptionsByAction.get(updateRow).onSuccess());
+  expect(screen.queryByRole("dialog")).toBeNull();
+
+  fireEvent.click(screen.getAllByLabelText("labelEditCell")[0]!);
+  act(() =>
+    client.actionOptionsByAction.get(lockRow).onSuccess({
+      input: inputLock,
+      data: { value: null, lockToken: "second" },
+    }),
+  );
+  fireEvent.click(await screen.findByText("labelCancel"));
+  expect(client.execute).toHaveBeenLastCalledWith({
+    ...target,
+    lockToken: "second",
+  });
+});
+it("adds and confirms removal of rows, and confirms column removal separately", async () => {
+  render(<DatabaseGrid {...grid} />);
+  const target = { databaseId: journal.id, tableId: films.id };
+  fireEvent.click(screen.getByText("labelNewRow"));
+  expect(client.execute).toHaveBeenCalledWith({ ...target, values: {} });
+  fireEvent.click(screen.getAllByLabelText("labelDeleteRow")[0]!);
+  fireEvent.click(await screen.findByText("labelDelete"));
+  expect(client.execute).toHaveBeenCalledWith({ ...target, rowId: "first" });
+  act(() => client.actionOptionsByAction.get(deleteRow).onSuccess());
+  fireEvent.click(screen.getByLabelText("labelNewColumn"));
+  fireEvent.click(await screen.findByText("labelCancel"));
+  fireEvent.click(screen.getAllByLabelText("labelConfigure")[0]!);
+  fireEvent.click(await screen.findByText("labelDeleteColumn"));
+  fireEvent.click(await screen.findByText("labelDelete"));
+  expect(client.execute).toHaveBeenCalledWith({ ...target, columnId: "title" });
+  act(() => client.actionOptionsByAction.get(deleteColumn).onSuccess());
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+it("validates number settings and applies currency defaults", async () => {
+  const user = userEvent.setup();
+  openColumn();
+  await user.type(screen.getByLabelText("labelName"), "Price");
+  await user.click(screen.getByRole("combobox", { name: "labelColumnType" }));
+  await user.click(
+    await screen.findByRole("option", { name: "types.currency" }),
+  );
+  expect(
+    (screen.getByLabelText("labelDecimals") as HTMLInputElement).value,
+  ).toBe("2");
+  fireEvent.change(screen.getByLabelText("numeric.min"), {
+    target: { value: "10" },
+  });
+  fireEvent.change(screen.getByLabelText("numeric.defaultValue"), {
+    target: { value: "5" },
+  });
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(screen.getByText("errorColumn")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("numeric.min"), {
+    target: { value: "1" },
+  });
+  fireEvent.change(screen.getByLabelText("labelDescription"), {
+    target: { value: "Amount" },
+  });
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenCalledWith(
+    expect.objectContaining({
+      column: expect.objectContaining({
+        type: "currency",
+        currency: "EUR",
+        fixedDecimals: 2,
+        min: 1,
+        defaultValue: 5,
+        description: "Amount",
+      }),
+    }),
+  );
+  await user.click(screen.getByRole("switch"));
+  expect(screen.queryByLabelText("labelDecimals")).toBeNull();
+});
+it("prevents duplicate options and keeps the existing column type for populated cells", () => {
+  openColumn(films.columns[2]);
+  expect((screen.getByRole("combobox") as HTMLButtonElement).disabled).toBe(
+    true,
+  );
+  fireEvent.change(screen.getByLabelText("labelChoices"), {
+    target: { value: "red\nred" },
+  });
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(screen.getByText("errorChoices")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("labelChoices"), {
+    target: { value: "red\nblue" },
+  });
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenCalledWith(
+    expect.objectContaining({
+      column: expect.objectContaining({ options: ["red", "blue"] }),
+    }),
+  );
+});
+it.each([
+  ["number", "-1", -1],
+  ["duration", "120", 120],
+  ["phone", "+43 123", "+43 123"],
+  ["email", "me@example.com", "me@example.com"],
+  ["url", "https://example.com", "https://example.com"],
+  ["date", "2026-03-30", "2026-03-30"],
+  ["time", "00:45", "00:45"],
+  ["markdown", "**Test**", "**Test**"],
+  ["percent", "12.5", 12.5],
+] as const)("saves %s values using the shared type", (type, text, expected) => {
+  openCell(type);
+  fireEvent.change(
+    screen.getByLabelText(type === "duration" ? "labelSeconds" : "labelValue"),
+    { target: { value: text } },
+  );
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenCalledWith(
+    expect.objectContaining({ values: { test: expected } }),
+  );
+});
+it("edits choices, checkboxes and linked records", async () => {
+  const user = userEvent.setup();
+  openCell("select", ["Blue"], { multiple: true, options: ["Blue", "Green"] });
+  await user.click(screen.getByText("Blue"));
+  await user.click(screen.getByText("Green"));
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenCalledWith(
+    expect.objectContaining({ values: { test: ["Green"] } }),
+  );
+  cleanup();
+  openCell("checkbox");
+  await user.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenCalledWith(
+    expect.objectContaining({ values: { test: true } }),
+  );
+  cleanup();
+  openCell("link", null, { targetTableId: films.id });
+  await user.click(screen.getByRole("combobox"));
+  await user.click(await screen.findByRole("option", { name: "Metropolis" }));
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenCalledWith(
+    expect.objectContaining({ values: { test: "second" } }),
+  );
+});
+it("renews the lease during editing and surfaces a lost lease", () => {
+  vi.useFakeTimers();
+  openCell("rating", 3.5, { halfStars: true });
+  act(() => vi.advanceTimersByTime(20000));
+  expect(client.execute).toHaveBeenCalledWith({
+    databaseId: journal.id,
+    tableId: films.id,
+    rowId: "first",
+    lockToken: "lease",
+    columnId: "test",
+  });
+  cleanup();
+  client.actionErrored = true;
+  openCell("rating");
+  expect(screen.getByText("errorLease")).toBeTruthy();
+  expect(screen.getByText("errorCell")).toBeTruthy();
+  expect(
+    (screen.getByRole("button", { name: "labelSave" }) as HTMLButtonElement)
+      .disabled,
+  ).toBe(true);
+});
+it("checks file constraints, uploads binary content and removes the attachment from the draft", async () => {
+  const file = new File(["data"], "image.jpg", { type: "image/jpeg" });
+  const descriptor = {
+    path: "path",
+    name: file.name,
+    size: 4,
+    type: file.type,
+  };
+  vi.mocked(fetch).mockResolvedValueOnce(Response.json(descriptor));
+  openCell("attachment", null, { imagesOnly: true, multiple: true });
+  const input = screen.getByLabelText("labelAttachments");
+  fireEvent.change(input, {
+    target: { files: [new File(["binary"], "file.bin")] },
+  });
+  await screen.findByText("errorUpload");
+  expect(fetch).not.toHaveBeenCalled();
+  fireEvent.change(input, { target: { files: [file] } });
+  await screen.findByText("image.jpg");
+  expect(screen.queryByRole("link")).toBeNull();
+  await waitFor(() => expect(screen.queryByText("errorUpload")).toBeNull());
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenCalledWith(
+    expect.objectContaining({ values: { test: [descriptor] } }),
+  );
+  fireEvent.click(screen.getByLabelText("labelRemoveAttachment"));
+  expect(screen.queryByRole("link")).toBeNull();
+});
+it("configures attachment types, half stars, and record links within the current database", async () => {
+  const user = userEvent.setup();
+  const { onClose } = openColumn();
+  const choose = async (key: string, label: string) => {
+    await user.click(screen.getByRole("combobox", { name: key }));
+    await user.click(await screen.findByRole("option", { name: label }));
+  };
+  await user.type(screen.getByLabelText("labelName"), "Extras");
+  await choose("labelColumnType", "types.attachment");
+  await user.click(
+    screen.getByRole("switch", { name: "labelMultipleAttachments" }),
+  );
+  await user.click(screen.getByRole("switch", { name: "labelImagesOnly" }));
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      column: expect.objectContaining({
+        imagesOnly: true,
+        multiple: true,
+        type: "attachment",
+      }),
+    }),
+  );
+  await choose("labelColumnType", "types.rating");
+  await user.click(screen.getByRole("switch", { name: "labelHalfStars" }));
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      column: expect.objectContaining({ halfStars: true, type: "rating" }),
+    }),
+  );
+  await choose("labelColumnType", "types.link");
+  await choose("labelTargetTable", films.name);
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      column: expect.objectContaining({
+        targetTableId: films.id,
+        type: "link",
+      }),
+    }),
+  );
+  await user.keyboard("{Escape}");
+  expect(onClose).toHaveBeenCalled();
+});
+it("can switch currency and fixed precision, clear constraints and change the display unit", async () => {
+  const user = userEvent.setup();
+  openColumn({ type: "currency", name: "Betrag", id: "price", min: 0 });
+  await user.click(screen.getByRole("combobox", { name: "labelCurrency" }));
+  await user.click(await screen.findByRole("option", { name: "USD" }));
+  await user.click(screen.getByRole("combobox", { name: "labelScale" }));
+  await user.click(await screen.findByRole("option", { name: "scale.3" }));
+  await user.click(screen.getByRole("switch", { name: "labelFixed" }));
+  fireEvent.change(screen.getByLabelText("labelDecimals"), {
+    target: { value: "1" },
+  });
+  fireEvent.change(screen.getByLabelText("numeric.min"), {
+    target: { value: "" },
+  });
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      column: expect.objectContaining({
+        currency: "USD",
+        fixedDecimals: 1,
+        scale: 3,
+        min: undefined,
+      }),
+    }),
+  );
+});
+it("lets people clear existing numbers and single choices and adjust half stars", async () => {
+  const user = userEvent.setup();
+  openCell("currency", 3500, { scale: 3 });
+  expect(screen.getByText("descriptionUnscaled")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("labelValue"), {
+    target: { value: "" },
+  });
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenLastCalledWith(
+    expect.objectContaining({ values: { test: null } }),
+  );
+  cleanup();
+  openCell("select", "Blue", { options: ["Blue", "Green"] });
+  await user.click(screen.getByRole("combobox"));
+  await user.click(await screen.findByRole("option", { name: "labelEmpty" }));
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenLastCalledWith(
+    expect.objectContaining({ values: { test: null } }),
+  );
+  cleanup();
+  const { onClose } = openCell("rating", 3.5, { halfStars: true });
+  const selected = screen.getByRole("radio", { checked: true });
+  expect(selected.getAttribute("value")).toBe("3.5");
+  selected.focus();
+  await user.keyboard("{ArrowRight}");
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenLastCalledWith(
+    expect.objectContaining({ values: { test: 4 } }),
+  );
+  await user.keyboard("{Escape}");
+  expect(onClose).toHaveBeenCalledWith(false);
+});
+it.each([true, false])(
+  "selects visible stars and resets to zero (half stars %s)",
+  async (halfStars) => {
+    const user = userEvent.setup();
+    openCell("rating", 2, { halfStars });
+    const choices = screen.getAllByRole("radio");
+    expect(choices).toHaveLength(halfStars ? 10 : 5);
+    expect(screen.queryByRole("slider")).toBeNull();
+    const fourth = choices[halfStars ? 6 : 3]!;
+    await user.hover(fourth);
+    expect(
+      screen.getByRole("radio", { checked: true }).getAttribute("value"),
+    ).toBe("2");
+    await user.click(fourth);
+    await user.unhover(fourth);
+    expect(screen.getByRole("radio", { checked: true })).toBe(fourth);
+    fireEvent.click(screen.getByText("labelSave"));
+    expect(client.execute).toHaveBeenLastCalledWith(
+      expect.objectContaining({ values: { test: halfStars ? 3.5 : 4 } }),
+    );
+    await user.click(screen.getByRole("button", { name: "labelReset" }));
+    expect(screen.queryByRole("radio", { checked: true })).toBeNull();
+    fireEvent.click(screen.getByText("labelSave"));
+    expect(client.execute).toHaveBeenLastCalledWith(
+      expect.objectContaining({ values: { test: 0 } }),
+    );
+  },
+);
+
+it("only links saved attachments, rejects excess files and preserves the previous attachment on upload failure", async () => {
+  const old = { name: "notes.txt", path: "abc", type: "text/plain", size: 5 };
+  const column = { id: "test", name: "Notes", type: "attachment" as const };
+  const table = {
+    ...films,
+    columns: [
+      column,
+      {
+        id: "status",
+        type: "select" as const,
+        name: "Status",
+        options: ["Done"],
+      },
+    ],
+    rows: [{ id: "file", values: { test: [old], status: "Done" } }],
+  };
+  render(<DatabaseGrid {...grid} table={table} />);
+  expect(screen.getByRole("link").getAttribute("href")).toContain(
+    "/attachments?path=abc",
+  );
+  expect(screen.getByText("Done")).toBeTruthy();
+  cleanup();
+  openCell("attachment", [old]);
+  expect(screen.getByRole("link").getAttribute("href")).toContain(
+    "/attachments?path=abc",
+  );
+  const file = new File(["data"], "draft.txt");
+  const input = screen.getByLabelText("labelAttachments");
+  fireEvent.change(input, { target: { files: [file, file] } });
+  await screen.findByText("errorUpload");
+  expect(fetch).not.toHaveBeenCalled();
+  vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 500 }));
+  await act(async () => fireEvent.change(input, { target: { files: [file] } }));
+  expect(screen.getByText("errorUpload")).toBeTruthy();
+  expect(screen.getByText("notes.txt")).toBeTruthy();
+  await act(async () => fireEvent.change(input, { target: { files: [file] } }));
+  expect(screen.getByText("errorUpload")).toBeTruthy();
+  expect(screen.getByText("notes.txt")).toBeTruthy();
+});
+it("distinguishes empty views, pending and failed mutations, and keeps failed removal dialogs usable", async () => {
+  const table = { ...films, rows: [] };
+  const result = render(
+    <DatabaseGrid {...grid} table={{ ...table, columns: [] }} />,
+  );
+  expect(screen.getByText("descriptionFirstColumn")).toBeTruthy();
+  result.rerender(<DatabaseGrid {...grid} table={table} />);
+  expect(screen.getByText("descriptionFirstRow")).toBeTruthy();
+  result.rerender(
+    <DatabaseGrid
+      {...grid}
+      canConfigure={false}
+      canWrite={false}
+      table={table}
+    />,
+  );
+  expect(screen.getByText("descriptionEmptyTable")).toBeTruthy();
+  client.pending = true;
+  result.rerender(<DatabaseGrid {...grid} />);
+  expect((screen.getByText("labelNewRow") as HTMLButtonElement).disabled).toBe(
+    true,
+  );
+  client.pending = false;
+  client.actionErrored = true;
+  result.rerender(<DatabaseGrid {...grid} />);
+  expect(screen.getByText("errorRow")).toBeTruthy();
+  fireEvent.click(screen.getAllByLabelText("labelDeleteRow")[0]!);
+  expect(await screen.findByText("errorDeleteRow")).toBeTruthy();
+  fireEvent.click(screen.getByText("labelCancel"));
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  cleanup();
+  render(<DatabaseView {...grid} />, { wrapper: SidebarProvider });
+  fireEvent.click(screen.getByLabelText("labelNewTable"));
+  expect(await screen.findByText("errorTable")).toBeTruthy();
+  await userEvent.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.click(screen.getAllByLabelText("labelConfigure")[0]!);
+  expect(await screen.findByText("errorColumn")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("labelName"), {
+    target: { value: "Changed" },
+  });
+  expect(client.reset).toHaveBeenCalled();
+  fireEvent.click(screen.getByText("labelDeleteColumn"));
+  expect(await screen.findByText("errorDeleteColumn")).toBeTruthy();
+});
+it("releases leases when the column disappeared or the user navigates away mid-edit", () => {
+  const target = { databaseId: journal.id, tableId: films.id, rowId: "first" };
+  const result = render(<DatabaseGrid {...grid} />);
+  const options = client.actionOptionsByAction.get(lockRow);
+  act(() =>
+    options.onSuccess({
+      input: { ...target, columnId: "deleted" },
+      data: { value: null, lockToken: "stale" },
+    }),
+  );
+  expect(client.execute).toHaveBeenCalledWith({
+    ...target,
+    lockToken: "stale",
+  });
+  act(() =>
+    options.onSuccess({
+      input: { ...target, columnId: "year" },
+      data: { value: 1926, lockToken: "new" },
+    }),
+  );
+  result.unmount();
+  expect(client.execute).toHaveBeenLastCalledWith({
+    ...target,
+    lockToken: "new",
+  });
+});

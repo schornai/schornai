@@ -104,7 +104,9 @@ export function ChatMessageStep({
       parts.map((part) =>
         part.type.startsWith("tool-platform_")
           ? ("tool-platform_" as const)
-          : part.type,
+          : part.type.startsWith("tool-database-")
+            ? ("tool-database-" as const)
+            : part.type,
       ),
     ),
   );

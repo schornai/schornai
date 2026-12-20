@@ -51,8 +51,9 @@ Die Abbildungen verwenden Beispieldaten. Suche in deiner Instanz nach den in der
 | [Agenten](agent/index.md)                   | Passende KI-Assistenten finden und ihre Fähigkeiten ansehen                            |
 | [Chats](agent/chat/index.md)                | Nachrichten, Dateien, Nachdenken, Stapel und Werkzeugfreigaben nutzen                  |
 | [Verlauf](activity/index.md)                | Chats und Transkriptionen wiederfinden und anheften                                    |
-| [Apps](app/index.md)                        | Dokumentenablagen und Transkription öffnen                                             |
+| [Apps](app/index.md)                        | Dokumentenablagen, Datenbanken, Transkription und Automationen öffnen                  |
 | [Dokumentenablagen](app/documents/index.md) | Dateien organisieren, Inhalte durchsuchen und für Agenten bereitstellen                |
+| [Datenbanken](app/databases.md)             | Tabellen gemeinsam bearbeiten und für Agenten freigeben                                |
 | [Transkription](app/transcribe/index.md)    | Medien hochladen oder aufnehmen, Transkripte korrigieren und exportieren               |
 | [Arbeitsplätze](workspace/index.md)         | Zusammengehörige Agenten und Apps samt eigener Rolle finden                            |
 | [Profil](me/index.md)                       | Name, Profilbild, Sprache und persönliche Darstellung ändern                           |
@@ -65,7 +66,7 @@ Die Abbildungen verwenden Beispieldaten. Suche in deiner Instanz nach den in der
 
 ## Inhalte bereitstellen
 
-Arbeitsplatzadministrator:innen können [Agenten erstellen](agent/new.md), [Dokumentenablagen einrichten](app/documents/new.md) und [Transkriptoren konfigurieren](app/transcribe/new.md). Für die Verwaltung von Benutzerkonten und Arbeitsplatzzuweisungen ist die globale Rolle Administrator:in erforderlich.
+Arbeitsplatzadministrator:innen können [Agenten erstellen](agent/new.md), [Dokumentenablagen einrichten](app/documents/new.md), [Datenbanken anlegen](app/databases.md) und [Transkriptoren konfigurieren](app/transcribe/new.md). Für die Verwaltung von Benutzerkonten und Arbeitsplatzzuweisungen ist die globale Rolle Administrator:in erforderlich.
 
 ## Hilfe und Nachschlagen
 
@@ -74,3 +75,7 @@ Arbeitsplatzadministrator:innen können [Agenten erstellen](agent/new.md), [Doku
 - [Begriffe](hilfe/begriffe.md): Agent, Modell, Rolle, Suchindex und weitere Begriffe.
 - [Daten und Freigaben](hilfe/daten-und-freigaben.md): Speicherorte, externe Dienste und Bedeutung des Löschens im Verlauf.
 - [Dokumentationsformat](README.md): Hinweise zur Wiederverwendung als Website oder Wissensbasis.
+
+## Zugehörige MCP-Werkzeuge
+
+`platform_databases_list` und `platform_database_read` zeigen ab Stufe **Benutzer:in** die zugänglichen Datenbanken und ihre Tabellenstruktur. Die [Datenbankwerkzeuge](app/databases.md#plattform-mcp-und-agentenwerkzeuge) prüfen für jeden Aufruf die Rechte im jeweiligen Arbeitsplatz.

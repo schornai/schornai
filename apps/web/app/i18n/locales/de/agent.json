@@ -160,7 +160,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Unbekannter Arbeitsplatz",
-      "labelModelUnknown": "Unbekanntes Modell"
+      "labelModelUnknown": "Unbekanntes Modell",
+      "labelDatabases": "Datenbanken"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Web-Zugriff",
@@ -261,7 +262,8 @@
       "labelToolChatExtensions": "Werkzeug: Chat Erweiterung",
       "labelToolCalculator": "Werkzeug: Taschenrechner",
       "labelSystem": "System",
-      "labelToolPlatformAccess": "Werkzeug: schorn.ai Plattform Zugang"
+      "labelToolPlatformAccess": "Werkzeug: schorn.ai Plattform Zugang",
+      "labelConnectDatabase": "Datenbank anbinden"
     },
     "AgentEditorOverview": {
       "emptyTitle": "Neuer Agent",
@@ -332,7 +334,8 @@
       "toolWebAccess": "Internet Zugriff",
       "tabPlatform": "Plattformzugriff",
       "tabCalculator": "Taschenrechner",
-      "tabChatSupport": "Chat Support"
+      "tabChatSupport": "Chat Support",
+      "tabDatabases": "Datenbanken"
     },
     "AgentInfoMCPs": {
       "labelTitle": "Externe Werkzeuge (MCP)",
@@ -639,7 +642,34 @@
         "text": "Inhalt",
         "expectedText": "Bisheriger Inhalt",
         "createIfMissing": "Neue Datei zulassen",
-        "apiKey": "API-Schlüssel"
+        "apiKey": "API-Schlüssel",
+        "databaseId": "Datenbank-ID",
+        "tableId": "Tabellen-ID",
+        "rowId": "Zeilen-ID",
+        "columnId": "Spalten-ID",
+        "cells": "Zellen",
+        "column": "Spalte",
+        "columns": "Spalten",
+        "tables": "Tabellen",
+        "rows": "Zeilen",
+        "value": "Wert",
+        "values": "Werte",
+        "locked": "Gesperrt",
+        "targetTableId": "Zieltabelle",
+        "fixedDecimals": "Feste Nachkommastellen",
+        "scale": "Skalierung",
+        "currency": "Währung",
+        "min": "Minimum",
+        "max": "Maximum",
+        "defaultValue": "Standardwert",
+        "options": "Optionen",
+        "multiple": "Mehrfachauswahl",
+        "halfStars": "Halbe Sterne",
+        "imagesOnly": "Nur Bilder",
+        "search": "Suche",
+        "offset": "Startwert",
+        "limit": "Höchstzahl",
+        "nextOffset": "Nächster Startwert"
       },
       "tools": {
         "platform_workspaces_list": "Arbeitsplätze auflisten",
@@ -773,7 +803,25 @@
         "platform_xrag_export_delete": "XRAG-Export löschen",
         "platform_xrag_export_cancel": "XRAG-Export abbrechen",
         "platform_xrag_export_download": "XRAG-Export herunterladen",
-        "platform_chat_voice_send": "Sprachnachricht senden"
+        "platform_chat_voice_send": "Sprachnachricht senden",
+        "platform_databases_list": "Datenbanken auflisten",
+        "platform_database_read": "Datenbankstruktur lesen",
+        "platform_database_rows": "Datenbankzeilen lesen",
+        "platform_database_save": "Datenbank speichern",
+        "platform_database_delete": "Datenbank löschen",
+        "platform_database_table_add": "Tabelle anlegen",
+        "platform_database_column_save": "Spalte speichern",
+        "platform_database_column_delete": "Spalte löschen",
+        "platform_database_row_add": "Zeile anlegen",
+        "platform_database_row_update": "Zeile ändern",
+        "platform_database_row_delete": "Zeile löschen",
+        "platform_database_attachment_upload": "Anhang hochladen",
+        "platform_database_attachment_download": "Anhang herunterladen",
+        "database-list": "Verbundene Datenbanken auflisten",
+        "database-read": "Tabellenzeilen lesen",
+        "database-add-row": "Zeile anlegen",
+        "database-update-row": "Zeile ändern",
+        "database-delete-row": "Zeile löschen"
       },
       "labelClose": "Schließen",
       "labelOpenFile": "Zum Dokument",
@@ -870,6 +918,30 @@
       "errorTranscriberCheck": "Der Transkriptor konnte nicht geprüft werden. Lade den Chat erneut.",
       "errorPlayback": "Die Aufnahme konnte nicht abgespielt werden.",
       "errorSend": "Der Versand konnte nicht gestartet werden. Prüfe die Verbindung und versuche es erneut, sobald der Chat frei ist."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Datenbanken",
+      "labelDatabase": "Datenbank",
+      "labelTable": "Tabelle",
+      "labelChoose": "Datenbank auswählen",
+      "labelUnavailable": "Nicht verfügbar",
+      "labelAll": "Alle aktuellen und künftigen Tabellen",
+      "labelPermission": "Berechtigung",
+      "labelAdd": "Weitere Verbindung",
+      "labelRemove": "Verbindung entfernen",
+      "labelEdit": "Datenbankzugriff bearbeiten",
+      "labelToggleDetails": "Datenbankzugriffe ein- oder ausblenden",
+      "labelCancel": "Abbrechen",
+      "description": "Wähle für unterschiedliche Berechtigungen jede Tabelle einzeln aus. Für den Agenten gelten auch die Rechte der Person im Chat.",
+      "descriptionEmpty": "Du hast noch keinen Zugriff auf eine Datenbank. Entferne diese Verbindung, um ohne Datenbank zu speichern.",
+      "descriptionPlatform": "Solange eine Verbindung besteht, ersetzen diese Berechtigungen die Datenbankwerkzeuge des Plattformzugriffs für diese Rolle.",
+      "descriptionRemove": "Der Agent verliert den Zugriff über diese Verbindung. Die Daten bleiben erhalten.",
+      "descriptionRemoveLast": "Nach dem Entfernen der letzten Verbindung gelten wieder die Berechtigungen des Plattformzugriffs. Der Agent kann dadurch auf weitere Datenbanken zugreifen.",
+      "permission": {
+        "read-only": "Nur lesen",
+        "confirm-write": "Vor Änderungen nachfragen",
+        "write": "Lesen und schreiben"
+      }
     }
   },
   "page": {

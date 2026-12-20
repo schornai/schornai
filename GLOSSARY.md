@@ -6,7 +6,7 @@ Shared language for discussing the application and its machine services. The
 ## Resources and access
 
 **Workspace**: An organizational scope that groups agents, document repositories,
-and transcribers and assigns access to people.
+databases, and transcribers and assigns access to people.
 _Avoid_: Organization in new domain descriptions; repository for a workspace.
 
 **Agent**: A configured assistant with a default model and one or more agent roles.
@@ -23,6 +23,11 @@ _Avoid_: Agent role for a person's permissions.
 **Document repository**: A shared collection of files that can provide knowledge
 to agents. Conversation files instead belong to an individual chat.
 _Avoid_: Database or unqualified repository when referring to this resource.
+
+**Database**: A workspace resource for structured records in one or more tables.
+Each table defines columns and stores one record per row. Links can refer to
+another record within the same database.
+_Avoid_: Document repository for structured data.
 
 **Transcriber**: A saved configuration for converting audio or video to text,
 including its model, prompt, and retry level.

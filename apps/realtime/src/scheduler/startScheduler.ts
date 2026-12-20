@@ -6,6 +6,7 @@ import { expireChat } from "./expireChat.ts";
 import { scheduleJob } from "@schornio/aibox-database/scheduler/scheduleJob";
 import { cleanupXRAGTransfers } from "@schornio/aibox-database/xrag/cleanupXRAGTransfers";
 import { cleanupArtifactPublications } from "@schornio/aibox-database/xrag/cleanupArtifactPublications";
+import { cleanupDatabaseAttachments } from "@schornio/aibox-database/database/cleanupDatabaseAttachments";
 import type { SchedulerOptions } from "@schornio/aibox-database/scheduler/_types";
 import { schedulerWorker, type JobHandler } from "./worker.ts";
 import { dispatchAutomationTimes } from "@schornio/aibox-database/automation/dispatchAutomationTimes";
@@ -28,6 +29,13 @@ export async function startScheduler(
     ],
     ["chat.expire", (job, signal) => expireChat(job, signal, options)],
     [
+      "database.attachments.cleanup",
+      async (_job, signal) => {
+        signal.throwIfAborted();
+        await cleanupDatabaseAttachments(options);
+      },
+    ],
+    [
       "artifacts.cleanup",
       async (_job, signal) => {
         signal.throwIfAborted();
@@ -43,6 +51,17 @@ export async function startScheduler(
       runAt: new Date(),
       intervalSeconds: 10,
       maxAttempts: 100,
+    },
+    options,
+  );
+  await scheduleJob(
+    {
+      id: "system:database.attachments.cleanup",
+      intervalSeconds: 60,
+      kind: "database.attachments.cleanup",
+      maxAttempts: 100,
+      payload: {},
+      runAt: new Date(),
     },
     options,
   );

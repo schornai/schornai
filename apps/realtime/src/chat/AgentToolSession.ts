@@ -34,6 +34,7 @@ import {
   webFetchToolApproval,
   type WebFetchContext,
 } from "./tools/web/webFetch.ts";
+import { databaseTools } from "./tools/database/tools.ts";
 import { webSearchTool } from "./tools/web/webSearch.ts";
 
 type AgentRole = Agent["roles"][number];
@@ -44,6 +45,7 @@ export class AgentToolSession {
   #activityId: string;
   #agentId: string;
   #mcp: MCPToolSession;
+  #databaseTools?: ReturnType<typeof databaseTools>;
   #mountedDocumentRepositoriesPromise: ReturnType<
     typeof getDocumentRepositorityByIdentifiers
   >;
@@ -200,6 +202,7 @@ export class AgentToolSession {
         : {};
 
     return {
+      ...(await this.#getDatabaseTools()).tools,
       ...supportTools(this.#role, {
         userId: this.#userId,
         activityId: this.#activityId,
@@ -235,6 +238,7 @@ export class AgentToolSession {
     const mountedDocumentRepositories =
       await this.#mountedDocumentRepositoriesPromise;
     return {
+      ...(await this.#getDatabaseTools()).approvals,
       ...platformAgentApprovals(this.#platformTools()),
       ...(this.#role.mcps?.length ? { mcp: this.#mcp.approval } : {}),
       "web-fetch": this.#role.toolWebAccess
@@ -268,10 +272,20 @@ export class AgentToolSession {
     };
   }
 
+  #getDatabaseTools() {
+    return (this.#databaseTools ??= databaseTools(this.#role.databaseMounts, {
+      userId: this.#userId,
+      claims: this.#userClaims,
+      supabase: this.#supabase,
+      supabaseServiceRole: this.#supabaseServiceRole,
+    }));
+  }
+
   #platformTools() {
     const access = this.#role.toolPlatformAccess;
     return access?.active
       ? createPlatformTools({
+          hasDatabaseMounts: Boolean(this.#role.databaseMounts?.length),
           userId: this.#userId,
           getSsoConfig: () => {
             const supabaseUrl = process.env.SUPABASE_URL;

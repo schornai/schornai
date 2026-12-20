@@ -1,0 +1,182 @@
+import type { PlatformContext, platformRegistry } from "./registry.ts";
+import {
+  addRowSchema,
+  addTableSchema,
+  databaseTableSchema,
+  deleteColumnSchema,
+  deleteDatabaseSchema,
+  deleteRowSchema,
+  saveColumnSchema,
+  saveDatabaseSchema,
+  updateRowSchema,
+} from "@schornio/aibox-database/database/_schema";
+import {
+  readDatabaseRows,
+  readDatabaseRowsSchema,
+} from "../tools/readDatabaseRows.ts";
+import { addRow } from "@schornio/aibox-database/database/addRow";
+import { addTable } from "@schornio/aibox-database/database/addTable";
+import { deleteColumn } from "@schornio/aibox-database/database/deleteColumn";
+import { deleteDatabase } from "@schornio/aibox-database/database/deleteDatabase";
+import { deleteRow } from "@schornio/aibox-database/database/deleteRow";
+import { downloadDatabaseAttachment } from "@schornio/aibox-database/database/downloadDatabaseAttachment";
+import { getDatabase } from "@schornio/aibox-database/database/getDatabase";
+import { getDatabases } from "@schornio/aibox-database/database/getDatabases";
+import { saveColumn } from "@schornio/aibox-database/database/saveColumn";
+import { saveDatabase } from "@schornio/aibox-database/database/saveDatabase";
+import { updateRow } from "@schornio/aibox-database/database/updateRow";
+import { uploadDatabaseAttachment } from "@schornio/aibox-database/database/uploadDatabaseAttachment";
+import { z } from "zod";
+
+const cellFormat =
+  "Values are keyed by column UUID. Use numbers for percentages (25 for 25%), duration in seconds and ratings. Use booleans for checkboxes, YYYY-MM-DD for dates, HH:mm for times, option text or an array of option texts for select, target row UUID for links, uploaded attachment arrays for files, and null to clear.";
+
+export function addDatabaseTools(
+  context: PlatformContext,
+  { add }: ReturnType<typeof platformRegistry>,
+) {
+  add(
+    "platform_databases_list",
+    "List accessible workspace databases.",
+    "user",
+    true,
+    z.object({}),
+    () => getDatabases(context),
+  );
+  add(
+    "platform_database_read",
+    "Get table IDs, column IDs and definitions for a database. Use platform_database_rows for contents.",
+    "user",
+    true,
+    deleteDatabaseSchema,
+    ({ databaseId }) => getDatabase(databaseId, context, { schemaOnly: true }),
+  );
+  add(
+    "platform_database_rows",
+    "Read a table page, optionally by rowId or case-insensitive substring search across values. Follow nextOffset to continue. " +
+      cellFormat,
+    "user",
+    true,
+    readDatabaseRowsSchema,
+    (input) => readDatabaseRows(input, context),
+  );
+
+  // Lock tokens belong to the editing session in the grid. Tool mutations
+  // are atomic and must never take over, renew or release that session.
+  add(
+    "platform_database_row_add",
+    "Insert one row. Omitted columns use their defaults. " + cellFormat,
+    "editor",
+    false,
+    addRowSchema,
+    (input) => addRow(input, context),
+  );
+  add(
+    "platform_database_row_update",
+    "Patch only specified cells of an unlocked row. " + cellFormat,
+    "editor",
+    false,
+    updateRowSchema.omit({ lockToken: true }),
+    (input) => updateRow(input, context),
+  );
+  add(
+    "platform_database_row_delete",
+    "Permanently remove one unlocked row.",
+    "editor",
+    false,
+    deleteRowSchema,
+    (input) => deleteRow(input, context),
+  );
+
+  add(
+    "platform_database_save",
+    "Create a workspace database or update its settings by supplying its id. The workspace cannot be changed.",
+    "workspace",
+    false,
+    saveDatabaseSchema,
+    (input) => saveDatabase(input, context),
+  );
+  add(
+    "platform_database_delete",
+    "Permanently delete the database and all of its tables and rows.",
+    "workspace",
+    false,
+    deleteDatabaseSchema,
+    (input) => deleteDatabase(input, context),
+  );
+  add(
+    "platform_database_table_add",
+    "Create an empty table within a database.",
+    "workspace",
+    false,
+    addTableSchema,
+    (input) => addTable(input, context),
+  );
+  add(
+    "platform_database_column_save",
+    "Create a column or update it with column.id. Provide options for select and a targetTableId in this database for link. New currency columns default to EUR and fixedDecimals 2. On update, omit fixedDecimals to disable fixed precision. Scale 3/6/9 displays thousands/millions/billions.",
+    "workspace",
+    false,
+    saveColumnSchema,
+    ({ column, ...target }) =>
+      saveColumn(
+        {
+          ...target,
+          column:
+            column.type === "currency" && !column.id
+              ? { currency: "EUR", fixedDecimals: 2, ...column }
+              : column,
+        },
+        context,
+      ),
+  );
+  add(
+    "platform_database_column_delete",
+    "Permanently remove a column and all its cell values.",
+    "workspace",
+    false,
+    deleteColumnSchema,
+    (input) => deleteColumn(input, context),
+  );
+
+  add(
+    "platform_database_attachment_upload",
+    "Upload up to 1 MiB to an attachment column. Save the returned metadata in the cell's array with a row operation.",
+    "editor",
+    false,
+    databaseTableSchema.extend({
+      base64: z.base64().min(4).max(1_398_104),
+      columnId: z.uuid(),
+      fileName: z.string().min(1).max(255),
+      mimeType: z.string().min(1).max(255),
+    }),
+    ({ fileName, mimeType, base64, ...target }) => {
+      const bytes = Buffer.from(base64, "base64");
+      if (bytes.length > 1024 * 1024) throw new Error("FILE_TOO_LARGE");
+      const file = new File([bytes], fileName, { type: mimeType });
+      return uploadDatabaseAttachment({ ...target, file }, context);
+    },
+  );
+  add(
+    "platform_database_attachment_download",
+    "Download an attachment by its path from a row. Decode each base64 chunk separately. Follow nextOffset in bytes for the next chunk.",
+    "user",
+    true,
+    databaseTableSchema.extend({
+      offset: z.int().nonnegative().optional(),
+      path: z.string().min(1).max(160),
+    }),
+    async ({ offset = 0, ...target }) => {
+      const blob = await downloadDatabaseAttachment(target, context);
+      const end = Math.min(blob.size, offset + 48 * 1024);
+      return {
+        base64: Buffer.from(
+          await blob.slice(offset, end).arrayBuffer(),
+        ).toString("base64"),
+        mimeType: blob.type,
+        nextOffset: end < blob.size ? end : undefined,
+        size: blob.size,
+      };
+    },
+  );
+}

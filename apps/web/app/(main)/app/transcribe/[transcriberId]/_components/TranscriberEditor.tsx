@@ -257,7 +257,7 @@ export function TranscriberEditor({
             >
               <Ellipsis />
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-auto">
+            <DropdownMenuContent>
               <DropdownMenuGroup>
                 <DropdownMenuLabel>{t("labelTranscriber")}</DropdownMenuLabel>
                 <EditorActions display="menu" actions={actions} />

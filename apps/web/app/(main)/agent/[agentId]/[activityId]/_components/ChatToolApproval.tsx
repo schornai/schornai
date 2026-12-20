@@ -1,19 +1,19 @@
 "use client";
-import { PlatformToolPreview } from "./PlatformToolPreview";
-import { ChatMCPAuthorization } from "./ChatMCPAuthorization";
-import { ChatToolApprovalStorageTransferFile } from "./ChatToolApprovalStorageTransferFile";
-
-import { Check, DraftingCompass, ShieldCheck, X } from "lucide-react";
+import { Check, Database, DraftingCompass, ShieldCheck, X } from "lucide-react";
 import type { AppColor } from "@schornio/aibox-package-database/_shared/_types";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ChatCancelGeneration } from "./ChatCancelGeneration";
+import { ChatMCPAuthorization } from "./ChatMCPAuthorization";
 import { ChatToolApprovalContent } from "./ChatToolApprovalContent";
+import { ChatToolApprovalStorageTransferFile } from "./ChatToolApprovalStorageTransferFile";
+import { ChatToolApprovalStorageWriteFile } from "./ChatToolApprovalStorageWriteFile";
 import { ChatToolApprovalWebFetch } from "./ChatToolApprovalWebFetch";
 import { ChatToolApprovalWebSearch } from "./ChatToolApprovalWebSearch";
-import { ChatToolApprovalStorageWriteFile } from "./ChatToolApprovalStorageWriteFile";
 import { ContainerStyled } from "@schornio/aibox-package-ui/components/container-styled";
-import type { ToolMCP } from "@schornio/aibox-package-database/chat/_types";
+import type { DatabaseCatalog } from "@schornio/aibox-package-database/database/_types";
+import { PlatformToolPreview } from "./PlatformToolPreview";
 import type { ToolApprovalRequest } from "@schornio/aibox-realtime/documents/chat/getChatInteraction";
+import type { ToolMCP } from "@schornio/aibox-package-database/chat/_types";
 import { logError } from "@schornio/aibox-package-ui/components/error-log";
 import { submitCurrentMessage } from "../_actions/submitCurrentMessage";
 import { useAction } from "next-safe-action/hooks";
@@ -26,10 +26,12 @@ export type MCPServerDisplay = { id: string; name?: string; host?: string };
 
 export function ChatToolApproval({
   agentColor,
+  databases,
   mcpServers = [],
   request,
 }: {
   agentColor?: AppColor;
+  databases?: DatabaseCatalog;
   mcpServers?: MCPServerDisplay[];
   request: ToolApprovalRequest;
 }) {
@@ -73,7 +75,11 @@ export function ChatToolApproval({
       variant="accent"
       className="bg-background dark:bg-background rounded-lg border border-(--color-default) shadow-[0_0_24px_2px_color-mix(in_oklab,var(--color-default)_35%,transparent)] ring-(--color-default) focus-within:ring-1"
     >
-      <ChatToolApprovalDetails request={request} mcpServer={mcpServer} />
+      <ChatToolApprovalDetails
+        request={request}
+        mcpServer={mcpServer}
+        databases={databases}
+      />
       {hasErrored || syncError ? (
         <p className="text-destructive px-3 text-sm" role="alert">
           {t("errorSubmit")}
@@ -134,20 +140,31 @@ export function ChatToolApproval({
 // Register additional tool-specific approval components here.
 function ChatToolApprovalDetails({
   request,
+  databases,
   mcpServer,
 }: {
   mcpServer?: MCPServerDisplay;
+  databases?: DatabaseCatalog;
   request: ToolApprovalRequest;
 }) {
   const { t } = useT("agent", { keyPrefix: "_components.ChatToolApproval" });
   const { t: platformT } = useT("agent", {
     keyPrefix: "_components.PlatformToolPreview",
   });
-  if (request.toolName.startsWith("platform_"))
+  const nativeDatabase = request.toolName.startsWith("database-");
+  if (nativeDatabase || request.toolName.startsWith("platform_")) {
+    const target = request.input as {
+      databaseId?: unknown;
+      tableId?: unknown;
+    } | null;
+    const db = databases?.find((item) => item.id === target?.databaseId);
+    const table = db?.tables.find((item) => item.id === target?.tableId);
     return (
       <ChatToolApprovalContent
-        description={t("descriptionAction")}
-        icon={<DraftingCompass />}
+        description={
+          db && table ? db.name + " · " + table.name : t("descriptionAction")
+        }
+        icon={nativeDatabase ? <Database /> : <DraftingCompass />}
         title={platformT(`tools.${request.toolName}`, {
           defaultValue: request.toolName,
         })}
@@ -158,6 +175,7 @@ function ChatToolApprovalDetails({
         />
       </ChatToolApprovalContent>
     );
+  }
   switch (request.toolName) {
     case "mcp": {
       const name = mcpServer?.name?.trim();

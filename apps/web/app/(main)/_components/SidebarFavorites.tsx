@@ -4,6 +4,7 @@ import { Pencil } from "lucide-react";
 import {
   SidebarFavoriteItemAgent,
   SidebarFavoriteItemAutomation,
+  SidebarFavoriteItemDatabase,
   SidebarFavoriteItemDocumentRepository,
   SidebarFavoriteItemTranscriber,
   SidebarFavoriteItemWorkspace,
@@ -27,6 +28,7 @@ export async function SidebarFavorites() {
     {
       agents,
       automations,
+      databases,
       documentRepositories,
       favorites,
       transcribers,
@@ -57,6 +59,7 @@ export async function SidebarFavorites() {
     favorites,
     showInSidebar,
   };
+  const databaseMap = new Map(databases?.map((item) => [item.id, item]));
   const automationMap = new Map(automations?.map((item) => [item.id, item]));
   const agentsMap = new Map(agents?.map((agent) => [agent.id, agent]));
   const transcribersMap = new Map(
@@ -93,6 +96,15 @@ export async function SidebarFavorites() {
           ) : undefined}
           {favorites?.map((favorite) => (
             <Fragment key={`${favorite.type}:${favorite.id}`}>
+              {favorite.type === "database" && (
+                <SidebarFavoriteItemDatabase
+                  favorites={favoriteSettings}
+                  database={databaseMap.get(favorite.id)}
+                  workspace={workspaceMap.get(
+                    databaseMap.get(favorite.id)?.workspaceId ?? "",
+                  )}
+                />
+              )}
               {favorite.type === "automation" && (
                 <SidebarFavoriteItemAutomation
                   favorites={favoriteSettings}

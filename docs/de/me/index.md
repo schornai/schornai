@@ -54,7 +54,7 @@ Daneben wählst du **Hell**, **Dunkel** oder die Einstellung des Betriebssystems
 
 ![Favorisierter Agent auf dem Dashboard](../assets/favoriten.png)
 
-Markiere Agenten, Dokumentenablagen, Transkriptoren, Automationen oder Arbeitsplätze über das Sternsymbol als Favorit. Die markierten Inhalte findest du auf dem Dashboard und in der Favoriten-Navigation, solange du Zugriff darauf hast.
+Markiere Agenten, Dokumentenablagen, [Datenbanken](../app/databases.md), Transkriptoren, Automationen oder Arbeitsplätze über das Sternsymbol als Favorit. Die markierten Inhalte findest du auf dem Dashboard und in der Favoriten-Navigation, solange du Zugriff darauf hast.
 
 In der geöffneten Seitenleiste rufst du über das Typsymbol rechts neben einem Favoriten dessen Aktionen auf. Bei einem Agenten kannst du einen Chat starten, den Favoriten entfernen oder die Infos öffnen. Wer den Arbeitsplatz administriert, kann hier auch den Agenten bearbeiten. Ein Klick auf den Namen startet direkt einen Chat.
 
@@ -68,6 +68,7 @@ Für Zugriffsfragen öffne [Berechtigungen](permissions.md). Ein Passwort änder
 
 - `platform_favorites_get`: Eigene Favoriten und Sidebar-Sichtbarkeit lesen. Mindeststufe: **Benutzer:in**; nur eigenes Konto.
 - `platform_favorites_update`: Eigene Favoritenliste einschließlich Reihenfolge und Sidebar-Sichtbarkeit ersetzen; Einträge durch Weglassen entfernen. Mindeststufe: **Benutzer:in**; nur eigenes Konto. Gewährt keinen Zugriff auf die referenzierten Inhalte. Automationen bleiben auf ihre Eigentümer mit Editorzugriff beschränkt.
+- `platform_view_preferences_get` und `platform_view_preferences_update` lesen oder ändern ab Stufe **Benutzer:in** deine eigene Ansicht je Liste oder Datenbanktabelle.
 - `platform_profile_get`: Eigenes Profil und Anmeldemethode lesen. Mindeststufe: **Benutzer:in**.
 - `platform_profile_name_update`: Eigenen Profilnamen ändern. Mindeststufe: **Benutzer:in**.
 - `platform_profile_avatar_update`: Eigenes Profilbild setzen oder zurücksetzen. Mindeststufe: **Benutzer:in**.

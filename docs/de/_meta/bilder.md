@@ -8,7 +8,7 @@ meta:
   role_scope: "Dokumentation"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-12-15"
+  last_verified: "2026-12-19"
   source_files:
     [
       "tests/visual/storybook.visual.spec.mjs",
@@ -19,7 +19,7 @@ meta:
 
 # Bildverzeichnis und Herkunft
 
-Die schorn.ai-Abbildungen stammen aus dem lokalen Storybook vom 15. Dezember 2026. Sie zeigen die deutsche Oberfläche im hellen Modus mit Beispieldaten. Die Aufnahmen wurden in Chromium auf macOS mit zweifacher Pixeldichte erstellt. Die Bildausschnitte zeigen die beschriebenen Bedienelemente mit einem kleinen Rand.
+Die beiden Datenbankabbildungen stammen aus dem lokalen Storybook vom 19. Dezember 2026 mit Chromium unter Linux ARM64 im hellen Modus. Die übrigen schorn.ai-Abbildungen stammen aus dem lokalen Storybook vom 15. Dezember 2026. Sie zeigen die deutsche Oberfläche im hellen Modus mit Beispieldaten. Die Aufnahmen wurden in Chromium auf macOS mit zweifacher Pixeldichte erstellt. Die Bildausschnitte zeigen die beschriebenen Bedienelemente mit einem kleinen Rand.
 
 Namen wie „Beispiel“, unbekannte Modelle und Uploadstände stammen aus den Testdaten. Verwende bei der Einrichtung die URLs, Modelle und Arbeitsplätze deiner eigenen Instanz.
 
@@ -51,6 +51,8 @@ Namen wie „Beispiel“, unbekannte Modelle und Uploadstände stammen aus den T
 | [dateien.png](../assets/dateien.png)                                   | `web-storageview--success`                                                                   | Hauptverzeichnis während eines Uploads.                              |
 | [farbpalette.png](../assets/farbpalette.png)                           | `web-appcolorpicker--default`                                                                | Standardpalette mit Steingrau als Auswahl.                           |
 | [farbvorschau.png](../assets/farbvorschau.png)                         | `web-settings-settings-theme-themecoloreditor--cobalt`                                       | Kobaltblau mit RGB-Farbwahl und Regler für die Deckkraft.            |
+| [datenbank-agent.png](../assets/datenbank-agent.png)                   | `web-main-agent-agenteditorroledatabasemounts--tables`                                       | Unterschiedliche Berechtigungen pro Tabelle.                         |
+| [datenbank-tabelle.png](../assets/datenbank-tabelle.png)               | `web-main-app-databases-databaseid-databaseview--default`                                    | Filmtagebuch mit Tabellenreitern und Zeilensperre.                   |
 | [favoriten.png](../assets/favoriten.png)                               | `web-main-dashboardfavorites--default`                                                       | Karte eines favorisierten Agenten.                                   |
 | [feedback.png](../assets/feedback.png)                                 | `web-feedback-errorlogs--populated`                                                          | Auswahl der Fehlermeldungen für das Feedback.                        |
 | [navigation.png](../assets/navigation.png)                             | `web-main-sidebar--default`                                                                  | Aktionsmenü des favorisierten Agenten „Beispiel“ geöffnet.           |

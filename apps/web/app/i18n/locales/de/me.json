@@ -114,6 +114,7 @@
     "labelShowInSidebar": "In der Seitenleiste anzeigen",
     "errorSave": "Favoriten konnten nicht gespeichert werden. Bitte erneut versuchen.",
     "types": {
+      "database": "Datenbank",
       "agent": "Agent",
       "workspace": "Arbeitsplatz",
       "transcriber": "Transkriptor",

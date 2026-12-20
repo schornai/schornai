@@ -1,0 +1,111 @@
+import type {
+  DatabaseTable,
+  WorkspaceDatabase,
+} from "@schornio/aibox-package-database/database/_types";
+import { database } from "../fixtures";
+
+export const films: DatabaseTable = {
+  id: "22222222-2222-4222-8222-222222222222",
+  name: "Film",
+  columns: [
+    { id: "title", name: "Titel", type: "text" },
+    { id: "year", name: "Jahr", type: "number", min: 1888 },
+    {
+      id: "genre",
+      name: "Genre",
+      type: "select",
+      multiple: true,
+      options: ["Drama", "Komödie", "Abenteuer", "Science-Fiction"],
+    },
+    { id: "rating", name: "Bewertung", type: "rating", halfStars: true },
+    { id: "seen", name: "Gesehen", type: "checkbox" },
+  ],
+  rows: [
+    {
+      id: "first",
+      values: {
+        title: "Die Reise zum Mond",
+        year: 1902,
+        genre: ["Abenteuer", "Science-Fiction"],
+        rating: 4.5,
+        seen: true,
+      },
+    },
+    {
+      id: "second",
+      values: {
+        title: "Metropolis",
+        year: 1927,
+        genre: ["Science-Fiction", "Drama"],
+        rating: 5,
+        seen: true,
+      },
+      lock: {
+        userId: "frida",
+        name: "Frida Wegner",
+        expiresAt: "2030-01-02T10:00:00Z",
+      },
+    },
+    {
+      id: "third",
+      values: {
+        title: "Der General",
+        year: 1926,
+        genre: ["Komödie"],
+        seen: false,
+      },
+    },
+    { id: "fourth", values: { title: "Sonnenaufgang", year: 1927 } },
+  ],
+};
+export const reviews: DatabaseTable = {
+  id: "33333333-3333-4333-8333-333333333333",
+  name: "Kritik",
+  columns: [
+    { id: "film", name: "Film", type: "link", targetTableId: films.id },
+    { id: "review", name: "Meine Kritik", type: "markdown" },
+    { id: "date", name: "Datum", type: "date" },
+    {
+      id: "price",
+      name: "Eintritt",
+      type: "currency",
+      currency: "EUR",
+      fixedDecimals: 2,
+    },
+  ],
+  rows: [
+    {
+      id: "review1",
+      values: {
+        film: "first",
+        review:
+          "**Eine fantastische Reise!** Die handgemalten Kulissen haben mir besonders gut gefallen.",
+        date: "2026-03-30",
+        price: 11.5,
+      },
+    },
+  ],
+};
+export const journal: WorkspaceDatabase = {
+  ...database,
+  tables: [
+    films,
+    reviews,
+    {
+      id: "44444444-4444-4444-8444-444444444444",
+      name: "Check-in",
+      columns: [],
+      rows: [],
+    },
+  ],
+};
+export const editor = {
+  database: journal,
+  tableId: films.id,
+  rowId: "first",
+  lockToken: "lease",
+  value: null,
+};
+export const serviceFixtures = {
+  actionResult: { value: films.rows[0]!.values.title, lockToken: "lease" },
+};

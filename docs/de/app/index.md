@@ -1,6 +1,6 @@
 ---
 title: "Apps"
-description: "Dokumentenablagen, Transkription, Automationen und XRAG öffnen."
+description: "Dokumentenablagen, Datenbanken, Transkription, Automationen und XRAG öffnen."
 lang: de
 meta:
   app_urls: ["/app"]
@@ -8,18 +8,19 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-11-15"
+  last_verified: "2026-12-19"
   source_files: ["apps/web/app/(main)/app/page.tsx"]
 ---
 
 # Apps
 
-Unter **Apps** findest du **Dokumentenablagen**, **Transkription** und **Automationen**. Sie ergänzen die Arbeit mit Agenten.
+Unter **Apps** findest du **Dokumentenablagen**, **Datenbanken**, **Transkription** und **Automationen**. Sie ergänzen die Arbeit mit Agenten.
 
 | Dein Vorhaben                                           | Passender Bereich                                     |
 | ------------------------------------------------------- | ----------------------------------------------------- |
 | Wissen für ein Team bereitstellen                       | [Dokumentenablagen](documents/index.md)               |
 | Text innerhalb gespeicherter Dateien finden             | [Volltextsuche](documents/search.md)                  |
+| Datensätze in Tabellen bearbeiten und verknüpfen        | [Datenbanken](databases.md)                           |
 | Eine vorhandene Audio- oder Videodatei verschriftlichen | [Transkription starten](transcribe/files.md)          |
 | Ein Gespräch direkt aufnehmen                           | [Audio aufnehmen](transcribe/aufnahme.md)             |
 | Ein Transkript korrigieren oder als SRT exportieren     | [Transkripte bearbeiten](transcribe/transkription.md) |
@@ -34,4 +35,4 @@ Als Arbeitsplatzadministrator:in oder globale:r Administrator:in siehst du zusä
 
 ## Plattform-MCP und Agentenwerkzeuge
 
-Die Apps-Übersicht ist eine Navigation ohne eigenes Werkzeug. Die [Automationswerkzeuge](automation.md#plattform-mcp-und-agentenwerkzeuge) erlauben persönliche Verwaltung ab Zugriffsstufe `editor`; die jeweiligen Anleitungen beschreiben weitere Voraussetzungen.
+Die Apps-Übersicht ist eine Navigation ohne eigenes Werkzeug. Mit `platform_databases_list` findest du ab Stufe **Benutzer:in** die für dich freigegebenen [Datenbanken](databases.md#plattform-mcp-und-agentenwerkzeuge). Die [Automationswerkzeuge](automation.md#plattform-mcp-und-agentenwerkzeuge) erlauben persönliche Verwaltung ab Zugriffsstufe `editor`; die jeweiligen Anleitungen beschreiben weitere Voraussetzungen.

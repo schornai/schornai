@@ -577,6 +577,141 @@ export type Database = {
           },
         ];
       };
+      database_attachments: {
+        Row: {
+          expires_at: string;
+          metadata: NonNullable<Json>;
+          path: string;
+          row_id: string | null;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          expires_at?: string;
+          metadata: NonNullable<Json>;
+          path: string;
+          row_id?: string | null;
+          user_id?: string | null;
+        };
+        Update: {
+          expires_at?: string;
+          metadata?: NonNullable<Json>;
+          path?: string;
+          row_id?: string | null;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "database_attachments_row_id_fkey";
+            columns: ["row_id"];
+            isOneToOne: false;
+            referencedRelation: "database_rows";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      database_revisions: {
+        Row: {
+          id: string;
+          revision: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id: string;
+          revision: string;
+        };
+        Update: {
+          id?: string;
+          revision?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "database_revisions_id_fkey";
+            columns: ["id"];
+            isOneToOne: true;
+            referencedRelation: "workspace_databases";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      database_rows: {
+        Row: {
+          created_at: string;
+          id: string;
+          lock_avatar_url: string | null;
+          lock_expires_at: string | null;
+          lock_name: string | null;
+          lock_token: string | null;
+          lock_user_id: string | null;
+          table_id: string;
+          values: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          lock_avatar_url?: string | null;
+          lock_expires_at?: string | null;
+          lock_name?: string | null;
+          lock_token?: string | null;
+          lock_user_id?: string | null;
+          table_id: string;
+          values?: NonNullable<Json>;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          lock_avatar_url?: string | null;
+          lock_expires_at?: string | null;
+          lock_name?: string | null;
+          lock_token?: string | null;
+          lock_user_id?: string | null;
+          table_id?: string;
+          values?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "database_rows_table_id_fkey";
+            columns: ["table_id"];
+            isOneToOne: false;
+            referencedRelation: "database_tables";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      database_tables: {
+        Row: {
+          columns: NonNullable<Json>;
+          created_at: string;
+          database_id: string;
+          id: string;
+          name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          columns?: NonNullable<Json>;
+          created_at?: string;
+          database_id: string;
+          id?: string;
+          name: string;
+        };
+        Update: {
+          columns?: NonNullable<Json>;
+          created_at?: string;
+          database_id?: string;
+          id?: string;
+          name?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "database_tables_database_id_fkey";
+            columns: ["database_id"];
+            isOneToOne: false;
+            referencedRelation: "workspace_databases";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       databases: {
         Row: {
           config: NonNullable<Json>;
@@ -1558,6 +1693,45 @@ export type Database = {
           },
         ];
       };
+      workspace_databases: {
+        Row: {
+          color: Json | null;
+          description: string;
+          icon: Json | null;
+          id: string;
+          name: string;
+          organization_id: string;
+          revision: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          color?: Json | null;
+          description?: string;
+          icon?: Json | null;
+          id?: string;
+          name: string;
+          organization_id: string;
+          revision?: string;
+        };
+        Update: {
+          color?: Json | null;
+          description?: string;
+          icon?: Json | null;
+          id?: string;
+          name?: string;
+          organization_id?: string;
+          revision?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "workspace_databases_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       xrag_export_jobs: {
         Row: {
           attempts: number;
@@ -1954,6 +2128,19 @@ export type Database = {
       can_view_endpoint: {
         Args: { user_role: string; visibility: string };
         Returns: boolean;
+      };
+      change_database_row: {
+        Args: {
+          p_columns?: Json;
+          p_database_id: string;
+          p_operation: string;
+          p_row_id: string;
+          p_table_id: string;
+          p_token?: string;
+          p_user_id: string;
+          p_values?: Json;
+        };
+        Returns: Json;
       };
       claim_artifact_publication: {
         Args: { p_owner_token: string };
@@ -2365,6 +2552,16 @@ export type Database = {
       renew_scheduled_job: {
         Args: { p_id: string; p_token: string };
         Returns: boolean;
+      };
+      replace_database_columns: {
+        Args: {
+          p_columns: Json;
+          p_database_id: string;
+          p_removed_id?: string;
+          p_revision: string;
+          p_table_id: string;
+        };
+        Returns: undefined;
       };
       replace_file_index: {
         Args: {

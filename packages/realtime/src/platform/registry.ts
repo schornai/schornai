@@ -16,6 +16,8 @@ import {
 import type { ServerRealtimeWebsocketProvider } from "../server/ServerRealtimeWebsocketProvider.ts";
 
 export type PlatformContext = {
+  /** Native agents with explicit table restrictions use only their scoped tools. */
+  hasDatabaseMounts?: boolean;
   getSsoConfig?: () => import("@schornio/aibox-database/sso/_types").ServiceRoleConfig;
   /** HTTP clients reach private Storage downloads through the public app origin. */
   xragUploadUrls?: (
@@ -75,7 +77,7 @@ export function platformRegistry(context: PlatformContext) {
               context.approvals![
                 platformInvocationLevel(name, level, input, context.userId)
               ];
-            // Persistent delegation can cross into another agent's tool policy.
+            // Delegation can cross into another agent's tool policy.
             // It needs consent even when editor writes are automatic, just like
             // granting another pending approval.
             if (
@@ -84,6 +86,10 @@ export function platformRegistry(context: PlatformContext) {
                 name === "platform_xrag_import" ||
                 name === "platform_xrag_import_admin" ||
                 name === "platform_automation_run" ||
+                (context.hasDatabaseMounts &&
+                  (name === "platform_chat_send" ||
+                    name === "platform_chat_voice_send" ||
+                    name === "platform_chat_retry")) ||
                 (name === "platform_chat_tool_approval" &&
                   input &&
                   typeof input === "object" &&

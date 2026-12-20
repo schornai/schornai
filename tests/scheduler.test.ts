@@ -16,6 +16,13 @@ vi.mock("../packages/realtime/src/platform/processXRAGImportFiles.ts", () => ({
   processXRAGImportFiles: xragProcessing,
 }));
 const transferCleanup = vi.hoisted(() => vi.fn());
+const attachmentCleanup = vi.hoisted(() => vi.fn());
+vi.mock(
+  "../packages/database/src/database/cleanupDatabaseAttachments.ts",
+  () => ({
+    cleanupDatabaseAttachments: attachmentCleanup,
+  }),
+);
 vi.mock("../packages/database/src/xrag/cleanupXRAGTransfers.ts", () => ({
   cleanupXRAGTransfers: transferCleanup,
 }));
@@ -226,11 +233,13 @@ it("returns immediately without registered handlers", async () => {
   expect(f.rpc).not.toHaveBeenCalled();
 });
 it.each([
+  ["database.attachments.cleanup", attachmentCleanup, cleanup],
   ["artifacts.cleanup", cleanup, transferCleanup],
   ["xrag.transfer.cleanup", transferCleanup, cleanup],
 ] as const)(
   "registers and executes %s independently",
   async (kind, handler, otherHandler) => {
+    attachmentCleanup.mockClear();
     cleanup.mockClear();
     transferCleanup.mockClear();
     const f = fixture(undefined, { kind });

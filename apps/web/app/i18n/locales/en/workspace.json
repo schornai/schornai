@@ -91,7 +91,7 @@
   "page": {
     "labelYourRole": "Your role",
     "labelEmpty": "No content yet",
-    "descriptionEmpty": "There are no agents, document repositories or transcribers available in this workspace yet.",
+    "descriptionEmpty": "There are no agents, document repositories, databases or transcribers available in this workspace yet.",
     "labelTitle": "Workspaces"
   }
 }

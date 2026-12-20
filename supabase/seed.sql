@@ -66,6 +66,41 @@ $agent${
   }]
 }$agent$::jsonb);
 
+-- Shared structured records; the example role can only write after confirmation.
+INSERT INTO public.workspace_databases (id, organization_id, name, description, color, icon)
+VALUES ('a1b00000-0000-4000-8000-000000000050', 'a1b00000-0000-4000-8000-000000000010', 'Filmabend', 'Vorschläge für einen gemeinsamen Filmabend', '{"type":"color-oklch-hue","oklchHue":260}', '{"type":"icon-lucide","iconName":"film"}');
+
+INSERT INTO public.database_tables (id, database_id, name, columns)
+VALUES ('a1b00000-0000-4000-8000-000000000051', 'a1b00000-0000-4000-8000-000000000050', 'Vorschläge',
+$columns$[
+  {"id":"a1b00000-0000-4000-8000-000000000052","type":"text","name":"Titel"},
+  {"id":"a1b00000-0000-4000-8000-000000000053","type":"select","name":"Genre","options":["Drama","Komödie","Abenteuer"],"multiple":true},
+  {"id":"a1b00000-0000-4000-8000-000000000054","type":"rating","name":"Bewertung","halfStars":true}
+]$columns$::jsonb);
+INSERT INTO public.database_rows (id, table_id, values)
+VALUES ('a1b00000-0000-4000-8000-000000000055', 'a1b00000-0000-4000-8000-000000000051',
+$cells${"a1b00000-0000-4000-8000-000000000052":"Ein Sommer in den Bergen","a1b00000-0000-4000-8000-000000000053":["Komödie","Abenteuer"],"a1b00000-0000-4000-8000-000000000054":4.5}$cells$::jsonb);
+
+INSERT INTO public.chatbots (id, name, description, organization_id, visibility, roles, config)
+VALUES ('a1b00000-0000-4000-8000-000000000056', 'Filmabend planen', 'Vorschläge lesen und nach Freigabe bearbeiten', 'a1b00000-0000-4000-8000-000000000010', 'public', '{}',
+$film${
+  "version":"agent-config-version-4",
+  "modelIdentifier":"qwen3:0.6b",
+  "modelThinking":"mandatory-off",
+  "color":{"type":"color-oklch-hue","oklchHue":260},
+  "icon":{"type":"icon-lucide","iconName":"film"},
+  "documentation":"Verwendet nur die Tabelle Vorschläge der Datenbank Filmabend. Wähle für zuverlässige Aufrufe ein Modell mit Werkzeugunterstützung.",
+  "additionalFunctions":{"batch":false,"disappearingChats":false,"fileUpload":false,"nightshift":false,"pursueGoal":false},
+  "recommendedMessages":[{"id":"a1b00000-0000-4000-8000-000000000059","label":"Filme anzeigen","message":"Welche Filme wurden für den Filmabend vorgeschlagen?"}],
+  "roles":[{
+    "id":"a1b00000-0000-4000-8000-000000000057",
+    "name":"Filmabend",
+    "prompt":"Lies mit database-list die Tabellendefinition und mit database-read die Vorschläge. Nutze die Datenbankwerkzeuge für Änderungen und prüfe das Ergebnis. Antworte auf Deutsch.",
+    "documentRepositoryMounts":[],
+    "databaseMounts":[{"id":"a1b00000-0000-4000-8000-000000000058","databaseId":"a1b00000-0000-4000-8000-000000000050","tableId":"a1b00000-0000-4000-8000-000000000051","permission":"confirm-write"}]
+  }]
+}$film$::jsonb);
+
 -- OAuth credentials are deliberately not seeded: every user connects their own account.
 INSERT INTO public.chatbots (id, name, description, organization_id, visibility, roles, config)
 VALUES ('a1b00000-0000-4000-8000-000000000017', 'Trello-Testagent', 'Trello MCP mit persönlicher OAuth-Anmeldung', 'a1b00000-0000-4000-8000-000000000010', 'public', '{}',

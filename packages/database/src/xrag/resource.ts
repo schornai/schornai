@@ -101,6 +101,11 @@ export function serializeResource(
   if (resource.kind === "agent") {
     delete resource.data.image;
     for (const role of resource.data.roles) {
+      // Local table IDs are not portable. Removing a restriction must not
+      // accidentally enable the full platform database catalog on import.
+      if (role.databaseMounts?.length && role.toolPlatformAccess)
+        role.toolPlatformAccess.active = false;
+      delete role.databaseMounts;
       for (const mcp of role.mcps ?? []) {
         mcp.headers = {};
         delete mcp.oauthConnectionId;
@@ -132,6 +137,7 @@ export function parseResource(input: unknown) {
       resource.data.image ||
       resource.data.roles.some(
         (role) =>
+          role.databaseMounts?.length ||
           role.toolWebAccess?.webSearchConnectionId ||
           role.mcps?.some(
             (mcp) =>

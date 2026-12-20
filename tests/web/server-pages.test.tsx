@@ -14,6 +14,16 @@ vi.mock("@schornio/aibox-package-database/chat/getChatExpiration", () => ({
 vi.mock("../../apps/web/app/_models/getAgentConnections", () => ({
   getAgentConnections: async () => [],
 }));
+vi.mock("@schornio/aibox-package-database/database/getDatabaseCatalog", () => ({
+  getDatabaseCatalog: async () => databaseCatalog,
+}));
+vi.mock("@schornio/aibox-package-database/database/getDatabases", () => ({
+  getDatabases: async () => state.databases,
+}));
+import {
+  databaseCatalog,
+  mounts,
+} from "../../apps/web/.storybook/agent-database-fixtures";
 vi.mock("../../apps/web/app/_models/systemConfigAccessMessage", () => ({
   getSystemConfigAccessMessage: vi.fn(async () => ({})),
 }));
@@ -27,6 +37,7 @@ const state = vi.hoisted(() => ({
   models: [] as any[],
   repositories: [] as any[],
   agents: [] as any[],
+  databases: [] as any[],
   transcribers: [] as any[],
   profile: undefined as any,
   sso: undefined as any,
@@ -188,9 +199,11 @@ beforeEach(() => {
   ];
   state.repositories = [{ id: "repo", identifier: "repo" }];
   state.agents = [{ id: "agent" }];
+  state.databases = [];
   state.transcribers = [{ id: "transcriber", identifier: "transcriber" }];
   state.entity = {
     id: "entity",
+    roles: [],
     workspaceId: "workspace",
     name: "Entity",
     index: { keyword: { active: true } },
@@ -252,8 +265,10 @@ describe("server catalog pages", () => {
       });
       expect(props[property].id).toMatch(/^[0-9a-f-]{36}$/);
       expect(props.relations.models).toBe(state.models);
-      if (editor === "AgentEditor")
+      if (editor === "AgentEditor") {
         expect(props.relations.transcribers).toBe(state.transcribers);
+        expect(props.relations.databases).toBe(databaseCatalog);
+      }
       const second = component(await page(), editor).props[property];
       expect(second.id).not.toBe(props[property].id);
       state.theme = { colors: [] };
@@ -290,8 +305,10 @@ describe("server catalog pages", () => {
       expect(props[property]).toBe(state.entity);
       expect(props.mode).toBe("update");
       expect(props.relations.workspaces).toBe(state.workspaces);
-      if (editor === "AgentEditor")
+      if (editor === "AgentEditor") {
         expect(props.relations.transcribers).toBe(state.transcribers);
+        expect(props.relations.databases).toBe(databaseCatalog);
+      }
       state.entity = undefined;
       await expect(page(params())).rejects.toThrow("NOT_FOUND");
     },
@@ -381,6 +398,19 @@ describe("server activity and file pages", () => {
       expect(state.inspect.mock.lastCall![0]).toBe("/");
       state.inspect.mockResolvedValue(undefined);
       await expect(page(request)).rejects.toThrow("NOT_FOUND");
+    },
+  );
+  it.each([infoAgent, chatInfo])(
+    "loads only the explicitly connected table names for %s",
+    async (page) => {
+      state.entity.roles = [{ databaseMounts: [mounts[0]] }];
+      const request = {
+        params: Promise.resolve({ agentId: "agent", activityId: "activity" }),
+      } as any;
+      const info = component(await page(request), "AgentInfo").props;
+      expect(info.databases).toEqual([
+        { ...databaseCatalog[0], tables: [databaseCatalog[0]!.tables[0]] },
+      ]);
     },
   );
   it.each([infoAgent, chatInfo])(
@@ -634,15 +664,20 @@ describe("server settings and sign-in pages", () => {
   );
   it("assembles dashboard favorite cards with every entity relationship", async () => {
     state.favorites = {
+      databases: databaseCatalog,
       favorites: [
         { type: "agent", id: "agent" },
         { type: "documentRepository", id: "repo" },
+        { type: "database", id: databaseCatalog[0]!.id },
         { type: "transcriber", id: "transcriber" },
       ],
       agents: state.agents,
     };
     const result = await DashboardFavorites();
     expect(component(result, "AgentCard").props.agent).toBe(state.agents[0]);
+    expect(component(result, "DatabaseCard").props.database).toBe(
+      databaseCatalog[0],
+    );
     expect(
       component(result, "DocumentRepositoryCard").props.documentRepository,
     ).toBe(state.repositories[0]);
@@ -779,6 +814,7 @@ describe("server storage views and application composition", () => {
     state.entity.roles = [
       {},
       {
+        databaseMounts: mounts,
         mcps: [
           {
             id: "mail",
@@ -800,6 +836,9 @@ describe("server storage views and application composition", () => {
     expect(
       component(result, "ChatComposeMessageContext").props.modelThinking,
     ).toBe("mandatory-on");
+    expect(component(result, "ChatComposeMessage").props.databases).toEqual([
+      { ...databaseCatalog[0], tables: [databaseCatalog[0]!.tables[1]] },
+    ]);
     expect(component(result, "ChatComposeMessage").props.mcpServers).toEqual([
       { id: "mail", name: "Gmail", host: "gmailmcp.googleapis.com" },
     ]);
@@ -879,15 +918,22 @@ describe("server storage views and application composition", () => {
   it("assembles sidebar favorites and retains the empty state", async () => {
     state.favorites = {
       showInSidebar: true,
-      favorites: [{ id: "agent", type: "agent" }],
+      databases: databaseCatalog,
+      favorites: [
+        { id: "agent", type: "agent" },
+        { type: "database", id: databaseCatalog[0]!.id },
+      ],
       agents: state.agents,
       transcribers: state.transcribers,
       documentRepositories: state.repositories,
     };
+    const sidebar = await SidebarFavorites();
+    expect(component(sidebar, "SidebarFavoriteItemAgent").props.agent).toBe(
+      state.agents[0],
+    );
     expect(
-      component(await SidebarFavorites(), "SidebarFavoriteItemAgent").props
-        .agent,
-    ).toBe(state.agents[0]);
+      component(sidebar, "SidebarFavoriteItemDatabase").props.database,
+    ).toBe(databaseCatalog[0]);
     state.favorites = { showInSidebar: true, favorites: [] };
     expect(
       component(await SidebarFavorites(), "SidebarFavoriteItemAgent"),
@@ -922,6 +968,7 @@ it.each([
     appsIndex,
     [
       "/app/documents",
+      "/app/databases",
       "/app/transcribe",
       "/app/automation",
       "/app/xrag/import",
@@ -1012,6 +1059,10 @@ it("shows all workspace content regardless of favorites and excludes other works
     { id: "local-agent", workspaceId: "workspace", modelIdentifier: "model" },
     { id: "other-agent", workspaceId: "other" },
   ];
+  state.databases = [
+    { id: "local-database", workspaceId: "workspace" },
+    { id: "other-database", workspaceId: "other" },
+  ];
   state.repositories = [
     {
       id: "local-repo",
@@ -1033,16 +1084,20 @@ it("shows all workspace content regardless of favorites and excludes other works
     params: Promise.resolve({ workspaceId: "workspace" }),
   });
   const cards = elements(result).filter((element) =>
-    ["AgentCard", "DocumentRepositoryCard", "TranscriberCard"].includes(
-      element.type?.name,
-    ),
+    [
+      "AgentCard",
+      "DocumentRepositoryCard",
+      "DatabaseCard",
+      "TranscriberCard",
+    ].includes(element.type?.name),
   );
-  expect(cards).toHaveLength(3);
+  expect(cards).toHaveLength(4);
   expect(cards[0].props.agent.id).toBe("local-agent");
   expect(cards[0].props.model).toBe(state.models[0]);
   expect(cards[1].props.documentRepository.id).toBe("local-repo");
   expect(cards[1].props.transcriber).toBe(state.transcribers[0]);
-  expect(cards[2].props.transcriber.id).toBe("local-transcriber-id");
+  expect(cards[2].props.database.id).toBe("local-database");
+  expect(cards[3].props.transcriber.id).toBe("local-transcriber-id");
   for (const card of cards) {
     expect(card.props.workspace).toBe(state.workspaces[0]);
     expect(card.props.favorites).toBe(state.favorites);

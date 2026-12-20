@@ -335,10 +335,7 @@ export function AutomationEditor({
                 {t("labelOptions")}
               </span>
             </DropdownMenuTrigger>
-            <DropdownMenuContent
-              className="w-max max-w-[calc(100vw-2rem)]"
-              align="end"
-            >
+            <DropdownMenuContent align="end">
               <DropdownMenuGroup>
                 <EditorActions display="menu" actions={actions} />
               </DropdownMenuGroup>

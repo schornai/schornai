@@ -1,0 +1,258 @@
+import type {
+  CellValue,
+  DatabaseColumn,
+  DatabaseOptions,
+} from "@schornio/aibox-database/database/_types";
+import { type ToolApprovalConfiguration, type ToolSet, tool } from "ai";
+import {
+  readDatabaseRows,
+  readDatabaseRowsSchema,
+} from "@schornio/aibox-realtime/tools/readDatabaseRows";
+import type { DatabaseMount } from "@schornio/aibox-database/agent/_types";
+import { addRow } from "@schornio/aibox-database/database/addRow";
+import { deleteRow } from "@schornio/aibox-database/database/deleteRow";
+import { getDatabase } from "@schornio/aibox-database/database/getDatabase";
+import { getDatabaseColumns } from "@schornio/aibox-database/database/getDatabaseColumns";
+import { getDatabases } from "@schornio/aibox-database/database/getDatabases";
+import { requirePlatformAccess } from "@schornio/aibox-database/mcp/platformAccess";
+import { databaseTableSchema as tableSchema } from "@schornio/aibox-database/database/_schema";
+import { updateRow } from "@schornio/aibox-database/database/updateRow";
+import { z } from "zod";
+
+type Target = z.infer<typeof tableSchema>;
+
+function permission(mounts: DatabaseMount[], target: Target) {
+  const grants = mounts.filter(
+    (mount) =>
+      mount.databaseId === target.databaseId &&
+      (!mount.tableId || mount.tableId === target.tableId),
+  );
+  return grants.length === 1 ? grants[0]?.permission : undefined;
+}
+
+function databaseToolApprovals(
+  mounts: DatabaseMount[],
+): ToolApprovalConfiguration<ToolSet, unknown> {
+  const write = (raw: unknown) => {
+    const target = tableSchema.safeParse(raw);
+    switch (target.success && permission(mounts, target.data)) {
+      case "confirm-write":
+        return "user-approval";
+      case "write":
+        return "approved";
+      default:
+        return "denied";
+    }
+  };
+  return {
+    "database-add-row": write,
+    "database-delete-row": write,
+    "database-update-row": write,
+  };
+}
+
+const cells = z.array(
+  z.object({
+    column: z
+      .string()
+      .min(1)
+      .describe("Exact column name or column UUID from database-list."),
+    value: z.union([
+      z.string().max(100000),
+      z.number(),
+      z.boolean(),
+      z.array(z.string()),
+      z.null(),
+    ]),
+  }),
+);
+const cellInstructions =
+  "Use database-list first. Give cells as an array of {column, value} using exact column names. Use numbers for ratings, percentages (25 for 25%) and duration (seconds), true/false for checkboxes, option text or an array of option texts for select, YYYY-MM-DD for dates, HH:mm for times and the linked rowId for links. Use null to clear a cell. File uploads require the app.";
+
+function cellValue(
+  column: DatabaseColumn,
+  value: z.infer<typeof cells>[number]["value"],
+): CellValue {
+  if (typeof value !== "string") return value;
+  switch (column.type) {
+    case "number":
+    case "currency":
+    case "percent":
+    case "rating":
+    case "duration":
+      return value.trim() ? Number(value) : value;
+    case "checkbox":
+      return value === "true" || value === "false" ? value === "true" : value;
+    case "select":
+      return column.multiple ? [value] : value;
+    default:
+      return value;
+  }
+}
+
+/** Mounts constrain what the model can address. All queries and writes still
+ * run through the same user-scoped operations as the editor and platform. */
+export async function databaseTools(
+  mounts: DatabaseMount[] | undefined,
+  options: DatabaseOptions,
+): Promise<{
+  tools: ToolSet;
+  approvals: ToolApprovalConfiguration<ToolSet, unknown>;
+}> {
+  const empty = { approvals: {}, tools: {} };
+  if (!mounts?.length) return empty;
+  const ids = [...new Set(mounts.map(({ databaseId }) => databaseId))];
+  const databases = await getDatabases(options, ids);
+  const accessible: DatabaseMount[] = [];
+  for (const mount of mounts) {
+    const database = databases.find(({ id }) => id === mount.databaseId);
+    if (!database) continue;
+    try {
+      requirePlatformAccess(
+        options.claims,
+        options.level ?? "admin",
+        "editor",
+        database.workspaceId,
+      );
+      accessible.push(mount);
+    } catch {
+      accessible.push({ ...mount, permission: "read-only" });
+    }
+  }
+  if (!accessible.length) return empty;
+  async function values(target: Target, inputs: z.infer<typeof cells>) {
+    const definitions = await getDatabaseColumns(target, options);
+    const result: Record<string, CellValue> = {};
+    for (const cell of inputs) {
+      const matches = definitions.filter(
+        (column) => column.id === cell.column || column.name === cell.column,
+      );
+      const column = matches[0];
+      if (!column || matches.length !== 1 || Object.hasOwn(result, column.id))
+        throw new Error("COLUMN_UNAVAILABLE");
+      result[column.id] = cellValue(column, cell.value);
+    }
+    return result;
+  }
+
+  async function run<T>(
+    target: Target,
+    mode: "read" | "write",
+    operation: () => Promise<T>,
+  ) {
+    const grant = permission(accessible, target);
+    if (!grant || (mode === "write" && grant === "read-only"))
+      throw new Error(
+        "Database operation outside the connected tables or permissions.",
+      );
+    try {
+      return await operation();
+    } catch {
+      throw new Error(
+        "Database operation failed. Check cell types, row locks, current IDs and workspace permissions before retrying.",
+      );
+    }
+  }
+
+  async function write(
+    target: Target,
+    operation: () => Promise<{ id: string }>,
+  ) {
+    const { id } = await run(target, "write", operation);
+    return { rowId: id };
+  }
+
+  const tools: ToolSet = {
+    "database-list": tool({
+      description:
+        "Start here. List connected databases, allowed tables, columns, data types and permissions for this role. Use the returned databaseId and tableId for every call.",
+      async execute() {
+        try {
+          return await Promise.all(
+            databases
+              .filter(({ id }) => ids.includes(id))
+              .map(async ({ id: databaseId, name }) => {
+                const grants = accessible.filter(
+                  (mount) => mount.databaseId === databaseId,
+                );
+                const tableIds = grants.some((mount) => !mount.tableId)
+                  ? undefined
+                  : grants.map((mount) => mount.tableId!);
+                const schema = await getDatabase(databaseId, options, {
+                  schemaOnly: true,
+                  tableIds,
+                });
+                return {
+                  databaseId,
+                  name,
+                  tables: schema.tables.flatMap(
+                    ({ id: tableId, name, columns }) => {
+                      const grant = permission(accessible, {
+                        databaseId,
+                        tableId,
+                      });
+                      return grant
+                        ? [{ columns, name, permission: grant, tableId }]
+                        : [];
+                    },
+                  ),
+                };
+              }),
+          );
+        } catch {
+          throw new Error("Could not load connected databases.");
+        }
+      },
+      inputSchema: z.object({}),
+    }),
+    "database-read": tool({
+      description:
+        "Read rows and column definitions for one connected table. Values are keyed by column UUID. Search values by case-insensitive substring or supply a rowId. Follow nextOffset to continue.",
+      execute: (input) =>
+        run(input, "read", () => readDatabaseRows(input, options)),
+      inputSchema: readDatabaseRowsSchema,
+    }),
+  };
+  if (accessible.every((mount) => mount.permission === "read-only"))
+    return { approvals: {}, tools };
+  const row = tableSchema.extend({ rowId: z.uuid() });
+  return {
+    approvals: databaseToolApprovals(accessible),
+    tools: {
+      ...tools,
+      "database-add-row": tool({
+        description:
+          "Add one row. Omitted columns use their defaults. Returns the new row ID. " +
+          cellInstructions,
+        execute: ({ cells, ...target }) =>
+          write(target, async () =>
+            addRow({ ...target, values: await values(target, cells) }, options),
+          ),
+        inputSchema: tableSchema.extend({ cells }),
+      }),
+      "database-delete-row": tool({
+        description:
+          "Permanently delete an unlocked row by its rowId. Read the row first to confirm the target.",
+        execute: (target) => write(target, () => deleteRow(target, options)),
+        inputSchema: row,
+      }),
+      "database-update-row": tool({
+        description:
+          "Update only the named cells of an unlocked row. " + cellInstructions,
+        execute: ({ cells, ...target }) =>
+          write(target, async () =>
+            updateRow(
+              {
+                databaseId: target.databaseId,
+                rowId: target.rowId,
+                tableId: target.tableId,
+                values: await values(target, cells),
+              },
+              options,
+            ),
+          ),
+        inputSchema: row.extend({ cells: cells.min(1) }),
+      }),
+    },
+  };
+}

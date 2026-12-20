@@ -114,6 +114,7 @@
     "labelShowInSidebar": "Show in sidebar",
     "errorSave": "Could not save favorites. Please try again.",
     "types": {
+      "database": "Database",
       "agent": "Agent",
       "workspace": "Workspace",
       "transcriber": "Transcriber",

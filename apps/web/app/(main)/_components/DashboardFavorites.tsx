@@ -10,6 +10,7 @@ import { Trans } from "react-i18next/TransWithoutContext";
 import { getT } from "next-i18next/server";
 import { AgentCard } from "../agent/_components/AgentCard";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
+import { DatabaseCard } from "../app/databases/_components/DatabaseCard";
 import { DocumentRepositoryCard } from "../app/documents/_components/DocumentRepositoryCard";
 import { Fragment } from "react/jsx-runtime";
 import Link from "next/link";
@@ -44,6 +45,9 @@ export default async function DashboardFavorites() {
     getT("common", { keyPrefix: "main._components.DashboardFavorites" }),
   ]);
 
+  const databaseMap = new Map(
+    favorites.databases?.map((item) => [item.id, item]),
+  );
   const automationMap = new Map(
     favorites.automations?.map((item) => [item.id, item]),
   );
@@ -93,6 +97,15 @@ export default async function DashboardFavorites() {
         <ContainerMain className="flex flex-wrap justify-center gap-3">
           {favorites.favorites.map((favorite) => (
             <Fragment key={`${favorite.type}:${favorite.id}`}>
+              {favorite.type === "database" && databaseMap.has(favorite.id) && (
+                <DatabaseCard
+                  favorites={favorites}
+                  database={databaseMap.get(favorite.id)!}
+                  workspace={workspaceMap.get(
+                    databaseMap.get(favorite.id)!.workspaceId,
+                  )}
+                />
+              )}
               {favorite.type === "automation" &&
                 automationMap.has(favorite.id) && (
                   <AutomationCard

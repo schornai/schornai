@@ -1,4 +1,34 @@
 {
+  "apps/web/app/(main)/app/databases/_actions/saveDatabase.ts": {
+    "tools": ["platform_database_save"]
+  },
+  "apps/web/app/(main)/app/databases/_actions/deleteDatabase.ts": {
+    "tools": ["platform_database_delete"]
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/addTable.ts": {
+    "tools": ["platform_database_table_add"]
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/saveColumn.ts": {
+    "tools": ["platform_database_column_save"]
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteColumn.ts": {
+    "tools": ["platform_database_column_delete"]
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/addRow.ts": {
+    "tools": ["platform_database_row_add"]
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/updateRow.ts": {
+    "tools": ["platform_database_row_update"]
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteRow.ts": {
+    "tools": ["platform_database_row_delete"]
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/lockRow.ts": {
+    "protocol": "Die interaktive Zeilensperre gehört zur Bearbeitung im Browser. Werkzeuge ändern Zeilen atomar und können eine aktive Sperre weder übernehmen noch freigeben."
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/releaseRow.ts": {
+    "protocol": "Die interaktive Zeilensperre gehört zur Bearbeitung im Browser. Werkzeuge ändern Zeilen atomar und können eine aktive Sperre weder übernehmen noch freigeben."
+  },
   "apps/web/app/(main)/_actions/deleteActivity.ts": {
     "tools": ["platform_activity_delete"]
   },

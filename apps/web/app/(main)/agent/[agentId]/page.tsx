@@ -7,6 +7,7 @@ import { BotMessageSquare } from "lucide-react";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
 import { getAIModels } from "../../../_models/getAIModels";
 import { getAgentById } from "@schornio/aibox-package-database/agent/getAgentById";
+import { getAgentDatabases } from "@schornio/aibox-package-database/agent/getAgentDatabases";
 import { getCurrentUserConfigFavorites } from "../../../_models/currentUserConfigFavorites";
 import { getDocumentRepositories } from "../../../_models/getDocumentRepositories";
 import { getAgentInfoTranscriber } from "../../../_models/getAgentInfoTranscriber";
@@ -37,10 +38,10 @@ export default async function Page(params: PageProps<"/agent/[agentId]">) {
     notFound();
   }
 
-  const transcriber = await getAgentInfoTranscriber(
-    agent.transcriberIdentifier,
-    supabase,
-  );
+  const [transcriber, databases] = await Promise.all([
+    getAgentInfoTranscriber(agent.transcriberIdentifier, supabase),
+    getAgentDatabases(agent, { supabase }),
+  ]);
   const documentRepositoryMap = new Map(
     documentRepositories.map((repo) => [repo.identifier, repo]),
   );
@@ -59,6 +60,7 @@ export default async function Page(params: PageProps<"/agent/[agentId]">) {
 
       <AgentInfo
         showResourceActions
+        databases={databases}
         agent={agent}
         documentRepositoryMap={documentRepositoryMap}
         favorites={favorites}

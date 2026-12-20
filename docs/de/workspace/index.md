@@ -18,7 +18,7 @@ meta:
 
 # Arbeitsplätze finden
 
-Ein **Arbeitsplatz** bündelt Agenten, Dokumentenablagen und Transkriptoren, zum Beispiel für ein Team oder ein Fachgebiet. Du kannst in mehreren Arbeitsplätzen unterschiedliche Rollen haben.
+Ein **Arbeitsplatz** bündelt Agenten, Dokumentenablagen, [Datenbanken](../app/databases.md) und Transkriptoren, zum Beispiel für ein Team oder ein Fachgebiet. Du kannst in mehreren Arbeitsplätzen unterschiedliche Rollen haben.
 
 ## Arbeitsplatz öffnen
 
@@ -39,3 +39,7 @@ Das Sternsymbol fügt den Arbeitsplatz deinen Favoriten hinzu oder entfernt ihn 
 Bei **Keine Arbeitsplätze** kontrolliere deine [Berechtigungen](../me/permissions.md) und bitte die Administration um eine Zuweisung. Bei **Keine Treffer** entferne zunächst den Suchbegriff.
 
 Neue Arbeitsplätze legt die globale Administration unter [Einstellungen → Arbeitsplätze](../settings/workspace/index.md) an. Bitte sie um eine Zuweisung, wenn ein benötigter Arbeitsplatz fehlt.
+
+## Zugehörige MCP-Werkzeuge
+
+Ab Stufe **Benutzer:in** liefern `platform_workspaces_list` die zugänglichen Arbeitsplätze und `platform_databases_list` die Datenbanken mit Arbeitsplatz-ID. Beide setzen Leserechte voraus. `platform_favorites_get` und `platform_favorites_update` lesen und ändern ab derselben Stufe die eigenen Favoriten. Die [Datenbankwerkzeuge](../app/databases.md#plattform-mcp-und-agentenwerkzeuge) prüfen zusätzlich die Rechte für die jeweilige Aktion.

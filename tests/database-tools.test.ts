@@ -1,0 +1,555 @@
+import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import type { DatabaseMount } from "../packages/database/src/agent/_types";
+import type { DatabaseRow } from "../packages/database/src/database/_types";
+import { agentSchema } from "../packages/database/src/agent/_schemas";
+import { requireDatabaseMounts } from "../packages/database/src/agent/requireDatabaseMounts";
+import { createPlatformTools } from "../packages/realtime/src/platform/tools";
+import type { PlatformContext } from "../packages/realtime/src/platform/registry";
+import { AgentToolSession } from "../apps/realtime/src/chat/AgentToolSession";
+import { query } from "./helpers/supabase";
+import { platformPreviewAgent } from "../apps/web/.storybook/platform-tool-fixtures";
+
+const databaseId = crypto.randomUUID();
+const tableId = crypto.randomUUID();
+const rowId = crypto.randomUUID();
+const target = { databaseId, tableId };
+const other = crypto.randomUUID();
+const title = crypto.randomUUID();
+const rating = crypto.randomUUID();
+const watched = crypto.randomUUID();
+const genres = crypto.randomUUID();
+const poster = crypto.randomUUID();
+const columns = [
+  { id: title, type: "text", name: "Film" },
+  { id: rating, type: "rating", name: "Sterne", halfStars: true },
+  { id: watched, type: "checkbox", name: "Gesehen" },
+  {
+    id: genres,
+    type: "select",
+    name: "Genre",
+    options: ["Drama", "Komödie"],
+    multiple: true,
+  },
+  { id: poster, type: "attachment", name: "Poster" },
+];
+const db = {
+  id: databaseId,
+  name: "Filmtagebuch",
+  organization_id: "cinema",
+  description: "",
+  database_tables: [{ id: tableId, name: "Filme" }],
+};
+const mount: DatabaseMount = {
+  id: crypto.randomUUID(),
+  databaseId,
+  tableId,
+  permission: "confirm-write",
+};
+function setup(
+  claims: PlatformContext["claims"] = "admin",
+  level: PlatformContext["level"] = "admin",
+) {
+  const tables = [
+    { id: tableId, name: "Filme", columns },
+    { id: other, name: "Private", columns: [] },
+  ];
+  const rows: (DatabaseRow & {
+    lock_user_id?: string;
+    lock_expires_at?: string;
+  })[] = [
+    {
+      id: rowId,
+      values: { [title]: "M", [rating]: 4.5 },
+      lock_user_id: "private-user",
+      lock_expires_at: new Date(Date.now() + 60_000).toISOString(),
+    },
+    { id: crypto.randomUUID(), values: { [title]: "Metropolis" } },
+  ];
+  const rpc = vi.fn().mockResolvedValue({ data: {}, error: null });
+  const upload = vi.fn().mockResolvedValue({ error: null });
+  const download = vi
+    .fn()
+    .mockResolvedValue({ data: new Blob(["x".repeat(49_153)]), error: null });
+  const supabase = {
+    from: vi.fn((table: string) => {
+      switch (table) {
+        case "workspace_databases": {
+          const q = query({ data: [db] });
+          q.maybeSingle.mockReturnValue(query({ data: db }));
+          return q;
+        }
+        case "database_tables": {
+          const q = query({ data: tables });
+          q.maybeSingle.mockReturnValue(query({ data: tables[0] }));
+          return q;
+        }
+        case "database_rows": {
+          const result = { data: rows };
+          const q = query(result);
+          q.contains = vi.fn(() => q);
+          q.maybeSingle.mockReturnValue(query({ data: { id: rowId } }));
+          q.eq.mockImplementation((field: string, value: string) => {
+            if (field === "id")
+              result.data = result.data.filter((row) => row.id === value);
+            return q;
+          });
+          q.range.mockImplementation((start: number, end: number) => {
+            result.data = result.data.slice(start, end + 1);
+            return q;
+          });
+          return q;
+        }
+        default:
+          throw new Error(table);
+      }
+    }),
+  };
+  const privileged = vi.fn(() => query({ data: { id: databaseId } }));
+  const context = {
+    level,
+    claims,
+    userId: "viewer",
+    supabase,
+    supabaseServiceRole: {
+      rpc,
+      from: privileged,
+      storage: { from: vi.fn(() => ({ upload, download })) },
+    },
+    websocketProvider: {},
+    serverToken: "Worker test",
+  } as unknown as PlatformContext;
+  const platform = createPlatformTools(context);
+  const call = (name: string, input: unknown = {}) =>
+    platform.find((tool) => tool.name === name)!.execute(input);
+  const session = (databaseMounts: DatabaseMount[], platformAccess = false) =>
+    new AgentToolSession(
+      "activity",
+      "agent",
+      {
+        id: "role",
+        prompt: "",
+        documentRepositoryMounts: [],
+        databaseMounts,
+        toolPlatformAccess: { active: platformAccess, level: "workspace" },
+      },
+      {
+        ...context,
+        userClaims: claims,
+        abortSignal: new AbortController().signal,
+      },
+    );
+  return {
+    context,
+    rows,
+    call,
+    platform,
+    session,
+    supabase,
+    rpc,
+    privileged,
+    upload,
+    download,
+  };
+}
+
+const execute = (tools: any, name: string, input: unknown = {}) => {
+  const tool = tools["database-" + name];
+  return tool.execute(tool.inputSchema.parse(input), { messages: [] });
+};
+
+describe("connected agent databases", () => {
+  it("requires consent before a role with database grants delegates to another agent's policy", () => {
+    const { context } = setup();
+    const policy = {
+      user: "auto",
+      editor: "auto",
+      workspace: "ask",
+      admin: "off",
+    } as const;
+    for (const hasDatabaseMounts of [true, false]) {
+      const tools = createPlatformTools({
+        ...context,
+        approvals: policy,
+        hasDatabaseMounts,
+      });
+      const approval = (name: string) =>
+        tools.find((tool) => tool.name === name)?.approval?.({});
+      for (const name of [
+        "platform_chat_send",
+        "platform_chat_voice_send",
+        "platform_chat_retry",
+      ]) {
+        expect(approval(name)).toBe(hasDatabaseMounts ? "ask" : "auto");
+      }
+      expect(approval("platform_chat_read")).toBe("auto");
+    }
+    const disabled = createPlatformTools({
+      ...context,
+      hasDatabaseMounts: true,
+      approvals: { ...policy, user: "off" },
+    });
+    expect(disabled.some((tool) => tool.name === "platform_chat_send")).toBe(
+      false,
+    );
+  });
+
+  it("limits both discovery and execution to the explicitly connected table, including when platform access is enabled", async () => {
+    const { session, rpc } = setup();
+    await using chat = session([mount], true);
+    const tools = await chat.tools();
+    expect(tools).toHaveProperty("platform_agents_list");
+    expect(
+      Object.keys(tools).some((name) => name.startsWith("platform_database")),
+    ).toBe(false);
+    const listing = await execute(tools, "list");
+    expect(listing).toEqual([
+      {
+        databaseId,
+        name: db.name,
+        tables: [
+          { tableId, name: "Filme", columns, permission: "confirm-write" },
+        ],
+      },
+    ]);
+    expect(JSON.stringify(listing)).not.toContain("Metropolis");
+    const approval: any = await chat.toolApproval();
+    for (const action of ["add", "update", "delete"]) {
+      const decide = approval["database-" + action + "-row"];
+      expect(decide(target)).toBe("user-approval");
+      expect(decide({ ...target, tableId: other })).toBe("denied");
+      expect(decide({})).toBe("denied");
+    }
+    await expect(
+      execute(tools, "read", { ...target, tableId: other }),
+    ).rejects.toThrow("outside");
+    await expect(
+      execute(tools, "delete-row", { ...target, rowId, databaseId: other }),
+    ).rejects.toThrow("outside");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("honors table-specific writes, string conversions, partial cells and row IDs", async () => {
+    const { session, rpc } = setup();
+    await using chat = session([
+      { ...mount, permission: "write" },
+      { ...mount, id: other, tableId: other, permission: "read-only" },
+    ]);
+    const tools = await chat.tools();
+    const approvals: any = await chat.toolApproval();
+    expect(approvals["database-add-row"](target)).toBe("approved");
+    expect(
+      approvals["database-delete-row"]({ ...target, tableId: other }),
+    ).toBe("denied");
+    await expect(
+      execute(tools, "delete-row", { ...target, tableId: other, rowId }),
+    ).rejects.toThrow("outside");
+    const added = await execute(tools, "add-row", {
+      ...target,
+      cells: [
+        { column: "Film", value: "M" },
+        { column: "Sterne", value: "4.5" },
+        { column: watched, value: "true" },
+        { column: "Genre", value: "Drama" },
+      ],
+    });
+    expect(z.uuid().safeParse(added.rowId).success).toBe(true);
+    expect(rpc).toHaveBeenLastCalledWith(
+      "change_database_row",
+      expect.objectContaining({
+        p_database_id: databaseId,
+        p_table_id: tableId,
+        p_row_id: added.rowId,
+        p_operation: "add",
+        p_user_id: "viewer",
+        p_values: {
+          [title]: "M",
+          [rating]: 4.5,
+          [watched]: true,
+          [genres]: ["Drama"],
+        },
+      }),
+    );
+    const saved = { ...target, ...added };
+    expect(
+      await execute(tools, "update-row", {
+        ...saved,
+        cells: [{ column: rating, value: null }],
+      }),
+    ).toEqual(added);
+    expect(rpc).toHaveBeenLastCalledWith(
+      "change_database_row",
+      expect.objectContaining({
+        p_operation: "update",
+        p_values: { [rating]: null },
+      }),
+    );
+    expect(
+      await execute(tools, "delete-row", {
+        ...saved,
+        lockToken: crypto.randomUUID(),
+      }),
+    ).toEqual(added);
+    expect(rpc).toHaveBeenLastCalledWith(
+      "change_database_row",
+      expect.objectContaining({
+        p_operation: "delete",
+        p_token: undefined,
+      }),
+    );
+  });
+
+  it("uses the caller's effective rights and filters lock identities and pages", async () => {
+    const { session } = setup([{ organization_id: "cinema", role: "user" }]);
+    await using chat = session([
+      { ...mount, tableId: undefined, permission: "write" },
+    ]);
+    const tools = await chat.tools();
+    expect(Object.keys(tools)).toEqual(["database-list", "database-read"]);
+    expect((await execute(tools, "list"))[0].tables).toMatchObject([
+      { tableId, permission: "read-only" },
+      { tableId: other, permission: "read-only" },
+    ]);
+    const result = await execute(tools, "read", { ...target, limit: 1 });
+    expect(result.nextOffset).toBe(1);
+    expect(result.rows).toEqual([
+      { rowId, values: { [title]: "M", [rating]: 4.5 }, locked: true },
+    ]);
+    expect(
+      await execute(tools, "read", { ...target, search: "METRO" }),
+    ).toMatchObject({ rows: [{ values: { [title]: "Metropolis" } }] });
+    expect(
+      (await execute(tools, "read", { ...target, rowId: other })).rows,
+    ).toEqual([]);
+  });
+
+  it("denies hidden databases and fails closed on malformed cells or a locked row", async () => {
+    const { session, supabase, rpc } = setup();
+    supabase.from.mockReturnValueOnce(query({ data: [] }));
+    await using inaccessible = session([mount], true);
+    expect(
+      Object.keys(await inaccessible.tools()).some((name) =>
+        name.includes("database"),
+      ),
+    ).toBe(false);
+    await using chat = session([mount]);
+    const tools = await chat.tools();
+    const cell = { column: title, value: "Test" };
+    for (const cells of [
+      [cell, cell],
+      [{ column: "Unknown", value: 1 }],
+      [{ column: "Sterne", value: 8 }],
+    ]) {
+      await expect(
+        execute(tools, "add-row", { ...target, cells }),
+      ).rejects.toThrow("operation failed");
+    }
+    expect(rpc).not.toHaveBeenCalled();
+    rpc.mockResolvedValueOnce({ error: { message: "DATABASE_ROW_LOCKED" } });
+    await expect(
+      execute(tools, "delete-row", { ...target, rowId }),
+    ).rejects.toThrow("row locks");
+    supabase.from.mockReturnValueOnce(
+      query({ error: new Error("internal-secret") }),
+    );
+    await expect(execute(tools, "list")).rejects.toThrow(
+      "Could not load connected databases",
+    );
+  });
+
+  it("rejects ambiguous database and table grants, invalid references, and cross-database references on save", async () => {
+    const { context } = setup();
+    const agent = (databaseMounts: DatabaseMount[]) => ({
+      ...platformPreviewAgent,
+      roles: [{ ...platformPreviewAgent.roles[0]!, databaseMounts }],
+    });
+    const all = { ...mount, id: other, tableId: undefined };
+    expect(agentSchema.safeParse(agent([mount])).success).toBe(true);
+    expect(agentSchema.safeParse(agent([all])).success).toBe(true);
+    for (const grants of [
+      [{ ...all, tableIds: [tableId] }],
+      [all, mount],
+      [mount, all],
+      [mount, { ...mount, id: other }],
+      [mount, { ...mount, tableId: other }],
+    ]) {
+      expect(agentSchema.safeParse(agent(grants)).success).toBe(false);
+    }
+    await requireDatabaseMounts(agent([mount]), context);
+    await requireDatabaseMounts(agent([all]), context);
+    for (const stale of [
+      { ...mount, tableId: other },
+      { ...mount, databaseId: other },
+    ])
+      await expect(
+        requireDatabaseMounts(agent([stale]), context),
+      ).rejects.toThrow("DATABASE_UNAVAILABLE");
+  });
+});
+
+describe("platform database operations", () => {
+  it("searches filenames and options beyond a page and resumes at the next matching row", async () => {
+    const { call, rows } = setup();
+    for (let index = 0; index < 100; index++)
+      rows.push({ id: crypto.randomUUID(), values: { [title]: "Titel" } });
+    const fileRow = crypto.randomUUID();
+    const optionRow = crypto.randomUUID();
+    rows.push(
+      {
+        id: fileRow,
+        values: {
+          [poster]: [
+            { name: "Drama.jpg", type: "image/jpeg", path: "file", size: 12 },
+          ],
+        },
+      },
+      { id: crypto.randomUUID(), values: { [title]: "Ohne Genre" } },
+      { id: optionRow, values: { [genres]: ["Drama"] } },
+    );
+    const input = { ...target, search: "DRAMA", limit: 1 };
+    expect(await call("platform_database_rows", input)).toMatchObject({
+      rows: [{ rowId: fileRow }],
+      nextOffset: 104,
+    });
+    expect(
+      await call("platform_database_rows", { ...input, offset: 104 }),
+    ).toMatchObject({ rows: [{ rowId: optionRow }], nextOffset: undefined });
+  });
+  it("separates schema discovery, paginated contents and workspace authorization", async () => {
+    const { call, platform } = setup("admin", "user");
+    expect(platform.map((t) => t.name)).not.toContain(
+      "platform_database_row_add",
+    );
+    expect(await call("platform_databases_list")).toMatchObject([
+      { id: databaseId },
+    ]);
+    expect(await call("platform_database_read", { databaseId })).toMatchObject({
+      tables: [{ rows: [] }, { rows: [] }],
+    });
+    expect(
+      await call("platform_database_rows", { ...target, offset: 1 }),
+    ).toMatchObject({ rows: [{ values: { [title]: "Metropolis" } }] });
+    await expect(
+      call("platform_database_rows", {
+        ...target,
+        tableId: crypto.randomUUID(),
+      }),
+    ).rejects.toThrow("TABLE_UNAVAILABLE");
+    const editor = setup([
+      { organization_id: "other", role: "editor" },
+      { organization_id: "cinema", role: "user" },
+    ]);
+    expect(editor.platform.map((t) => t.name)).not.toContain(
+      "platform_database_delete",
+    );
+    await expect(
+      editor.call("platform_database_row_delete", { ...target, rowId }),
+    ).rejects.toThrow("NOT_AUTHORIZED");
+    expect(editor.rpc).not.toHaveBeenCalled();
+  });
+  it("writes with authenticated business operations and ignores supplied grid lock tokens", async () => {
+    const { call, rpc } = setup("admin", "editor");
+    const values = { [title]: "M" };
+    for (const action of ["add", "update", "delete"]) {
+      await call("platform_database_row_" + action, {
+        ...target,
+        rowId,
+        values,
+        lockToken: other,
+      });
+      expect(rpc).toHaveBeenLastCalledWith(
+        "change_database_row",
+        expect.objectContaining({
+          p_operation: action,
+          p_token: undefined,
+          p_user_id: "viewer",
+          p_database_id: databaseId,
+          p_table_id: tableId,
+        }),
+      );
+    }
+    await expect(
+      call("platform_database_row_add", { ...target, values: { Title: "No" } }),
+    ).rejects.toThrow();
+  });
+  it("exposes authorized database and table configuration", async () => {
+    const { call, rpc, privileged } = setup("admin", "workspace");
+    await call("platform_database_save", {
+      workspaceId: "cinema",
+      name: "Filme",
+      description: "",
+    });
+    await call("platform_database_table_add", { databaseId, name: "Films" });
+    await call("platform_database_column_save", {
+      ...target,
+      column: { type: "date", name: "Datum" },
+    });
+    await call("platform_database_column_delete", {
+      ...target,
+      columnId: title,
+    });
+    await call("platform_database_delete", { databaseId });
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(privileged).toHaveBeenCalledTimes(3);
+  });
+  it("uses the editor defaults only for newly created currency columns", async () => {
+    const { call, rpc } = setup("admin", "workspace");
+    for (const [settings, expected] of [
+      [{}, { currency: "EUR", fixedDecimals: 2 }],
+      [
+        { currency: "JPY", fixedDecimals: 0 },
+        { currency: "JPY", fixedDecimals: 0 },
+      ],
+    ]) {
+      await call("platform_database_column_save", {
+        ...target,
+        column: { type: "currency", name: "Preis", ...settings },
+      });
+      expect(rpc.mock.lastCall?.[1].p_columns.at(-1)).toMatchObject(expected);
+    }
+    await call("platform_database_column_save", {
+      ...target,
+      column: { id: poster, type: "currency", name: "Preis", currency: "EUR" },
+    });
+    expect(rpc.mock.lastCall?.[1].p_columns.at(-1)).not.toHaveProperty(
+      "fixedDecimals",
+    );
+  });
+  it("uploads bounded attachments and downloads in independent byte chunks", async () => {
+    const { call, upload } = setup("admin", "editor");
+    const input = {
+      ...target,
+      columnId: poster,
+      mimeType: "image/jpeg",
+      fileName: "test.jpg",
+      base64: "/9j/",
+    };
+    const attachment: any = await call(
+      "platform_database_attachment_upload",
+      input,
+    );
+    expect(attachment).toMatchObject({
+      type: "image/jpeg",
+      name: "test.jpg",
+      size: 3,
+    });
+    expect(upload).toHaveBeenCalledTimes(1);
+    const location = { ...target, path: attachment.path };
+    expect(
+      await call("platform_database_attachment_download", location),
+    ).toMatchObject({ size: 49_153, nextOffset: 49_152 });
+    expect(
+      await call("platform_database_attachment_download", {
+        ...location,
+        offset: 49_152,
+      }),
+    ).toMatchObject({ base64: "eA==", nextOffset: undefined });
+    await expect(
+      call("platform_database_attachment_upload", {
+        ...input,
+        base64: Buffer.alloc(1024 * 1024 + 1).toString("base64"),
+      }),
+    ).rejects.toThrow("FILE_TOO_LARGE");
+    expect(upload).toHaveBeenCalledTimes(1);
+  });
+});

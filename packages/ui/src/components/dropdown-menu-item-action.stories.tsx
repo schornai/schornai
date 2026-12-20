@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, waitFor } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 import { DropdownMenuItemAction } from "./dropdown-menu-item-action.tsx";
 
 import {
@@ -28,6 +28,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Idle: Story = {};
+export const LongLabel: Story = {
+  args: { children: "Aus den persönlichen Favoriten entfernen" },
+  play: async ({ canvasElement }) => {
+    const item = await within(canvasElement.ownerDocument.body).findByRole(
+      "menuitem",
+    );
+    await expect(item.scrollWidth).toBeLessThanOrEqual(item.clientWidth);
+  },
+};
 export const Disabled: Story = { args: { disabled: true } };
 export const Pending: Story = {
   args: { isPending: true },

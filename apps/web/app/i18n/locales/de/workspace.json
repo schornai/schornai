@@ -91,7 +91,7 @@
   "page": {
     "labelYourRole": "Deine Rolle",
     "labelEmpty": "Noch keine Inhalte",
-    "descriptionEmpty": "In diesem Arbeitsplatz sind noch keine Agenten, Dokumentenablagen oder Transkriptoren verfügbar.",
+    "descriptionEmpty": "In diesem Arbeitsplatz sind noch keine Agenten, Dokumentenablagen, Datenbanken oder Transkriptoren verfügbar.",
     "labelTitle": "Arbeitsplätze"
   }
 }

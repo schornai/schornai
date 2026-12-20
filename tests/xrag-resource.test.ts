@@ -91,6 +91,36 @@ it("rejects malicious inbound connection configuration", () => {
   );
 });
 
+it("strips instance-specific database grants and avoids expanding them to unrestricted platform access", () => {
+  const source = agent();
+  const databaseMounts = [
+    { id, databaseId: repository, permission: "read-only" },
+  ];
+  const connected = {
+    ...source,
+    roles: [
+      {
+        ...source.roles[0],
+        databaseMounts,
+        toolPlatformAccess: { active: true, level: "workspace" },
+      },
+    ],
+  };
+  const archive = serializeResource("agent", connected, id, refs);
+  const { resource } = parseResource(archive);
+  if (resource.kind !== "agent") throw new Error("wrong kind");
+  const role = resource.data.roles[0]!;
+  expect(role.databaseMounts).toBeUndefined();
+  expect(role.toolPlatformAccess?.active).toBe(false);
+  expect(connected.roles[0]!.toolPlatformAccess.active).toBe(true);
+  expect(() =>
+    parseResource({
+      ...archive,
+      data: { ...resource.data, roles: [{ ...role, databaseMounts }] },
+    }),
+  ).toThrow("INSTALLATION_BOUND_CONFIGURATION");
+});
+
 it("requires a complete, unambiguous reference map", () => {
   expect(() =>
     serializeResource("agent", agent(), id, refs.slice(0, 1)),

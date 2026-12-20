@@ -1,5 +1,25 @@
 [
   [
+    "packages/database/src/database/getDatabases.ts",
+    "apps/web/.storybook/server-mocks/data/getDatabases.ts"
+  ],
+  [
+    "packages/database/src/database/getDatabase.ts",
+    "apps/web/.storybook/server-mocks/data/getDatabase.ts"
+  ],
+  [
+    "packages/database/src/database/getDatabaseCatalog.ts",
+    "apps/web/.storybook/server-mocks/data/getDatabaseCatalog.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/_actions/saveDatabase.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/_actions/saveDatabase.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/_actions/deleteDatabase.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/_actions/deleteDatabase.ts"
+  ],
+  [
     "apps/web/lib/supabase/_shared.ts",
     "apps/web/.storybook/server-mocks/lib/supabase/_shared.ts"
   ],
@@ -442,5 +462,37 @@
   [
     "apps/web/app/(main)/app/xrag/_actions/getXRAGExportDownload.ts",
     "apps/web/.storybook/server-mocks/app/(main)/app/xrag/_actions/getXRAGExportDownload.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/addTable.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/addTable.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/saveColumn.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/saveColumn.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteColumn.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/deleteColumn.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/addRow.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/addRow.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/updateRow.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/updateRow.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteRow.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/deleteRow.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/lockRow.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/lockRow.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/releaseRow.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/releaseRow.ts"
   ]
 ]

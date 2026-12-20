@@ -226,6 +226,27 @@ operation. Read the [tombstone decision](adr/0006-disappearing-chat-tombstones.m
 when changing deletion, replay protection or task snapshot retention. Tests cover [cleanup and fencing](../tests/chat-expiration.test.ts)
 and [SQL deadlines and tombstones](../supabase/tests/chat_expiration.sql).
 
+## Workspace databases
+
+The [database list and editor](../apps/web/app/%28main%29/app/databases) and
+[table grid](../apps/web/app/%28main%29/app/databases/%5BdatabaseId%5D/_components/DatabaseGrid.tsx)
+use the same [workspace operations](../packages/database/src/database) as
+[platform MCP](../packages/realtime/src/platform/databaseTools.ts) and
+[role-scoped chat tools](../apps/realtime/src/chat/tools/database/tools.ts).
+The latter additionally enforce per-table grants and write approval.
+The [SQL migration](../supabase/migrations/20261218230333_workspace_databases.sql)
+protects reads with RLS and serializes writes against the schema revision and
+row lease. A lease belongs to the individual editor. Tools cannot take it over.
+[Private attachments](../supabase/migrations/20261218231159_database_attachment_lifecycle.sql)
+become readable when a row references them.
+
+The [revision feed](../supabase/migrations/20261218230913_database_revision_feed.sql)
+notifies each [realtime server](../packages/realtime/src/server/createDatabaseExtension.ts).
+Its read-only room signals clients to reload through their authorized Server Component.
+Tests cover [SQL invariants](../supabase/tests/workspace_databases.sql),
+[data access](../tests/workspace-databases.test.ts), [tool permissions](../tests/database-tools.test.ts),
+[lists and editors](../tests/web/database-list.test.tsx) and [cell editing](../tests/web/database-detail.test.tsx).
+
 ## Automations
 
 The list shares filter and display preferences through [AutomationListProvider](../apps/web/app/%28main%29/app/automation/_components/AutomationListProvider.tsx). Header options, cards and table consume that state. Creation and editing use dedicated routes with the shared `TabsMain` editor pattern; [AutomationInfo](../apps/web/app/%28main%29/app/automation/_components/AutomationInfo.tsx) also renders the live draft preview. [AutomationScheduleFields](../apps/web/app/%28main%29/app/automation/_components/AutomationScheduleFields.tsx) maps the daily calendar UI to weekly rules with all days selected; hourly rules start at the next full UTC hour and retain their interval from the previous due time, avoiding dispatcher drift; legacy day intervals retain elapsed-time semantics. Card appearance uses the shared app color/icon schemas. Favorites share the global favorites configuration, dashboard, sidebar and RLS-scoped [favorite loader](../packages/database/src/automation/getAutomationsByIds.ts). Saving a copy uses the same create operation without an ID and starts paused. Storage selection uses one [StoragePickerDialog](../apps/web/app/_components/StoragePickerDialog.tsx) for repository and folder together.

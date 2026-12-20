@@ -179,6 +179,8 @@ workspace, a test agent, an empty document repository, a transcriber, and model
 configurations for `qwen3:0.6b`, `nomic-embed-text`, and `whisper-tiny`. It does not
 download models or start AI services.
 
+The seed also includes **Filmabend** under `/app/databases`. Group its suggestions by genre to see the same film in two groups. The **Filmabend planen** agent has access to that table and asks before writing. Use a tool-capable chat model.
+
 The agent and document repository use the local transcriber. Its initial setting
 is **Ausgewogen** (up to three recognition attempts per audio segment); **Schnell**
 uses one, and **Gründlich** up to six. The configurable German/English sign-in

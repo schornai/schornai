@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Für Modellwechsel: ein bereitgestelltes Sprachmodell; für externe Dienste deren URL und Zugangsdaten."
   status: "verfügbar"
-  last_verified: "2026-11-22"
+  last_verified: "2026-12-19"
   source_files:
     [
       "apps/web/app/(main)/agent/_components/AgentEditorOverview.tsx",
@@ -17,6 +17,7 @@ meta:
       "apps/web/app/(main)/agent/_actions/deleteAgent.ts",
       "apps/web/app/(main)/agent/_actions/createAgent.ts",
       "apps/web/app/(main)/agent/_actions/updateAgent.ts",
+      "packages/database/src/agent/requireDatabaseMounts.ts",
     ]
 ---
 
@@ -47,6 +48,8 @@ Rücksetzsymbole an Feldern verwerfen die jeweilige Änderung. **Änderungen ver
 
 Wähle **Als neuen Agenten speichern**. So entsteht eine eigenständige Kopie der Konfiguration. Gespeicherte [MCP-Header](mcp.md) werden dabei übernommen, ohne ihre Werte anzuzeigen. Für das Kopieren oder Verschieben in einen anderen Arbeitsplatz benötigst du Administrationsrechte für Quell- und Ziel-Arbeitsplatz. Vergib einen unterscheidbaren Namen und prüfe Arbeitsplatz, Rollen und Datenzugriffe. Verknüpfte Dokumentenablagen und Dienste werden dadurch nicht als eigene Ressourcen dupliziert; die Konfiguration kann weiterhin auf dieselben Quellen verweisen.
 
+Beim Kopieren bleiben die [Datenbankverbindungen und ihre Berechtigungen](rollen.md#datenbank-anbinden) erhalten. Original und Kopie greifen auf dieselben Tabellen zu. Zum Speichern brauchst du Lesezugriff auf alle verbundenen Datenbanken und Tabellen. Entferne oder ersetze nicht mehr verfügbare Verbindungen im Reiter **Datenbanken** der jeweiligen Rolle.
+
 ## Löschen
 
 Wähle **Agent löschen** und bestätige den Dialog. Das Löschen des Agenten lässt sich in der Oberfläche nicht rückgängig machen. Informiere Personen, die den Agenten verwenden, vor dem Löschen. Soll auch der gespeicherte Gesprächs- und Dateibestand entfernt werden, beauftrage die Betriebsadministration mit dessen Bereinigung.
@@ -54,6 +57,8 @@ Wähle **Agent löschen** und bestätige den Dialog. Das Löschen des Agenten l�
 Teste nach dem Speichern einen neuen Chat mit einer typischen Frage und den benötigten Werkzeugen.
 
 ## Zugehörige MCP-Werkzeuge
+
+Beim Erstellen und Aktualisieren werden die Verweise in `roles[].databaseMounts` mit deinen Leserechten geprüft. [Rollen und Verbindungsregeln](rollen.md#datenbank-anbinden) beschreiben die Konfiguration.
 
 **Mindeststufe:** Arbeitsplatzadministrator:in. `platform_agent_create`, `platform_agent_update` und `platform_agent_delete` erstellen, ändern und löschen Agenten. `platform_agent_get` und `platform_agents_list` lesen zugängliche Konfigurationen bereits ab Benutzerstufe. Beim Verschieben werden Quell- und Zielarbeitsplatz geprüft.
 

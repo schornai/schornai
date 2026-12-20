@@ -265,7 +265,7 @@ export function DocumentRepositoryEditor({
             >
               <Ellipsis />
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-auto">
+            <DropdownMenuContent>
               <DropdownMenuGroup>
                 <DropdownMenuLabel>
                   {t("labelDocumentRepositoryDropdown")}

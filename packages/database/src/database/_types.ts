@@ -1,0 +1,46 @@
+import type {
+  attachmentSchema,
+  cellValueSchema,
+  databaseColumnSchema,
+  saveDatabaseSchema,
+} from "./_schema.ts";
+import type { PlatformAccessLevel } from "../mcp/platformAccess.ts";
+import type { SupabaseClient } from "../_shared/_types.ts";
+import type { UserClaims } from "../auth/_types.ts";
+import type { z } from "zod";
+/** The caller must supply a user-scoped client with RLS enabled. */
+export type DatabaseReader = { supabase: SupabaseClient };
+/** Trusted server entry points supply the authenticated user and verified claims.
+ * Each operation checks the target before accessing the service client. */
+export type DatabaseOptions = DatabaseReader & {
+  supabaseServiceRole: SupabaseClient;
+  userId: string;
+  claims: UserClaims;
+  level?: PlatformAccessLevel;
+};
+export type DatabaseSummary = z.infer<typeof saveDatabaseSchema> & {
+  id: string;
+};
+export type DatabaseColumn = z.infer<typeof databaseColumnSchema>;
+export type CellValue = z.infer<typeof cellValueSchema>;
+export type DatabaseAttachment = z.infer<typeof attachmentSchema>;
+export type DatabaseRow = {
+  id: string;
+  values: Record<string, CellValue>;
+  lock?: {
+    userId: string;
+    name: string;
+    avatarUrl?: string;
+    expiresAt: string;
+  };
+};
+export type DatabaseTable = {
+  id: string;
+  name: string;
+  columns: DatabaseColumn[];
+  rows: DatabaseRow[];
+};
+export type WorkspaceDatabase = DatabaseSummary & { tables: DatabaseTable[] };
+export type DatabaseCatalog = (DatabaseSummary & {
+  tables: Pick<DatabaseTable, "id" | "name">[];
+})[];

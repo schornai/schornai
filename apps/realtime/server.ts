@@ -1,5 +1,6 @@
 import { xragExportWorker } from "./src/xrag/worker.ts";
 import { createChatExpirationExtension } from "@schornio/aibox-realtime/server/createChatExpirationExtension";
+import { createDatabaseExtension } from "@schornio/aibox-realtime/server/createDatabaseExtension";
 import { startScheduler } from "./src/scheduler/startScheduler.ts";
 import { artifactPublicationWorker } from "./src/artifacts/worker.ts";
 import { homedir, hostname } from "node:os";
@@ -56,6 +57,7 @@ const realtimeServer = new Server({
       },
     }),
     createChatExpirationExtension({ supabase: supabaseServiceRole }),
+    createDatabaseExtension({ supabaseServiceRole }),
     createSupabaseExtension({ supabase: supabaseServiceRole }),
     createServiceStatusExtension(),
     createTaskCoordinatorExtension({ supabaseServiceRole }),

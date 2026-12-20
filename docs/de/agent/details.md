@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Für einen neuen Chat: ein verfügbares Sprachmodell in der Agentenkonfiguration."
   status: "verfügbar"
-  last_verified: "2026-11-27"
+  last_verified: "2026-12-19"
   source_files:
     [
       "apps/web/app/(main)/agent/_components/AgentInfoModel.tsx",
@@ -16,6 +16,8 @@ meta:
       "apps/web/app/_components/InfoTranscriber.tsx",
       "apps/web/app/(main)/agent/[agentId]/page.tsx",
       "apps/web/app/(main)/agent/_components/AgentInfo.tsx",
+      "apps/web/app/(main)/agent/_components/AgentInfoRoleDatabases.tsx",
+      "packages/database/src/agent/getAgentDatabases.ts",
       "apps/web/app/(main)/agent/_components/AgentRecommendedMessage.tsx",
     ]
 ---
@@ -31,6 +33,7 @@ Auf der Infoseite zeigt die Agentenkarte die vollständige Beschreibung. Unter d
 - **Prompt:** die Anweisungen, nach denen der Agent arbeitet.
 - **Rollen:** seine Teilaufgaben und gegebenenfalls abweichende Modelle oder Werkzeuge.
 - **Dokumentenablagen:** eingebundene Wissensquellen und deren Lese- beziehungsweise Schreibmodus.
+- Unter **Datenbanken** siehst du jede verbundene Datenbank einmal. Klappe den Bereich auf, um zu sehen, welche [Tabellen mit der Rolle verbunden sind](edit/rollen.md#datenbank-anbinden) und ob der Agent sie nur lesen, nach Freigabe ändern oder direkt bearbeiten darf. Deine Rechte im Arbeitsplatz der Datenbank bleiben maßgeblich. Fehlt der Zugriff oder wurde das Ziel gelöscht, siehst du anstelle des Namens die gespeicherte ID.
 - **Externe Werkzeuge (MCP)** und **Web-Zugriff:** angebundene Dienste und aktivierte Internetfunktionen.
 - **Modell:** das verwendete KI-Modell, gegebenenfalls Kontextgröße und Bildfähigkeiten.
 - **Dokumentation** und **Vorschläge:** Hinweise und Beispielnachrichten für die Benutzung.
@@ -60,4 +63,5 @@ Zum Ändern der Konfiguration brauchst du die Rolle Arbeitsplatzadministrator:in
 den jeweiligen Agenten erforderlich). `platform_models_list` liefert öffentliche
 Modellmetadaten einschließlich einer hinterlegten Kontextgröße (Mindestzugriff **user**).
 `platform_transcribers_list` listet mit derselben Mindeststufe die für dich zugänglichen Transkriptoren auf.
+`platform_agent_get` enthält auch die Verbindungsregeln in `roles[].databaseMounts`. `platform_databases_list` und `platform_database_read` liefern ab **Benutzer:in** Namen und Tabellenstruktur für Datenbanken, auf die du Lesezugriff hast.
 Die Kontextanzeige selbst ist eine Browserfunktion und benötigt kein eigenes Werkzeug.

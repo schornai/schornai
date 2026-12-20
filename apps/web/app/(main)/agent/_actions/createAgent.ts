@@ -7,6 +7,7 @@ import { getAgentById } from "@schornio/aibox-package-database/agent/getAgentByI
 import { requireWorkspaceAdmin } from "@/lib/requireWorkspaceAdmin";
 import { getWorkspaceAdminContext } from "@/lib/supabase/getWorkspaceAdminContext";
 import { redirect } from "next/navigation";
+import { requireDatabaseMounts } from "@schornio/aibox-package-database/agent/requireDatabaseMounts";
 import { revalidatePath } from "next/cache";
 import { serverActionClient } from "@/lib/serverActionClient";
 import { returnValidationErrors } from "next-safe-action";
@@ -21,6 +22,7 @@ export const createAgent = serverActionClient
       await requireWorkspaceAdmin(source.workspaceId, supabase);
       copyFrom = { agentId: source.id, workspaceId: source.workspaceId };
     }
+    await requireDatabaseMounts(agent, { supabase });
     const { supabaseServiceRole } = await getWorkspaceAdminContext(
       agent.workspaceId,
     );

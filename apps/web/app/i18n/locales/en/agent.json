@@ -160,7 +160,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Unknown workspace",
-      "labelModelUnknown": "Unknown model"
+      "labelModelUnknown": "Unknown model",
+      "labelDatabases": "Databases"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Web access",
@@ -261,7 +262,8 @@
       "labelToolChatExtensions": "Tool: Chat Extensions",
       "labelToolCalculator": "Tool: Calculator",
       "labelSystem": "System",
-      "labelToolPlatformAccess": "Tool: schorn.ai platform access"
+      "labelToolPlatformAccess": "Tool: schorn.ai platform access",
+      "labelConnectDatabase": "Connect a database"
     },
     "AgentEditorOverview": {
       "emptyTitle": "New Agent",
@@ -332,7 +334,8 @@
       "labelPrompt": "Prompt",
       "tabPlatform": "Platform access",
       "tabCalculator": "Calculator",
-      "tabChatSupport": "Chat Support"
+      "tabChatSupport": "Chat Support",
+      "tabDatabases": "Databases"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "Discard changes",
@@ -639,7 +642,34 @@
         "text": "Content",
         "expectedText": "Previous content",
         "createIfMissing": "Allow creating a file",
-        "apiKey": "API key"
+        "apiKey": "API key",
+        "databaseId": "Database ID",
+        "tableId": "Table ID",
+        "rowId": "Row ID",
+        "columnId": "Column ID",
+        "cells": "Cells",
+        "column": "Column",
+        "columns": "Columns",
+        "tables": "Tables",
+        "rows": "Rows",
+        "value": "Value",
+        "values": "Values",
+        "locked": "Locked",
+        "targetTableId": "Target table",
+        "fixedDecimals": "Fixed decimal places",
+        "scale": "Scale",
+        "currency": "Currency",
+        "min": "Minimum",
+        "max": "Maximum",
+        "defaultValue": "Default value",
+        "options": "Options",
+        "multiple": "Multiple selection",
+        "halfStars": "Half stars",
+        "imagesOnly": "Images only",
+        "search": "Search",
+        "offset": "Offset",
+        "limit": "Limit",
+        "nextOffset": "Next offset"
       },
       "tools": {
         "platform_workspaces_list": "List workspaces",
@@ -773,7 +803,25 @@
         "platform_xrag_export_delete": "Delete XRAG export",
         "platform_xrag_export_cancel": "Cancel XRAG export",
         "platform_xrag_export_download": "Download XRAG export",
-        "platform_chat_voice_send": "Send voice message"
+        "platform_chat_voice_send": "Send voice message",
+        "platform_databases_list": "List databases",
+        "platform_database_read": "Read database schema",
+        "platform_database_rows": "Read database rows",
+        "platform_database_save": "Save database",
+        "platform_database_delete": "Delete database",
+        "platform_database_table_add": "Create table",
+        "platform_database_column_save": "Save column",
+        "platform_database_column_delete": "Delete column",
+        "platform_database_row_add": "Add row",
+        "platform_database_row_update": "Update row",
+        "platform_database_row_delete": "Delete row",
+        "platform_database_attachment_upload": "Upload attachment",
+        "platform_database_attachment_download": "Download attachment",
+        "database-list": "List connected databases",
+        "database-read": "Read table rows",
+        "database-add-row": "Add row",
+        "database-update-row": "Update row",
+        "database-delete-row": "Delete row"
       },
       "labelClose": "Close",
       "labelOpenFile": "Open document",
@@ -870,6 +918,30 @@
       "errorTranscriberCheck": "Could not check the transcriber. Reload the chat to try again.",
       "errorPlayback": "The recording could not be played.",
       "errorSend": "Could not queue the message. Check your connection and try again when the chat is available."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Databases",
+      "labelDatabase": "Database",
+      "labelTable": "Table",
+      "labelChoose": "Choose a database",
+      "labelUnavailable": "Unavailable",
+      "labelAll": "All current and future tables",
+      "labelPermission": "Permission",
+      "labelAdd": "Add connection",
+      "labelRemove": "Remove connection",
+      "labelEdit": "Edit database access",
+      "labelToggleDetails": "Show or hide database access details",
+      "labelCancel": "Cancel",
+      "description": "To set different permissions, connect each table separately. The agent can only access data the person in the chat is authorized to use.",
+      "descriptionEmpty": "You do not have access to any databases yet. Remove this connection to save without a database.",
+      "descriptionPlatform": "While connected, this role uses these permissions in place of its platform database tools.",
+      "descriptionRemove": "The agent will lose access through this connection. The data will be preserved.",
+      "descriptionRemoveLast": "Removing the last connection restores platform permissions. This can give the agent access to additional databases.",
+      "permission": {
+        "read-only": "Read only",
+        "confirm-write": "Ask before making changes",
+        "write": "Read and write"
+      }
     }
   },
   "page": {

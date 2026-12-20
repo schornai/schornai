@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { connectionFixtures } from "./connection-fixtures";
+import { databaseCatalog } from "./agent-database-fixtures";
 // Fixed context data; the component implementations remain real (spy-only mocks).
 import { fn, mocked } from "storybook/test";
 import type { Scenario } from "./scenario";
@@ -761,6 +762,7 @@ export function configureContextFixtures(
           hasValidationError: fn(),
           relations: {
             connections: connectionFixtures,
+            databases: databaseCatalog,
             documentRepositories: [
               {
                 description: "Eine Beschreibung für Storybook.",

@@ -20,7 +20,7 @@ meta:
   role_scope: "Jeweiliger Arbeitsplatz für Ressourcen; gesamte Instanz für Modelle und Plattformupdates."
   prerequisites: "Vertrauenswürdiges XRAG-Paket; Service mit passender Dienstkonfiguration und Freigabetoken."
   status: "verfügbar"
-  last_verified: "2026-11-21"
+  last_verified: "2026-12-19"
   source_files:
     [
       "apps/web/app/(main)/app/xrag/page.tsx",
@@ -38,6 +38,7 @@ meta:
       "packages/database/src/xrag/getModelExportSource.ts",
       "packages/database/src/xrag/installedModelArchive.ts",
       "packages/database/src/xrag/getRepositoryExportFiles.ts",
+      "packages/database/src/xrag/resource.ts",
       "packages/xrag/src/resourceArchive.ts",
       "apps/web/app/_components/xrag/XRAGObjectActions.tsx",
       "apps/web/app/(main)/app/xrag/_components/XRAGPackages.tsx",
@@ -261,6 +262,8 @@ Stunde. Fertige Hintergrundexporte werden nach 72 Stunden bereinigt. Eine Sammel
 und installierungsgebundene MCP-/Websuche-Verbindungen werden nicht übertragen;
 konfiguriere benötigte Verbindungen auf der Zielinstanz neu.
 
+Die Kennungen von [Datenbanken und Tabellen](../app/databases.md) gelten nur auf der jeweiligen Instanz. Beim Agentenexport entfallen daher die Datenbankverbindungen. Für Rollen mit solchen Verbindungen ist im exportierten Agenten auch der Plattformzugriff deaktiviert, damit sich der Zugriff durch die fehlenden Einschränkungen nicht erweitert. Der Import weist Pakete mit direkten Datenbankverbindungen zurück. [Verbinde die Tabellen](../agent/edit/rollen.md#datenbank-anbinden) auf der Zielinstanz neu und prüfe vor dem Aktivieren des Plattformzugriffs die Regeln der Rolle.
+
 ## Paket veröffentlichen
 
 1. Prüfe Quelle, Zielversion und benötigte Dienste des Pakets. Setup-Pakete können Programme auf den Maschinen ausführen.
@@ -399,6 +402,8 @@ Vertrauenswürdigkeit ihres Herausgebers. Sichere Daten und Konfiguration vor
 Updates. Siehe [Sicherheit und Betrieb](../hilfe/sicherheit-und-betrieb.md).
 
 ## Zugehörige MCP-Werkzeuge
+
+Für `platform_xrag_export` und die Importwerkzeuge gelten dieselben Einschränkungen für Datenbankverbindungen. Datenbanken selbst sind kein XRAG-Ressourcentyp.
 
 - `platform_xrag_upload_url` erstellt eine Uploadadresse für eine eigene XRAG-Datei. Mindeststufe **Arbeitsplatzadministrator:in**. Für Dateien über 6 MiB übergibst du `resumable` an einen TUS-Client. Es enthält den Endpunkt, die Blockgröße von 6 MiB, den Signatur-Header und die Objektmetadaten. Bei einer Unterbrechung setzt der Client den Upload an der zuletzt bestätigten Position fort. Läuft die Signatur ab, rufe das Werkzeug mit demselben `path` auf und verwende die neue Signatur für die bestehende TUS-Sitzung. Bis einschließlich 6 MiB kannst du die Datei auch per HTTP PUT an `url` senden. Verwende den zurückgegebenen `path` für die Importvorschau.
 - `platform_xrag_preview`: Gesamtes Paket und Ziel prüfen; liefert Prüfsumme und Revisionen bestehender Objekte. Mindeststufe: **Arbeitsplatzadministrator:in**; neue Arbeitsplätze und Plattforminhalte erfordern globale Rechte und entsprechende Zugriffsstufe.

@@ -1,22 +1,25 @@
 "use client";
-import type { AppColor } from "@schornio/aibox-package-database/_shared/_types";
-import type { ChatMessage } from "@schornio/aibox-package-database/chat/_types";
-import { useT } from "next-i18next/client";
-import { Button } from "@schornio/aibox-package-ui/components/button";
-import { DraftingCompass } from "lucide-react";
 import { ChatStepDetails, getToolCallStatus } from "./ChatStepDetails";
+import { Database, DraftingCompass } from "lucide-react";
+import type { AppColor } from "@schornio/aibox-package-database/_shared/_types";
+import { Button } from "@schornio/aibox-package-ui/components/button";
+import type { ChatMessage } from "@schornio/aibox-package-database/chat/_types";
 import { CollapsibleTrigger } from "@schornio/aibox-package-ui/components/collapsible";
 import { ContainerChatMessagePart } from "./ContainerChatMessagePart";
 import { PlatformToolPreview } from "./PlatformToolPreview";
+import { useT } from "next-i18next/client";
 
 type PlatformPart = Extract<
   ChatMessage["parts"][number],
-  { type: `tool-platform_${string}` }
+  { type: `tool-platform_${string}` | `tool-database-${string}` }
 >;
 export function isPlatformToolPart(
   part: ChatMessage["parts"][number],
 ): part is PlatformPart {
-  return part.type.startsWith("tool-platform_");
+  return (
+    part.type.startsWith("tool-platform_") ||
+    part.type.startsWith("tool-database-")
+  );
 }
 export function ChatMessagePartToolPlatform({
   part,
@@ -48,7 +51,7 @@ export function ChatMessagePartToolPlatform({
     result &&
     typeof result === "object"
   ) {
-    const input = part.input as Record<string, unknown>;
+    const input = part.input;
     const output = result as Record<string, unknown>;
     const entity = input.agent ?? input.repository;
     const id = output.agentId ?? output.documentRepositoryId ?? output.id;
@@ -60,7 +63,7 @@ export function ChatMessagePartToolPlatform({
   return (
     <ChatStepDetails
       part={part}
-      icon={<DraftingCompass />}
+      icon={name.startsWith("database-") ? <Database /> : <DraftingCompass />}
       title={t(`tools.${name}`, { defaultValue: name })}
       status={status}
       statusLabel={statusLabel}

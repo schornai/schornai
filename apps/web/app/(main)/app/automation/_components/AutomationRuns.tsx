@@ -119,7 +119,7 @@ export function AutomationRuns({
                 {t("labelOptions")}
               </span>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-fit">
+            <DropdownMenuContent>
               <DropdownMenuGroup>
                 <DropdownMenuLabel>{t("labelSort")}</DropdownMenuLabel>
                 <DropdownMenuRadioGroup
