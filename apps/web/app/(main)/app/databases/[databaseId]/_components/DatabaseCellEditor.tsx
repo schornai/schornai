@@ -18,11 +18,26 @@ import {
   Field,
   FieldDescription,
   FieldError,
+  FieldGroup,
   FieldLabel,
   FieldLegend,
   FieldSet,
 } from "@schornio/aibox-package-ui/components/field";
-import { Paperclip, RotateCcw, Save, Star, StarHalf, X } from "lucide-react";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@schornio/aibox-package-ui/components/input-group";
+import {
+  Paperclip,
+  Plus,
+  RotateCcw,
+  Save,
+  Star,
+  StarHalf,
+  X,
+} from "lucide-react";
 import { isNumeric, linkOptions } from "./tableDisplay";
 import {
   startTransition,
@@ -30,6 +45,7 @@ import {
   useEffect,
   useEffectEvent,
   useId,
+  useRef,
   useState,
 } from "react";
 import { Button } from "@schornio/aibox-package-ui/components/button";
@@ -142,6 +158,8 @@ export function DatabaseCellEditor({
   column,
   lockToken,
   value,
+  timeValue,
+  focusTime = false,
   onClose,
 }: {
   database: WorkspaceDatabase;
@@ -150,11 +168,20 @@ export function DatabaseCellEditor({
   column: DatabaseColumn;
   lockToken: string;
   value: CellValue;
+  timeValue?: CellValue;
+  focusTime?: boolean;
   onClose: (saved: boolean) => void;
 }) {
   const { t, i18n } = useT("databaseTable");
   const id = useId();
   const [draft, setDraft] = useState(value);
+  const timeColumnId = column.type === "date" ? column.timeColumnId : undefined;
+  const timeInput = useRef<HTMLInputElement>(null);
+  // null hides the time field. An empty string keeps it open while typing.
+  const [time, setTime] = useState(
+    typeof timeValue === "string" ? timeValue : focusTime ? "" : null,
+  );
+  const timeOnly = Boolean(timeColumnId && time && !draft);
   const lease = { databaseId: database.id, lockToken, rowId, tableId };
   const save = useAction(updateRow, { onSuccess: () => onClose(true) });
   const renew = useAction(lockRow);
@@ -213,6 +240,63 @@ export function DatabaseCellEditor({
     typeof draft === "string" || typeof draft === "number" ? draft : "";
   const check = type === "checkbox";
   const field = () => {
+    if (timeColumnId)
+      return (
+        <FieldGroup className="gap-3 sm:flex-row sm:items-end">
+          <Field data-disabled={busy} className="min-w-0 sm:flex-1">
+            <FieldLabel htmlFor={id}>{t("types.date")}</FieldLabel>
+            <Input
+              id={id}
+              type="date"
+              autoFocus={!focusTime}
+              disabled={busy}
+              defaultValue={scalar}
+              aria-describedby={timeOnly ? id + "-hint" : undefined}
+              onChange={(event) => setDraft(event.target.value || null)}
+            />
+          </Field>
+          {time === null ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="self-start sm:self-end"
+              disabled={busy}
+              onClick={() => setTime("")}
+            >
+              <Plus data-icon="inline-start" />
+              {t("labelAddTime")}
+            </Button>
+          ) : (
+            <Field data-disabled={busy} className="min-w-0 sm:flex-1">
+              <FieldLabel htmlFor={id + "-time"}>{t("types.time")}</FieldLabel>
+              <InputGroup>
+                <InputGroupInput
+                  id={id + "-time"}
+                  ref={timeInput}
+                  type="time"
+                  step={1}
+                  autoFocus={time === ""}
+                  disabled={busy}
+                  defaultValue={time}
+                  onChange={(event) => setTime(event.target.value)}
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    variant="destructive"
+                    size="icon-xs"
+                    aria-label={t("labelRemoveTime")}
+                    title={t("labelRemoveTime")}
+                    disabled={busy}
+                    onClick={() => setTime(null)}
+                  >
+                    <X />
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
+            </Field>
+          )}
+        </FieldGroup>
+      );
     if (type === "attachment")
       return (
         <Field>
@@ -403,22 +487,33 @@ export function DatabaseCellEditor({
         if (!open && !busy) onClose(false);
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent
+        initialFocus={focusTime ? timeInput : undefined}
+        className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+      >
         <DialogHeader>
           <DialogTitle>{column.name}</DialogTitle>
           <DialogDescription className="whitespace-pre-wrap">
-            {column.description || t(`types.${type}`)}
+            {column.description ||
+              t(timeColumnId ? "descriptionAllDay" : `types.${type}`)}
           </DialogDescription>
         </DialogHeader>
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            if (!busy && !renew.hasErrored)
-              save.execute({ ...lease, values: { [column.id]: draft } });
+            if (busy || renew.hasErrored) return;
+            const values = { [column.id]: draft };
+            if (timeColumnId) values[timeColumnId] = time || null;
+            save.execute({ ...lease, values });
           }}
           className="flex flex-col gap-5"
         >
           {field()}
+          {timeOnly && (
+            <FieldDescription role="status" id={id + "-hint"}>
+              {t("descriptionTimeOnly")}
+            </FieldDescription>
+          )}
           {renew.hasErrored && <FieldError>{t("errorLease")}</FieldError>}
           {save.hasErrored && <FieldError>{t("errorCell")}</FieldError>}
           <DialogFooter>

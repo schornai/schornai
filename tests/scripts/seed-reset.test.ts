@@ -2,6 +2,7 @@ import { databaseColumnSchema } from "../../packages/database/src/database/_sche
 import {
   validateCells,
   validateColumn,
+  validateColumnSet,
 } from "../../packages/database/src/database/_validation";
 import { automationTriggerSchema } from "../../packages/database/src/automation/_schemas";
 import { getRealtimeDocumentPermission } from "../../packages/database/src/realtime/getRealtimeDocumentPermission";
@@ -99,8 +100,15 @@ describe("seed matches application schemas", () => {
       .array()
       .parse(JSON.parse(sql.match(/\$columns\$([\s\S]*?)\$columns\$/)![1]));
     columns.forEach(validateColumn);
+    validateColumnSet(columns);
     const values = JSON.parse(sql.match(/\$cells\$([\s\S]*?)\$cells\$/)![1]);
     expect(validateCells(columns, values)).toEqual(values);
+    const start = columns.find((column) => column.name === "Beginn")!;
+    const time = columns.find((column) => column.id === start.timeColumnId)!;
+    expect(start.type).toBe("date");
+    expect(time.type).toBe("time");
+    expect(values[start.id]).toBe("2027-01-15");
+    expect(values[time.id]).toBe("19:30");
     expect(Object.keys(values)).toEqual(columns.map((column) => column.id));
     const role = agentConfigSchema.parse(
       JSON.parse(sql.match(/\$film\$([\s\S]*?)\$film\$/)![1]),

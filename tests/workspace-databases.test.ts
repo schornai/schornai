@@ -387,6 +387,101 @@ describe("typed records", () => {
   });
 });
 
+describe("optional time columns", () => {
+  const date: DatabaseColumn = {
+    id: crypto.randomUUID(),
+    name: "Start",
+    type: "date",
+  };
+  const time: DatabaseColumn = {
+    id: crypto.randomUUID(),
+    name: "Time",
+    type: "time",
+  };
+  const paired = { ...date, timeColumnId: time.id };
+  const values = { [date.id]: "2027-05-06", [time.id]: "00:00" };
+
+  it("creates a time column next to an existing date in a single schema revision", async () => {
+    const { options, rpc } = setup([date, title], { [date.id]: "2027-05-06" });
+    await saveColumn(
+      { ...target, column: date, newTimeColumnName: "  Time " },
+      options,
+    );
+    expect(rpc).toHaveBeenCalledTimes(1);
+    const [saved, created] = rpc.mock.lastCall![1].p_columns;
+    expect(created).toEqual({
+      name: "Time",
+      type: "time",
+      id: expect.any(String),
+    });
+    expect(created.id).not.toBe(date.id);
+    expect(rpc).toHaveBeenCalledWith("replace_database_columns", {
+      p_database_id: databaseId,
+      p_table_id: tableId,
+      p_columns: [{ ...date, timeColumnId: created.id }, created, title],
+      p_revision: revision,
+      p_removed_id: undefined,
+    });
+    expect(saved).not.toHaveProperty("newTimeColumnName");
+  });
+
+  it("links and unlinks existing date and time columns without removing values", async () => {
+    for (const [before, after] of [
+      [date, paired],
+      [paired, date],
+    ] as const) {
+      const { options, rpc } = setup([time, before], values);
+      await saveColumn({ ...target, column: after }, options);
+      expect(rpc).toHaveBeenCalledTimes(1);
+      expect(rpc).toHaveBeenCalledWith(
+        "replace_database_columns",
+        expect.objectContaining({
+          p_columns: [time, after],
+          p_removed_id: undefined,
+        }),
+      );
+    }
+  });
+
+  it("removes just the deleted column and unlinks its counterpart", async () => {
+    for (const [removed, remaining] of [
+      [date, time],
+      [time, date],
+    ] as const) {
+      const { options, rpc } = setup([paired, time], values);
+      await deleteColumn({ ...target, columnId: removed.id }, options);
+      expect(rpc).toHaveBeenCalledWith(
+        "replace_database_columns",
+        expect.objectContaining({
+          p_columns: [remaining],
+          p_removed_id: removed.id,
+        }),
+      );
+    }
+  });
+
+  it("rejects foreign, incompatible, ambiguous and shared time columns even when cells are empty", async () => {
+    const { options, rpc } = setup([title, paired, time]);
+    for (const change of [
+      { column: { ...date, timeColumnId: crypto.randomUUID() } },
+      { column: { ...date, timeColumnId: title.id } },
+      { column: { ...title, timeColumnId: time.id } },
+      { column: { ...time, type: "text" } },
+      { column: { type: "date", name: "Finish", timeColumnId: time.id } },
+      { column: paired, newTimeColumnName: "Another" },
+      { column: title, newTimeColumnName: "Another" },
+    ] as const)
+      await expect(
+        saveColumn({ ...target, ...change }, options),
+      ).rejects.toThrow("DATABASE_INVALID_COLUMN");
+    for (const newTimeColumnName of [title.name, date.name, time.name])
+      await expect(
+        saveColumn({ ...target, column: date, newTimeColumnName }, options),
+      ).rejects.toThrow("DATABASE_DUPLICATE_COLUMN");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
 describe("private cell attachments", () => {
   const fileColumn: DatabaseColumn = { ...title, type: "attachment" };
   const raw = new File(["data"], "name.txt");

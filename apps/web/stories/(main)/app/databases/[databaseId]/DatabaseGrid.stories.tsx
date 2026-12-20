@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { DatabaseGrid } from "../../../../../app/(main)/app/databases/[databaseId]/_components/DatabaseGrid";
-import { journal, films, serviceFixtures } from "./fixtures";
+import { journal, films, serviceFixtures, showings } from "./fixtures";
 import { expect, within, userEvent } from "storybook/test";
 const meta = {
   title: "Web/(main)/app/databases/[databaseId]/DatabaseGrid",
@@ -16,6 +16,32 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Editor: Story = {};
+export const LinkedDate: Story = {
+  args: { table: showings, preferences: { sort: "day:asc" } },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.queryByRole("columnheader", { name: "Uhrzeit" }),
+    ).toBeNull();
+    await expect(canvas.getByText(/· 19:30/)).toBeVisible();
+    await expect(canvas.getByText(/· 00:00/)).toBeVisible();
+  },
+};
+export const SeparateTime: Story = {
+  args: { table: showings },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Ansicht" }));
+    const dialog = within(
+      await within(canvasElement.ownerDocument.body).findByRole("dialog"),
+    );
+    await userEvent.click(
+      dialog.getByRole("switch", { name: /getrennt anzeigen/ }),
+    );
+    await userEvent.click(dialog.getByRole("button", { name: "Übernehmen" }));
+    await expect(
+      await canvas.findByRole("columnheader", { name: "Uhrzeit" }),
+    ).toBeVisible();
+  },
+};
 export const SortMenu: Story = {
   args: { canConfigure: true },
   play: async ({ canvas, canvasElement, userEvent }) => {

@@ -1,5 +1,9 @@
 import type { DatabaseColumn, DatabaseOptions } from "./_types.ts";
-import { validateCells, validateColumn } from "./_validation.ts";
+import {
+  validateCells,
+  validateColumn,
+  validateColumnSet,
+} from "./_validation.ts";
 import { databaseError } from "./_errors.ts";
 import { getDatabaseColumns } from "./getDatabaseColumns.ts";
 import { getDatabaseRows } from "./getDatabaseRows.ts";
@@ -7,7 +11,9 @@ import { requireDatabaseAccess } from "./requireDatabaseAccess.ts";
 
 export async function replaceDatabaseColumns(
   { databaseId, tableId }: { databaseId: string; tableId: string },
-  change: { column: DatabaseColumn; create: boolean } | { removeId: string },
+  change:
+    | { column: DatabaseColumn; create: boolean; newTimeColumnName?: string }
+    | { removeId: string },
   options: DatabaseOptions,
 ) {
   const { revision } = await requireDatabaseAccess(
@@ -19,14 +25,23 @@ export async function replaceDatabaseColumns(
   const id = "column" in change ? change.column.id : change.removeId;
   const index = columns.findIndex((c) => c.id === id);
   if ("column" in change) {
-    const { column, create } = change;
+    const { column, create, newTimeColumnName } = change;
     if (index < 0 !== create) throw new Error("DATABASE_CHANGED");
-    if (columns.some((c) => c.id !== id && c.name === column.name))
-      throw new Error("DATABASE_DUPLICATE_COLUMN");
     validateColumn(column);
-    if (create) columns.push(column);
-    else {
-      const previous = columns[index]!;
+    const position = create ? columns.length : index;
+    const previous = columns[position];
+    if (newTimeColumnName) {
+      if (column.timeColumnId) throw new Error("DATABASE_INVALID_COLUMN");
+      const timeColumnId = crypto.randomUUID();
+      columns[position] = { ...column, timeColumnId };
+      columns.splice(position + 1, 0, {
+        id: timeColumnId,
+        name: newTimeColumnName,
+        type: "time",
+      });
+    } else columns[position] = column;
+    validateColumnSet(columns);
+    if (previous) {
       const rows = await getDatabaseRows(tableId, options);
       for (const row of rows) {
         const value = row.values[id];
@@ -39,11 +54,12 @@ export async function replaceDatabaseColumns(
           throw new Error("DATABASE_INVALID_COLUMN");
         validateCells([column], { [id]: value });
       }
-      columns[index] = column;
     }
   } else {
     if (index < 0) throw new Error("DATABASE_CHANGED");
     columns.splice(index, 1);
+    for (const column of columns)
+      if (column.timeColumnId === id) delete column.timeColumnId;
   }
   const { error } = await options.supabaseServiceRole.rpc(
     "replace_database_columns",

@@ -170,6 +170,38 @@ it("authorizes structure changes separately from row operations and refreshes th
   expect((await deleteRow(row))?.serverError).toBe("INTERNAL_SERVER_ERROR");
   expect(io.deleteRow).toHaveBeenCalledTimes(1);
 });
+it("returns only the requested date and time from the same row lock", async () => {
+  const timeColumnId = "00000000-0000-4000-8000-000000000004";
+  const input = { ...row, columnId, timeColumnId };
+  const values = {
+    [columnId]: "2026-03-30",
+    [timeColumnId]: "00:00",
+    other: "unrelated",
+  };
+  io.lockRow.mockResolvedValueOnce({ lockToken, values });
+  expect((await lockRow(input))?.data).toEqual({
+    lockToken,
+    value: "2026-03-30",
+    timeValue: "00:00",
+  });
+  expect(io.lockRow).toHaveBeenCalledExactlyOnceWith(row, auth);
+
+  io.lockRow.mockResolvedValueOnce({ lockToken, values: {} });
+  expect((await lockRow(input))?.data).toEqual({
+    lockToken,
+    value: null,
+    timeValue: null,
+  });
+  io.lockRow.mockResolvedValueOnce({ lockToken, values });
+  expect((await lockRow({ ...row, columnId }))?.data).toStrictEqual({
+    lockToken,
+    value: "2026-03-30",
+  });
+  expect(
+    (await lockRow({ ...input, timeColumnId: "invalid" }))?.validationErrors,
+  ).toBeTruthy();
+  expect(io.lockRow).toHaveBeenCalledTimes(3);
+});
 const url =
   "http://localhost/api/databases/" +
   journal.id +

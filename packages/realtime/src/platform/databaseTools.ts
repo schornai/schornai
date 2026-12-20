@@ -29,7 +29,7 @@ import { uploadDatabaseAttachment } from "@schornio/aibox-database/database/uplo
 import { z } from "zod";
 
 const cellFormat =
-  "Values are keyed by column UUID. Use numbers for percentages (25 for 25%), duration in seconds and ratings. Use booleans for checkboxes, YYYY-MM-DD for dates, HH:mm for times, option text or an array of option texts for select, target row UUID for links, uploaded attachment arrays for files, and null to clear.";
+  "Values are keyed by column UUID. Use numbers for percentages (25 for 25%), duration in seconds and ratings. Use booleans for checkboxes, YYYY-MM-DD for dates, HH:mm or HH:mm:ss for times, option text or an array of option texts for select, target row UUID for links, uploaded attachment arrays for files, and null to clear. A date with timeColumnId uses two separate cells. To change both, send both values in one operation.";
 
 export function addDatabaseTools(
   context: PlatformContext,
@@ -114,7 +114,7 @@ export function addDatabaseTools(
   );
   add(
     "platform_database_column_save",
-    "Create a column or update it with column.id. Provide options for select and a targetTableId in this database for link. New currency columns default to EUR and fixedDecimals 2. On update, omit fixedDecimals to disable fixed precision. Scale 3/6/9 displays thousands/millions/billions.",
+    "Create a column or update it with column.id. Provide options for select and a targetTableId in this database for link. For dates, set column.timeColumnId to an unpaired time column in this table or supply newTimeColumnName at the top level to create one. Omit both to unlink without deleting values. New currency columns default to EUR and fixedDecimals 2. On update, omit fixedDecimals to disable fixed precision. Scale 3/6/9 displays thousands/millions/billions.",
     "workspace",
     false,
     saveColumnSchema,
@@ -132,7 +132,7 @@ export function addDatabaseTools(
   );
   add(
     "platform_database_column_delete",
-    "Permanently remove a column and all its cell values.",
+    "Permanently remove a column and all its cell values. A paired date or time column remains with its own values.",
     "workspace",
     false,
     deleteColumnSchema,

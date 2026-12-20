@@ -33,6 +33,23 @@ export function validateColumn(column: DatabaseColumn) {
     throw new Error("DATABASE_INVALID_COLUMN");
 }
 
+/** A time column can supply the optional time for just one date in this table. */
+export function validateColumnSet(columns: DatabaseColumn[]) {
+  const names = new Set<string>();
+  const availableTimes = new Set(
+    columns.filter((c) => c.type === "time").map((c) => c.id),
+  );
+  for (const { name, type, timeColumnId } of columns) {
+    if (names.has(name)) throw new Error("DATABASE_DUPLICATE_COLUMN");
+    names.add(name);
+    if (
+      timeColumnId &&
+      (type !== "date" || !availableTimes.delete(timeColumnId))
+    )
+      throw new Error("DATABASE_INVALID_COLUMN");
+  }
+}
+
 function validValue(column: DatabaseColumn, value: CellValue) {
   if (value === null) return true;
   switch (column.type) {

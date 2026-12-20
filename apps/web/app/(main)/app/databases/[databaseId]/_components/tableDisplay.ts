@@ -1,4 +1,3 @@
-import type { ColumnLayout } from "@schornio/aibox-package-database/config/viewPreferences";
 import type {
   CellValue,
   DatabaseColumn,
@@ -9,6 +8,7 @@ import {
   type GroupSortFunctions,
   NO_GROUP_KEY,
 } from "@/lib/groupSortView/hook";
+import type { ColumnLayout } from "@schornio/aibox-package-database/config/viewPreferences";
 
 // Resolve saved IDs against the current schema, including changes made while the view is open.
 export function columnLayout(
@@ -17,8 +17,30 @@ export function columnLayout(
 ): ColumnLayout {
   const remaining = new Set(columns.map(({ id }) => id));
   const layout = saved.filter(({ id }) => remaining.delete(id));
-  for (const id of remaining) layout.push({ id, hidden: false });
+  for (const id of remaining) layout.push({ hidden: false, id });
   return layout;
+}
+
+// Keep the full order in preferences so a split time column regains its position.
+export function displayedLayout(
+  columns: DatabaseColumn[],
+  layout: ColumnLayout,
+) {
+  const byId = new Map(columns.map((column) => [column.id, column]));
+  const dateByTime = new Map<string, DatabaseColumn>();
+  const merged = new Map<string, string>();
+  for (const { id, separateTime } of layout) {
+    const date = byId.get(id);
+    if (!date?.timeColumnId) continue;
+    dateByTime.set(date.timeColumnId, date);
+    if (!separateTime) merged.set(date.timeColumnId, id);
+  }
+  return {
+    byId,
+    dateByTime,
+    items: layout.filter(({ id }) => !merged.has(id)),
+    merged,
+  };
 }
 
 export function canGroupColumn(type: DatabaseColumn["type"]) {
@@ -170,12 +192,34 @@ function columnDisplay(
   };
 }
 
+function timeKey(value: CellValue | undefined) {
+  if (typeof value !== "string") return "";
+  return value.length === 5 ? value + ":00" : value;
+}
+
 export function tableDisplay(
   table: DatabaseTable,
   tables: DatabaseTable[],
   locale: string,
   checkboxLabels: [string, string],
+  layout = columnLayout(table.columns),
 ) {
+  const { byId, dateByTime, merged, items } = displayedLayout(
+    table.columns,
+    layout,
+  );
+  const columns = items
+    .filter((item) => !item.hidden)
+    .map(({ id }) => {
+      const column = byId.get(id)!;
+      return { column, editor: dateByTime.get(id) ?? column };
+    });
+  const shortTime = merged.size
+    ? new Intl.DateTimeFormat(locale, {
+        timeStyle: "short",
+        timeZone: "UTC",
+      })
+    : undefined;
   const formatters = new Map(
     table.columns.map((column) => [
       column.id,
@@ -183,8 +227,27 @@ export function tableDisplay(
     ]),
   );
   const collator = new Intl.Collator(locale, { numeric: true });
-  const preview = (id: string, row: DatabaseRow) =>
+  const formatCell = (id: string, row: DatabaseRow) =>
     formatters.get(id)?.(row.values[id]) ?? "";
+  function preview(id: string, row: DatabaseRow) {
+    const text = formatCell(id, row);
+    const timeId = byId.get(id)?.timeColumnId;
+    if (!timeId || !merged.has(timeId)) return text;
+    const time = row.values[timeId];
+    if (typeof time !== "string") return text;
+    const clock =
+      shortTime && timeKey(time).endsWith(":00")
+        ? shortTime.format(new Date(`2000-01-01T${time}Z`))
+        : formatCell(timeId, row);
+    return text ? `${text} · ${clock}` : clock;
+  }
+  // A saved sort may point to a time that has since been folded into its date.
+  function headerSort(sort?: string) {
+    if (!sort) return sort;
+    const [id = "", direction] = sort.split(":");
+    const dateId = merged.get(id);
+    return dateId ? `${dateId}:${direction}` : sort;
+  }
   const functions: GroupSortFunctions<DatabaseRow, string, string> = {
     group: (id, row) => {
       const value = row.values[id];
@@ -192,23 +255,27 @@ export function tableDisplay(
         return new Set(
           value.filter((item): item is string => typeof item === "string"),
         );
-      return preview(id, row) || NO_GROUP_KEY;
+      return formatCell(id, row) || NO_GROUP_KEY;
     },
     groupSort: (_, a, b) => collator.compare(a, b),
-    sort: (id, a, b) => {
+    sort: (key, a, b) => {
+      const id = merged.get(key) ?? key;
       const x = a.values[id],
         y = b.values[id];
       if (typeof x === "number" && typeof y === "number") return x - y;
-      if (
-        typeof x === "string" &&
-        typeof y === "string" &&
-        table.columns.some(
-          (c) => c.id === id && (c.type === "date" || c.type === "time"),
-        )
-      )
-        return x.localeCompare(y);
-      return collator.compare(preview(id, a), preview(id, b));
+      const column = byId.get(id);
+      if (column?.type === "time") return timeKey(x).localeCompare(timeKey(y));
+      if (column?.type === "date") {
+        const order = (typeof x === "string" ? x : "").localeCompare(
+          typeof y === "string" ? y : "",
+        );
+        if (order || !column.timeColumnId) return order;
+        return timeKey(a.values[column.timeColumnId]).localeCompare(
+          timeKey(b.values[column.timeColumnId]),
+        );
+      }
+      return collator.compare(formatCell(id, a), formatCell(id, b));
     },
   };
-  return { functions, preview };
+  return { byId, columns, functions, headerSort, preview };
 }

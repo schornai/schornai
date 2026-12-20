@@ -54,10 +54,12 @@ export const databaseColumnSchema = z.object({
     .union([z.literal(0), z.literal(3), z.literal(6), z.literal(9)])
     .optional(),
   targetTableId: z.uuid().optional(),
+  timeColumnId: z.uuid().optional(),
   type: columnTypeSchema,
 });
 export const saveColumnSchema = databaseTableSchema.extend({
   column: databaseColumnSchema.partial({ id: true }),
+  newTimeColumnName: name.optional(),
 });
 export const deleteColumnSchema = databaseTableSchema.extend({
   columnId: z.uuid(),

@@ -86,6 +86,40 @@ export const reviews: DatabaseTable = {
     },
   ],
 };
+export const showings: DatabaseTable = {
+  id: "55555555-5555-4555-8555-555555555555",
+  name: "Vorstellungen",
+  columns: [
+    { id: "film", name: "Film", type: "link", targetTableId: films.id },
+    { id: "day", name: "Beginn", type: "date", timeColumnId: "time" },
+    { id: "time", name: "Uhrzeit", type: "time" },
+    { id: "venue", name: "Kino", type: "text" },
+  ],
+  rows: [
+    {
+      id: "evening",
+      values: {
+        film: "first",
+        day: "2026-03-30",
+        time: "19:30",
+        venue: "Stadtkino",
+      },
+    },
+    {
+      id: "dayOnly",
+      values: { film: "second", day: "2026-03-30", venue: "Filmmuseum" },
+    },
+    {
+      id: "midnight",
+      values: {
+        film: "third",
+        day: "2026-03-31",
+        time: "00:00",
+        venue: "Stadtkino",
+      },
+    },
+  ],
+};
 export const journal: WorkspaceDatabase = {
   ...database,
   tables: [

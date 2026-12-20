@@ -1,5 +1,6 @@
 "use client";
 
+import { Columns3, GripVertical, RotateCcw } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -9,7 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@schornio/aibox-package-ui/components/dialog";
-import { Columns3, GripVertical, RotateCcw } from "lucide-react";
+import { columnLayout, displayedLayout } from "./tableDisplay";
 import { useId, useState } from "react";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import type { ColumnLayout } from "@schornio/aibox-package-database/config/viewPreferences";
@@ -17,7 +18,6 @@ import type { DatabaseColumn } from "@schornio/aibox-package-database/database/_
 import { DragDropProvider } from "@dnd-kit/react";
 import { Switch } from "@schornio/aibox-package-ui/components/switch";
 import { cn } from "@schornio/aibox-package-ui/lib/utils";
-import { columnLayout } from "./tableDisplay";
 import { move } from "@dnd-kit/helpers";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { useT } from "next-i18next/client";
@@ -27,11 +27,17 @@ function ColumnOption({
   index,
   hidden,
   onToggle,
+  timeName,
+  separateTime,
+  onSeparateTime,
 }: {
   column: DatabaseColumn;
   index: number;
   hidden: boolean;
   onToggle: () => void;
+  timeName?: string;
+  separateTime?: boolean;
+  onSeparateTime: (separate: boolean) => void;
 }) {
   const { t } = useT("databaseTable");
   const switchId = useId();
@@ -40,7 +46,7 @@ function ColumnOption({
     <li
       ref={ref}
       className={cn(
-        "bg-popover flex items-center gap-2 rounded-md border p-1.5 pe-3",
+        "bg-popover flex flex-wrap items-center gap-2 rounded-md border p-1.5 pe-3",
         isDragging && "border-ring shadow-md",
       )}
     >
@@ -63,6 +69,14 @@ function ColumnOption({
         {column.name}
       </label>
       <Switch id={switchId} checked={!hidden} onCheckedChange={onToggle} />
+      {timeName && (
+        <label className="flex w-full cursor-pointer items-center justify-between gap-2 ps-10 pb-1 text-sm">
+          <span className="text-muted-foreground min-w-0 wrap-anywhere">
+            {t("labelSeparateTime", { name: timeName })}
+          </span>
+          <Switch checked={!!separateTime} onCheckedChange={onSeparateTime} />
+        </label>
+      )}
     </li>
   );
 }
@@ -78,9 +92,14 @@ export function DatabaseColumnView({
 }) {
   const { t } = useT("databaseTable");
   const [draft, setDraft] = useState<ColumnLayout>();
-  const byId = new Map(columns.map((column) => [column.id, column]));
   const items = columnLayout(columns, draft ?? layout);
-  const hidden = layout.filter((item) => item.hidden).length;
+  const { byId, items: options, merged } = displayedLayout(columns, items);
+  const applied = draft ? displayedLayout(columns, layout).items : options;
+  const hidden = applied.filter((item) => item.hidden).length;
+  const update = (id: string, patch: Partial<ColumnLayout[number]>) =>
+    setDraft(
+      items.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    );
   return (
     <Dialog
       open={!!draft}
@@ -95,7 +114,7 @@ export function DatabaseColumnView({
         {t("labelView")}
         {hidden > 0 && (
           <span className="text-muted-foreground tabular-nums">
-            {columns.length - hidden}/{columns.length}
+            {applied.length - hidden}/{applied.length}
           </span>
         )}
       </DialogTrigger>
@@ -106,25 +125,36 @@ export function DatabaseColumnView({
         </DialogHeader>
         <DragDropProvider
           onDragEnd={(event) => {
-            if (!event.canceled) setDraft(move(items, event));
+            if (event.canceled) return;
+            const reordered = move(options, event);
+            let index = 0;
+            setDraft(
+              items.map((item) =>
+                merged.has(item.id) ? item : reordered[index++]!,
+              ),
+            );
           }}
         >
           <ul className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain p-1">
-            {items.map(({ id, hidden }, index) => (
-              <ColumnOption
-                key={id}
-                column={byId.get(id)!}
-                index={index}
-                hidden={hidden}
-                onToggle={() =>
-                  setDraft(
-                    items.map((item) =>
-                      item.id === id ? { ...item, hidden: !hidden } : item,
-                    ),
-                  )
-                }
-              />
-            ))}
+            {options.map(({ id, hidden, separateTime }, index) => {
+              const column = byId.get(id)!;
+              return (
+                <ColumnOption
+                  key={id}
+                  column={column}
+                  index={index}
+                  hidden={hidden}
+                  timeName={
+                    column.timeColumnId && byId.get(column.timeColumnId)?.name
+                  }
+                  separateTime={separateTime}
+                  onSeparateTime={(separateTime) =>
+                    update(id, { separateTime })
+                  }
+                  onToggle={() => update(id, { hidden: !hidden })}
+                />
+              );
+            })}
           </ul>
         </DragDropProvider>
         <DialogFooter>

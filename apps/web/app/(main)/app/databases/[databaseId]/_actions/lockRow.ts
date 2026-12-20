@@ -11,10 +11,13 @@ import { serverActionClient } from "@/lib/serverActionClient";
 
 export const lockRow = serverActionClient
   .inputSchema(
-    lockRowSchema.extend({ columnId: deleteColumnSchema.shape.columnId }),
+    lockRowSchema.extend({
+      columnId: deleteColumnSchema.shape.columnId,
+      timeColumnId: deleteColumnSchema.shape.columnId.optional(),
+    }),
   )
   .action(async ({ parsedInput }) => {
-    const { columnId, ...row } = parsedInput;
+    const { columnId, timeColumnId, ...row } = parsedInput;
     const result = await run(
       row,
       await getDatabaseContext(
@@ -26,5 +29,6 @@ export const lockRow = serverActionClient
     return {
       lockToken: result.lockToken,
       value: result.values[columnId] ?? null,
+      ...(timeColumnId && { timeValue: result.values[timeColumnId] ?? null }),
     };
   });

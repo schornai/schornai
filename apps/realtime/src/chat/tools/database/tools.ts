@@ -67,7 +67,7 @@ const cells = z.array(
   }),
 );
 const cellInstructions =
-  "Use database-list first. Give cells as an array of {column, value} using exact column names. Use numbers for ratings, percentages (25 for 25%) and duration (seconds), true/false for checkboxes, option text or an array of option texts for select, YYYY-MM-DD for dates, HH:mm for times and the linked rowId for links. Use null to clear a cell. File uploads require the app.";
+  "Use database-list first. Give cells as an array of {column, value} using exact column names. Use numbers for ratings, percentages (25 for 25%) and duration (seconds), true/false for checkboxes, option text or an array of option texts for select, YYYY-MM-DD for dates, HH:mm or HH:mm:ss for times and the linked rowId for links. A date with timeColumnId uses two separate cells. To change both, send both values in one operation. Use null to clear a cell. File uploads require the app.";
 
 function cellValue(
   column: DatabaseColumn,

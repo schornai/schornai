@@ -17,6 +17,7 @@ import {
   ArrowDown,
   ArrowUp,
   Calendar,
+  CalendarClock,
   CheckSquare,
   ChevronDown,
   Clock,
@@ -30,9 +31,9 @@ import {
   Lock,
   Mail,
   Paperclip,
+  Pencil,
   Percent,
   Phone,
-  Pencil,
   Plus,
   Square,
   Star,
@@ -135,7 +136,7 @@ function ColumnHeader({
   onEdit?: () => void;
 }) {
   const { t } = useT("databaseTable");
-  const Icon = icons[column.type];
+  const Icon = column.timeColumnId ? CalendarClock : icons[column.type];
   const ascending = column.id + ":asc";
   const descending = column.id + ":desc";
   const sorted = sort === ascending || sort === descending;
@@ -221,7 +222,7 @@ function Preview({
   text: string;
   attachmentsUrl: string;
 }) {
-  if (value == null) return null;
+  if (value == null && !text) return null;
   if (column.type === "markdown")
     return (
       <MarkdownProse className="max-h-40 overflow-auto text-sm break-words whitespace-normal">
@@ -296,6 +297,8 @@ type Editing = {
   column: DatabaseColumn;
   lockToken: string;
   value: CellValue;
+  timeValue?: CellValue;
+  focusTime?: boolean;
 };
 type Removal = { rowId: string } | { columnId: string };
 
@@ -315,24 +318,24 @@ export function DatabaseGrid({
   preferences?: Preferences;
 }) {
   const { t, i18n } = useT("databaseTable");
-  const { preview, functions } = tableDisplay(
-    table,
-    database.tables,
-    i18n.language,
-    [t("labelNo"), t("labelYes")],
-  );
   const [draft, setDraft] = useState<ColumnLayout>();
   const saved = columnLayout(table.columns, preferences?.columns);
   const layout = draft ? columnLayout(table.columns, draft) : saved;
   const layoutChanged = layout.some(
-    ({ id, hidden }, i) => id !== saved[i]?.id || hidden !== saved[i]?.hidden,
+    ({ id, hidden, separateTime }, i) =>
+      id !== saved[i]?.id ||
+      hidden !== saved[i]?.hidden ||
+      !!separateTime !== !!saved[i]?.separateTime,
   );
   // Once saved, follow future preference changes from the server again.
   if (draft && !layoutChanged) setDraft(undefined);
-  const byId = new Map(table.columns.map((item) => [item.id, item]));
-  const columns = layout
-    .filter((item) => !item.hidden)
-    .map(({ id }) => byId.get(id)!);
+  const { byId, columns, preview, functions, headerSort } = tableDisplay(
+    table,
+    database.tables,
+    i18n.language,
+    [t("labelNo"), t("labelYes")],
+    layout,
+  );
   const allHidden = !columns.length && table.columns.length > 0;
   const list = useGroupSortView(
     `/app/databases/${database.id}/${table.id}`,
@@ -343,6 +346,7 @@ export function DatabaseGrid({
     { columns: layout },
   );
   const itemGroups = allHidden ? [] : list.itemGroups;
+  const sort = headerSort(list.sort);
   const grouped = table.columns.find(
     ({ id, type }) => id === list.group && canGroupColumn(type),
   );
@@ -363,10 +367,18 @@ export function DatabaseGrid({
   const removingRow = removal && "rowId" in removal;
   const remove = removingRow ? removeRow : removeColumn;
   const release = useAction(releaseRow);
+  const [clickedColumn, setClickedColumn] = useState<string>();
   const lock = useAction(lockRow, {
     onSuccess: ({ input, data }) => {
-      const current = columns.find((item) => item.id === input.columnId);
-      if (current) setEdit({ column: current, rowId: input.rowId, ...data });
+      const current = byId.get(input.columnId);
+      if (current && current.timeColumnId === input.timeColumnId)
+        setEdit({
+          column: current,
+          focusTime:
+            !!current.timeColumnId && clickedColumn === current.timeColumnId,
+          rowId: input.rowId,
+          ...data,
+        });
       else
         release.execute({
           ...target,
@@ -438,11 +450,11 @@ export function DatabaseGrid({
           <TableHeader>
             <TableRow className="bg-muted/50">
               <TableHead className="w-14 text-center">#</TableHead>
-              {columns.map((item) => (
+              {columns.map(({ column: item }) => (
                 <ColumnHeader
                   key={item.id}
                   column={item}
-                  sort={list.sort}
+                  sort={sort}
                   group={list.group}
                   setSort={list.setSort}
                   setGroup={list.setGroup}
@@ -519,11 +531,10 @@ export function DatabaseGrid({
                         rowNumbers.get(row.id)
                       )}
                     </TableCell>
-                    {columns.map((item) => {
+                    {columns.map(({ column: item, editor }) => {
                       const text = preview(item.id, row);
                       const active =
-                        pending?.rowId === row.id &&
-                        pending.columnId === item.id;
+                        pending?.rowId === row.id && clickedColumn === item.id;
                       return (
                         <TableCell
                           key={item.id}
@@ -550,13 +561,15 @@ export function DatabaseGrid({
                               })}
                               disabled={lock.isPending}
                               isPending={active}
-                              onClick={() =>
+                              onClick={() => {
+                                setClickedColumn(item.id);
                                 lock.execute({
                                   ...target,
-                                  columnId: item.id,
+                                  columnId: editor.id,
                                   rowId: row.id,
-                                })
-                              }
+                                  timeColumnId: editor.timeColumnId,
+                                });
+                              }}
                             />
                           )}
                         </TableCell>

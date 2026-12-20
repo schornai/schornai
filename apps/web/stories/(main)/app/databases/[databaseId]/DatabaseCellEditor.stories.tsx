@@ -34,6 +34,18 @@ export const WholeStars: Story = {
 export const Link: Story = {
   args: { column: reviews.columns[0]!, value: "first", tableId: reviews.id },
 };
+const screening = {
+  tableId: reviews.id,
+  rowId: reviews.rows[0]!.id,
+  column: { ...reviews.columns[2]!, name: "Vorstellung", timeColumnId: "time" },
+  value: "2026-03-30",
+};
+export const LinkedDate: Story = {
+  args: { ...screening, timeValue: null },
+};
+export const LinkedDateWithTime: Story = {
+  args: { ...screening, timeValue: "19:30" },
+};
 export const Attachment: Story = {
   args: {
     column: {

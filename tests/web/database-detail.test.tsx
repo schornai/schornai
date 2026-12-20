@@ -38,6 +38,7 @@ import { updateRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/
 import {
   films,
   reviews,
+  showings,
   journal,
   editor,
 } from "../../apps/web/stories/(main)/app/databases/[databaseId]/fixtures";
@@ -200,6 +201,144 @@ it("renders dates without timezone shifts, links, durations and multi-value grou
       "Yes",
     ]),
   ).toEqual([{ value: "first", label: "first" }]);
+});
+
+it("keeps daily groups and sorts linked dates by day, then time, including midnight and seconds", () => {
+  const { preview, functions } = tableDisplay(
+    showings,
+    journal.tables,
+    "de-DE",
+    ["Nein", "Ja"],
+  );
+  const date = { id: "one", values: { day: "2026-03-30" } };
+  const midnight = { ...date, values: { ...date.values, time: "00:00" } };
+  const precise = { ...date, values: { ...date.values, time: "00:00:15" } };
+  const onlyTime = { ...date, values: { time: "19:30" } };
+  expect(preview("day", date)).toBe("30.03.2026");
+  expect(preview("day", midnight)).toBe("30.03.2026 · 00:00");
+  expect(preview("day", precise)).toBe("30.03.2026 · 00:00:15");
+  expect(preview("day", onlyTime)).toBe("19:30");
+  expect(functions.group!("day", precise)).toBe(functions.group!("day", date));
+  expect(functions.sort!("day", date, midnight)).toBeLessThan(0);
+  expect(functions.sort!("day", midnight, precise)).toBeLessThan(0);
+  expect(
+    functions.sort!("day", midnight, {
+      ...precise,
+      values: { ...date.values, time: "00:00:00" },
+    }),
+  ).toBe(0);
+  expect(
+    functions.sort!("day", showings.rows[0]!, showings.rows[2]!),
+  ).toBeLessThan(0);
+});
+
+it("opens the combined cell with both current values from one lock and saves the pair together", async () => {
+  const target = {
+    databaseId: journal.id,
+    tableId: showings.id,
+    rowId: "evening",
+  };
+  const input = { ...target, columnId: "day", timeColumnId: "time" };
+  render(<DatabaseGrid {...grid} table={showings} />);
+  expect(screen.queryByRole("columnheader", { name: "Uhrzeit" })).toBeNull();
+  fireEvent.click(
+    within(screen.getByText(/Mar 30, 2026 · 7:30/).closest("td")!).getByRole(
+      "button",
+    ),
+  );
+  expect(client.execute).toHaveBeenCalledExactlyOnceWith(input);
+  act(() =>
+    client.actionOptionsByAction.get(lockRow).onSuccess({
+      input,
+      data: { lockToken: "token", value: "2026-04-04", timeValue: "22:15" },
+    }),
+  );
+  expect(await screen.findByDisplayValue("22:15")).toBeTruthy();
+  fireEvent.change(screen.getByDisplayValue("2026-04-04"), {
+    target: { value: "2026-04-05" },
+  });
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenLastCalledWith({
+    ...target,
+    lockToken: "token",
+    values: { day: "2026-04-05", time: "22:15" },
+  });
+});
+
+it("splits a pair in personal preferences and keeps a shared editor even if its date is hidden", async () => {
+  const user = userEvent.setup();
+  render(<DatabaseGrid {...grid} table={showings} />);
+  await user.click(screen.getByText("labelView"));
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.queryByRole("switch", { name: "Uhrzeit" })).toBeNull();
+  await user.click(dialog.getByRole("switch", { name: "labelSeparateTime" }));
+  await user.click(dialog.getByRole("switch", { name: "Beginn" }));
+  await user.click(dialog.getByText("labelApply"));
+  expect(screen.queryByRole("columnheader", { name: "Beginn" })).toBeNull();
+  expect(screen.getByRole("columnheader", { name: "Uhrzeit" })).toBeTruthy();
+  await user.click(screen.getByText("labelSaveView"));
+  expect(client.execute).toHaveBeenCalledWith(
+    expect.objectContaining({
+      preferences: expect.objectContaining({
+        columns: expect.arrayContaining([
+          { id: "day", hidden: true, separateTime: true },
+        ]),
+      }),
+    }),
+  );
+  const input = {
+    databaseId: journal.id,
+    tableId: showings.id,
+    rowId: "evening",
+    columnId: "day",
+    timeColumnId: "time",
+  };
+  await user.click(
+    within(screen.getByText(/7:30:00/).closest("td")!).getByRole("button"),
+  );
+  expect(client.execute).toHaveBeenLastCalledWith(input);
+  act(() =>
+    client.actionOptionsByAction.get(lockRow).onSuccess({
+      input,
+      data: { lockToken: "token", value: "2026-03-30", timeValue: "19:30" },
+    }),
+  );
+  await waitFor(() =>
+    expect(document.activeElement).toBe(screen.getByLabelText("types.time")),
+  );
+});
+
+it("uses the combined header and chronological order when a previously separate time is sorted", async () => {
+  const user = userEvent.setup();
+  render(
+    <DatabaseGrid
+      {...grid}
+      table={showings}
+      preferences={{
+        sort: "time:asc",
+        columns: [{ id: "day", hidden: false, separateTime: true }],
+      }}
+    />,
+  );
+  const titles = () =>
+    screen
+      .getAllByRole("row")
+      .slice(1, 4)
+      .map((row) => row.children[0]!.textContent);
+  expect(titles()).toEqual(["2", "3", "1"]);
+  await user.click(screen.getByText("labelView"));
+  const dialog = within(await screen.findByRole("dialog"));
+  await user.click(dialog.getByRole("switch", { name: "labelSeparateTime" }));
+  await user.click(dialog.getByText("labelApply"));
+  expect(titles()).toEqual(["2", "1", "3"]);
+  expect(
+    screen
+      .getByRole("columnheader", { name: "Beginn" })
+      .getAttribute("aria-sort"),
+  ).toBe("ascending");
+  expect(screen.getByText("labelSaveView")).toBeTruthy();
+  await user.click(screen.getByText("labelReset"));
+  expect(titles()).toEqual(["2", "3", "1"]);
 });
 
 it("refreshes on revisions and reconnection, and navigates to the new table after success", async () => {
@@ -398,6 +537,38 @@ it("previews, saves and resets a personal column order and visibility without ch
     "Gesehen",
     "",
   ]);
+});
+
+it("reorders combined columns without losing the underlying time column", async () => {
+  const user = userEvent.setup();
+  render(<DatabaseGrid {...grid} table={showings} />);
+  await user.click(screen.getByText("labelView"));
+  const dialog = within(await screen.findByRole("dialog"));
+  act(() =>
+    client.onDragEnd({
+      canceled: false,
+      operation: {
+        source: { id: "venue", initialIndex: 2, index: 0 },
+        target: { id: "film" },
+        canceled: false,
+      },
+    }),
+  );
+  await user.click(dialog.getByText("labelApply"));
+  expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(
+    ["#", "Kino", "Film", "Beginn", ""],
+  );
+  await user.click(screen.getByText("labelSaveView"));
+  expect(client.execute).toHaveBeenCalledWith(
+    expect.objectContaining({
+      preferences: expect.objectContaining({
+        columns: ["venue", "film", "time", "day"].map((id) => ({
+          id,
+          hidden: false,
+        })),
+      }),
+    }),
+  );
 });
 
 it("keeps all-hidden views recoverable and supports canceling the draft", async () => {

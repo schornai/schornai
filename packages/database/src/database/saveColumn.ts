@@ -14,7 +14,11 @@ export async function saveColumn(
   };
   return replaceDatabaseColumns(
     value,
-    { column, create: !value.column.id },
+    {
+      column,
+      create: !value.column.id,
+      newTimeColumnName: value.newTimeColumnName,
+    },
     options,
   );
 }

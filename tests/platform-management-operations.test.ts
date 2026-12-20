@@ -768,6 +768,7 @@ describe("platform management operations", () => {
     const columns = [
       { id: "rating", hidden: false },
       { id: "genre", hidden: true },
+      { id: "date", hidden: false, separateTime: true },
     ];
     await execute(
       "platform_view_preferences_update",

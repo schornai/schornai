@@ -20,6 +20,8 @@ const rating = crypto.randomUUID();
 const watched = crypto.randomUUID();
 const genres = crypto.randomUUID();
 const poster = crypto.randomUUID();
+const visitDate = crypto.randomUUID();
+const visitTime = crypto.randomUUID();
 const columns = [
   { id: title, type: "text", name: "Film" },
   { id: rating, type: "rating", name: "Sterne", halfStars: true },
@@ -32,6 +34,8 @@ const columns = [
     multiple: true,
   },
   { id: poster, type: "attachment", name: "Poster" },
+  { id: visitDate, type: "date", name: "Besuch", timeColumnId: visitTime },
+  { id: visitTime, type: "time", name: "Beginn" },
 ];
 const db = {
   id: databaseId,
@@ -251,6 +255,8 @@ describe("connected agent databases", () => {
         { column: "Sterne", value: "4.5" },
         { column: watched, value: "true" },
         { column: "Genre", value: "Drama" },
+        { column: "Besuch", value: "2027-01-02" },
+        { column: "Beginn", value: "00:00" },
       ],
     });
     expect(z.uuid().safeParse(added.rowId).success).toBe(true);
@@ -267,6 +273,8 @@ describe("connected agent databases", () => {
           [rating]: 4.5,
           [watched]: true,
           [genres]: ["Drama"],
+          [visitDate]: "2027-01-02",
+          [visitTime]: "00:00",
         },
       }),
     );
@@ -491,6 +499,30 @@ describe("platform database operations", () => {
     await call("platform_database_delete", { databaseId });
     expect(rpc).toHaveBeenCalledTimes(2);
     expect(privileged).toHaveBeenCalledTimes(3);
+  });
+  it("supports new and existing time columns through the shared schema operation", async () => {
+    const { call, rpc } = setup("admin", "workspace");
+    const date = { type: "date", name: "Ende" };
+    await call("platform_database_column_save", {
+      ...target,
+      column: date,
+      newTimeColumnName: "Endzeit",
+    });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    const [created, time] = rpc.mock.lastCall![1].p_columns.slice(-2);
+    expect(created).toMatchObject({ ...date, timeColumnId: time.id });
+    expect(time).toMatchObject({ type: "time", name: "Endzeit" });
+
+    const renamed = { ...date, id: visitDate, timeColumnId: visitTime };
+    await call("platform_database_column_save", { ...target, column: renamed });
+    expect(rpc.mock.lastCall![1].p_columns).toContainEqual(renamed);
+    await expect(
+      call("platform_database_column_save", {
+        ...target,
+        column: { ...date, timeColumnId: visitTime },
+      }),
+    ).rejects.toThrow("DATABASE_INVALID_COLUMN");
+    expect(rpc).toHaveBeenCalledTimes(2);
   });
   it("uses the editor defaults only for newly created currency columns", async () => {
     const { call, rpc } = setup("admin", "workspace");

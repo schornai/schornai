@@ -75,11 +75,13 @@ VALUES ('a1b00000-0000-4000-8000-000000000051', 'a1b00000-0000-4000-8000-0000000
 $columns$[
   {"id":"a1b00000-0000-4000-8000-000000000052","type":"text","name":"Titel"},
   {"id":"a1b00000-0000-4000-8000-000000000053","type":"select","name":"Genre","options":["Drama","Komödie","Abenteuer"],"multiple":true},
-  {"id":"a1b00000-0000-4000-8000-000000000054","type":"rating","name":"Bewertung","halfStars":true}
+  {"id":"a1b00000-0000-4000-8000-000000000054","type":"rating","name":"Bewertung","halfStars":true},
+  {"id":"a1b00000-0000-4000-8000-000000000061","type":"date","name":"Beginn","timeColumnId":"a1b00000-0000-4000-8000-000000000062"},
+  {"id":"a1b00000-0000-4000-8000-000000000062","type":"time","name":"Uhrzeit"}
 ]$columns$::jsonb);
 INSERT INTO public.database_rows (id, table_id, values)
 VALUES ('a1b00000-0000-4000-8000-000000000055', 'a1b00000-0000-4000-8000-000000000051',
-$cells${"a1b00000-0000-4000-8000-000000000052":"Ein Sommer in den Bergen","a1b00000-0000-4000-8000-000000000053":["Komödie","Abenteuer"],"a1b00000-0000-4000-8000-000000000054":4.5}$cells$::jsonb);
+$cells${"a1b00000-0000-4000-8000-000000000052":"Ein Sommer in den Bergen","a1b00000-0000-4000-8000-000000000053":["Komödie","Abenteuer"],"a1b00000-0000-4000-8000-000000000054":4.5,"a1b00000-0000-4000-8000-000000000061":"2027-01-15","a1b00000-0000-4000-8000-000000000062":"19:30"}$cells$::jsonb);
 
 INSERT INTO public.chatbots (id, name, description, organization_id, visibility, roles, config)
 VALUES ('a1b00000-0000-4000-8000-000000000056', 'Filmabend planen', 'Vorschläge lesen und nach Freigabe bearbeiten', 'a1b00000-0000-4000-8000-000000000010', 'public', '{}',

@@ -58,7 +58,35 @@ function Toggle({
   );
 }
 
-type ColumnDraft = Omit<DatabaseColumn, "id"> & { id?: string };
+type ColumnDraft = Omit<DatabaseColumn, "id"> & {
+  id?: string;
+  newTimeColumnName?: string;
+};
+
+function suggestTimeName(
+  date: string,
+  time: string,
+  columns: DatabaseColumn[],
+) {
+  const names = new Set(columns.map((item) => item.name));
+  names.add(date.trim());
+  const combined = [date.trim(), time].filter(Boolean).join(" · ");
+  if (combined.length <= 200 && !names.has(combined)) return combined;
+  let name = time;
+  for (let n = 2; names.has(name); n++) name = `${time} ${n}`;
+  return name;
+}
+
+function availableTimes(columns: DatabaseColumn[], dateId?: string) {
+  const used = new Set(
+    columns
+      .filter((item) => item.id !== dateId)
+      .map((item) => item.timeColumnId),
+  );
+  return columns
+    .filter(({ type, id }) => type === "time" && id !== dateId && !used.has(id))
+    .map(({ id, name }) => ({ label: name, value: id }));
+}
 
 export function DatabaseColumnEditor({
   database,
@@ -84,10 +112,31 @@ export function DatabaseColumnEditor({
   const hasValues = Boolean(
     column && table.rows.some((row) => row.values[column.id] != null),
   );
+  const linkedDate =
+    column?.type === "time"
+      ? table.columns.find((item) => item.timeColumnId === column.id)
+      : undefined;
+  const timeName = draft.newTimeColumnName?.trim();
+  const invalidTimeName =
+    timeName !== undefined &&
+    (!timeName ||
+      timeName === draft.name.trim() ||
+      table.columns.some(
+        (item) => item.id !== column?.id && item.name === timeName,
+      ));
   const change = (patch: Partial<ColumnDraft>) => {
     setDraft((current) => ({ ...current, ...patch }));
     setInvalid(false);
     if (save.hasErrored) save.reset();
+  };
+  const changeTime = (value: string) => {
+    change({
+      newTimeColumnName:
+        value === "new"
+          ? suggestTimeName(draft.name, t("types.time"), table.columns)
+          : undefined,
+      timeColumnId: value === "none" || value === "new" ? undefined : value,
+    });
   };
   const changeType = (value: string) => {
     const type = columnTypeSchema.parse(value);
@@ -115,6 +164,7 @@ export function DatabaseColumnEditor({
       .filter(Boolean);
     if (
       !draft.name.trim() ||
+      invalidTimeName ||
       (draft.type === "select" &&
         (choices.length === 0 || new Set(choices).size !== choices.length)) ||
       (isNumeric(draft.type) &&
@@ -126,8 +176,12 @@ export function DatabaseColumnEditor({
       setInvalid(true);
       return;
     }
+    const { newTimeColumnName, ...input } = draft;
     save.execute({
-      column: draft.type === "select" ? { ...draft, options: choices } : draft,
+      column: input.type === "select" ? { ...input, options: choices } : input,
+      ...(newTimeColumnName !== undefined
+        ? { newTimeColumnName: timeName }
+        : {}),
       databaseId: database.id,
       tableId: table.id,
     });
@@ -168,12 +222,60 @@ export function DatabaseColumnEditor({
               label={t("labelColumnType")}
               value={draft.type}
               onChange={changeType}
-              disabled={hasValues}
+              disabled={hasValues || Boolean(linkedDate)}
               options={columnTypeSchema.options.map((value) => ({
                 label: t(`types.${value}`),
                 value,
               }))}
             />
+            {linkedDate && (
+              <FieldDescription>
+                {t("descriptionLinkedDate", { name: linkedDate.name })}
+              </FieldDescription>
+            )}
+            {draft.type === "date" && (
+              <>
+                <Field>
+                  <DatabaseChoice
+                    label={t("labelLinkTime")}
+                    value={
+                      timeName !== undefined
+                        ? "new"
+                        : (draft.timeColumnId ?? "none")
+                    }
+                    onChange={changeTime}
+                    options={[
+                      { label: t("labelNoTime"), value: "none" },
+                      { label: t("labelCreateTimeColumn"), value: "new" },
+                      ...availableTimes(table.columns, column?.id),
+                    ]}
+                  />
+                  <FieldDescription>
+                    {t("descriptionLinkTime")}
+                  </FieldDescription>
+                </Field>
+                {draft.newTimeColumnName !== undefined && (
+                  <Field data-invalid={invalid && invalidTimeName}>
+                    <FieldLabel htmlFor={id + "-time-name"}>
+                      {t("labelTimeColumnName")}
+                    </FieldLabel>
+                    <Input
+                      id={id + "-time-name"}
+                      required
+                      maxLength={200}
+                      value={draft.newTimeColumnName}
+                      aria-invalid={invalid && invalidTimeName}
+                      onChange={(event) =>
+                        change({ newTimeColumnName: event.target.value })
+                      }
+                    />
+                    {invalid && invalidTimeName && (
+                      <FieldError>{t("errorTimeColumnName")}</FieldError>
+                    )}
+                  </Field>
+                )}
+              </>
+            )}
             {isNumeric(draft.type) && (
               <>
                 {draft.type === "currency" && (
@@ -322,7 +424,7 @@ export function DatabaseColumnEditor({
                 }
               />
             </Field>
-            {invalid && (
+            {invalid && !invalidTimeName && (
               <FieldError>
                 {t(draft.type === "select" ? "errorChoices" : "errorColumn")}
               </FieldError>

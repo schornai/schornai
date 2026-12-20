@@ -32,7 +32,10 @@ meta:
     - "apps/web/app/_models/getDatabaseContext.ts"
     - "apps/web/lib/groupSortView/hook.ts"
     - "packages/database/src/config/viewPreferences.ts"
+    - "packages/database/src/database/_schema.ts"
     - "packages/database/src/database/_validation.ts"
+    - "packages/database/src/database/saveColumn.ts"
+    - "packages/database/src/database/replaceDatabaseColumns.ts"
     - "packages/database/src/database/requireDatabaseAccess.ts"
     - "packages/database/src/database/uploadDatabaseAttachment.ts"
     - "packages/realtime/src/platform/databaseTools.ts"
@@ -91,6 +94,20 @@ Für Zahl, Währung und Prozent kannst du **Standardwert**, **Minimum** und **Ma
 
 Ein hochgeladener Anhang ist erst nach dem Speichern der Zelle für den Arbeitsplatz abrufbar. Ungespeicherte Uploads verfallen nach einer Stunde. Öffne gespeicherte Dateien über den Dateinamen.
 
+## Datum und Uhrzeit gemeinsam bearbeiten
+
+Für einen Kinobesuch weißt du vielleicht schon den Tag, aber noch keine Uhrzeit. Mit einer verknüpften Datumsspalte kannst du beides in derselben Zelle eintragen und die Uhrzeit später ergänzen.
+
+1. Lege als Arbeitsplatzadministrator:in eine Spalte vom Typ **Datum** an oder öffne **Spalte bearbeiten** bei einer vorhandenen Datumsspalte.
+2. Wähle unter **Uhrzeit verknüpfen** eine freie Uhrzeitspalte derselben Tabelle oder **Neue Uhrzeitspalte anlegen**. Den vorgeschlagenen Namen kannst du ändern. Wähle **Speichern**.
+3. Öffne als Bearbeiter:in die gemeinsame Zelle. Wähle das Datum und bei Bedarf **Uhrzeit hinzufügen**. Mit **Speichern** übernimmst du beide Werte zusammen.
+
+![Vorstellungen mit Beginn am selben Tag, einmal ohne Uhrzeit und einmal um 19:30 Uhr, sowie einer Vorstellung um Mitternacht](../assets/datenbank-beginn.png)
+
+Ohne Uhrzeit gilt ein Datum als ganztägig. **00:00** bedeutet Mitternacht. Das Kreuz im Zeitfeld entfernt nur die Uhrzeit. Löschst du nur das Datum, bleibt die Uhrzeit erhalten. Die Sortierung der gemeinsamen Zelle berücksichtigt zuerst den Tag und dann die Uhrzeit. Beim Gruppieren bleiben alle Einträge eines Tages zusammen.
+
+Die Verknüpfung gilt für die ganze Tabelle. Jede Uhrzeitspalte kann zu einer Datumsspalte gehören. Mit **Keine Uhrzeit** in den Einstellungen der Datumsspalte löst du die Verknüpfung und behältst beide Spalten mit ihren Werten. Löschst du eine der beiden Spalten, bleibt die andere samt ihren Werten erhalten.
+
 ## Tabellenansicht anpassen
 
 Klicke auf eine **Spaltenüberschrift**. Wähle unter **Sortieren** die Richtung **Aufsteigend** oder **Absteigend**. Mit **Sortierung aufheben** stellst du die Reihenfolge der Erstellung wieder her.
@@ -99,7 +116,9 @@ Wähle **Gruppieren** etwa in der Spalte **Genre**. Ein Film mit zwei ausgewähl
 
 Unter **Ansicht** über der Tabelle blendest du Spalten mit den Schaltern ein oder aus. Ziehe eine Spalte am Griff links an die gewünschte Stelle. Mit **Standard** zeigst du alle Spalten in ihrer ursprünglichen Reihenfolge an. Wähle **Übernehmen**, um die Tabelle mit dieser Auswahl anzusehen. Die Daten und Zugriffsrechte bleiben unverändert. Auch nach dem Ausblenden einer Spalte bleibt ihre Sortierung oder Gruppierung aktiv.
 
-Mit **Ansicht speichern** speicherst du Sichtbarkeit, Spaltenreihenfolge, Sortierung und Gruppierung für dein Konto und den aktuellen Tabellenreiter. **Zurücksetzen** verwirft ungespeicherte Änderungen an der Ansicht. Neue Spalten erscheinen rechts und sind zunächst sichtbar.
+Um eine verknüpfte Uhrzeit nur in deiner Ansicht als eigene Spalte zu sehen, aktiviere unter **Ansicht** bei der Datumsspalte den Schalter **„Uhrzeit“ getrennt anzeigen**. Der Schalter zeigt den Namen der verknüpften Spalte. Wähle **Übernehmen**. Beide Spalten öffnen denselben Dialog. Ein Klick in die Uhrzeitspalte setzt den Fokus direkt ins Zeitfeld.
+
+Mit **Ansicht speichern** speicherst du die Darstellung verknüpfter Spalten, Sichtbarkeit, Spaltenreihenfolge, Sortierung und Gruppierung für dein Konto und den aktuellen Tabellenreiter. **Zurücksetzen** verwirft ungespeicherte Änderungen an der Ansicht. Neue Spalten erscheinen in gespeicherten Ansichten rechts und sind zunächst sichtbar. Verknüpfte Uhrzeiten erscheinen standardmäßig beim Datum.
 
 ## Gemeinsam arbeiten
 
@@ -136,7 +155,9 @@ Der [Plattformzugriff](../agent/edit/plattformzugriff.md) über `/mcp` erfordert
 | `platform_agent_create`, `platform_agent_update`                                                                           | `workspace`  | Verbindungen unter `roles[].databaseMounts` konfigurieren. Erfordert Administrationsrechte im Agenten-Arbeitsplatz und Zugriff auf die ausgewählten Tabellen.                      |
 | `platform_favorites_get`, `platform_favorites_update`, `platform_view_preferences_get`, `platform_view_preferences_update` | `user`       | Eigene Favoriten und Ansichten lesen oder speichern. Dadurch entstehen keine zusätzlichen Rechte.                                                                                  |
 
-Für eine Datenbanktabelle verwenden die beiden Werkzeuge für Ansichten die ID `/app/databases/{databaseId}/{tableId}`. Das Feld `columns` enthält je Spalte `id` und `hidden` in der gewünschten Reihenfolge. Fehlende Spalten erscheinen rechts und sichtbar. Mit `columns: []` stellst du die ursprüngliche Spaltenansicht wieder her.
+Für eine Datumsspalte verknüpft `platform_database_column_save` über `column.timeColumnId` eine freie Uhrzeitspalte derselben Tabelle. Alternativ legt `newTimeColumnName` auf der obersten Ebene die Uhrzeitspalte im selben Vorgang an. Lass beim Speichern der Datumsspalte beide Angaben weg, um die Verknüpfung zu lösen. Die Zeilenwerkzeuge lesen und schreiben weiterhin zwei Werte unter eigenen Spalten-IDs. Übergib Änderungen an beiden Werten in einem Aufruf, etwa `2027-01-15` für das Datum und `19:30` für die Uhrzeit. Mit `null` leerst du die jeweilige Zelle.
+
+Für eine Datenbanktabelle verwenden die beiden Werkzeuge für Ansichten die ID `/app/databases/{databaseId}/{tableId}`. Das Feld `columns` enthält je Spalte `id` und `hidden` in der gewünschten Reihenfolge. Mit `separateTime: true` am Eintrag der Datumsspalte erscheint die verknüpfte Uhrzeit separat. Andernfalls gilt die Sichtbarkeit der Datumsspalte für beide Werte. Fehlende eigenständige Spalten erscheinen rechts und sichtbar. Mit `columns: []` stellst du die ursprüngliche Spaltenansicht wieder her.
 
 In einer verbundenen Agentenrolle lesen `database-list` und `database-read` ab **Benutzer:in** die freigegebene Struktur und Zeilen. Ab **Bearbeiter:in** können `database-add-row`, `database-update-row` und `database-delete-row` je nach Regel Zeilen anlegen, ändern oder löschen. Bei **Vor Änderungen nachfragen** ist pro Schreibvorgang eine [Freigabe](../agent/chat/freigaben.md#datenbankzeilen) nötig. Diese Werkzeuge übertragen keine Dateien und ändern keine Tabellenstruktur.
 
