@@ -217,7 +217,8 @@ export async function inspectArchive(
           name !== "xrag.json" &&
           name !== "files.json" &&
           !(
-            xrag.resourceType === "documentRepository" &&
+            (xrag.resourceType === "documentRepository" ||
+              xrag.resourceType === "database") &&
             name.startsWith("files/")
           ),
       )
@@ -235,7 +236,8 @@ export async function inspectArchive(
     resourceFiles = manifest;
     for (const item of manifest) {
       if (
-        xrag.resourceType !== "documentRepository" ||
+        (xrag.resourceType !== "documentRepository" &&
+          xrag.resourceType !== "database") ||
         archivePath(item.path) !== item.path ||
         item.path === "."
       )

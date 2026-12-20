@@ -1,6 +1,6 @@
-import { attachmentImageTypes, validateCells } from "./_validation.ts";
+import { validateCells } from "./_validation.ts";
 import { attachmentSchema, deleteColumnSchema } from "./_schema.ts";
-import { bucket, isImage } from "./_attachments.ts";
+import { stageDatabaseAttachment } from "./stageDatabaseAttachment.ts";
 import type { DatabaseOptions } from "./_types.ts";
 import { getDatabaseColumns } from "./getDatabaseColumns.ts";
 import { requireDatabaseAccess } from "./requireDatabaseAccess.ts";
@@ -22,21 +22,5 @@ export async function uploadDatabaseAttachment(
   await requireDatabaseAccess(databaseId, "editor", options);
   const columns = await getDatabaseColumns(input, options);
   validateCells(columns, { [columnId]: [attachment] });
-  if (attachmentImageTypes.has(attachment.type) && !(await isImage(file)))
-    throw new Error("DATABASE_ATTACHMENT_INVALID");
-  const { supabaseServiceRole } = options;
-  const draft = await supabaseServiceRole.from("database_attachments").insert({
-    metadata: attachment,
-    path: attachment.path,
-    user_id: options.userId,
-  });
-  if (draft.error) throw new Error("DATABASE_ATTACHMENT_UPLOAD_FAILED");
-  const { error } = await supabaseServiceRole.storage
-    .from(bucket)
-    .upload(attachment.path, file, {
-      contentType: attachment.type,
-      upsert: false,
-    });
-  if (error) throw new Error("DATABASE_ATTACHMENT_UPLOAD_FAILED");
-  return attachment;
+  return stageDatabaseAttachment(attachment, file, options);
 }

@@ -1,3 +1,8 @@
+import {
+  cancelTrash,
+  captureVersion,
+  publishChange,
+} from "./_utils/repositoryHistory.ts";
 import type { StorageFileObject, StorageRealtimeSession } from "./_types.ts";
 import {
   MDC_FILE_EXTENSION,
@@ -71,8 +76,14 @@ export async function transferFile(
     name: pathTo.split("/").at(-1)!,
     updatedAtISO: new Date().toISOString(),
   };
+  const sameRepository =
+    from.storageSession.storage.type === "documentRepository" &&
+    to.storageSession.storage.type === "documentRepository" &&
+    from.storageSession.storage.documentRepositoryId ===
+      to.storageSession.storage.documentRepositoryId;
   const copied: string[] = [];
   const sources: string[] = [];
+  let trashed: string | undefined;
   try {
     for (const suffix of suffixes) {
       if (
@@ -104,7 +115,16 @@ export async function transferFile(
     const currentVersions = await readVersions();
     if (currentVersions.some((value, index) => value !== sourceVersions[index]))
       throw new Error("SOURCE_CHANGED_DURING_COPY");
+    const previous = move
+      ? await captureVersion(from.storageSession, pathFrom)
+      : undefined;
     await beforeRemove?.(target);
+    if (move && previous && !sameRepository) {
+      await publishChange(from.storageSession, pathFrom, {
+        trash: previous.id,
+      });
+      trashed = previous.id;
+    }
   } catch (error) {
     if (copied.length) {
       const { error: cleanupError } =
@@ -121,8 +141,16 @@ export async function transferFile(
     from.storageSession.abortSignal.throwIfAborted();
     const { error } = await from.storageSession.supabaseStorage.remove(sources);
     // The complete destination is retained if deleting the source fails.
-    if (error) throw new Error("COPIED_SOURCE_DELETE_FAILED", { cause: error });
+    if (error) {
+      await publishChange(to.storageSession, pathTo);
+      if (trashed && (await inspect(pathFrom, from.storageSession))?.file)
+        await cancelTrash(from.storageSession, trashed);
+      throw new Error("COPIED_SOURCE_DELETE_FAILED", { cause: error });
+    }
     from.storageSession.logAction({ state: "removed", target: source });
   }
+  await publishChange(to.storageSession, pathTo, {
+    moveFrom: move && sameRepository ? pathFrom : undefined,
+  });
   return target;
 }

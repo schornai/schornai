@@ -1,3 +1,4 @@
+import { cleanupStorageHistory } from "@schornio/aibox-database/storage/cleanupStorageHistory";
 import { prepareXRAGJob } from "@schornio/aibox-database/xrag/prepareXRAGJob";
 import { recoverXRAGImports } from "@schornio/aibox-database/xrag/recoverXRAGImports";
 import { processXRAGImportFiles } from "@schornio/aibox-realtime/platform/processXRAGImportFiles";
@@ -27,6 +28,13 @@ export async function startScheduler(
         await dispatchAutomationTimes(options);
       },
     ],
+    [
+      "repository.history.cleanup",
+      async (_job, signal) => {
+        signal.throwIfAborted();
+        await cleanupStorageHistory(options);
+      },
+    ],
     ["chat.expire", (job, signal) => expireChat(job, signal, options)],
     [
       "database.attachments.cleanup",
@@ -43,6 +51,17 @@ export async function startScheduler(
       },
     ],
   ]);
+  await scheduleJob(
+    {
+      id: "system:repository.history.cleanup",
+      kind: "repository.history.cleanup",
+      payload: {},
+      runAt: new Date(),
+      intervalSeconds: 60,
+      maxAttempts: 100,
+    },
+    options,
+  );
   await scheduleJob(
     {
       id: "system:automation.dispatch",

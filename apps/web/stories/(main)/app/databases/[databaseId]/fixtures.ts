@@ -1,4 +1,5 @@
 import type {
+  DatabaseChange,
   DatabaseTable,
   WorkspaceDatabase,
 } from "@schornio/aibox-package-database/database/_types";
@@ -9,7 +10,7 @@ export const films: DatabaseTable = {
   name: "Film",
   columns: [
     { id: "title", name: "Titel", type: "text" },
-    { id: "year", name: "Jahr", type: "number", min: 1888 },
+    { id: "year", name: "Jahr", type: "number", min: 1888, useGrouping: false },
     {
       id: "genre",
       name: "Genre",
@@ -143,3 +144,60 @@ export const editor = {
 export const serviceFixtures = {
   actionResult: { value: films.rows[0]!.values.title, lockToken: "lease" },
 };
+
+export const filmChanges: DatabaseChange[] = [
+  {
+    id: "rating-change",
+    operation: "update",
+    createdAt: "2026-04-04T14:12:07Z",
+    userId: "frida",
+    userName: "Frida Wegner",
+    agentId: "cinema",
+    agentName: "Kinoassistent",
+    rowId: "first",
+    rowLabel: "Die Reise zum Mond",
+    cells: [
+      { columnId: "rating", name: "Bewertung", before: 4, after: 4.5 },
+      { columnId: "seen", name: "Gesehen", before: false, after: true },
+    ],
+    columns: [],
+  },
+  {
+    id: "column-change",
+    operation: "columns",
+    createdAt: "2026-04-04T13:02:52Z",
+    userId: "max",
+    userName: "Max Meier",
+    cells: [],
+    columns: [
+      {
+        before: { ...films.columns[3]!, halfStars: false },
+        after: films.columns[3]!,
+      },
+    ],
+  },
+  {
+    id: "restore",
+    operation: "add",
+    createdAt: "2026-04-04T11:30:18Z",
+    userId: "frida",
+    userName: "Frida Wegner",
+    undoOf: "deletion",
+    rowId: "fourth",
+    rowLabel: "Sonnenaufgang",
+    cells: [{ columnId: "year", name: "Jahr", before: null, after: 1927 }],
+    columns: [],
+  },
+  {
+    id: "deletion",
+    operation: "delete",
+    createdAt: "2026-04-04T11:26:00Z",
+    userId: "max",
+    userName: "Max Meier",
+    undoneBy: "restore",
+    rowId: "fourth",
+    rowLabel: "Sonnenaufgang",
+    cells: [{ columnId: "year", name: "Jahr", before: 1927, after: null }],
+    columns: [],
+  },
+];

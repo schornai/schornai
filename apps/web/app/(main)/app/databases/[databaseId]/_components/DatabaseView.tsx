@@ -37,6 +37,7 @@ import { useEffect, useEffectEvent, useId, useState } from "react";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
 import { DatabaseGrid } from "./DatabaseGrid";
+import { DatabaseHistory } from "./DatabaseHistory";
 import { Input } from "@schornio/aibox-package-ui/components/input";
 import Link from "next/link";
 import type { Preferences } from "@/lib/groupSortView/types";
@@ -180,6 +181,14 @@ export function DatabaseView({
           {database.name}
         </HeaderMainContent>
         <HeaderMainAsideContent>
+          {table && canWrite && (
+            <DatabaseHistory
+              key={table.id}
+              databaseId={database.id}
+              table={table}
+              canConfigure={canConfigure}
+            />
+          )}
           {canConfigure && (
             <Button
               nativeButton={false}

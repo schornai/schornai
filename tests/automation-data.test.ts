@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { query } from "./helpers/supabase.ts";
 import { saveAutomation } from "../packages/database/src/automation/saveAutomation.ts";
+import { runAutomationNow } from "../packages/database/src/automation/runAutomationNow.ts";
+import { addAutomationTools } from "../packages/realtime/src/platform/automationTools.ts";
+import {
+  platformRegistry,
+  type PlatformContext,
+} from "../packages/realtime/src/platform/registry.ts";
 import { getAutomations } from "../packages/database/src/automation/getAutomations.ts";
 import { deleteAutomation } from "../packages/database/src/automation/deleteAutomation.ts";
 import { getAutomationRuns } from "../packages/database/src/automation/getAutomationRuns.ts";
@@ -63,6 +69,12 @@ const storageTrigger = {
   includeSubfolders: true,
   attachment: "copy" as const,
 };
+const databaseTrigger = {
+  type: "database" as const,
+  databaseId: crypto.randomUUID(),
+  tableId: crypto.randomUUID(),
+  events: ["created" as const, "deleted" as const],
+};
 function fixture(response: any = { data: { id }, error: null }) {
   const q = query(response);
   q.lte = vi.fn(() => q);
@@ -122,6 +134,117 @@ it("authorizes the chosen agent before writes and preserves the MCP ceiling", as
   expect(f.q.update).toHaveBeenCalledWith(
     expect.objectContaining({ next_run_at: null }),
   );
+});
+it("saves database events only for a readable table using the caller's client", async () => {
+  const f = fixture();
+  const caller = fixture({ data: { columns: [] } });
+  const options = { ...f.options, supabase: caller.supabase };
+  await saveAutomation(
+    {
+      ...input,
+      trigger: {
+        ...databaseTrigger,
+        tableId: databaseTrigger.tableId.toUpperCase(),
+      },
+    },
+    options,
+  );
+  expect(caller.supabase.from).toHaveBeenCalledWith("database_tables");
+  expect(caller.q.eq).toHaveBeenCalledWith("id", databaseTrigger.tableId);
+  expect(caller.q.eq).toHaveBeenCalledWith(
+    "database_id",
+    databaseTrigger.databaseId,
+  );
+  expect(f.q.insert).toHaveBeenCalledWith(
+    expect.objectContaining({
+      trigger: databaseTrigger,
+      storage_bucket: null,
+      storage_prefix: null,
+      next_run_at: null,
+    }),
+  );
+  caller.supabase.from.mockReturnValueOnce(query({ data: null }));
+  await expect(
+    saveAutomation({ ...input, trigger: databaseTrigger }, options),
+  ).rejects.toThrow("NOT_AUTHORIZED");
+  expect(f.q.insert).toHaveBeenCalledTimes(1);
+});
+it("offers the same validated database triggers over MCP at editor level", async () => {
+  const f = fixture();
+  const caller = fixture({ data: { columns: [] } });
+  const context = {
+    ...f.options,
+    supabase: caller.supabase,
+    level: "editor",
+  } as PlatformContext;
+  const registry = platformRegistry(context);
+  addAutomationTools(context, registry);
+  const save = registry.tools.find(
+    (tool) => tool.name === "platform_automation_save",
+  )!;
+  expect(save.level).toBe("editor");
+  expect(JSON.stringify(save.inputSchema)).toContain('"databaseId"');
+  for (const events of [[], ["created", "created"], ["uploaded"]]) {
+    await expect(
+      save.execute({ ...input, trigger: { ...databaseTrigger, events } }),
+    ).rejects.toThrow();
+  }
+  expect(await save.execute({ ...input, trigger: databaseTrigger })).toEqual({
+    id,
+  });
+  expect(f.q.insert).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      trigger: databaseTrigger,
+      access_level: "editor",
+    }),
+  );
+});
+it("verifies the table again before a manual run and never waits on files for a database event", async () => {
+  const definition = {
+    id,
+    agent_id: "agent",
+    enabled: true,
+    revision: "revision",
+    access_level: "editor",
+    trigger: databaseTrigger,
+  };
+  const f = fixture({ data: definition });
+  f.supabase.from
+    .mockReturnValueOnce(f.q)
+    .mockReturnValueOnce(query({ data: null }));
+  await expect(
+    runAutomationNow({ id, requestId: id }, f.options),
+  ).rejects.toThrow("NOT_AUTHORIZED");
+  expect(f.supabase.rpc).not.toHaveBeenCalled();
+  f.supabase.from
+    .mockReturnValueOnce(f.q)
+    .mockReturnValueOnce(query({ data: { columns: [] } }));
+  f.supabase.rpc.mockResolvedValue({ data: id });
+  expect(await runAutomationNow({ id, requestId: id }, f.options)).toEqual({
+    id,
+  });
+  expect(f.supabase.rpc).toHaveBeenCalledWith(
+    "enqueue_automation_manual",
+    expect.objectContaining({
+      p_event: { type: "manual", path: "", accessLevel: "editor" },
+    }),
+  );
+  f.supabase.from.mockReturnValueOnce(
+    query({
+      data: {
+        automation_id: id,
+        revision: definition.revision,
+        occurrence: "database:change",
+        state: "pending",
+        event: { type: "created" },
+      },
+    }),
+  );
+  expect(await getAutomationRunReadiness(id, f.options)).toEqual({
+    automationId: id,
+    ready: true,
+  });
+  expect(mocks.client).not.toHaveBeenCalled();
 });
 it("validates storage permissions and stores a segment-delimited scope", async () => {
   const f = fixture();
@@ -448,8 +571,6 @@ it("uses a manual run's narrower ceiling during readiness checks for paused auto
 });
 
 it("runs only owned saved definitions and atomically queues an idempotent manual request", async () => {
-  const { runAutomationNow } =
-    await import("../packages/database/src/automation/runAutomationNow.ts");
   const f = fixture({
     data: {
       id,
@@ -488,8 +609,6 @@ it("runs only owned saved definitions and atomically queues an idempotent manual
   ).rejects.toThrow("AUTOMATION_RUN_FAILED");
 });
 it("requires existing in-scope test files and honors non-recursive folder limits", async () => {
-  const { runAutomationNow } =
-    await import("../packages/database/src/automation/runAutomationNow.ts");
   const f = fixture({
     data: {
       id,

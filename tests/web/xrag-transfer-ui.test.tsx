@@ -129,12 +129,12 @@ const entries = [
     revision: null,
   },
 ];
-function loaded(options = props) {
+function loaded(options = props, included = entries) {
   state.uploads = [archive("one")];
   const view = render(<XRAGTransfer {...options} />, {
     wrapper: SidebarProvider,
   });
-  const data = { source, digest: "digest", entries };
+  const data = { source, digest: "digest", entries: included };
   act(() => {
     state.actions.inspect.result = { data };
     state.actions.inspect.callbacks.onSuccess({
@@ -238,6 +238,7 @@ it("requires replacement confirmation and prevents duplicate commits", () => {
   const view = loaded();
   review(view, [], [{ id: "agent", name: "Agent", revision: "revision" }]);
   expect(button("labelImport").disabled).toBe(true);
+  expect(screen.queryByText("descriptionReplaceDatabase")).toBeNull();
   fireEvent.click(screen.getByRole("checkbox", { name: "labelReplace" }));
   expect(button("labelImport").disabled).toBe(false);
   state.actions.import.isPending = true;
@@ -249,6 +250,51 @@ it("requires replacement confirmation and prevents duplicate commits", () => {
   expect(state.actions.import.execute).toHaveBeenCalledWith(
     expect.objectContaining({ confirmedRevisions: { agent: "revision" } }),
   );
+});
+it("warns before replacing a whole database and confirms only its previewed revision", () => {
+  const view = loaded(props, [
+    { ...entries[0]!, kind: "database", name: "Films", id: "films" },
+  ]);
+  expect(screen.getByText("kind.database")).toBeTruthy();
+  fireEvent.click(button("labelImport"));
+  review(
+    view,
+    [],
+    [
+      {
+        id: "films",
+        name: "Films",
+        kind: "database",
+        revision: "database-revision",
+      },
+    ],
+  );
+  const confirm = screen.getByRole("checkbox", {
+    name: "labelReplaceDatabase",
+  });
+  expect(confirm.getAttribute("aria-describedby")).toBe(
+    screen.getByText("descriptionReplaceDatabase").id,
+  );
+  expect(screen.queryByText("descriptionReplaceRepository")).toBeNull();
+  expect(state.actions.import.execute).not.toHaveBeenCalled();
+  expect(button("labelImport").disabled).toBe(true);
+  fireEvent.click(confirm);
+  fireEvent.click(button("labelImport"));
+  expect(state.actions.import.execute).toHaveBeenCalledWith(
+    expect.objectContaining({
+      confirmedRevisions: { films: "database-revision" },
+    }),
+  );
+});
+it("explains missing database references without starting the import", () => {
+  const view = loaded();
+  state.actions.preview.hasErrored = true;
+  state.actions.preview.result = {
+    validationErrors: { _errors: ["XRAG_REFERENCE_UNAVAILABLE"] },
+  };
+  view.rerender(<XRAGTransfer {...props} />);
+  expect(screen.getByText("errorMissingReference")).toBeTruthy();
+  expect(state.actions.import.execute).not.toHaveBeenCalled();
 });
 it("asks for ambiguous external models and sends the chosen existing connection", async () => {
   const view = loaded();

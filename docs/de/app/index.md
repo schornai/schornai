@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-12-19"
+  last_verified: "2026-12-20"
   source_files: ["apps/web/app/(main)/app/page.tsx"]
 ---
 
@@ -29,7 +29,7 @@ Eine Dokumentenablage speichert gemeinsame Dateien. Ein Transkriptor definiert, 
 
 Die Verfügbarkeit richtet sich nach deinen Arbeitsplätzen. Wenn ein benötigtes Werkzeug fehlt, prüfe deine [Berechtigungen](../me/permissions.md) oder frage die Arbeitsplatzadministration.
 
-Persönliche Chats nach Zeitplan oder Dateiereignis startest du mit [Automationen](automation.md), verfügbar ab Editor-Rolle.
+Ab der Rolle **Bearbeiter:in** kannst du mit [Automationen](automation.md) persönliche Chats nach Zeitplan, bei Dateiereignissen oder bei [Änderungen an Tabellenzeilen](automation.md#zeilenereignisse) starten.
 
 Als Arbeitsplatzadministrator:in oder globale:r Administrator:in siehst du zusätzlich **XRAG** zum [Importieren und Exportieren von Paketen](../settings/xrag.md).
 

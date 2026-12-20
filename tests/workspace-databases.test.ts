@@ -249,6 +249,8 @@ describe("typed records", () => {
       options,
     );
     expect(rpc).toHaveBeenCalledWith("replace_database_columns", {
+      p_user_id: userId,
+      p_agent_id: undefined,
       p_database_id: databaseId,
       p_table_id: tableId,
       p_columns: [title, { id: created.id, type: "rating", name: "Stars" }],
@@ -416,6 +418,8 @@ describe("optional time columns", () => {
     });
     expect(created.id).not.toBe(date.id);
     expect(rpc).toHaveBeenCalledWith("replace_database_columns", {
+      p_user_id: userId,
+      p_agent_id: undefined,
       p_database_id: databaseId,
       p_table_id: tableId,
       p_columns: [{ ...date, timeColumnId: created.id }, created, title],
@@ -596,6 +600,7 @@ describe("private cell attachments", () => {
     expect(files.delete).not.toHaveBeenCalled();
     await cleanup();
     expect(files.is).toHaveBeenCalledWith("row_id", null);
+    expect(files.is).toHaveBeenCalledWith("history_table_id", null);
     expect(files.lt).toHaveBeenCalledWith("expires_at", "now");
     expect(remove).toHaveBeenCalledWith(["test"]);
     expect(files.in).toHaveBeenCalledWith("path", ["test"]);
@@ -607,10 +612,49 @@ describe("private cell attachments", () => {
     await expect(cleanup()).rejects.toThrow(
       "DATABASE_ATTACHMENT_CLEANUP_FAILED",
     );
-    files.in.mockResolvedValueOnce({ error: bad });
+    files.delete.mockReturnValueOnce(query({ error: bad }));
     await expect(cleanup()).rejects.toThrow(
       "DATABASE_ATTACHMENT_CLEANUP_FAILED",
     );
+  });
+  it("skips drafts bound to rows or retained for history during cleanup", async () => {
+    const drafts = database({
+      database_attachments: {
+        data: [{ path: "live" }, { path: "retained" }, { path: "expired" }],
+      },
+    });
+    const files = drafts.builders.database_attachments;
+    const expired = query({ data: [{ path: "expired" }] });
+    const deleted = query();
+    files.update
+      .mockReturnValueOnce(expired)
+      .mockReturnValueOnce(query({ data: [] }))
+      .mockReturnValueOnce(query({ error: bad }));
+    files.delete.mockReturnValue(deleted);
+    const remove = vi.fn().mockResolvedValue({ error: null });
+    const supabase = {
+      ...drafts.supabase,
+      storage: { from: () => ({ remove }) },
+    } as never;
+    await cleanupDatabaseAttachments({ supabase });
+    expect(files.update).toHaveBeenCalledWith({ expires_at: "-infinity" });
+    expect(expired.in).toHaveBeenCalledWith("path", [
+      "live",
+      "retained",
+      "expired",
+    ]);
+    expect(expired.is).toHaveBeenCalledWith("row_id", null);
+    expect(expired.is).toHaveBeenCalledWith("history_table_id", null);
+    expect(expired.lt).toHaveBeenCalledWith("expires_at", "now");
+    expect(expired.select).toHaveBeenCalledWith("path");
+    expect(remove).toHaveBeenCalledWith(["expired"]);
+    expect(deleted.in).toHaveBeenCalledWith("path", ["expired"]);
+    await cleanupDatabaseAttachments({ supabase });
+    await expect(cleanupDatabaseAttachments({ supabase })).rejects.toThrow(
+      "DATABASE_ATTACHMENT_CLEANUP_FAILED",
+    );
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(files.delete).toHaveBeenCalledTimes(1);
   });
 });
 

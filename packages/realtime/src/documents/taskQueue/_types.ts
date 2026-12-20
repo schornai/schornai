@@ -133,6 +133,7 @@ export type TaskTypeProcessFile = {
   type: "process-file";
 
   parameters: {
+    agentId?: string;
     reuseContent?: boolean;
     useSavedContent?: boolean;
     path: string;
@@ -149,6 +150,7 @@ export type TaskTypeTranscribe = {
   type: "transcribe";
 
   parameters: {
+    agentId?: string;
     voiceMessage?: boolean;
     modelIdentifier: string;
     modelPrompt?: string;

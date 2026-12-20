@@ -73,6 +73,15 @@ function fixture(initial: Record<string, string> = {}) {
   };
   const session = Object.assign(
     new StorageSession({
+      history: {
+        userId: "user",
+        supabase: {} as any,
+        createServiceClient: () =>
+          ({
+            rpc: async () => ({ error: null }),
+            storage: { from: () => ({ copy: async () => ({ error: null }) }) },
+          }) as any,
+      },
       storage,
       supabaseStorage: { from: () => api } as any,
     }),

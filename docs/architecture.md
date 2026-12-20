@@ -159,10 +159,21 @@ an interrupted write before the next edit or processing task. See
 See [shared write tests](../tests/storage-write-service.test.ts) for permission,
 queue, creation and worker-identity checks.
 
+[Repository history](../packages/database/src/storage/_utils/repositoryHistory.ts)
+archives the original and sidecars under the file lease. The
+[history migration](../supabase/migrations/20261220134157_repository_file_history.sql)
+groups trash by deletion so reusing a path never merges two histories.
+[Staged uploads](../apps/web/app/_actions/storageQueueProcessFiles.ts) and
+[restoration](../packages/realtime/src/documents/storage/restoreStorageHistory.ts)
+share [file installation](../packages/database/src/storage/installRepositoryFile.ts).
+[Maintenance](../packages/database/src/storage/cleanupStorageHistory.ts) removes
+expired snapshots through Storage. See [retention checks](../supabase/tests/repository_file_history.sql).
+
 Both file and folder deletion actions use
 [`remove`](../packages/database/src/storage/remove.ts). It acquires each file's
 worker lease, checks active work through the caller, and removes that file's index
-before its original and sidecars. Recursive deletion stops at the first error;
+before its original and sidecars. Repository files remain in trash for 30 days.
+Activity files have no trash. Recursive deletion stops at the first error;
 retrying cleans up the remaining files. See
 [removal tests](../tests/storage-remove.test.ts).
 
@@ -240,6 +251,12 @@ row lease. A lease belongs to the individual editor. Tools cannot take it over.
 [Private attachments](../supabase/migrations/20261218231159_database_attachment_lifecycle.sql)
 become readable when a row references them.
 
+[Table history](../supabase/migrations/20261220134141_database_change_history.sql)
+records each row or column change in its write transaction. The
+[undo operation](../packages/database/src/database/undoDatabaseChange.ts) validates
+the inverse against the current schema. SQL rejects conflicting edits and
+retains detached attachments for restoration. See [selective undo tests](../supabase/tests/database_change_history.sql).
+
 The [revision feed](../supabase/migrations/20261218230913_database_revision_feed.sql)
 notifies each [realtime server](../packages/realtime/src/server/createDatabaseExtension.ts).
 Its read-only room signals clients to reload through their authorized Server Component.
@@ -256,6 +273,10 @@ The [automation app](../apps/web/app/%28main%29/app/automation/page.tsx) and
 owner-scoped [database operations](../packages/database/src/automation).
 The scheduler dispatches time occurrences and runs storage events captured by
 [the migration](../supabase/migrations/20261114154753_personal_automations.sql).
+The [database trigger editor](../apps/web/app/%28main%29/app/automation/_components/AutomationDatabaseFields.tsx)
+selects one table and a set of row events. The [row event migration](../supabase/migrations/20261220150000_automation_database_events.sql)
+queues the run in the same transaction as the table change. See [SQL checks](../supabase/tests/automation_database_events.sql)
+and [worker tests](../tests/automation-worker.test.ts) for filtering and authorization.
 [runAutomation](../apps/realtime/src/scheduler/runAutomation.ts) resolves current
 roles and invokes [sendChatMessage](../packages/realtime/src/platform/sendChatMessage.ts),
 also used by platform chat submission. Read the [submission decision](adr/0007-automation-chat-submission.md)
@@ -294,7 +315,7 @@ the artifact worker. See [collection tests](../tests/xrag-collection.test.ts).
 Workspace object archive construction lives in
 [`resourceArchive.ts`](../packages/xrag/src/resourceArchive.ts).
 The [database resource adapter](../packages/database/src/xrag/resource.ts) reuses
-the agent, transcriber, document repository and automation schemas, removes credentials from
+the agent, transcriber, database, document repository and automation schemas, removes credentials from
 exports and validates the complete reference map. The
 [export operation](../packages/database/src/xrag/exportResource.ts) authorizes the
 saved workspace before reading files. The
@@ -303,6 +324,14 @@ saved workspace before reading files. The
 preview from confirmed writes. Read the
 [identity decision](adr/0008-xrag-resource-identities.md) when changing delayed
 references, repeated imports or target workspace identity.
+
+For workspace databases, [export](../packages/database/src/xrag/getDatabaseExport.ts)
+reads a consistent snapshot and streams each referenced attachment.
+[Table identity resolution](../packages/database/src/xrag/resolveDatabaseReferences.ts)
+is shared by agent grants and automation triggers. Read the [snapshot decision](adr/0011-xrag-database-snapshots.md)
+before changing [import staging](../packages/database/src/xrag/stageDatabaseImport.ts)
+or [atomic replacement](../supabase/migrations/20261220151000_xrag_databases.sql).
+Tests cover [archive round trips](../tests/xrag-databases.test.ts) and [SQL rollback](../supabase/tests/xrag_databases.sql).
 
 The [XRAG app](<../apps/web/app/(main)/app/xrag>) and
 [platform tools](../packages/realtime/src/platform/xragTools.ts) share

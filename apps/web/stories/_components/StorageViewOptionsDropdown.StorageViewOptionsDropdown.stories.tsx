@@ -2,6 +2,7 @@ import { expect, within, waitFor } from "storybook/test";
 import { openMenu } from "../../.storybook/interaction-helpers";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { StorageViewOptionsDropdown } from "../../app/_components/StorageViewOptionsDropdown";
+import { historyStorage } from "./storageHistoryFixtures";
 
 const meta = {
   title: "Web/StorageViewOptionsDropdown",
@@ -17,6 +18,20 @@ export const Pending: Story = { parameters: { scenario: "pending" } };
 export const Error: Story = { parameters: { scenario: "error" } };
 export const Success: Story = { parameters: { scenario: "success" } };
 export const MenuOpened: Story = { play: openMenu };
+export const RepositoryMenuOpened: Story = {
+  parameters: {
+    contextFixtures: { useStorageView: { storage: historyStorage } },
+  },
+  play: async (context) => {
+    await openMenu(context);
+    await expect(
+      await within(context.canvasElement.ownerDocument.body).findByRole(
+        "menuitem",
+        { name: /Papierkorb|Trash/ },
+      ),
+    ).toBeVisible();
+  },
+};
 export const ColumnsMenuOpened: Story = {
   parameters: {
     contextFixtures: {

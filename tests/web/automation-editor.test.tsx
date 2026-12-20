@@ -2,6 +2,7 @@
 import type { AutomationSchedule } from "@schornio/aibox-package-database/automation/_schemas";
 import { SidebarProvider } from "@schornio/aibox-package-ui/components/sidebar";
 import { client } from "./client-setup";
+import { databaseCatalog } from "../../apps/web/.storybook/agent-database-fixtures";
 import userEvent from "@testing-library/user-event";
 import { defaultColors } from "../../apps/web/lib/defaultColors";
 import { AutomationFavorite } from "../../apps/web/app/(main)/app/automation/_components/AutomationFavorite";
@@ -47,6 +48,7 @@ import {
   repositories,
   transcribers,
   automation,
+  databaseAutomation,
   savedAutomation,
 } from "../../apps/web/stories/(main)/app/automation/fixtures";
 import type { AutomationInput } from "@schornio/aibox-package-database/automation/_schemas";
@@ -70,6 +72,7 @@ function editor(initial: AutomationInput | undefined, view: string) {
   const ui = (
     <AutomationEditor
       agents={agents}
+      databases={databaseCatalog}
       repositories={repositories}
       initial={initial}
     />
@@ -81,6 +84,7 @@ function editor(initial: AutomationInput | undefined, view: string) {
       result.rerender(
         <AutomationEditor
           agents={agents}
+          databases={databaseCatalog}
           repositories={repositories}
           initial={initial}
         />,
@@ -180,6 +184,62 @@ it("uses distinct trigger cards and compact schedule controls with working calen
       }),
     }),
   );
+});
+it("chooses an accessible table, validates events and previews the selected trigger", async () => {
+  const form = editor(automation, "trigger");
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: /options.database/ }));
+  await user.click(screen.getByRole("switch", { name: "rowEvents.created" }));
+  form.submit();
+  expect(screen.getByText("errorDatabaseTable")).toBeTruthy();
+  expect(screen.getByText("errorDatabaseEvents")).toBeTruthy();
+  expect(client.execute).not.toHaveBeenCalled();
+  await user.click(
+    screen.getByRole("combobox", { name: "labelDatabaseTable" }),
+  );
+  await user.click(
+    await screen.findByRole("option", { name: "Filmtagebuch · Kritiken" }),
+  );
+  await user.click(screen.getByRole("switch", { name: "rowEvents.updated" }));
+  await user.click(screen.getByRole("switch", { name: "rowEvents.deleted" }));
+  form.view("default");
+  expect(screen.getByText("Filmtagebuch · Kritiken")).toBeTruthy();
+  expect(screen.getByText("labelOnDatabaseEvent")).toBeTruthy();
+  await user.click(
+    screen.getByRole("button", { name: "labelTrigger", expanded: false }),
+  );
+  expect(screen.getByText("rowEvents.updated, rowEvents.deleted")).toBeTruthy();
+  form.submit();
+  expect(client.execute).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      trigger: {
+        ...databaseAutomation.trigger,
+        events: ["updated", "deleted"],
+      },
+    }),
+  );
+  form.view("trigger");
+  await user.click(screen.getByRole("button", { name: /options.time/ }));
+  form.submit();
+  expect(client.execute).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      trigger: expect.objectContaining({ type: "time" }),
+    }),
+  );
+});
+it("shows missing tables without exposing stale identifiers", () => {
+  render(<AutomationEditor agents={agents} initial={databaseAutomation} />, {
+    wrapper: SidebarProvider,
+  });
+  expect(screen.getByText("errorDatabaseUnavailable")).toBeTruthy();
+  expect(screen.queryByText(databaseAutomation.trigger.tableId)).toBeNull();
+  cleanup();
+  client.params = new URLSearchParams({ view: "trigger" });
+  render(<AutomationEditor agents={agents} initial={databaseAutomation} />, {
+    wrapper: SidebarProvider,
+  });
+  expect(screen.getByText("labelNoDatabaseTables")).toBeTruthy();
+  expect(screen.getByText("errorDatabaseUnavailable")).toBeTruthy();
 });
 it("chooses repository and folder together and reopens the selected folder", async () => {
   vi.mocked(storageBrowse).mockImplementation(

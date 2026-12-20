@@ -21,6 +21,7 @@ import { useT } from "next-i18next/client";
 import { fallbackLanguage } from "../../../../../lib/languages";
 import type { AutomationInput } from "@schornio/aibox-package-database/automation/_schemas";
 import type { Agent } from "@schornio/aibox-package-database/agent/_types";
+import type { DatabaseCatalog } from "@schornio/aibox-package-database/database/_types";
 import type { DocumentRepository } from "@schornio/aibox-package-database/documentRepositories/_types";
 import {
   Alert,
@@ -40,8 +41,12 @@ export function AutomationInfoTrigger({
   automation,
   original,
   editHref,
+  databases = [],
   repositories = [],
-}: DetailProps & { repositories?: DocumentRepository[] }) {
+}: DetailProps & {
+  databases?: DatabaseCatalog;
+  repositories?: DocumentRepository[];
+}) {
   const { t, i18n } = useT("automation");
   const triggerChanged = Boolean(
     original &&
@@ -55,6 +60,14 @@ export function AutomationInfoTrigger({
   const selectedRepository = repositories.find(
     (repo) => repo.id === repositoryId,
   );
+  const database =
+    trigger.type === "database"
+      ? databases.find((item) => item.id === trigger.databaseId)
+      : undefined;
+  const table =
+    trigger.type === "database"
+      ? database?.tables.find((item) => item.id === trigger.tableId)
+      : undefined;
   const schedule = trigger.type === "time" ? trigger.schedule : undefined;
   const summary = !schedule
     ? ""
@@ -88,11 +101,28 @@ export function AutomationInfoTrigger({
         summary={
           trigger.type === "time"
             ? summary
-            : `${trigger.storage.type === "documentRepository" ? (selectedRepository?.name ?? t("labelNotConfigured")) : t("labelFolder")} · /${trigger.folder}`
+            : trigger.type === "database"
+              ? database && table
+                ? `${database.name} · ${table.name}`
+                : t(
+                    trigger.tableId
+                      ? "errorDatabaseUnavailable"
+                      : "labelNotConfigured",
+                  )
+              : `${trigger.storage.type === "documentRepository" ? (selectedRepository?.name ?? t("labelNotConfigured")) : t("labelFolder")} · /${trigger.folder}`
         }
       >
         {trigger.type === "time" ? (
           <p>{t("descriptionSchedule")}</p>
+        ) : trigger.type === "database" ? (
+          <>
+            <p>
+              {trigger.events
+                .map((event) => t(`rowEvents.${event}`))
+                .join(", ") || t("labelNoEvents")}
+            </p>
+            <p>{t("descriptionDatabaseEvents")}</p>
+          </>
         ) : (
           <>
             <p>

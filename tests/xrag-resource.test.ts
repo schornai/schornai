@@ -91,7 +91,7 @@ it("rejects malicious inbound connection configuration", () => {
   );
 });
 
-it("strips instance-specific database grants and avoids expanding them to unrestricted platform access", () => {
+it("preserves database grants with mandatory portable references and the original platform policy", () => {
   const source = agent();
   const databaseMounts = [
     { id, databaseId: repository, permission: "read-only" },
@@ -106,19 +106,22 @@ it("strips instance-specific database grants and avoids expanding them to unrest
       },
     ],
   };
-  const archive = serializeResource("agent", connected, id, refs);
+  const archive = serializeResource("agent", connected, id, [
+    ...refs,
+    { kind: "database", id: "movies", identifier: repository },
+  ]);
   const { resource } = parseResource(archive);
   if (resource.kind !== "agent") throw new Error("wrong kind");
   const role = resource.data.roles[0]!;
-  expect(role.databaseMounts).toBeUndefined();
-  expect(role.toolPlatformAccess?.active).toBe(false);
+  expect(role.databaseMounts).toEqual(databaseMounts);
+  expect(role.toolPlatformAccess?.active).toBe(true);
   expect(connected.roles[0]!.toolPlatformAccess.active).toBe(true);
   expect(() =>
     parseResource({
       ...archive,
-      data: { ...resource.data, roles: [{ ...role, databaseMounts }] },
+      references: refs,
     }),
-  ).toThrow("INSTALLATION_BOUND_CONFIGURATION");
+  ).toThrow("INVALID_REFERENCES");
 });
 
 it("requires a complete, unambiguous reference map", () => {

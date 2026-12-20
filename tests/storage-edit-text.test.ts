@@ -94,6 +94,15 @@ const api = {
 const session = () =>
   Object.assign(
     new StorageSession({
+      history: {
+        userId: "user",
+        supabase: {} as any,
+        createServiceClient: () =>
+          ({
+            rpc: async () => ({ error: null }),
+            storage: { from: () => ({ copy: async () => ({ error: null }) }) },
+          }) as any,
+      },
       storage: {
         type: "documentRepository",
         workspaceId: "workspace",

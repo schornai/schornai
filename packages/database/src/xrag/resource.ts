@@ -5,6 +5,16 @@ import { transcriberSchema } from "../transcriber/_schemas.ts";
 import { documentRepositoryConfigSchema } from "../documentRepositories/_schema.ts";
 
 import { automationInputSchema } from "../automation/_schemas.ts";
+import { saveDatabaseSchema } from "../database/_schema.ts";
+
+// Keep row values and file bytes out of both xrag.json and UI previews.
+const databaseDataSchema = saveDatabaseSchema
+  .omit({ id: true, workspaceId: true })
+  .extend({
+    tableIds: z
+      .array(z.uuid())
+      .check(z.refine((ids) => new Set(ids).size === ids.length)),
+  });
 
 const automationDataSchema = automationInputSchema.omit({ id: true });
 const agentDataSchema = z.extend(agentConfigSchema, {
@@ -24,6 +34,7 @@ const repositoryDataSchema = z.extend(
 );
 
 export type ResourceData =
+  | { kind: "database"; data: z.infer<typeof databaseDataSchema> }
   | { kind: "automation"; data: z.infer<typeof automationDataSchema> }
   | { kind: "agent"; data: z.infer<typeof agentDataSchema> }
   | { kind: "transcriber"; data: z.infer<typeof transcriberDataSchema> }
@@ -35,6 +46,8 @@ export function parseResourceData(
   input: unknown,
 ): ResourceData {
   switch (kind) {
+    case "database":
+      return { kind, data: databaseDataSchema.parse(input) };
     case "automation":
       return { kind, data: automationDataSchema.parse(input) };
     case "agent":
@@ -44,6 +57,19 @@ export function parseResourceData(
     case "documentRepository":
       return { kind, data: repositoryDataSchema.parse(input) };
   }
+}
+
+/** Mutable references in an already parsed copy. Both export and import must
+ * translate every table restriction, including automation triggers. */
+export function databaseReferences(resource: ResourceData) {
+  if (resource.kind === "agent")
+    return resource.data.roles.flatMap((role) => role.databaseMounts ?? []);
+  if (
+    resource.kind === "automation" &&
+    resource.data.trigger.type === "database"
+  )
+    return [resource.data.trigger];
+  return [];
 }
 
 export function resourceDependencies(resource: ResourceData) {
@@ -58,6 +84,8 @@ export function resourceDependencies(resource: ResourceData) {
     if (identifier)
       references.set(`${kind}:${identifier}`, { kind, identifier });
   }
+  for (const ref of databaseReferences(resource))
+    add("database", ref.databaseId);
   switch (resource.kind) {
     case "automation":
       add("agent", resource.data.agentId);
@@ -101,11 +129,6 @@ export function serializeResource(
   if (resource.kind === "agent") {
     delete resource.data.image;
     for (const role of resource.data.roles) {
-      // Local table IDs are not portable. Removing a restriction must not
-      // accidentally enable the full platform database catalog on import.
-      if (role.databaseMounts?.length && role.toolPlatformAccess)
-        role.toolPlatformAccess.active = false;
-      delete role.databaseMounts;
       for (const mcp of role.mcps ?? []) {
         mcp.headers = {};
         delete mcp.oauthConnectionId;
@@ -137,7 +160,6 @@ export function parseResource(input: unknown) {
       resource.data.image ||
       resource.data.roles.some(
         (role) =>
-          role.databaseMounts?.length ||
           role.toolWebAccess?.webSearchConnectionId ||
           role.mcps?.some(
             (mcp) =>

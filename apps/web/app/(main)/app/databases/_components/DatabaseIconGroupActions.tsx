@@ -7,6 +7,7 @@ import {
   ResourceFavorite,
 } from "../../../_components/ResourceActions";
 import type { DatabaseSummary } from "@schornio/aibox-package-database/database/_types";
+import type { ReactNode } from "react";
 import type { SettingFavorites } from "../../../../_models/currentUserConfigFavorites";
 import type { WorkspaceClaim } from "../../../../_models/getWorkspaceClaims";
 import { hasPermission } from "@/lib/hasPermission";
@@ -16,11 +17,13 @@ export function DatabaseIconGroupActions({
   database,
   display = "icons",
   favorites,
+  packageActions,
   workspace,
 }: {
   database: DatabaseSummary;
   display?: ResourceActionDisplay;
   favorites?: SettingFavorites;
+  packageActions?: ReactNode;
   workspace?: WorkspaceClaim;
 }) {
   const { t } = useT("database");
@@ -28,6 +31,7 @@ export function DatabaseIconGroupActions({
   return (
     <ResourceActions
       display={display}
+      packageActions={packageActions}
       primary={
         display === "buttons" && (
           <ResourceActionButton

@@ -32,3 +32,19 @@ it("validates MIME types and sizes as part of the manifest", () => {
     ]),
   ).toThrow();
 });
+it.each([".__xrag_content.mdc", ".__xrag_transcript.json"])(
+  "requires an original alongside %s, in either order",
+  (suffix) => {
+    const original = "folder/Document.pdf";
+    const sidecar = original + suffix;
+    expect(() => validateRepositoryFiles(manifest([sidecar]))).toThrow(
+      "XRAG_REPOSITORY_ORIGINAL_MISSING",
+    );
+    expect(validateRepositoryFiles(manifest([sidecar, original]))).toHaveLength(
+      2,
+    );
+    expect(validateRepositoryFiles(manifest([original, sidecar]))).toHaveLength(
+      2,
+    );
+  },
+);

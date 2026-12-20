@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Zugängliche Ablage; für Uploads und Änderungen Schreibrechte."
   status: "verfügbar"
-  last_verified: "2026-11-05"
+  last_verified: "2026-12-20"
   source_files:
     [
       "apps/realtime/src/processFile/readFileContent.ts",
@@ -18,6 +18,10 @@ meta:
       "apps/web/app/_components/StorageViewTiles.tsx",
       "apps/web/app/_components/StorageViewColumns.tsx",
       "apps/web/app/_components/StorageFileActions.tsx",
+      "apps/web/app/_components/StorageDialogRemove.tsx",
+      "apps/web/app/_components/StorageHistoryDialog.tsx",
+      "apps/web/app/_actions/storageHistory.ts",
+      "apps/web/app/_actions/storageRestore.ts",
       "apps/web/app/_components/StorageActionMenu.tsx",
       "apps/web/app/_components/StorageObjectActions.tsx",
       "apps/web/app/_components/StorageFilePreview.tsx",
@@ -34,6 +38,9 @@ meta:
       "apps/web/app/_components/StoragePickerDialog.tsx",
       "packages/realtime/src/documents/storage/transferStorageFile.ts",
       "packages/database/src/storage/remove.ts",
+      "packages/database/src/storage/listStorageHistory.ts",
+      "packages/realtime/src/documents/storage/restoreStorageHistory.ts",
+      "packages/realtime/src/platform/storageTools.ts",
       "packages/database/src/storage/updateFileText.ts",
       "packages/database/src/storage/recoverFileText.ts",
       "packages/database/src/storage/getFileTextBackup.ts",
@@ -72,7 +79,7 @@ In einer gemeinsamen Ablage benötigst du für Änderungen mindestens die Bearbe
 
 **In diesem Ordner suchen…** filtert die angezeigten Einträge. Für Text _innerhalb_ der Dateien und über die gesamte Ablage hinweg verwendest du die [Volltextsuche](search.md).
 
-![Optionen für Ansicht, Sortierung, Gruppierung und den aktuellen Ordner](../../assets/datei-optionen.png)
+![Optionen für Ansicht, Sortierung, Gruppierung, den aktuellen Ordner und den Papierkorb](../../assets/datei-optionen.png)
 
 Unter **Optionen** wählst du Tabelle oder kleine, mittlere beziehungsweise große Kacheln. Sortierung ist nach Name, Größe, Erstellungs- und Änderungsdatum möglich. Gruppieren kannst du unter anderem nach Anfangsbuchstaben, Dateityp oder Datum. **Ansicht speichern** merkt sich deine Auswahl für diese Ansicht.
 
@@ -96,7 +103,7 @@ In der Dateivorschau findest du **Optionen** rechts oben im Kopfbereich. **Optio
 
 Bei Text- und Codedateien wird auch die Originaldatei aktualisiert. Bei PDF-, Office- und Mediendateien bleibt das Original unverändert. Eine Bearbeitung des gesamten Transkripts wird als Textkorrektur gespeichert; die ursprünglichen Zeitmarken bleiben intern erhalten. Die Vorschau zeigt dann den korrigierten Gesamttext anstelle der Segmentbearbeitung und bietet keinen SRT-Export dieser Korrektur an.
 
-Schlägt das Speichern einer Text- oder Codedatei teilweise fehl, stellt die App den bisherigen Stand wieder her. Kann sie die Wiederherstellung nicht abschließen, bleibt dein Entwurf im Editor erhalten und du erhältst eine entsprechende Meldung. Vorschau und Downloads liefern währenddessen den gesicherten vorherigen Stand. Versuche das Speichern erneut; auch **Erneut verarbeiten** stellt den vorherigen Stand zuerst wieder her. Kopieren, Verschieben, Umbenennen und andere Überschreibungen bleiben bis dahin gesperrt. Löschen entfernt auch die Sicherung.
+Schlägt das Speichern einer Text- oder Codedatei teilweise fehl, stellt die App den bisherigen Stand wieder her. Kann sie die Wiederherstellung nicht abschließen, bleibt dein Entwurf im Editor erhalten und du erhältst eine entsprechende Meldung. Vorschau und Downloads liefern währenddessen den gesicherten vorherigen Stand. Versuche das Speichern erneut. Auch **Erneut verarbeiten** stellt den vorherigen Stand zuerst wieder her. Kopieren, Verschieben, Umbenennen und andere Überschreibungen bleiben bis dahin gesperrt. In der Ablage gilt das auch für das Verschieben in den Papierkorb.
 
 Anlegen und Speichern starten keine Textextraktion oder Transkription. Nach dem Speichern wird der Suchindex einer gemeinsamen Ablage aus dem gespeicherten Text aktualisiert. Falls das Einreihen zur Indexierung scheitert, bleibt der Text gespeichert und eine Meldung fordert zum erneuten Speichern auf.
 
@@ -106,8 +113,30 @@ Das Aktionsmenü einer Datei steht in Tabelle, Kachel- und Spaltenansicht sowie 
 
 - **Original herunterladen** liefert die gespeicherte Originaldatei. **Verarbeiteten Text herunterladen** liefert, falls verfügbar, den extrahierten Text als Markdown oder das Transkript einschließlich manueller Textkorrekturen als Textdatei.
 - **Umbenennen** ändert den Namen innerhalb desselben Ordners. Die Dateiendung bleibt erhalten; Original, verarbeitete Begleitdaten und vorhandene Suchindexeinträge werden gemeinsam angepasst. Namenskollisionen werden abgewiesen. Falls das abschließende Entfernen des alten Namens scheitert, bleibt die vollständige neue Kopie erhalten; kontrolliere beide Einträge vor einem erneuten Versuch.
-- **Datei löschen** fragt nach Bestätigung und entfernt nur diese Datei einschließlich ihrer verarbeiteten Inhalte und Suchindexeinträge. Der Ordner und andere Dateien bleiben bestehen. Die Aktion kann nicht rückgängig gemacht werden.
+- **In den Papierkorb** entfernt die Datei nach Bestätigung aus der Ablage und aus den Suchergebnissen. Du hast 30 Tage Zeit, sie wiederherzustellen. In Chats und Transkriptionsaktivitäten entfernt **Datei löschen** die Datei weiterhin endgültig.
 - **Erneut verarbeiten** fragt nach Bestätigung, behält das Original und erstellt die abgeleiteten Inhalte erneut. Manuelle Änderungen an verarbeiteten Texten und Transkripten werden dadurch überschrieben. Für Audio und Video muss ein Transkriptor konfiguriert sein. Der Status erscheint in der Liste; laufende Verarbeitung wird nicht doppelt gestartet. Währenddessen sind Umbenennen und Löschen gesperrt.
+
+## Eine frühere Version wiederherstellen
+
+1. Öffne in der Dokumentenablage das **…**-Menü einer Datei oder in der Dateivorschau **Optionen**. Beende vorher die Textbearbeitung.
+2. Wähle **Versionsverlauf**. Du siehst Datum, Uhrzeit, Dateigröße und die Person, die den Stand gespeichert hat. Bei Änderungen durch einen Agenten steht neben der Person, die ihn verwendet hat, der Agent mit einem Robotersymbol.
+3. Wähle beim gewünschten Stand **Wiederherstellen** und bestätige. Dieser Stand wird zur aktuellen Version. Auch der zuvor aktuelle Stand bleibt im Verlauf.
+
+![Versionsverlauf mit aktueller Agentenänderung und einer früheren manuellen Änderung](../../assets/datei-versionen.png)
+
+Der Verlauf umfasst den aktuellen Stand und bis zu 20 frühere Versionen. Beim Wiederherstellen wird der gesamte Inhalt einschließlich der gespeicherten verarbeiteten Inhalte übernommen. Es lassen sich keine einzelnen Textänderungen herauslösen. Für Dateien aus der Zeit vor der Versionierung beginnt der Verlauf mit der nächsten Änderung. Wenn zur ursprünglichen Fassung kein Name vorliegt, steht dort **Unbekannte Person**.
+
+Für den Verlauf und den Papierkorb brauchst du mindestens die Rolle **Bearbeiter:in** im Arbeitsplatz der Ablage. Beide Funktionen gelten nur für Dateien von Dokumentenablagen.
+
+## Dateien aus dem Papierkorb zurückholen
+
+1. Wähle in einem beliebigen Ordner **Optionen → Papierkorb**. Die Liste enthält die gelöschten Dateien der gesamten Ablage. Bei vielen Einträgen kannst du nach Pfad, Person oder Agent suchen.
+2. Prüfe den ursprünglichen Pfad, den Löschzeitpunkt, die Person und gegebenenfalls den Agenten. Die Angabe **Wiederherstellbar bis** zeigt für jede Datei die Frist von 30 Tagen ab dem Löschen.
+3. Wähle **Wiederherstellen** und bestätige. Die Datei kehrt mit ihrem Versionsverlauf an ihren bisherigen Platz zurück. Ist der Pfad bereits belegt, bleibt die dort vorhandene Datei unverändert. Benenne sie um oder verschiebe sie und wiederhole die Wiederherstellung.
+
+![Papierkorb mit Dateipfaden, verantwortlichen Personen und Fristen zur Wiederherstellung](../../assets/datei-papierkorb.png)
+
+Nach Ablauf der Frist kannst du die Datei und ihren Verlauf nicht mehr zurückholen. Das [Löschen einer gesamten Dokumentenablage](edit.md#kopieren-und-löschen) entfernt auch den Zugriff auf deren Papierkorb.
 
 ## Kopieren und Verschieben
 
@@ -117,15 +146,17 @@ Das Aktionsmenü einer Datei steht in Tabelle, Kachel- und Spaltenansicht sowie 
 
 Zum Kopieren genügen Leserechte an der Quelle und Schreibrechte am Ziel. Verschieben verlangt zusätzlich Schreibrechte an der Quelle. Das gilt auch für Transfers aus Chat- und Transkriptionsdateien oder zwischen verschiedenen Ablagen. Ein vorhandener Dateiname wird nicht überschrieben; derselbe Quell- und Zielpfad ist nicht zulässig.
 
+Beim Umbenennen oder Verschieben innerhalb einer Ablage folgt der Verlauf der Datei. Das Wiederherstellen einer Version behält den aktuellen Pfad bei. Eine Kopie oder eine in eine andere Ablage verschobene Datei beginnt am Ziel einen eigenen Verlauf. Beim Verschieben in eine andere Ablage findest du die ursprüngliche Datei für 30 Tage im Papierkorb der Quelle.
+
 Original und verarbeitete Inhalte werden zusammen übertragen. Manuelle Transkriptkorrekturen bleiben erhalten. Im Ziel einer Dokumentenablage wird der Suchindex aus dem vorhandenen Text neu aufgebaut; vorhandene Transkripte werden dabei nicht erneut transkribiert. Fehlen verarbeitete Inhalte, versucht die normale Verarbeitung sie zu erzeugen. Während einer laufenden Dateiverarbeitung ist der Transfer gesperrt.
 
 **Verschieben** entfernt die Quelle erst nach erfolgreichem Kopieren. Scheitert das Entfernen, bleibt die vollständige Zielkopie erhalten: Prüfe beide Speicherorte vor einem weiteren Versuch. Wird ein Fehler beim Einreihen der Verarbeitung angezeigt, liegt die Datei bereits am Ziel; verwende dort bei Bedarf **Erneut verarbeiten**.
 
 ## Ordner löschen und aktuelle Grenzen
 
-Bei Schreibrechten besitzen löschbare Ordner ein eigenes **…**-Menü und ein Rechtsklick-Menü mit **Ordner löschen**. Ein normaler Klick öffnet den Ordner. Gelöscht wird der ausgewählte Ordner einschließlich seiner Unterordner und Dateien. Das Hauptverzeichnis, der aktuell geöffnete Ordner und dessen übergeordnete Ordner können dort nicht gelöscht werden. Die Optionen und das Kontextmenü auf freien Flächen bieten keine Löschaktion für den aktuellen Ordner. Prüfe den Ordnernamen im Bestätigungsdialog und lade benötigte Dateien vorher herunter; die Löschung lässt sich nicht rückgängig machen.
+Wähle im **…**-Menü eines Ordners oder nach einem Rechtsklick **In den Papierkorb**. Prüfe den Ordnernamen und bestätige. Die Ablage entfernt den Ordner und seine Unterordner. Die enthaltenen Dateien kannst du 30 Tage lang einzeln über den Papierkorb zurückholen. Leere Ordner bleiben nicht erhalten. Das Hauptverzeichnis, der aktuell geöffnete Ordner und dessen übergeordnete Ordner lassen sich hier nicht entfernen. Für Chat- und Transkriptionsdateien gilt weiterhin **Ordner löschen** ohne Papierkorb.
 
-Auch beim Löschen eines Ordners werden die Suchindexeinträge jeder enthaltenen Datei entfernt. Eine Datei mit wartender oder laufender Verarbeitung wird nicht gelöscht. Bei einem Fehler stoppt der Vorgang; bereits gelöschte Dateien bleiben gelöscht. Lade die Ansicht neu und wiederhole die Löschung für die verbliebenen Dateien, sobald die Verarbeitung abgeschlossen oder der Fehler behoben ist. Scheitert nur das Entfernen einer Datei nach der Indexbereinigung, bleibt sie bis zur erneuten Indexierung aus der Suche ausgeschlossen.
+Auch beim Entfernen eines Ordners werden die Suchindexeinträge jeder enthaltenen Datei entfernt. Bei einem Fehler oder einer wartenden oder laufenden Verarbeitung stoppt der Vorgang. Bereits verschobene Dateien bleiben im Papierkorb. Lade die Ansicht neu und wiederhole den Vorgang für die verbliebenen Dateien, sobald die Verarbeitung abgeschlossen oder der Fehler behoben ist. Scheitert nur das Entfernen einer Datei nach der Indexbereinigung, bleibt sie bis zur erneuten Indexierung aus der Suche ausgeschlossen.
 
 Die hier beschriebenen Dateiaktionen beziehen sich jeweils auf eine einzelne Datei. Ganze Ordner oder mehrere Dateien gleichzeitig lassen sich nicht kopieren oder verschieben. Bei Copy-/Move-Aufrufen durch den Agenten werden fehlende Zielordner einschließlich verschachtelter Unterordner automatisch angelegt. Belegt eine Datei einen Teil des Ordnerpfads, wird der Transfer abgewiesen. Die Dateiansicht bietet weiterhin die Auswahl eines vorhandenen Zielordners.
 
@@ -135,7 +166,9 @@ Die hier beschriebenen Dateiaktionen beziehen sich jeweils auf eine einzelne Dat
 - `platform_file_upload`: Datei bis 1 MiB als Base64 hochladen und verarbeiten. Mindeststufe: **Bearbeiter:in**.
 - `platform_file_upload_url`: Uploadadresse für größere Dateien erhalten. Mindeststufe: **Bearbeiter:in**.
 - `platform_file_download`: Kurzlebige Downloadadresse für Originaldatei erhalten. Mindeststufe: **Benutzer:in**.
-- `platform_file_delete`: Datei oder Ordner einschließlich Index löschen. Mindeststufe: **Bearbeiter:in**.
+- `platform_file_delete` verschiebt eine Ablagedatei oder die Dateien eines Ordners für 30 Tage in den Papierkorb und entfernt ihre Suchindexeinträge. Mindeststufe **Bearbeiter:in** mit Schreibrechten für die Ablage. Dateien in Verarbeitung sind gesperrt.
+- `platform_file_history` liefert für eine Ablage mit Dateipfad den Versionsverlauf, ohne Dateipfad den Papierkorb. Mindeststufe **Bearbeiter:in** mit Schreibrechten für die Ablage. Es sind höchstens 20 frühere Versionen je Datei verfügbar.
+- `platform_file_restore` stellt anhand der Ablage, des Dateipfads und der Eintrags-ID eine frühere Version oder eine Datei aus dem Papierkorb wieder her. Mindeststufe **Bearbeiter:in** mit Schreibrechten für die Ablage. Die Wiederherstellung aus dem Papierkorb erfordert einen freien Zielpfad und eine noch laufende Frist.
 - `platform_file_transfer`: Datei kopieren, verschieben oder umbenennen. Mindeststufe: **Bearbeiter:in**.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).

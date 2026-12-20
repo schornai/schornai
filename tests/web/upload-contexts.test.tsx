@@ -132,6 +132,74 @@ describe("upload orchestration contexts", () => {
     );
   });
 
+  it("stages repository files separately and sends the upload ID to the authorized writer", async () => {
+    render(
+      <StorageContext
+        basePathApp="/files"
+        basePathStorage="/"
+        storage={{
+          type: "documentRepository",
+          documentRepositoryId: "repo",
+          workspaceId: "workspace",
+        }}
+        storageObjects={[]}
+      />,
+    );
+    expect(mocks.upload.bucketName).toBe("repository-uploads");
+    expect(mocks.upload.upsert).toBe(false);
+    const prefix = mocks.upload.bucketPath();
+    expect(prefix).toMatch(/^workspace\/repo\/[a-f0-9-]{36}$/);
+    expect(mocks.upload.bucketPath()).not.toBe(prefix);
+    await act(async () =>
+      mocks.upload.afterUpload(
+        [{ ...upload, objectName: prefix + "/" + upload.path }],
+        { clearFinished: vi.fn() },
+      ),
+    );
+    expect(mocks.process).toHaveBeenCalledWith(
+      expect.objectContaining({
+        uploads: [{ path: upload.path, uploadId: prefix.split("/")[2] }],
+      }),
+    );
+  });
+  it("keeps failed repository uploads visible without marking their successful siblings as failures", async () => {
+    render(
+      <StorageContext
+        basePathApp="/files"
+        basePathStorage="/"
+        storage={{
+          type: "documentRepository",
+          documentRepositoryId: "repo",
+          workspaceId: "workspace",
+        }}
+        storageObjects={[]}
+      />,
+    );
+    const files = ["locked.txt", "ok.txt", "archive.zip"].map((path) => ({
+      ...upload,
+      id: path,
+      path,
+      objectName: mocks.upload.bucketPath() + "/" + path,
+    }));
+    act(() => files.forEach((file) => mocks.upload.onFileUploadSuccess(file)));
+    const clearFinished = vi.fn();
+    const reportError = vi.fn((file) =>
+      mocks.upload.onFileUploadError({ ...file, state: "error" }),
+    );
+    mocks.process.mockResolvedValueOnce({
+      data: { failedPaths: ["locked.txt"], skippedPaths: ["archive.zip"] },
+    });
+    await act(async () =>
+      mocks.upload.afterUpload(files, { clearFinished, reportError }),
+    );
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(
+      files[0],
+      "errorUpload",
+    );
+    expect(clearFinished).not.toHaveBeenCalled();
+    expect(mocks.view.pendingFilePaths).toEqual(["ok.txt"]);
+    expect(mocks.view.unconfirmedFilePaths).toEqual(["locked.txt"]);
+  });
   it("keeps uploaded files pending until processing finishes or is skipped", async () => {
     render(
       <StorageContext

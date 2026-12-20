@@ -148,6 +148,54 @@ it("localizes numeric previews with half-up rounding, SI suffixes, percentages a
   expect(row.values.n).toBe(-1005);
 });
 
+it("hides thousands separators per column while preserving decimals, units and numeric order", () => {
+  const table: DatabaseTable = {
+    ...films,
+    columns: [
+      { id: "year", name: "Jahr", type: "number", useGrouping: false },
+      { id: "total", name: "Summe", type: "number" },
+      {
+        id: "price",
+        name: "Preis",
+        type: "currency",
+        fixedDecimals: 2,
+        useGrouping: false,
+      },
+      { id: "rate", name: "Anteil", type: "percent", useGrouping: false },
+      {
+        id: "scaled",
+        name: "Menge",
+        type: "number",
+        scale: 3,
+        useGrouping: false,
+      },
+    ],
+  };
+  const row = {
+    id: "example",
+    values: {
+      year: 2025,
+      total: 2025,
+      price: 12345.6,
+      rate: 1234.5,
+      scaled: 2025500,
+    },
+  };
+  const de = tableDisplay(table, [], "de-DE", ["Nein", "Ja"]);
+  expect(de.preview("year", row)).toBe("2025");
+  expect(de.preview("total", row)).toBe("2.025");
+  expect(de.preview("price", row)).toMatch(/^12345,60\s€$/);
+  expect(de.preview("rate", row)).toMatch(/^1234,5\s%$/);
+  expect(de.preview("scaled", row)).toBe("2025,5k");
+  expect(
+    de.functions.sort!("year", row, { id: "other", values: { year: 999 } }),
+  ).toBeGreaterThan(0);
+  const en = tableDisplay(table, [], "en-US", ["No", "Yes"]);
+  expect(en.preview("year", row)).toBe("2025");
+  expect(en.preview("total", row)).toBe("2,025");
+  expect(en.preview("price", row)).toBe("€12345.60");
+});
+
 it("renders dates without timezone shifts, links, durations and multi-value groups", () => {
   const table: DatabaseTable = {
     ...reviews,
@@ -511,7 +559,7 @@ it("previews, saves and resets a personal column order and visibility without ch
     screen.getAllByRole("columnheader").map((h) => h.textContent);
   expect(headers()).toEqual(["#", "Jahr", "Titel", "Bewertung", "Gesehen", ""]);
   expect(screen.getAllByRole("row")[1]!.children[1]!.textContent).toContain(
-    "1,902",
+    "1902",
   );
   expect(screen.queryByText("Drama")).toBeNull();
   expect(client.execute).not.toHaveBeenCalled();
@@ -699,9 +747,36 @@ it("validates number settings and applies currency defaults", async () => {
       }),
     }),
   );
-  await user.click(screen.getByRole("switch"));
+  await user.click(screen.getByRole("switch", { name: "labelFixed" }));
   expect(screen.queryByLabelText("labelDecimals")).toBeNull();
 });
+it.each([
+  [undefined, false],
+  [false, true],
+] as const)(
+  "can change grouping on a populated year column originally set to %s",
+  async (useGrouping, expected) => {
+    const user = userEvent.setup();
+    openColumn({ ...films.columns[1]!, useGrouping });
+    const toggle = screen.getByRole("switch", {
+      name: "labelUseGrouping",
+      checked: !expected,
+    });
+    await user.click(toggle);
+    await user.click(screen.getByText("labelSave"));
+    expect(client.execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        column: expect.objectContaining({
+          id: "year",
+          type: "number",
+          min: 1888,
+          useGrouping: expected,
+        }),
+      }),
+    );
+  },
+);
+
 it("prevents duplicate options and keeps the existing column type for populated cells", () => {
   openColumn(films.columns[2]);
   expect((screen.getByRole("combobox") as HTMLButtonElement).disabled).toBe(

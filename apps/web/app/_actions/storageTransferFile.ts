@@ -1,4 +1,5 @@
 "use server";
+import { createSupabaseServiceRoleClient } from "@/lib/supabase/createSupabaseServiceRoleClient";
 
 import { getRealtimeServerToken } from "@schornio/aibox-realtime/server/getRealtimeServerToken";
 import { z } from "zod/mini";
@@ -20,6 +21,7 @@ export const storageTransferFile = serverActionClient
     try {
       const result = await transferStorageFile(parsedInput, {
         supabase: await createSupabaseServerClient(),
+        createServiceClient: createSupabaseServiceRoleClient,
         serverToken: getRealtimeServerToken(),
         websocketProvider: new ServerRealtimeWebsocketProvider(),
       });

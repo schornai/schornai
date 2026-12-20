@@ -29,7 +29,6 @@ import {
   EMPTY_FOLDER_PLACEHOLDER,
 } from "../storage/_utils/toStorageObjectArray.ts";
 import {
-  IMPORT_STAGING_BUCKET,
   importPlanSchema,
   importResultSchema,
   json,
@@ -37,9 +36,11 @@ import {
   setImportApplying,
   type ImportPlan,
 } from "./importTransaction.ts";
+import { getImportBackups } from "./getImportBackups.ts";
 import { createImportStorageClient } from "./createImportStorageClient.ts";
 import { recoverXRAGImport } from "./recoverXRAGImport.ts";
 import { withImportLease } from "./withImportLease.ts";
+import { stageDatabaseImport } from "./stageDatabaseImport.ts";
 
 /** Authorize and prepare everything before publishing metadata and durable work.
  * Storage mutations have persistent undo records and fenced recovery credentials. */
@@ -88,6 +89,7 @@ export async function importXRAGTransfer(
     const id = crypto.randomUUID();
     const token = crypto.randomUUID();
     const plan: ImportPlan = {
+      agentId: options.agentId,
       source: {
         path: source.path,
         uploadId: source.path.split("/")[1]!.toLowerCase(),
@@ -127,15 +129,27 @@ export async function importXRAGTransfer(
           for (const resource of resources) {
             if (
               resource.xrag.xrag_type !== "resource" ||
-              resource.xrag.resourceType !== "documentRepository"
+              (resource.xrag.resourceType !== "documentRepository" &&
+                resource.xrag.resourceType !== "database")
             )
               continue;
             const originId = resource.xrag.id;
-            const entry = entries.find((e) => e.originId === originId)!;
+            const index = entries.findIndex((e) => e.originId === originId);
+            const entry = entries[index]!;
             const manifest = await readPreparedResource(resource, directory, {
               ...options,
               signal,
             });
+            if (resource.xrag.resourceType === "database") {
+              const config = await stageDatabaseImport(entry, manifest, {
+                ...options,
+                signal,
+              });
+              plan.entries[index] = JSON.parse(
+                JSON.stringify({ ...entry, config }),
+              );
+              continue;
+            }
             const storage = {
               type: "documentRepository" as const,
               documentRepositoryId: entry.localId,
@@ -154,10 +168,9 @@ export async function importXRAGTransfer(
               groups.set(base, [...(groups.get(base) ?? []), file]);
             }
             for (const [base, files] of groups) {
-              const original = files.some((f) => resolvePath(f.path) === base);
               const desired: ImportDocumentFile[] = [...files];
               // A replacement must never reuse a previous version's extracted content.
-              if (original && !base.endsWith(EMPTY_FOLDER_PLACEHOLDER)) {
+              if (base.split("/").at(-1) !== EMPTY_FOLDER_PLACEHOLDER) {
                 for (const suffix of [
                   MDC_FILE_EXTENSION,
                   TRANSCRIPT_FILE_EXTENSION,
@@ -171,6 +184,7 @@ export async function importXRAGTransfer(
                 }
                 plan.processing.push({
                   id: crypto.randomUUID(),
+                  versionId: crypto.randomUUID(),
                   storage,
                   path: base,
                   useSavedContent: files.some(
@@ -219,13 +233,12 @@ export async function importXRAGTransfer(
             throw new Error("XRAG_IMPORT_PREPARE_FAILED");
           const prepared = importPlanSchema.parse(planned.data);
           const storage = createImportStorageClient(id, token).storage;
-          for (const file of prepared.files) {
+          for (const [sourcePath, destination] of getImportBackups(prepared)) {
             signal.throwIfAborted();
-            if (!file.hadOriginal) continue;
             const backup = await storage
               .from("database_files")
-              .copy(file.path, file.backup, {
-                destinationBucket: IMPORT_STAGING_BUCKET,
+              .copy(sourcePath, destination.path, {
+                destinationBucket: destination.bucket,
               });
             if (backup.error) throw new Error("XRAG_IMPORT_BACKUP_FAILED");
           }

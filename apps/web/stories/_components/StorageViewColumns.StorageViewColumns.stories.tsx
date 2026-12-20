@@ -98,7 +98,7 @@ export const BackgroundContextMenu: Story = {
     ).toBeVisible();
     expect(
       within(canvasElement.ownerDocument.body).queryByRole("menuitem", {
-        name: /Ordner löschen|Delete folder/i,
+        name: /In den Papierkorb|Move to trash/i,
       }),
     ).toBeNull();
   },

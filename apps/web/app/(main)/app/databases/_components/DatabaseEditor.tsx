@@ -67,6 +67,7 @@ import { Input } from "@schornio/aibox-package-ui/components/input";
 import { Textarea } from "@schornio/aibox-package-ui/components/textarea";
 import type { Theme } from "../../../../_models/systemConfigTheme";
 import type { WorkspaceClaim } from "../../../../_models/getWorkspaceClaims";
+import { XRAGIdentitySettings } from "../../../../_components/xrag/XRAGIdentitySettings";
 import { composite } from "@schornio/aibox-package-utils/composite";
 import { deleteDatabase } from "../_actions/deleteDatabase";
 import { saveDatabase } from "../_actions/saveDatabase";
@@ -389,6 +390,12 @@ export function DatabaseEditor({
             </FieldGroup>
           </FieldSet>
         </ContainerMain>
+        {initial && (
+          <>
+            <hr className="my-10" />
+            <XRAGIdentitySettings kind="database" id={initial.id} />
+          </>
+        )}
       </TabsMainContent>
       {initial && (
         <AlertDialog

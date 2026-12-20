@@ -1,0 +1,440 @@
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, expect, it, vi } from "vitest";
+import { query } from "./helpers/supabase.ts";
+import { importBackend } from "./helpers/xragImport.ts";
+import { createCollection } from "../packages/xrag/src/collection.ts";
+import {
+  importedDatabaseId,
+  importedResourceId,
+} from "../packages/xrag/src/identity.ts";
+import { createResourceArchive } from "../packages/xrag/src/resourceArchive.ts";
+import { getResourceExport } from "../packages/database/src/xrag/getResourceExport.ts";
+import { serializeResource } from "../packages/database/src/xrag/resource.ts";
+import { previewXRAGImport } from "../packages/database/src/xrag/previewXRAGImport.ts";
+import { importXRAGTransfer } from "../packages/database/src/xrag/importXRAGTransfer.ts";
+import { prepareResourceImport } from "../packages/database/src/xrag/prepareResourceImport.ts";
+import { stageDatabaseImport } from "../packages/database/src/xrag/stageDatabaseImport.ts";
+import {
+  databaseManifest,
+  maxTableBytes,
+} from "../packages/database/src/xrag/_databaseSnapshot.ts";
+import type { XRAGOptions } from "../packages/database/src/xrag/authentication.ts";
+vi.mock("../packages/database/src/xrag/createImportStorageClient.ts", () => ({
+  createImportStorageClient: () => ({ storage: {} }),
+}));
+const roots: string[] = [];
+afterEach(async () => {
+  vi.unstubAllGlobals();
+  for (const path of roots.splice(0))
+    await rm(path, { recursive: true, force: true });
+});
+
+const uuid = () => crypto.randomUUID();
+const userId = uuid(),
+  databaseId = uuid(),
+  tableId = uuid(),
+  original = uuid(),
+  second = uuid(),
+  rowId = uuid(),
+  secondRow = uuid(),
+  text = uuid(),
+  fileId = uuid(),
+  link = uuid(),
+  attachmentId = uuid();
+const db = {
+  id: databaseId,
+  organization_id: "films",
+  name: "Film diary",
+  description: "A database",
+  color: null,
+  icon: null,
+};
+const path = [databaseId, tableId, fileId, attachmentId].join("/");
+const content = Buffer.from("Review");
+const attachment = {
+  name: "Kritik.txt",
+  size: content.length,
+  type: "text/plain",
+  path,
+};
+const snapshot = () => ({
+  ...db,
+  workspaceId: "films",
+  color: undefined,
+  icon: undefined,
+  tables: [
+    {
+      name: "Films",
+      id: tableId,
+      originId: original,
+      columns: [
+        { id: text, name: "Title", type: "text" },
+        { id: fileId, name: "Review", type: "attachment" },
+      ],
+      rows: [
+        {
+          id: rowId,
+          originId: rowId,
+          values: { [text]: "Arrival", [fileId]: [{ ...attachment }] },
+          lock: { token: "private" },
+        },
+      ],
+    },
+    {
+      name: "Screenings",
+      id: second,
+      originId: second,
+      columns: [
+        { id: link, name: "Film", type: "link", targetTableId: tableId },
+      ],
+      rows: [{ id: secondRow, originId: secondRow, values: { [link]: rowId } }],
+    },
+  ],
+});
+const bot = {
+  id: "agent",
+  organization_id: "films",
+  name: "Critic",
+  description: "",
+  config: {
+    version: "agent-config-version-4",
+    additionalFunctions: {},
+    color: { type: "color-oklch-hue", oklchHue: 120 },
+    icon: { type: "icon-lucide", iconName: "bot" },
+    documentation: "",
+    recommendedMessages: [],
+    modelIdentifier: "model",
+    modelThinking: "optional-on",
+    roles: [
+      {
+        id: "role",
+        prompt: "",
+        documentRepositoryMounts: [],
+        databaseMounts: [
+          { id: uuid(), databaseId, tableId, permission: "confirm-write" },
+        ],
+      },
+    ],
+  },
+};
+const automation = () =>
+  serializeResource(
+    "automation",
+    {
+      name: "Watch",
+      agentId: "agent",
+      enabled: true,
+      message: "Check",
+      trigger: {
+        type: "database",
+        databaseId,
+        tableId: original,
+        events: ["created", "updated", "deleted"],
+      },
+    },
+    "watch",
+    [
+      { kind: "agent", id: "critic", identifier: "agent" },
+      { kind: "database", id: "films", identifier: databaseId },
+    ],
+  );
+function exporter() {
+  const data = snapshot();
+  const single = query({ data: db });
+  const cell = query({ data: { id: rowId } });
+  cell.contains = vi.fn(() => cell);
+  const read = vi.fn().mockResolvedValue({ data: new Blob([content]) });
+  const rpc = vi.fn().mockResolvedValue({ data });
+  const auth = { userId, claims: "admin" };
+  const client = {
+    rpc,
+    from: (table: string) => {
+      if (table === "database_tables")
+        return query({ data: [{ id: tableId, xrag_origin_id: original }] });
+      if (table === "chatbots") return query({ data: bot });
+      if (table === "database_rows") return cell;
+      if (table === "workspace_databases") {
+        const q = query({ data: [db] });
+        q.maybeSingle = () => single;
+        return q;
+      }
+      throw new Error(table);
+    },
+  };
+  const service = {
+    storage: { from: () => ({ download: read }) },
+    from: () => {
+      const q = query({ data: null });
+      q.single = () =>
+        query({
+          data: {
+            workspace_id: "films",
+            origin_id: q.eq.mock.calls[0][1] === "agent" ? "critic" : "films",
+          },
+        });
+      return q;
+    },
+  };
+  return {
+    options: {
+      supabase: client,
+      supabaseServiceRole: service,
+      authenticated: auth,
+    } as unknown as XRAGOptions,
+    data,
+    read,
+    rpc,
+    cell,
+  };
+}
+function destination() {
+  const backend = importBackend();
+  const { client } = backend;
+  const options = {
+    supabase: { from: () => query({ data: [] }), rpc: client.rpc },
+    supabaseServiceRole: client,
+    authenticated: { userId, claims: "admin" },
+  } as unknown as XRAGOptions;
+  return { backend, options };
+}
+
+it.each([false, true])(
+  "round-trips an XRAG database through the real archive, preview and import coordinator (collection=%s)",
+  async (collection) => {
+    const root = await mkdtemp(join(tmpdir(), "xrag-database-"));
+    roots.push(root);
+    const source = exporter();
+    const { resource, files } = await getResourceExport(
+      "database",
+      databaseId,
+      source.options,
+    );
+    expect(resource.data).toEqual({
+      name: db.name,
+      description: db.description,
+      tableIds: [original, second],
+    });
+    expect(source.read).not.toHaveBeenCalled();
+    const archive = join(root, "db.tar");
+    await createResourceArchive(resource, files, archive);
+    expect(source.cell.contains).toHaveBeenCalledWith("values", {
+      [fileId]: [{ path }],
+    });
+    expect(source.read).toHaveBeenCalledWith(path);
+    let file = archive;
+    if (collection) {
+      const agent = await getResourceExport("agent", bot.id, source.options);
+      const agentFile = join(root, "agent.tar"),
+        automationFile = join(root, "watch.tar");
+      await createResourceArchive(agent.resource, agent.files, agentFile);
+      await createResourceArchive(automation(), [], automationFile);
+      file = join(root, "package.tar");
+      await createCollection([automationFile, agentFile, archive], file);
+    }
+    const { backend, options } = destination();
+    const upload = userId + "/" + uuid() + "/upload.tar";
+    backend.objects.set("xrag-transfers/" + upload, await readFile(file));
+    vi.stubGlobal("fetch", async (url: string) => {
+      const q = new URL(url).searchParams;
+      return new Response(
+        backend.objects.get(q.get("bucket") + "/" + q.get("path")),
+      );
+    });
+    const input = {
+      source: { path: upload },
+      target: { workspaceId: "copy" },
+      confirmedRevisions: {},
+    };
+    const preview = await previewXRAGImport(input, options);
+    expect(preview.entries).toContainEqual(
+      expect.objectContaining({
+        kind: "database",
+        name: db.name,
+        revision: null,
+      }),
+    );
+    expect(JSON.stringify(preview)).not.toContain("Arrival");
+    expect(backend.jobs.size).toBe(0);
+    const result = await importXRAGTransfer(
+      { ...input, source: { ...input.source, digest: preview.digest } },
+      options,
+    );
+    expect(result.documentFileCount).toBe(0);
+    const plan = [...backend.jobs.values()][0].plan;
+    expect(plan.processing).toEqual([]);
+    const dbEntry = plan.entries.find((item: any) => item.kind === "database");
+    const local = importedResourceId("copy", "database", "films");
+    expect(dbEntry.localId).toBe(local);
+    const [films, shows] = dbEntry.config.tables;
+    expect(films.id).toBe(importedDatabaseId(local, "table", original));
+    expect(films.rows[0]).not.toHaveProperty("lock");
+    expect(films.rows[0].values[text]).toBe("Arrival");
+    expect(films.rows[0].id).not.toBe(rowId);
+    expect(shows.columns[0].targetTableId).toBe(films.id);
+    expect(shows.rows[0].values[link]).toBe(films.rows[0].id);
+    const saved = films.rows[0].values[fileId][0];
+    expect(saved.path.startsWith([local, films.id, fileId, ""].join("/"))).toBe(
+      true,
+    );
+    expect(saved.path).not.toContain(attachmentId);
+    expect(backend.objects.get("database_attachments/" + saved.path)).toEqual(
+      content,
+    );
+    if (collection) {
+      const agent = plan.entries.find((item: any) => item.kind === "agent");
+      const watching = plan.entries.find(
+        (item: any) => item.kind === "automation",
+      );
+      expect(agent.databaseOrigins).toEqual({ [local]: "films" });
+      expect(watching.databaseOrigins).toEqual(agent.databaseOrigins);
+      expect(agent.config.roles[0].databaseMounts[0]).toMatchObject({
+        permission: "confirm-write",
+        tableId: films.id,
+        databaseId: local,
+      });
+      expect(watching.config).toMatchObject({
+        agentId: agent.localId,
+        trigger: {
+          databaseId: local,
+          tableId: films.id,
+          events: ["created", "updated", "deleted"],
+        },
+      });
+    }
+  },
+);
+
+it("resolves an earlier table import and refuses to widen a missing table grant", async () => {
+  const { options } = destination();
+  const agent = (await getResourceExport("agent", bot.id, exporter().options))
+    .resource;
+  const prepare = () =>
+    prepareResourceImport(
+      [agent, automation()],
+      { workspaceId: "films" },
+      options,
+    );
+  await expect(prepare()).rejects.toThrow("XRAG_REFERENCE_UNAVAILABLE");
+  const tables = [{ id: tableId, xrag_origin_id: original }];
+  options.supabase.from = vi.fn((name: string) =>
+    query({ data: name === "workspace_databases" ? [db] : tables }),
+  ) as any;
+  // A database can still exist locally after its global ID has changed.
+  await expect(prepare()).rejects.toThrow("XRAG_REFERENCE_UNAVAILABLE");
+  options.supabaseServiceRole.from = vi.fn(() =>
+    query({ data: { local_id: databaseId } }),
+  ) as any;
+  expect((await prepare())[0]?.config).toMatchObject({
+    roles: [{ databaseMounts: [{ databaseId, tableId }] }],
+  });
+  tables.splice(0);
+  await expect(prepare()).rejects.toThrow("XRAG_REFERENCE_UNAVAILABLE");
+});
+
+it("checks workspace permissions before taking a snapshot or downloading a cell", async () => {
+  const source = exporter();
+  source.options.authenticated!.claims = [
+    { organization_id: "films", role: "editor" },
+  ];
+  await expect(
+    getResourceExport("database", databaseId, source.options),
+  ).rejects.toThrow("NOT_AUTHORIZED");
+  expect(source.rpc).not.toHaveBeenCalled();
+  expect(source.read).not.toHaveBeenCalled();
+});
+
+it("rejects links into the wrong table and paths from another database before downloading", async () => {
+  const source = exporter();
+  const target = source.data.tables[1]!.rows[0]!.values as Record<
+    string,
+    unknown
+  >;
+  target[link] = secondRow;
+  await expect(
+    getResourceExport("database", databaseId, source.options),
+  ).rejects.toThrow("DATABASE_INVALID_LINK");
+  target[link] = rowId;
+  const files = source.data.tables[0]!.rows[0]!.values[
+    fileId
+  ] as (typeof attachment)[];
+  files[0]!.path = path.replace(databaseId, uuid());
+  await expect(
+    getResourceExport("database", databaseId, source.options),
+  ).rejects.toThrow("DATABASE_ATTACHMENT_INVALID");
+  expect(source.read).not.toHaveBeenCalled();
+});
+
+it("bounds the table and attachment sizes before preparing the transfer", () => {
+  const payload = { path: "tables.json", size: maxTableBytes };
+  const file = { path: "attachments/" + uuid(), size: 20 * 1024 ** 2 };
+  expect(databaseManifest([payload, file]).attachments.get(file.path)).toBe(
+    file,
+  );
+  for (const files of [
+    [{ ...payload, size: maxTableBytes + 1 }],
+    [payload, payload],
+    [payload, file, file],
+    [payload, { ...file, size: file.size + 1 }],
+    [payload, { ...file, path: "attachments/bad" }],
+  ])
+    expect(() => databaseManifest(files)).toThrow(
+      "XRAG_INVALID_RESOURCE_PAYLOAD",
+    );
+});
+
+it("rejects missing payloads, duplicate tables, extra files, bad cell types and forged image bytes before publishing", async () => {
+  const { options, backend } = destination();
+  const info = {
+    localId: databaseId,
+    config: {
+      tables: [
+        { id: tableId, originId: original },
+        { id: second, originId: second },
+      ],
+    },
+  };
+  const snap = snapshot();
+  const files = snap.tables[0]!.rows[0]!.values[
+    fileId
+  ] as (typeof attachment)[];
+  files[0]!.path = "attachments/" + attachmentId;
+  const payload = {
+    path: "tables.json",
+    source: { bucket: "xrag-prepared", path: "tables" },
+    contentType: "application/json",
+    size: 0,
+  };
+  const part = {
+    path: files[0]!.path,
+    source: { bucket: "xrag-prepared", path: "file" },
+    size: content.length,
+    contentType: "application/octet-stream",
+  };
+  const run = (parts = [payload, part]) => {
+    const bytes = Buffer.from(JSON.stringify(snap.tables));
+    payload.size = bytes.length;
+    backend.objects.set("xrag-prepared/tables", bytes);
+    return stageDatabaseImport(info, parts, options);
+  };
+  await expect(run([])).rejects.toThrow("XRAG_INVALID_RESOURCE_PAYLOAD");
+  await expect(
+    run([payload, part, { ...part, path: "extra" }]),
+  ).rejects.toThrow("XRAG_INVALID_RESOURCE_PAYLOAD");
+  await expect(run([payload])).rejects.toThrow("XRAG_INVALID_RESOURCE_PAYLOAD");
+  await expect(run()).rejects.toThrow("XRAG_FILE_IMPORT_FAILED");
+  snap.tables.push(snap.tables[0]!);
+  await expect(run()).rejects.toThrow("XRAG_DUPLICATE_DATABASE_ITEM");
+  snap.tables.pop();
+  const values = snap.tables[0]!.rows[0]!.values as Record<string, unknown>;
+  values[text] = 42;
+  await expect(run()).rejects.toThrow("DATABASE_INVALID_CELL");
+  values[text] = "OK";
+  files[0]!.type = "IMAGE/PNG";
+  await expect(run()).rejects.toThrow("DATABASE_ATTACHMENT_INVALID");
+  files[0]!.type = "image/png";
+  backend.objects.set("xrag-prepared/file", content);
+  await expect(run()).rejects.toThrow("DATABASE_ATTACHMENT_INVALID");
+  expect(backend.upload).not.toHaveBeenCalled();
+});

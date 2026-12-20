@@ -1,9 +1,10 @@
 "use client";
 import { StoragePickerDialog } from "./StoragePickerDialog";
+import { StorageHistoryDialog } from "./StorageHistoryDialog";
 import { storageTransferFile } from "../_actions/storageTransferFile";
 import { type ReactElement, type ReactNode, useId, useState } from "react";
 import { createPortal } from "react-dom";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useT } from "next-i18next/client";
 import {
@@ -12,6 +13,7 @@ import {
   Download,
   Ellipsis,
   FileDown,
+  History,
   Pencil,
   RotateCw,
   SlidersHorizontal,
@@ -72,6 +74,10 @@ export function StorageFileActions({
   const { t } = useT("common", { keyPrefix: "_components.StorageFileActions" });
   const id = useId();
   const router = useRouter();
+  const editing = useSearchParams().get("view") === "edit";
+  const repository = storage.type === "documentRepository";
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const removeLabel = repository ? "labelTrash" : "labelDelete";
   const [transfer, setTransfer] = useState<"copy" | "move">();
   const [action, setAction] = useState<"rename" | "delete" | "process">();
   const [name, setName] = useState(file.name);
@@ -155,6 +161,15 @@ export function StorageFileActions({
             )}
             {canWrite && (
               <>
+                {repository && !editing && (
+                  <DropdownMenuItem
+                    disabled={busy}
+                    onClick={() => setHistoryOpen(true)}
+                  >
+                    <History />
+                    {t("labelHistory")}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem
                   disabled={busy}
                   onClick={() => {
@@ -187,13 +202,20 @@ export function StorageFileActions({
                   }}
                 >
                   <X />
-                  {t("labelDelete")}
+                  {t(removeLabel)}
                 </DropdownMenuItem>
               </>
             )}
           </DropdownMenuGroup>
         }
       />
+      {repository && canWrite && historyOpen && (
+        <StorageHistoryDialog
+          storage={storage}
+          path={file.path}
+          onClose={() => setHistoryOpen(false)}
+        />
+      )}
       <StoragePickerDialog
         open={Boolean(transfer)}
         onOpenChange={(open) => {
@@ -292,7 +314,7 @@ export function StorageFileActions({
               <DialogTitle>
                 {t(
                   action === "delete"
-                    ? "labelDelete"
+                    ? removeLabel
                     : action === "process"
                       ? "labelProcess"
                       : "labelRename",
@@ -302,7 +324,9 @@ export function StorageFileActions({
                 <DialogDescription>
                   {t(
                     action === "delete"
-                      ? "descriptionDelete"
+                      ? repository
+                        ? "descriptionTrash"
+                        : "descriptionDelete"
                       : "descriptionProcess",
                     { name: file.name },
                   )}
@@ -343,7 +367,11 @@ export function StorageFileActions({
                 isPending={isPending}
                 variant={action === "delete" ? "destructive" : "default"}
               >
-                {t("labelConfirm")}
+                {t(
+                  action === "delete" && repository
+                    ? "labelTrash"
+                    : "labelConfirm",
+                )}
               </ButtonAction>
             </DialogFooter>
           </form>

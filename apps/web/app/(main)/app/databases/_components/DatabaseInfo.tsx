@@ -13,6 +13,8 @@ import { ResourceInfoLayout } from "../../../../_components/ResourceInfoLayout";
 import type { SettingFavorites } from "../../../../_models/currentUserConfigFavorites";
 import { Users } from "lucide-react";
 import type { WorkspaceClaim } from "../../../../_models/getWorkspaceClaims";
+import { XRAGObjectActions } from "../../../../_components/xrag/XRAGObjectActions";
+import { hasPermission } from "@/lib/hasPermission";
 import { useT } from "next-i18next/client";
 
 export function DatabaseInfo({
@@ -40,6 +42,12 @@ export function DatabaseInfo({
               workspace={workspace}
               favorites={favorites}
               display="buttons"
+              packageActions={
+                hasPermission({
+                  claim: workspace?.claim,
+                  permission: "workspace-admin",
+                }) && <XRAGObjectActions kind="database" id={database.id} />
+              }
             />
           )
         }

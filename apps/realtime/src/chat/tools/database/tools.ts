@@ -232,7 +232,7 @@ export async function databaseTools(
       }),
       "database-delete-row": tool({
         description:
-          "Permanently delete an unlocked row by its rowId. Read the row first to confirm the target.",
+          "Delete an unlocked row by its rowId. Read the row first to confirm the target.",
         execute: (target) => write(target, () => deleteRow(target, options)),
         inputSchema: row,
       }),

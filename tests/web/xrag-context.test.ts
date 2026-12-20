@@ -107,6 +107,27 @@ it("uses the established global-admin guard for creating a new workspace", async
   expect(state.global).toHaveBeenCalledTimes(1);
   expect(state.create).not.toHaveBeenCalled();
 });
+it("authorizes a database against its own workspace before exposing a service client", async () => {
+  const selection = { kind: "database", id: userId } as const;
+  const databases = query({
+    data: [
+      {
+        id: selection.id,
+        name: "Films",
+        description: "",
+        organization_id: "workspace",
+      },
+    ],
+  });
+  state.supabase.from.mockReturnValue(databases);
+  await getXRAGContext({ selection });
+  expect(state.supabase.from).toHaveBeenCalledWith("workspace_databases");
+  expect(databases.in).toHaveBeenCalledWith("id", [selection.id]);
+  state.create.mockClear();
+  claims([{ organization_id: "other", role: "workspace-admin" }]);
+  await expect(getXRAGContext({ selection })).rejects.toThrow("NOT_AUTHORIZED");
+  expect(state.create).not.toHaveBeenCalled();
+});
 it("allows model export only after reading the model with the caller's scoped client", async () => {
   await getXRAGContext({ selection: { kind: "model", id: "model" } });
   expect(state.model).toHaveBeenCalledWith("model", {

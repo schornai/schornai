@@ -37,7 +37,7 @@
   "labelRuns": "Executions",
   "labelEmpty": "No automations yet",
   "labelChat": "Open chat",
-  "descriptionApp": "Start personal chats on a schedule or when files change.",
+  "descriptionApp": "Start personal chats on a schedule, on file events or when table rows change.",
   "options": {
     "time": "Time-based",
     "storage": "File-based",
@@ -58,7 +58,8 @@
     "paused": "Paused",
     "interval": "Hourly",
     "favorite": "Favorites",
-    "other": "Other automations"
+    "other": "Other automations",
+    "database": "Database"
   },
   "states": {
     "pending": "Pending",
@@ -81,7 +82,7 @@
   "labelRunNow": "Run now",
   "labelTestFile": "Select a file for the test run",
   "descriptionTestFile": "Choose an existing file from the configured repository within {{folder}}. The test uses saved settings and does not change the schedule.",
-  "errorRun": "The test could not be started. Check the file and permissions and try again.",
+  "errorRun": "The test could not be started. Check the trigger and your permissions and try again.",
   "labelView": "Display",
   "labelCards": "Cards",
   "labelTable": "Table",
@@ -102,13 +103,14 @@
   "descriptionSearch": "Search by an automation’s name or message.",
   "descriptionOptions": "Use Options to switch between cards and table, sort and group your automations, or save your preferred view.",
   "descriptionEditorOverview": "Define the trigger and chat, then name the automation under Settings. Activate or pause it here and review your current draft.",
-  "descriptionTrigger": "First choose whether a schedule or a file event starts the chat.",
+  "descriptionTrigger": "Choose a schedule, a file event or a row event to start the chat.",
   "descriptionStartChat": "Choose the agent and message for the new chat.",
   "descriptionSchedule": "Choose the recurrence, then adjust the interval or date below.",
   "descriptionFolderScope": "Select the repository and folder together in the dialog. The root folder covers the entire selected repository.",
   "descriptions": {
     "time": "Starts on a schedule or at a one-time date.",
-    "storage": "Responds to files in a repository or folder."
+    "storage": "Responds to files in a repository or folder.",
+    "database": "Responds to rows created, updated or deleted in a table."
   },
   "summary": {
     "hours_one": "Every hour",
@@ -139,7 +141,7 @@
   "labelDefineName": "Name the automation",
   "descriptionDefineName": "Set the name, description and appearance in settings.",
   "labelDefineTrigger": "Define the trigger",
-  "descriptionDefineTrigger": "Choose a schedule or file events and folder.",
+  "descriptionDefineTrigger": "Choose a schedule, file events or row events.",
   "labelDefineChat": "Prepare the chat",
   "descriptionDefineChat": "Choose an agent and write a message.",
   "labelInformation": "Information",
@@ -180,5 +182,19 @@
   "errorTimezone": "Enter a valid time zone, for example Europe/Vienna.",
   "errorWeekdays": "Select at least one weekday.",
   "errorOnce": "Enter a valid date and time.",
-  "descriptionRunsConnecting": "Connecting to live updates. The displayed data will refresh automatically once connected."
+  "descriptionRunsConnecting": "Connecting to live updates. The displayed data will refresh automatically once connected.",
+  "labelDatabaseTable": "Database and table",
+  "labelChooseDatabaseTable": "Select a table",
+  "labelNoDatabaseTables": "No tables available",
+  "labelDatabaseEvents": "Row events",
+  "labelOnDatabaseEvent": "On a row event",
+  "descriptionDatabaseEvents": "The chat receives the event type, timestamp and database, table, row and change IDs. The agent needs its own access to read cell values. Edits from chats started by a row event and XRAG imports do not start further chats.",
+  "errorDatabaseTable": "Select a database table.",
+  "errorDatabaseUnavailable": "The selected table is no longer available.",
+  "errorDatabaseEvents": "Select at least one row event.",
+  "rowEvents": {
+    "created": "Row created",
+    "updated": "Row updated",
+    "deleted": "Row deleted"
+  }
 }

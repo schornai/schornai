@@ -494,5 +494,21 @@
   [
     "apps/web/app/(main)/app/databases/[databaseId]/_actions/releaseRow.ts",
     "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/releaseRow.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/getDatabaseChanges.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/getDatabaseChanges.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/undoDatabaseChange.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/undoDatabaseChange.ts"
+  ],
+  [
+    "apps/web/app/_actions/storageHistory.ts",
+    "apps/web/.storybook/server-mocks/app/_actions/storageHistory.ts"
+  ],
+  [
+    "apps/web/app/_actions/storageRestore.ts",
+    "apps/web/.storybook/server-mocks/app/_actions/storageRestore.ts"
   ]
 ]

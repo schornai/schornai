@@ -16,7 +16,7 @@ import { DeleteSSOProvider } from "../../apps/web/app/(settings)/settings/sso/_c
 const data = vi.hoisted(() => ({
   basePathStorage: "",
   basePathApp: "/files",
-  storage: { type: "repository", documentRepositoryId: "repo" },
+  storage: { type: "activity", agentId: "a", activityId: "b" },
 }));
 vi.mock("../../apps/web/app/_components/StorageViewProvider", () => ({
   useStorageView: () => data,
@@ -83,9 +83,36 @@ it.each(["file", "folder"] as const)(
       path: "/nested/item",
       storage: data.storage,
     });
+    expect(close).not.toHaveBeenCalled();
+    act(() => client.actionOptions.onSuccess());
     expect(close).toHaveBeenCalledWith(false);
   },
 );
+it("keeps the repository folder confirmation open if trashing a file fails", async () => {
+  const previous = data.storage;
+  Object.assign(data, {
+    storage: { type: "documentRepository", documentRepositoryId: "repo" },
+  });
+  const close = vi.fn();
+  render(
+    <StorageDialogRemove
+      open
+      onOpenChange={close}
+      path="reports"
+      type="folder"
+    />,
+  );
+  expect(screen.getByText("descriptionTrashFolder")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "labelTrash" }));
+  expect(client.execute).toHaveBeenCalledWith({
+    path: "reports",
+    storage: data.storage,
+  });
+  act(() => client.actionOptions.onError());
+  expect(screen.getByRole("alert").textContent).toBe("errorRemove");
+  expect(close).not.toHaveBeenCalled();
+  data.storage = previous;
+});
 it("filters icon choices and reports a selection", async () => {
   const change = vi.fn();
   render(<DialogPickerIcons onValueChange={change} value="bot" />);

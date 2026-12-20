@@ -1,3 +1,7 @@
+import {
+  captureVersion,
+  publishChange,
+} from "@schornio/aibox-database/storage/_utils/repositoryHistory";
 import type { SupabaseClient } from "@schornio/aibox-database/_shared/_types";
 import { getDocumentContent } from "@schornio/aibox-database/storage/getDocumentContent";
 import { recoverFileText } from "@schornio/aibox-database/storage/recoverFileText";
@@ -63,6 +67,12 @@ export async function processFileWorker({
           abortSignal,
           serverToken: `Worker ${token}`,
           storage: claimedTask.parameters.storage,
+          history: {
+            supabase,
+            createServiceClient: () => supabaseServiceRole,
+            userId: claimedTask.parameters.userId,
+            agentId: claimedTask.parameters.agentId,
+          },
           supabaseStorage: supabase.storage,
           websocketProvider,
         });
@@ -104,6 +114,15 @@ export async function processFileWorker({
               : await blob!.text();
 
           if (content !== undefined) {
+            const previous =
+              !useSavedContent &&
+              fileObject.readableContent === "text" &&
+              storageSession.storage.type === "documentRepository"
+                ? await getDocumentContent(fileObject.path, storageSession)
+                : undefined;
+            const changing =
+              previous?.type === "mdc" && previous.current !== content;
+            if (changing) await captureVersion(storageSession, fileObject.path);
             const saved =
               useSavedContent ||
               (await saveDocumentContent(
@@ -115,6 +134,7 @@ export async function processFileWorker({
             if (saved === false)
               throw new Error("Unable to save extracted content.");
 
+            if (changing) await publishChange(storageSession, fileObject.path);
             if (storageSession.storage.type === "documentRepository") {
               const documentRepository = await getDocumentRepositoryById(
                 storageSession.storage.documentRepositoryId,

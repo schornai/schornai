@@ -289,6 +289,11 @@ export function DatabaseColumnEditor({
                   />
                 )}
                 <Toggle
+                  label={t("labelUseGrouping")}
+                  checked={draft.useGrouping ?? true}
+                  onChange={(useGrouping) => change({ useGrouping })}
+                />
+                <Toggle
                   label={t("labelFixed")}
                   checked={draft.fixedDecimals !== undefined}
                   onChange={(enabled) =>

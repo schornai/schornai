@@ -73,6 +73,7 @@ function numberFormatter(column: DatabaseColumn, locale: string) {
         : column.type === "currency"
           ? "currency"
           : "percent",
+    useGrouping: column.useGrouping,
   });
   return (value: number) => {
     // Shift the decimal exponent before rounding so ties survive percentage and SI scaling.

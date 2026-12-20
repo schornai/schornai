@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Eine Aufgabenbeschreibung und bei abweichender Modellauswahl ein verfügbares Sprachmodell."
   status: "verfügbar"
-  last_verified: "2026-12-19"
+  last_verified: "2026-12-20"
   source_files:
     [
       "apps/web/app/(main)/agent/_components/AgentEditorRole.tsx",
@@ -18,6 +18,9 @@ meta:
       "apps/web/app/(main)/agent/_components/AgentInfoRoleDatabases.tsx",
       "apps/realtime/src/chat/tools/database/tools.ts",
       "packages/database/src/agent/requireDatabaseMounts.ts",
+      "packages/database/src/xrag/resource.ts",
+      "packages/database/src/xrag/resolveDatabaseReferences.ts",
+      "packages/realtime/src/platform/xragTools.ts",
       "packages/database/src/agent/_schemas.ts",
       "apps/realtime/src/chat/selectRole.ts",
       "apps/web/app/(main)/agent/_components/AgentEditorRoleSupport.tsx",
@@ -79,6 +82,8 @@ Maßgeblich sind immer auch deine Rechte im Arbeitsplatz der Datenbank. Als **Be
 
 Sobald eine Verbindung besteht, ersetzen diese Regeln für die Rolle die Datenbankwerkzeuge des [Plattformzugriffs](plattformzugriff.md). Bevor die Rolle über den Plattformzugriff eine Nachricht sendet oder einen fehlgeschlagenen Chat fortsetzt, fragt sie nach. Der beauftragte Agent kann andere Tabellenrechte haben. **Verbindung entfernen** löscht nach Bestätigung und Speichern nur die Verbindung. Entfernst du die letzte, können die allgemeinen Plattformrechte der Rolle wieder Zugriff auf weitere Datenbanken erlauben.
 
+Beim [XRAG-Export](../../settings/xrag.md#datenbanken-mit-agenten-und-automationen-übertragen) bleiben die Tabellenfreigaben und der konfigurierte Plattformzugriff erhalten. Wähle die Datenbank im Paket zusätzlich aus, wenn sie am Ziel fehlt. Der einzelne Agent enthält nur den Verweis. Für eine Verbindung mit einer bestimmten Tabelle brauchst du auch diese Tabelle im Zielarbeitsplatz. In älteren Archiven ohne Datenbankverbindungen musst du die Tabellen nach dem Import neu anbinden.
+
 ## Chat Support
 
 Im Reiter **Chat Support** schaltest du drei Funktionen einzeln ein:
@@ -104,6 +109,8 @@ Ergebnisse sind endliche reelle Zahlen mit JavaScript-Gleitkommapräzision, kein
 Eine gute Kontrolle ist ein neuer Chat mit einer passenden und einer unpassenden Anfrage. So erkennst du, ob Rollenauswahl und Prompt die gewünschte Abgrenzung vermitteln.
 
 ## Zugehörige MCP-Werkzeuge
+
+`platform_xrag_export` überträgt die Rollen mit ihren Datenbankverweisen. Über `platform_xrag_related_objects` und `platform_xrag_saved_package_add` kannst du die benötigten Datenbanken für ein Paket auswählen. `platform_xrag_preview` und `platform_xrag_import` prüfen die Verweise und übernehmen die Auswahl in einen bestehenden Arbeitsplatz. Für diese Werkzeuge brauchst du mindestens **Arbeitsplatzadministrator:in** und Administrationsrechte im jeweiligen Arbeitsplatz. Für Pakete mit Modellen oder neue Arbeitsplätze ist `platform_xrag_import_admin` mit globaler Administrationsstufe und entsprechenden Rechten nötig. Es gelten die [Beschränkungen für Rollen mit Datenbankverbindungen](plattformzugriff.md#xrag-pakete-und-übertragung).
 
 `platform_agent_create` und `platform_agent_update` speichern Datenbankverbindungen ab Stufe **Arbeitsplatzadministrator:in** mit Administrationsrechten im betroffenen Arbeitsplatz und Lesezugriff auf die gewählten Datenbanken und Tabellen. Jeder Eintrag unter `roles[].databaseMounts` enthält eine eindeutige `id`, die `databaseId` und eine `permission` mit dem Wert `read-only`, `confirm-write` oder `write`. Eine optionale `tableId` begrenzt den Zugriff auf eine Tabelle. Ohne sie gilt die Regel für die ganze Datenbank.
 

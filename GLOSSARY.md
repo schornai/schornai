@@ -24,10 +24,26 @@ _Avoid_: Agent role for a person's permissions.
 to agents. Conversation files instead belong to an individual chat.
 _Avoid_: Database or unqualified repository when referring to this resource.
 
+**File version**: A saved state of a document repository file, including its
+edited text or transcript. Restoring one creates a new current version.
+_Avoid_: Table change for a file version.
+
+**Trash**: The collection of recently removed files in one document repository.
+Each file retains its own history until its recovery period ends.
+_Avoid_: Archive for removed files.
+
 **Database**: A workspace resource for structured records in one or more tables.
 Each table defines columns and stores one record per row. Links can refer to
 another record within the same database.
 _Avoid_: Document repository for structured data.
+
+**Table change**: An individual edit to a row or the columns of a table.
+Reversing one preserves unrelated later edits.
+_Avoid_: Table snapshot for an individual change.
+
+**Row event**: A row creation, edit or deletion that can start a personal
+automation for the selected table.
+_Avoid_: Table change when referring specifically to these automation triggers.
 
 **Transcriber**: A saved configuration for converting audio or video to text,
 including its model, prompt, and retry level.

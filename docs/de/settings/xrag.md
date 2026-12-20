@@ -20,7 +20,7 @@ meta:
   role_scope: "Jeweiliger Arbeitsplatz für Ressourcen; gesamte Instanz für Modelle und Plattformupdates."
   prerequisites: "Vertrauenswürdiges XRAG-Paket; Service mit passender Dienstkonfiguration und Freigabetoken."
   status: "verfügbar"
-  last_verified: "2026-12-19"
+  last_verified: "2026-12-20"
   source_files:
     [
       "apps/web/app/(main)/app/xrag/page.tsx",
@@ -29,6 +29,13 @@ meta:
       "apps/web/app/(main)/app/xrag/_components/XRAGImportUpload.tsx",
       "apps/web/app/(main)/app/xrag/import/[id]/page.tsx",
       "apps/web/app/(main)/app/xrag/_components/XRAGTransfer.tsx",
+      "apps/web/app/(main)/app/xrag/_components/XRAGImportContents.tsx",
+      "apps/web/app/(main)/app/xrag/_actions/previewXRAGImport.ts",
+      "apps/web/app/(main)/app/xrag/_actions/importXRAG.ts",
+      "apps/web/app/(main)/app/databases/_components/DatabaseInfo.tsx",
+      "apps/web/app/(main)/app/databases/_components/DatabaseEditor.tsx",
+      "packages/realtime/src/platform/xragTools.ts",
+      "packages/realtime/src/platform/registry.ts",
       "apps/web/app/_components/xrag/XRAGExportButton.tsx",
       "apps/web/app/api/xrag/download/[...path]/route.ts",
       "apps/web/app/api/xrag/upload/[...path]/route.ts",
@@ -38,6 +45,14 @@ meta:
       "packages/database/src/xrag/getModelExportSource.ts",
       "packages/database/src/xrag/installedModelArchive.ts",
       "packages/database/src/xrag/getRepositoryExportFiles.ts",
+      "packages/database/src/xrag/getDatabaseExport.ts",
+      "packages/database/src/xrag/stageDatabaseImport.ts",
+      "packages/database/src/xrag/getDatabaseTableOrigins.ts",
+      "packages/database/src/database/stageDatabaseAttachment.ts",
+      "packages/database/src/xrag/_databaseSnapshot.ts",
+      "packages/database/src/xrag/resolveDatabaseReferences.ts",
+      "packages/database/src/xrag/prepareResourceImport.ts",
+      "supabase/migrations/20261220151000_xrag_databases.sql",
       "packages/database/src/xrag/resource.ts",
       "packages/xrag/src/resourceArchive.ts",
       "apps/web/app/_components/xrag/XRAGObjectActions.tsx",
@@ -46,6 +61,9 @@ meta:
       "apps/web/app/(main)/app/xrag/_components/XRAGPackageCreateForm.tsx",
       "apps/web/app/_components/xrag/XRAGIdentitySettings.tsx",
       "packages/database/src/xrag/importXRAGTransfer.ts",
+      "packages/database/src/xrag/getImportBackups.ts",
+      "packages/database/src/xrag/validateRepositoryFiles.ts",
+      "supabase/migrations/20261220134856_xrag_repository_versions.sql",
       "packages/database/src/xrag/recoverXRAGImport.ts",
       "apps/web/app/(main)/app/xrag/_actions/prepareXRAGUpload.ts",
       "packages/database/src/xrag/prepareXRAGTransfer.ts",
@@ -105,11 +123,11 @@ befindliche Maschinen können die Dateien nach ihrer Wiederverbindung beziehen.
 
 ## Einzelnes Objekt herunterladen
 
-Öffne **Info** am Agenten, Transkriptor, an der Dokumentenablage oder an deiner
-Automation. Speichere einen neuen oder geänderten Entwurf, bevor du die Infoansicht für den Export oder zum Hinzufügen zu einem Paket öffnest. Für ein lokales Modell öffnest du in den Einstellungen **Modelle** und wählst die Modellkarte.
+Öffne **Info** für den Agenten, den Transkriptor, die Dokumentenablage, die
+[Datenbank](../app/databases.md) oder deine Automation. Speichere einen neuen oder geänderten Entwurf, bevor du die Infoansicht für den Export oder zum Hinzufügen zu einem Paket öffnest. Für ein lokales Modell öffnest du in den Einstellungen **Modelle** und wählst die Modellkarte.
 **XRAG exportieren** lädt das gewählte Objekt als eine `.xrag.tar` herunter.
 Bei einer Dokumentenablage enthält die Datei die Konfiguration und alle Dateien,
-einschließlich vorhandener Text- und Transkriptdateien. Für Whisper liest der Export die installierten Gewichte und die Konfiguration auf dem Core-Host. Für Ollama liest er das Manifest und die darin genannten Blobs. Beide werden beim Herunterladen zu einem XRAG gestreamt. Läuft das Modell ausschließlich auf einem anderen Rechner, kann der Core-Host ein veröffentlichtes Modellarchiv aus dem Dateikatalog verwenden.
+einschließlich vorhandener Text- und Transkriptdateien. Frühere Versionen und der Papierkorb bleiben auf der Quellinstanz. Für Whisper liest der Export die installierten Gewichte und die Konfiguration auf dem Core-Host. Für Ollama liest er das Manifest und die darin genannten Blobs. Beide werden beim Herunterladen zu einem XRAG gestreamt. Läuft das Modell ausschließlich auf einem anderen Rechner, kann der Core-Host ein veröffentlichtes Modellarchiv aus dem Dateikatalog verwenden.
 
 Externe Modelle werden über **Anbieter und Modellkennung** mit bereits
 eingerichteten Modellen auf der Zielinstanz verbunden. Ein eindeutiger Treffer
@@ -127,12 +145,28 @@ neuer Export erforderlich.
 
 Beim Anlegen eines Agenten schlägt der Editor die globale ID aus dem Namen vor. Du kannst sie unter **Einstellungen** anpassen. **Erstellen** speichert sie zusammen mit dem Agenten.
 
-Bei Agenten, Transkriptoren und Dokumentenablagen kannst du unter
+Bei Agenten, Transkriptoren, Datenbanken und Dokumentenablagen kannst du unter
 **Bearbeiten → Einstellungen** ganz unten die **globale ID** bearbeiten.
 Die Vorgabe entsteht aus dem Titel in kebab-case. Erlaubt sind Kleinbuchstaben
 `a–z`, Ziffern, Bindestriche, `/` und `_`. Der Identifier bleibt bei späteren
 Titeländerungen stabil. Zukünftige Exporte und Verweise verwenden die gespeicherte
 ID.
+
+## Datenbanken mit Agenten und Automationen übertragen
+
+Der Einzelexport einer Datenbank enthält alle aktuellen Tabellen, Spalten, Zeilen, Verknüpfungen zwischen Datensätzen und gespeicherten Anhänge. Auch wenn ein verbundener Agent nur eine Tabelle lesen darf, enthält ein Export der Datenbank **alle Tabellen**. Die Tabellendaten einschließlich Struktur dürfen als JSON zusammen bis zu 64 MiB groß sein. Die Dateiinhalte der Anhänge zählen separat zum Archivlimit. Änderungsverlauf, Bearbeitungssperren und persönliche Ansichten bleiben auf der Quellinstanz.
+
+1. Öffne als Arbeitsplatzadministrator:in die **Info** der Datenbank. Wähle **Zu XRAG-Paket hinzufügen** und markiere unter **Verbundene Objekte hinzufügen** die gewünschten Agenten. Du kannst auch beim Agenten beginnen und die benötigten Datenbanken auswählen.
+2. Soll eine eigene [Automation](../app/automation.md) bei Änderungen einer Tabelle starten, füge sie über ihre Infoansicht demselben Paket hinzu. Du kannst dort ihren Agenten und die Datenbank direkt mit auswählen. Für jede ausgewählte Ressource brauchst du Administrationsrechte in ihrem Arbeitsplatz.
+3. [Exportiere das Paket](#mehrere-objekte-als-ein-paket-herunterladen). Wähle beim [Import](#xrag-importieren) die zusammengehörigen Objekte und einen gemeinsamen Zielarbeitsplatz aus.
+
+Ein einzelner Agent oder eine einzelne Automation enthält nur den Verweis auf die Datenbank. Die Datenbank muss beim Import mit ausgewählt sein oder im Zielarbeitsplatz bereits dieselbe globale ID haben. Für eine Verbindung mit einer bestimmten Tabelle oder einen Zeilenauslöser muss auch die zugehörige Tabelle vorhanden sein. Eine neu angelegte Tabelle gleichen Namens genügt dafür nicht. Fehlt das Ziel, bricht der Import ab. Wähle die Datenbank zusätzlich aus oder importiere sie zuerst.
+
+Die [Tabellenfreigaben der Rollen](../agent/edit/rollen.md#datenbank-anbinden) und deren Plattformzugriff bleiben erhalten. Es gelten die Arbeitsplatzrechte der ausführenden Person am Ziel. Die Übernahme der Tabellen löst keine Automationen für einzelne Zeilen aus.
+
+**Eine bestätigte Ersetzung überschreibt die gesamte Zieldatenbank einschließlich aller Tabellen, Zeilen und Anhänge. Der bisherige Änderungsverlauf geht verloren.** Sichere vorab den aktuellen Stand mit **XRAG exportieren**. Ist eine Zeile gesperrt oder hat sich die Datenbank seit der Vorschau geändert, warte bis zum Ende der Bearbeitung und prüfe den Import erneut. Kontrolliere anschließend die Verbindungen von Agenten und Automationen, die bereits am Ziel vorhanden waren.
+
+![Die Importvorschau warnt vor dem Verlust des Änderungsverlaufs und verlangt eine Bestätigung, bevor das Filmtagebuch ersetzt wird.](../assets/xrag-datenbank-ersetzen.png)
 
 ## Mehrere Objekte als ein Paket herunterladen
 
@@ -153,13 +187,13 @@ ID.
 Der Export verwendet den aktuellen Stand der Objekte und prüft die Zugriffsrechte
 beim Erstellen und beim Abrufen des Downloadlinks. Wenn die Datenbank nur einen Teil der Paketeinträge zurückgibt, bricht der Export ab. Für ein fertiges Paket genügen die weiterhin bestehenden Zugriffsrechte auf die ausgewählten Objekte. Die Modelldateien sind bereits im Paket enthalten.
 
-Fehlt eine referenzierte Ressource wie ein Transkriptor, bleibt ihr Verweis im Archiv erhalten. Ist ihre ursprüngliche globale ID unbekannt, erhält der Verweis eine aus dem vorhandenen Bezeichner abgeleitete ID. Auf der Zielinstanz kann dann eine neue Zuordnung nötig sein. Wartende und laufende Aufträge
+Fehlt ein referenzierter Transkriptor, bleibt sein Verweis im Archiv erhalten. Ist seine ursprüngliche globale ID unbekannt, erhält der Verweis eine aus dem vorhandenen Bezeichner abgeleitete ID. Auf der Zielinstanz kann dann eine neue Zuordnung nötig sein. Für Datenbankverbindungen müssen die referenzierte Datenbank und die ausgewählten Tabellen beim Export zugänglich sein. Wartende und laufende Aufträge
 kannst du abbrechen. Bei einem Fehler kannst du einen neuen Export des Pakets starten.
 Einträge oder ein persönliches Paket zu löschen wirkt sich nur auf die gespeicherte Auswahl aus.
 
 Große XRAG-Pakete bis 200 GiB werden in begrenzten Speicherblöcken übertragen.
 Bei installierten Modellen liest der Worker die Dateien einmal für die Prüfsumme im Paketverzeichnis und erneut beim Upload. Er streamt die Daten direkt in das angeforderte Paket. Zusätzlicher dauerhafter Speicher für ein gepacktes Quellmodell ist dafür nicht erforderlich.
-Dokumentenablagen benötigen temporären Plattenplatz für ihre Einzelarchive,
+Dokumentenablagen und Datenbanken benötigen temporären Plattenplatz für ihre Einzelarchive,
 damit deren Prüfsummen vor dem Paketupload feststehen. Dieser Platz muss auf
 dem Realtime-Host verfügbar sein. Nach Verbindungsabbrüchen setzt der Upload
 bestätigte Blöcke fort. Nach einem Worker-Neustart wird der Auftrag neu aufgebaut;
@@ -167,10 +201,10 @@ dabei wird der dann verfügbare Stand der ausgewählten Objekte verwendet. Nach
 höchstens fünf Versuchen wird ein wiederholt scheiternder Auftrag als fehlgeschlagen
 angezeigt.
 
-Automatisierungen können ihren Agenten und die zugehörigen Dokumentenablagen
-mitnehmen. Beim Import gehören sie dem importierenden Benutzer; ihr Zeitplan
-und Aktivierungszustand werden übernommen. Der Agent und eine verwendete
-Dokumentenablage müssen mitimportiert werden oder über ihre globale ID bereits
+Automatisierungen können ihren Agenten und die zugehörigen Dokumentenablagen und Datenbanken
+mitnehmen. Beim Import gehören sie der importierenden Person. Auslöser
+und Aktivierungszustand werden übernommen. Der Agent und die verwendeten
+Ressourcen müssen mitimportiert werden oder über ihre globale ID bereits
 im Zielarbeitsplatz vorhanden sein. Auslöser für Dateien einer einzelnen
 Chat- oder Transkriptionssitzung sind nicht übertragbar. Abgelaufene einmalige
 Zeitpläne müssen vor dem Export geändert oder deaktiviert werden.
@@ -186,7 +220,7 @@ Im Import-Tab:
    Bricht der Upload ab, wähle im selben Browser und Benutzerkonto dieselbe Datei erneut aus. Der Browser kann eine noch gültige Übertragung innerhalb von 24 Stunden fortsetzen.
 2. Bei einem XRAG-Paket sind zunächst alle enthaltenen Objekte ausgewählt.
    Sobald die enthaltenen Objekte angezeigt werden, wechselst du oben rechts unter **Optionen → Ansicht** zwischen Kacheln und Tabelle. Unter jeder Karte zeigt der Auswahlbutton ihren Zustand. Die Karten übernehmen die im Paket gespeicherte Objektfarbe. In der Tabelle wählst du über die erste Spalte aus. **Keine auswählen** leert die Auswahl, **Alle auswählen** übernimmt das gesamte Paket. Die Auswahl bleibt beim Ansichtswechsel erhalten. Auch bei einem einzelnen Modell oder Plattformupdate startest du den Import mit **Importieren**.
-3. Sind Agenten, Dokumentenablagen, Transkriptoren oder Automatisierungen ausgewählt, erscheint eine
+3. Sind Agenten, Datenbanken, Dokumentenablagen, Transkriptoren oder Automatisierungen ausgewählt, erscheint eine
    gemeinsame **Arbeitsplatz**-Auswahl. Sie gilt für alle ausgewählten Ressourcen.
    Globale Administrator:innen können einen neuen Arbeitsplatz anlegen.
    Reine Modell- und Plattformimporte benötigen keinen Arbeitsplatz.
@@ -203,16 +237,17 @@ Nach einem erfolgreichen Import oder einer Fehlermeldung öffnest du mit **Weite
 Bei einer ungültigen Vorschauauswahl kannst du die Auswahl korrigieren und die Vorschau erneut öffnen. Offene Auswahlen sind ab Fertigstellung der Vorbereitung eine Stunde gültig und werden anschließend vom
 Scheduler gelöscht. Innerhalb dieser Frist kannst du die Adresse als hochladende Person erneut öffnen. Die Objektauswahl beginnt wieder mit allen Einträgen. Bestätigst du den Import innerhalb dieser Frist, bleiben die Archive auch während einer längeren Verarbeitung verfügbar.
 
-Nach erfolgreichem Import werden die verbrauchten Ressourcendateien, alle abgewählten Objekte und die Sicherungskopien bereinigt. Ausgewählte Modelle und Plattformupdates werden aus der bereits geprüften Datei veröffentlicht. Für diese Veröffentlichung fällt keine zweite Archivkopie an. Bei einer
+Nach erfolgreichem Import werden die verbrauchten Ressourcendateien, alle abgewählten Objekte und die temporären Kopien bereinigt. Ausgewählte Modelle und Plattformupdates werden aus der bereits geprüften Datei veröffentlicht. Für diese Veröffentlichung fällt keine zweite Archivkopie an. Bei einer
 vorübergehenden Speicherstörung holt der Scheduler die Bereinigung nach.
-Installierte Agenten, Transkriptoren, Dokumentenablagen und Automatisierungen brauchen kein
+Installierte Agenten, Transkriptoren, Datenbanken, Dokumentenablagen und Automatisierungen brauchen kein
 XRAG-Archiv mehr. Nur Modelle und Update-/Setup-Pakete bleiben als Artefakte
 verfügbar. Bei Update-/Setup-Paketen wird nur das neueste erfolgreich veröffentlichte
 Paket je Plattform und Architektur behalten; ältere Pakete entfernt die reguläre
 Artefakt-Bereinigung. Modelle werden dadurch nicht gelöscht.
 
 Nicht ausgewählte Objekte und deren Dateien werden nicht importiert. Verweise auf
-nicht mitimportierte Ressourcen bleiben für einen späteren Import erhalten.
+nicht mitimportierte Dokumentenablagen eines Agenten bleiben für einen späteren Import erhalten.
+Für [Datenbankverbindungen](#datenbanken-mit-agenten-und-automationen-übertragen) müssen die Ziele bereits beim Import verfügbar sein.
 Die Berechtigungsprüfung gilt weiterhin für das gesamte Paket, auch für abgewählte Inhalte.
 
 Arbeitsplatzadministrator:innen dürfen Modelle exportieren und zu Sammelarchiven
@@ -237,6 +272,15 @@ hinzugefügte Dateien entfernt. Konfigurationen bleiben unverändert. Die vorber
 Inhalte werden nach einem fehlgeschlagenen Import ebenfalls gelöscht. Für einen
 erneuten Versuch muss die Datei neu hochgeladen werden.
 
+Nach erfolgreichem Import kannst du den vorherigen Stand einer ersetzten Datei
+über den [Versionsverlauf der Zielablage](../app/documents/files.md) wiederherstellen.
+Dafür brauchst du mindestens die Rolle **Bearbeiter:in** im Zielarbeitsplatz.
+Der Verlauf umfasst bis zu 20 frühere Versionen je Datei. Enthält das Paket
+extrahierte Texte oder Transkripte, müssen auch die zugehörigen Originaldateien
+enthalten sein. Als Bearbeiter:in des
+importierten Stands siehst du die Person, die den Import gestartet hat, und gegebenenfalls
+den ausführenden Agenten. Ein fehlgeschlagener Import erzeugt keinen neuen Eintrag.
+
 Die Wiederherstellung ist dauerhaft protokolliert. Nach einem Serverabsturz
 setzt der Scheduler sie fort. Ist der Dateispeicher vorübergehend nicht erreichbar,
 bleibt die Wiederherstellung ausstehend; betroffene Dateipfade sind bis dahin für
@@ -255,14 +299,12 @@ Ablagen-Konfiguration neu aufgebaut. Fehlende Modelle oder Fehler bei dieser
 anschließenden Verarbeitung rollen den bereits abgeschlossenen Import nicht
 zurück; die Datei bleibt in der Ablage und ist gegebenenfalls noch nicht durchsuchbar.
 
-Einzelne Agenten, Transkriptoren, Dokumentenablagen und Automationen werden beim Herunterladen als Archiv erzeugt. Bricht der Download ab, starte ihn in der Infoansicht erneut. Bei lokalen Modellen liefert die App ein Archiv aus der Installation oder aus dem Dateikatalog. Unterstützt dein Browser Teilabrufe, kann er unterbrochene Modelldownloads fortsetzen, solange du Zugriff hast und dieselbe Modellversion verfügbar ist.
+Einzelne Agenten, Transkriptoren, Datenbanken, Dokumentenablagen und Automationen werden beim Herunterladen als Archiv erzeugt. Bricht der Download ab, starte ihn in der Infoansicht erneut. Bei lokalen Modellen liefert die App ein Archiv aus der Installation oder aus dem Dateikatalog. Unterstützt dein Browser Teilabrufe, kann er unterbrochene Modelldownloads fortsetzen, solange du Zugriff hast und dieselbe Modellversion verfügbar ist.
 
 Downloadlinks für fertige Pakete und für MCP-Einzelexporte gelten zehn Minuten. Offene Importauswahlen verfallen nach einer
 Stunde. Fertige Hintergrundexporte werden nach 72 Stunden bereinigt. Eine Sammeldatei enthält höchstens 1.000 Einzelarchive. Zugangsdaten
 und installierungsgebundene MCP-/Websuche-Verbindungen werden nicht übertragen;
 konfiguriere benötigte Verbindungen auf der Zielinstanz neu.
-
-Die Kennungen von [Datenbanken und Tabellen](../app/databases.md) gelten nur auf der jeweiligen Instanz. Beim Agentenexport entfallen daher die Datenbankverbindungen. Für Rollen mit solchen Verbindungen ist im exportierten Agenten auch der Plattformzugriff deaktiviert, damit sich der Zugriff durch die fehlenden Einschränkungen nicht erweitert. Der Import weist Pakete mit direkten Datenbankverbindungen zurück. [Verbinde die Tabellen](../agent/edit/rollen.md#datenbank-anbinden) auf der Zielinstanz neu und prüfe vor dem Aktivieren des Plattformzugriffs die Regeln der Rolle.
 
 ## Paket veröffentlichen
 
@@ -403,14 +445,16 @@ Updates. Siehe [Sicherheit und Betrieb](../hilfe/sicherheit-und-betrieb.md).
 
 ## Zugehörige MCP-Werkzeuge
 
-Für `platform_xrag_export` und die Importwerkzeuge gelten dieselben Einschränkungen für Datenbankverbindungen. Datenbanken selbst sind kein XRAG-Ressourcentyp.
+Für Datenbanken verwenden `platform_xrag_export`, `platform_xrag_identity_get`, `platform_xrag_identity_set`, `platform_xrag_related_objects` und die Paketauswahl `kind: "database"` mit der lokalen `id` aus `platform_databases_list`. Es gelten die unten genannten Rollen und die [Regeln für Datenbankverbindungen](#datenbanken-mit-agenten-und-automationen-übertragen). Eine bestätigte Ersetzungsrevision ersetzt jeweils die ganze Datenbank und löscht ihren bisherigen Verlauf.
+
+Agentenrollen mit direkter Tabellenfreigabe können über diese Werkzeuge keine ganzen Datenbanken exportieren, ihre globale ID verwalten oder sie zu Paketen hinzufügen. Weil gespeicherte Pakete vollständige Datenbanken enthalten können, erfordern `platform_xrag_saved_package_export` und `platform_xrag_export_download` bei solchen Rollen deine Bestätigung.
 
 - `platform_xrag_upload_url` erstellt eine Uploadadresse für eine eigene XRAG-Datei. Mindeststufe **Arbeitsplatzadministrator:in**. Für Dateien über 6 MiB übergibst du `resumable` an einen TUS-Client. Es enthält den Endpunkt, die Blockgröße von 6 MiB, den Signatur-Header und die Objektmetadaten. Bei einer Unterbrechung setzt der Client den Upload an der zuletzt bestätigten Position fort. Läuft die Signatur ab, rufe das Werkzeug mit demselben `path` auf und verwende die neue Signatur für die bestehende TUS-Sitzung. Bis einschließlich 6 MiB kannst du die Datei auch per HTTP PUT an `url` senden. Verwende den zurückgegebenen `path` für die Importvorschau.
 - `platform_xrag_preview`: Gesamtes Paket und Ziel prüfen; liefert Prüfsumme und Revisionen bestehender Objekte. Mindeststufe: **Arbeitsplatzadministrator:in**; neue Arbeitsplätze und Plattforminhalte erfordern globale Rechte und entsprechende Zugriffsstufe.
 - `platform_xrag_import`: Ressourcen in einen administrierten bestehenden Arbeitsplatz importieren. Mindeststufe: **Arbeitsplatzadministrator:in**. Modelle und Plattforminhalte werden vollständig abgewiesen, auch bei globalen Administrator:innen.
 - `platform_xrag_import_admin`: Auch Modell-/Plattforminhalte importieren und optional einen Arbeitsplatz anlegen. Mindeststufe: **Globale:r Administrator:in**. Schorn.ai-Agenten benötigen für beide Importwerkzeuge eine Bestätigung, da Pakete aktive Automationen enthalten können. Beide Importwerkzeuge benötigen die Prüfsumme der Vorschau und ausdrücklich bestätigte Revisionen für Ersetzungen; Dateien werden vor dem gemeinsamen Abschluss mit dauerhafter Wiederherstellung übernommen; die Dokumentverarbeitung bleibt asynchron. Der Rückgabewert `documentFileCount` kennzeichnet importierte Dokumentdateien. Die Bereinigung entfernt abgewählte Inhalte. Erfolgreich importierte Modell- und Plattformpakete bleiben am bisherigen Speicherort als Artefakte erhalten.
 - `platform_xrag_export` exportiert ein Objekt. Mit `includeModels: true` enthält der Download auch direkt verwendete lokale Modellarchive. Externe Modelle bleiben Verweise auf Anbieter und Modellkennung. Mindeststufe **Arbeitsplatzadministrator:in** mit Administratorrechten im Arbeitsplatz des Objekts. Für lokale Modelle genügen die installierten Dateien auf dem Core-Host. Alternativ kann der Export ein veröffentlichtes Archiv verwenden.
-- `platform_xrag_identity_get` / `platform_xrag_identity_set`: Globale Ressourcen-ID lesen bzw. initialisieren oder mit Prüfung der bisherigen ID ändern. Mindeststufe: **Arbeitsplatzadministrator:in**, Administratorrechte im Arbeitsplatz des Objekts. Gilt für Agenten, Transkriptoren, Dokumentenablagen und eigene Automatisierungen, nicht für Modelle.
+- `platform_xrag_identity_get` / `platform_xrag_identity_set` lesen bzw. initialisieren die globale Ressourcen-ID oder ändern sie nach Prüfung der bisherigen ID. Mindeststufe **Arbeitsplatzadministrator:in** mit Administratorrechten im Arbeitsplatz des Objekts. Gilt für Agenten, Transkriptoren, Datenbanken, Dokumentenablagen und eigene Automatisierungen.
 
 - `platform_asset_upload`: Profilbild, Logo oder XRAG-Paket bis 10 MiB hochladen. Mindeststufe: **Benutzer:in**.
 - `platform_asset_upload_url`: Uploadadresse für Profilbild, Logo oder XRAG-Paket erhalten. Mindeststufe: **Benutzer:in**.
@@ -427,7 +471,7 @@ besondere Grenzen und der vollständige Werkzeugkatalog stehen unter
 - `platform_xrag_saved_package_delete`: Eigenes XRAG-Paket löschen, ohne Quellobjekte zu löschen. Mindeststufe: **Arbeitsplatzadministrator:in**.
 - `platform_xrag_saved_package_export`: Eigenes XRAG-Paket als dauerhaften Hintergrundexport starten; liefert die Auftrags-ID. Mindeststufe: **Arbeitsplatzadministrator:in**, aktuelle Berechtigungen für jedes enthaltene Objekt erforderlich. Maximal 1000 Einträge und 200 GiB Gesamtarchiv; die Modelldateien müssen auf dem Core-Host lesbar sein oder als veröffentlichtes Archiv vorliegen.
 
-- `platform_xrag_related_objects`: Verbundene Agenten, Dokumentenablagen, Transkriptoren und Modelle einschließlich weiterer Verknüpfungen auflisten. Mindeststufe: **Arbeitsplatzadministrator:in**; Administratorrechte im Quellarbeitsplatz und in jedem angebotenen Ressourcenarbeitsplatz. Externe API-Modelle werden nicht angeboten; höchstens 999 verbundene Objekte. Beim Hinzufügen werden Verbindung und Berechtigung erneut geprüft.
+- `platform_xrag_related_objects` listet bis zu 999 verbundene Agenten, Datenbanken, Dokumentenablagen, Transkriptoren und lokale Modelle einschließlich weiterer Verknüpfungen auf. Mindeststufe **Arbeitsplatzadministrator:in** mit Administratorrechten im Quellarbeitsplatz und in jedem angebotenen Ressourcenarbeitsplatz. Beim Hinzufügen werden Verbindung und Berechtigung erneut geprüft.
 
 Die Werkzeuge `platform_xrag_preview`, `platform_xrag_import` und `platform_xrag_import_admin` verwenden dieselbe externe Modellzuordnung. Die Vorschau liefert `externalModels` mit möglichen Zielmodellen. Bei mehreren Treffern muss die Auswahl ausdrücklich erfolgen und als `modelSelections` (Quell-Identifier → Ziel-Identifier) übergeben werden. Ein fehlendes Modell blockiert den Import nicht; ungültige oder inzwischen veränderte Auswahlen werden abgewiesen. Die erforderlichen Zugriffsstufen und Arbeitsplatzberechtigungen bleiben unverändert.
 
@@ -436,6 +480,7 @@ Die Werkzeuge `platform_xrag_preview`, `platform_xrag_import` und `platform_xrag
 `platform_xrag_preview`, `platform_xrag_import` und `platform_xrag_import_admin` akzeptieren `selectedEntries` mit diesen Archiv-IDs. Ohne Angabe wird das gesamte Paket verarbeitet. Für ausgewählte Ressourcen ist `target` erforderlich; bei reinen Modell-/Plattformimporten kann es entfallen. Die bisherigen Zugriffsstufen gelten auch für abgewählte Paketinhalte.
 
 - `platform_xrag_import_status` zeigt den Prüf- und Importstatus einer eigenen Upload-ID. Mindeststufe **Arbeitsplatzadministrator:in**. Bei `platform_xrag_inspect` reiht `background: true` die Prüfung ein. Sobald der Status `ready` lautet, liefert der normale Prüfaufruf die Objektauswahl. Der Status `committed` bestätigt die Übernahme des Imports. Die Geräteinstallation hat einen eigenen Status.
+- `platform_file_history` listet die Versionen einer Datei am angegebenen Pfad in der Zielablage auf. Mit `platform_file_restore` stellst du eine davon über ihre Eintrags-ID wieder her. Beide Werkzeuge erfordern mindestens die Stufe **Bearbeiter:in** und Schreibrechte in der Zielablage. Sie wirken auf einzelne Dateien. Andere importierte Objekte und Einstellungen bleiben unverändert.
 - `platform_xrag_transfer_list`: Eigene temporäre XRAG-Dateien aus aktuellen und früheren Besuchen mit Upload-ID und Dateigröße in Byte (oder `null`, wenn unbekannt) auflisten. Mindeststufe: **Arbeitsplatzadministrator:in**, nur eigene Dateien.
 - `platform_xrag_transfer_delete`: Eine eigene temporäre XRAG-Datei löschen. Mindeststufe: **Arbeitsplatzadministrator:in**, genaue Eigentümerprüfung. Solange die Prüfung oder der Import läuft, bleibt der Upload bis zum Abschluss reserviert. Bereits importierte Objekte und veröffentlichte Pakete bleiben erhalten.
 

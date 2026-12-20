@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useT } from "next-i18next/client";
 import { Zap, Settings2, MessageSquare } from "lucide-react";
 import type { Agent } from "@schornio/aibox-package-database/agent/_types";
+import type { DatabaseCatalog } from "@schornio/aibox-package-database/database/_types";
 import type { DocumentRepository } from "@schornio/aibox-package-database/documentRepositories/_types";
 import type { AutomationInput } from "@schornio/aibox-package-database/automation/_schemas";
 import type { AutomationDisplay } from "./AutomationNextRun";
@@ -32,12 +33,14 @@ export function AutomationEditorOverview({
   creating,
   automation,
   agents,
+  databases,
   repositories,
   editDefaultAutomation,
 }: {
   creating: boolean;
   automation: AutomationDisplay;
   agents?: Agent[];
+  databases?: DatabaseCatalog;
   repositories?: DocumentRepository[];
   editDefaultAutomation?: AutomationInput;
 }) {
@@ -118,6 +121,7 @@ export function AutomationEditorOverview({
           <AutomationInfoTrigger
             automation={automation}
             original={editDefaultAutomation}
+            databases={databases}
             repositories={repositories}
             editHref="?view=trigger"
           />

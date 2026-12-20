@@ -504,7 +504,7 @@ it("retains undo copies after failed recovery and resumes it after a restart", a
   f.backend.failCommit("before");
   let fail = true;
   f.backend.copy.mockImplementation(async (bucket, from, to, destination) => {
-    if (fail && bucket === "xrag-import-staging")
+    if (fail && bucket === "repository-versions")
       return { error: new Error("Storage offline") };
     return copy(bucket, from, to, destination);
   });
@@ -515,7 +515,7 @@ it("retains undo copies after failed recovery and resumes it after a restart", a
   expect(job.state).toBe("rolling_back");
   expect(
     f.backend.objects
-      .get(`xrag-import-staging/${job.plan.files[0].backup}`)
+      .get(`repository-versions/${job.plan.processing[0].versionId}/file`)
       ?.toString(),
   ).toBe("original");
   fail = false;
@@ -528,14 +528,47 @@ it("retains undo copies after failed recovery and resumes it after a restart", a
   ).toHaveLength(1);
   expect(job.state).toBe("rolled_back");
 });
-it("clears stale extracted content only on a successful replacement", async () => {
+it("keeps an overwritten original and its sidecars in one private version after commit", async () => {
   const f = await fixture();
   const prefix = `database_files/workspace/${importedResourceId("workspace", "documentRepository", repoId)}/file.txt`;
   f.backend.objects.set(prefix, Buffer.from("original"));
   f.backend.objects.set(`${prefix}.__xrag_content.mdc`, Buffer.from("stale"));
-  await importXRAGTransfer(f.input, f.options as any);
+  f.backend.objects.set(
+    `${prefix}.__xrag_transcript.json`,
+    Buffer.from("transcript"),
+  );
+  f.backend.failCommit("after");
+  await importXRAGTransfer(f.input, {
+    ...f.options,
+    agentId: "planner",
+  } as any);
+  const [job] = f.backend.jobs.values();
+  expect(job.plan.agentId).toBe("planner");
+  const backup = `repository-versions/${job.plan.processing[0].versionId}/file`;
+  expect(f.backend.objects.get(backup)?.toString()).toBe("original");
+  expect(
+    f.backend.objects.get(backup + ".__xrag_content.mdc")?.toString(),
+  ).toBe("stale");
+  expect(
+    f.backend.objects.get(backup + ".__xrag_transcript.json")?.toString(),
+  ).toBe("transcript");
+  expect(f.backend.copy).toHaveBeenCalledTimes(3);
   expect(f.backend.objects.get(prefix)?.toString()).toBe("file bytes");
   expect(f.backend.objects.has(`${prefix}.__xrag_content.mdc`)).toBe(false);
+  expect(f.backend.objects.has(`${prefix}.__xrag_transcript.json`)).toBe(false);
+});
+it("uses transient staging for stale sidecars without an old original", async () => {
+  const f = await fixture();
+  const prefix = `database_files/workspace/${importedResourceId("workspace", "documentRepository", repoId)}/file.txt`;
+  f.backend.objects.set(prefix + ".__xrag_content.mdc", Buffer.from("orphan"));
+  await importXRAGTransfer(f.input, f.options as any);
+  expect(f.backend.copy).toHaveBeenCalledWith(
+    "database_files",
+    expect.any(String),
+    expect.any(String),
+    "xrag-import-staging",
+  );
+  expect([...f.backend.objects.keys()]).toEqual([prefix]);
 });
 
 it("prepares a single repository once, deletes its archive and installs directly from extracted files", async () => {

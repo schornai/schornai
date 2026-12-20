@@ -32,11 +32,15 @@ export async function transferStorageFile(
   {
     supabase,
     authenticatedUser,
+    createServiceClient,
+    agentId,
     websocketProvider,
     serverToken,
     abortSignal = AbortSignal.timeout(120_000),
   }: {
     supabase: SupabaseClient;
+    createServiceClient?: () => SupabaseClient;
+    agentId?: string;
     /** Trusted worker identity matching the client JWT; never tool input. */
     authenticatedUser?: { userId: string; userClaims: UserClaims };
     websocketProvider: ServerRealtimeWebsocketProvider;
@@ -73,6 +77,12 @@ export async function transferStorageFile(
       StorageSession.getStoragePath(destination, input.to.storage).storagePath
   )
     throw new Error("SOURCE_EQUALS_TARGET");
+  if (
+    !createServiceClient &&
+    (input.to.storage.type === "documentRepository" ||
+      (input.move && input.from.storage.type === "documentRepository"))
+  )
+    throw new Error("HISTORY_WRITER_REQUIRED");
   await using queue = new ServerRealtimeProvider({
     documentName: getTaskQueueDocumentName(),
     serverToken,
@@ -97,6 +107,12 @@ export async function transferStorageFile(
       signal,
       async (lockedSignal) => {
         await using source = new StorageRealtimeSession({
+          history: createServiceClient && {
+            supabase,
+            createServiceClient,
+            userId: authenticatedUser?.userId,
+            agentId,
+          },
           storage: input.from.storage,
           supabaseStorage: supabase.storage,
           serverToken,
@@ -104,13 +120,19 @@ export async function transferStorageFile(
           abortSignal: lockedSignal,
         });
         await using target = new StorageRealtimeSession({
+          history: createServiceClient && {
+            supabase,
+            createServiceClient,
+            userId: authenticatedUser?.userId,
+            agentId,
+          },
           storage: input.to.storage,
           supabaseStorage: supabase.storage,
           serverToken,
           websocketProvider,
           abortSignal: lockedSignal,
         });
-        return transferFile(
+        return await transferFile(
           { path, storageSession: source },
           { path: destination, storageSession: target },
           {
@@ -155,6 +177,7 @@ export async function transferStorageFile(
     const parameters = {
       storage: input.to.storage,
       path: destination,
+      agentId,
       ...identity,
     };
     let task:

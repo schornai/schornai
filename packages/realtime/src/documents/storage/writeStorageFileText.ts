@@ -30,11 +30,15 @@ export async function writeStorageFileText(
   {
     supabase,
     authenticatedUser,
+    createServiceClient,
+    agentId,
     websocketProvider,
     serverToken,
     abortSignal = AbortSignal.timeout(30_000),
   }: {
     supabase: SupabaseClient;
+    createServiceClient: () => SupabaseClient;
+    agentId?: string;
     /** Trusted worker identity matching the client JWT; never tool input. */
     authenticatedUser?: { userId: string; userClaims: UserClaims };
     websocketProvider: ServerRealtimeWebsocketProvider;
@@ -69,6 +73,12 @@ export async function writeStorageFileText(
       if (findActiveFileTask(queue.document, input.storage, path))
         throw new Error("FILE_PROCESSING_IN_PROGRESS");
       await using session = new StorageRealtimeSession({
+        history: {
+          supabase,
+          createServiceClient,
+          userId: authenticatedUser?.userId,
+          agentId,
+        },
         storage: input.storage,
         supabaseStorage: supabase.storage,
         serverToken,
@@ -131,6 +141,7 @@ export async function writeStorageFileText(
         {
           storage: input.storage,
           path,
+          agentId,
           useSavedContent: true,
           ...identity,
         },

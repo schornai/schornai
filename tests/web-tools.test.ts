@@ -130,6 +130,21 @@ describe("web access policy", () => {
   });
 });
 
+vi.mock("@schornio/aibox-database/storage/requireStorageAccess", () => ({
+  requireStorageAccess: vi.fn(),
+}));
+vi.mock("@schornio/aibox-database/storage/fileIndex", () => ({
+  removeFileIndex: vi.fn(),
+}));
+vi.mock("@schornio/aibox-database/storage/withStorageFileLock", () => ({
+  withStorageFileLock: async (
+    _storage: unknown,
+    _path: unknown,
+    _supabase: unknown,
+    signal: AbortSignal,
+    run: any,
+  ) => run(signal),
+}));
 const storageMocks = vi.hoisted(() => ({
   create: vi.fn(),
   clear: vi.fn(),

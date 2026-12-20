@@ -8,9 +8,14 @@ export function importBackend() {
   const prepared = new Map<string, any>();
   let commitFailure: "before" | "after" | undefined;
   const upload = vi.fn(
-    async (bucket: string, path: string, body: AsyncIterable<Buffer>) => {
-      const chunks: Buffer[] = [];
-      for await (const chunk of body) chunks.push(chunk);
+    async (
+      bucket: string,
+      path: string,
+      body: AsyncIterable<Buffer> | Blob,
+    ) => {
+      const chunks: Uint8Array[] = [];
+      for await (const chunk of body instanceof Blob ? body.stream() : body)
+        chunks.push(chunk);
       objects.set(`${bucket}/${path}`, Buffer.concat(chunks));
       return { data: {}, error: null as unknown };
     },
@@ -35,7 +40,13 @@ export function importBackend() {
         },
         error: null,
       })),
-      upload: (path: string, body: AsyncIterable<Buffer>) =>
+      download: async (path: string) => {
+        const content = objects.get(`${bucket}/${path}`);
+        return content
+          ? { data: new Blob([new Uint8Array(content)]), error: null }
+          : { data: null, error: new Error("missing object") };
+      },
+      upload: (path: string, body: AsyncIterable<Buffer> | Blob) =>
         upload(bucket, path, body),
       copy: (
         from: string,

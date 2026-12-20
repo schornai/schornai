@@ -8,10 +8,12 @@ meta:
   role_scope: "Jeweiliger Speicherort und verwendeter Dienst"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-10-15"
+  last_verified: "2026-12-20"
   source_files:
     [
       "packages/realtime/src/platform/databaseTools.ts",
+      "packages/realtime/src/platform/storageTools.ts",
+      "apps/web/app/_components/StorageHistoryDialog.tsx",
       "apps/realtime/src/chat/tools/database/tools.ts",
       "apps/web/app/(main)/_actions/deleteActivity.ts",
       "apps/realtime/src/chat/tools/web/webFetch.ts",
@@ -47,9 +49,9 @@ Eine Werkzeugfreigabe betrifft die angezeigte Aktion. Prüfe bei Schreibvorgäng
 
 - **Favorit entfernen** und **Lösen** entfernen nur persönliche Markierungen.
 - **Löschen im Verlauf** entfernt den Aktivitätseintrag. Gesprächs- und Dateidaten bleiben gespeichert; laufende Verarbeitung wird fortgesetzt.
-- **Datenbank löschen** entfernt alle Tabellen und Zeilen für den gesamten Arbeitsplatz. Das Entfernen einer Agentenverbindung lässt die Daten bestehen.
-- **Datei löschen** entfernt die gewählte Datei einschließlich verarbeitetem Inhalt und Suchindexeinträgen.
-- **Ordner löschen** entfernt den gewählten Ordner einschließlich seiner Inhalte nach Bestätigung. Lade benötigte Dateien vorher herunter.
+- **Datenbank löschen** entfernt alle Tabellen, Zeilen und den Änderungsverlauf für den gesamten Arbeitsplatz. Änderungen in einer bestehenden Tabelle lassen sich [einzeln rückgängig machen](../app/databases.md#eine-änderung-rückgängig-machen). Das Entfernen einer Agentenverbindung lässt die Daten bestehen.
+- **In den Papierkorb** entfernt Dateien aus der Dokumentenablage und ihren Suchergebnissen. Bearbeiter:innen können sie 30 Tage lang [wiederherstellen](../app/documents/files.md#dateien-aus-dem-papierkorb-zurückholen). Bei Ordnern lassen sich die enthaltenen Dateien einzeln zurückholen. Das Löschen der gesamten Ablage entfernt auch den Papierkorb.
+- **Datei löschen** und **Ordner löschen** in Chat- und Transkriptionsaktivitäten entfernen die gewählten Inhalte ohne Papierkorb.
 - Entferne vor dem Löschen einer Ablage oder eines Transkriptors deren Verbindungen aus Agenten und anderen Ablagen, die sie verwenden.
 
 Für die Löschung gespeicherter Gesprächsdaten, verbliebener Storage-Objekte und Backups wende dich an die Betriebsadministration. Nenne die betroffene Aktivität oder Ablage und den gewünschten Umfang der Löschung. Eine automatische Löschfrist für Chats ist nicht einstellbar.
@@ -62,4 +64,6 @@ Weiter: [Rollen](../me/permissions.md) · [Werkzeugfreigaben](../agent/chat/frei
 
 ## Zugehörige MCP-Werkzeuge
 
-`platform_databases_list` und `platform_database_read` zeigen ab Stufe **Benutzer:in** die zugänglichen Datenbanken und ihre Tabellenstruktur. Die [Datenbankwerkzeuge](../app/databases.md#plattform-mcp-und-agentenwerkzeuge) prüfen für jeden Aufruf die Rechte im jeweiligen Arbeitsplatz.
+`platform_databases_list` und `platform_database_read` zeigen ab Stufe **Benutzer:in** die zugänglichen Datenbanken und ihre Tabellenstruktur. Ab **Bearbeiter:in** liest `platform_database_changes` den Tabellenverlauf und `platform_database_row_undo` nimmt einen Zeilenvorgang zurück. Für `platform_database_column_undo` zur Rücknahme einer Spaltenänderung brauchst du die Stufe **Arbeitsplatzadministrator:in**. Die [Datenbankwerkzeuge](../app/databases.md#plattform-mcp-und-agentenwerkzeuge) prüfen die Rechte im Arbeitsplatz. Konflikte mit späteren Werten, Sperren oder Verknüpfungen können eine Rücknahme verhindern.
+
+Mit der Stufe **Bearbeiter:in** und Schreibrechten an der Ablage verschiebt `platform_file_delete` Dateien in den Papierkorb. `platform_file_history` listet bis zu 20 frühere Versionen oder den Papierkorb auf. `platform_file_restore` stellt eine Version oder eine gelöschte Datei wieder her. Für gelöschte Dateien gelten die [30-Tage-Frist und ein freier Zielpfad](../app/documents/files.md#zugehörige-mcp-werkzeuge).

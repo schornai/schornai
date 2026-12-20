@@ -55,6 +55,7 @@ vi.mock(
   "@schornio/aibox-realtime/documents/storage/StorageRealtimeSession",
   () => ({
     StorageRealtimeSession: class {
+      storage = input().storage;
       abortSignal = new AbortController().signal;
       supabaseStorage = {
         download: async () => ({ data: new Blob([mocks.json]) }),

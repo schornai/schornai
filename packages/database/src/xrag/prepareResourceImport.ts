@@ -6,7 +6,12 @@ import {
   type XRAGOptions,
 } from "./authentication.ts";
 import { requireImportAccess } from "./requireImportAccess.ts";
-import { parseResource } from "./resource.ts";
+import { resolveDatabaseReferences } from "./resolveDatabaseReferences.ts";
+import {
+  databaseReferences,
+  parseResource,
+  parseResourceData,
+} from "./resource.ts";
 import { resolveResourceIdentity } from "./resolveResourceIdentity.ts";
 
 /** Rebuild from validated immutable archives for both preview and confirmation;
@@ -28,11 +33,19 @@ export async function prepareResourceImport(
   const parsed = resources.map(parseResource);
   if (new Set(parsed.map(({ archive }) => archive.id)).size !== parsed.length)
     throw new Error("XRAG_DUPLICATE_RESOURCE");
+  const incoming = new Map<string, string[]>();
+  for (const { archive, resource } of parsed)
+    if (resource.kind === "database")
+      incoming.set(archive.id, resource.data.tableIds);
+  const tablesFor = resolveDatabaseReferences(incoming, target.workspaceId, {
+    supabase,
+  });
   const entries = [];
   for (const { archive, resource } of parsed) {
     const resolve = (kind: typeof archive.resourceType, origin: string) =>
       resolveResourceIdentity(kind, origin, target.workspaceId, {
         supabase: supabaseServiceRole,
+        requireExisting: kind === "database" && !incoming.has(origin),
       });
     const references = new Map<string, string>();
     for (const ref of archive.references) {
@@ -62,9 +75,34 @@ export async function prepareResourceImport(
       p_workspace_id: target.workspaceId,
     });
     if (revision.error) throw new Error("XRAG_IMPORT_PREVIEW_FAILED");
+    const databaseOrigins = new Map<string, string>();
+    for (const mount of databaseReferences(resource)) {
+      const ref = archive.references.find(
+        (ref) => ref.kind === "database" && ref.identifier === mount.databaseId,
+      )!;
+      const databaseId = references.get(`database:${mount.databaseId}`)!;
+      const tables = await tablesFor(ref.id, databaseId);
+      databaseOrigins.set(databaseId, ref.id);
+      mount.databaseId = databaseId;
+      if (mount.tableId) {
+        const tableId = tables.get(mount.tableId);
+        if (!tableId) throw new Error("XRAG_REFERENCE_UNAVAILABLE");
+        mount.tableId = tableId;
+      }
+    }
     let config: Record<string, unknown>;
     let prompt: string | undefined;
     switch (resource.kind) {
+      case "database": {
+        const { color, icon } = resource.data;
+        const tables = await tablesFor(archive.id, localId);
+        config = {
+          color,
+          icon,
+          tables: Array.from(tables, ([originId, id]) => ({ originId, id })),
+        };
+        break;
+      }
       case "automation": {
         const data = resource.data;
         data.agentId = reference("agent", data.agentId)!;
@@ -124,6 +162,8 @@ export async function prepareResourceImport(
               mount.documentRepositoryIdentifier,
             )!;
         }
+        // Distinct aliases in an archive must not become overlapping grants.
+        parseResourceData("agent", resource.data);
         config = data;
         break;
       }
@@ -164,6 +204,9 @@ export async function prepareResourceImport(
       localId,
       name: resource.data.name,
       description: resource.data.description ?? "",
+      ...(databaseOrigins.size
+        ? { databaseOrigins: Object.fromEntries(databaseOrigins) }
+        : {}),
       ...(prompt !== undefined ? { prompt } : {}),
       config: JSON.parse(JSON.stringify(config)) as Json,
       expectedRevision: revision.data ?? null,

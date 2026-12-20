@@ -11,6 +11,7 @@ import type { Task } from "../taskQueue/_types.ts";
 // One routing decision for normal uploads and downloaded files.
 export async function createStorageProcessingTask(
   parameters: {
+    agentId?: string;
     useSavedContent?: boolean;
     path: string;
     storage: Storage;

@@ -46,8 +46,15 @@ through a foreign key to its Storage object. The artifact catalog can address an
 original transfer or a prepared collection member. Existing artifact paths still
 resolve in the original catalog bucket. Withdrawal and duplicate/error cleanup
 release pins before removing bytes through Storage. The scheduler retries cleanup
-of selections, unselected children and undo copies. Open selections expire after
+of selections, unselected children and temporary undo copies. Open selections expire after
 one hour. See the [retention migration](../../supabase/migrations/20261121135207_retain_xrag_import_originals.sql)
 and [SQL regression](../../supabase/tests/xrag_retained_artifacts.sql).
 See [preparation](../../packages/database/src/xrag/prepareXRAGTransfer.ts) and
 [upload lifecycle](../../supabase/migrations/20261115133603_xrag_import_export.sql).
+
+For versioned repository files the [import plan](../../packages/database/src/xrag/getImportBackups.ts)
+uses a single private copy of the old original and its sidecars for both rollback
+and history. The [state transition](../../supabase/migrations/20261220134856_xrag_repository_versions.sql)
+captures the old metadata before replacement and exposes that copy only at commit.
+Recovery must keep it until rollback finishes. Older plans still use their
+staging paths. See the [rollback and publication tests](../../supabase/tests/xrag_repository_versions.sql).

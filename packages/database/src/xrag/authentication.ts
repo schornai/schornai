@@ -7,6 +7,8 @@ export type XRAGOptions = {
   supabase: SupabaseClient;
   supabaseServiceRole: SupabaseClient;
   signal?: AbortSignal;
+  /** Executing agent from the verified platform context, never archive data. */
+  agentId?: string;
   /** Only verified server context, matching this client's JWT. Never tool input. */
   authenticated?: { userId: string; claims: UserClaims };
 };

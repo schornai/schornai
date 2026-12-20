@@ -1,3 +1,4 @@
+import { captureVersion, publishChange } from "./_utils/repositoryHistory.ts";
 import type { StorageRealtimeSession } from "./_types.ts";
 import { inspect } from "./inspect.ts";
 import { getDocumentContent } from "./getDocumentContent.ts";
@@ -45,6 +46,8 @@ export async function updateFileText(
     previous !== text
   )
     return { status: "conflict" as const };
+  if (previous === text) return { status: "saved" as const, file };
+  await captureVersion(session, path);
   const content =
     current.type === "mdc"
       ? { ...current, current: text }
@@ -104,6 +107,7 @@ export async function updateFileText(
         );
         // A lost response to the final delete may still mean the write committed.
         if (!pending && written) {
+          await publishChange(session, path);
           session.logAction({ state: "created", target: file, content });
           return { status: "saved" as const, file };
         }
@@ -118,5 +122,6 @@ export async function updateFileText(
   } else if (!(await saveDocumentContent(file, content, session))) {
     throw new Error("SAVE_FAILED");
   }
+  await publishChange(session, path);
   return { status: "saved" as const, file };
 }

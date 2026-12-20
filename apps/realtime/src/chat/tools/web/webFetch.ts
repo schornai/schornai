@@ -1,3 +1,6 @@
+import { requireStorageAccess } from "@schornio/aibox-database/storage/requireStorageAccess";
+import { withStorageFileLock } from "@schornio/aibox-database/storage/withStorageFileLock";
+import { removeFileIndex } from "@schornio/aibox-database/storage/fileIndex";
 import { tool, type ToolApprovalStatus } from "ai";
 import { z } from "zod/mini";
 import type { Agent } from "@schornio/aibox-database/agent/_types";
@@ -38,6 +41,7 @@ export type WebFetchContext = {
   mounts: Agent["roles"][number]["documentRepositoryMounts"];
   mountedDocumentRepositories: DocumentRepository[];
   supabase: SupabaseClient;
+  createServiceClient: () => SupabaseClient;
   userId: string;
   userClaims: UserClaims;
   serverToken: `Worker ${string}`;
@@ -158,7 +162,19 @@ export function webFetchTool(
               "The destination is invalid or is not writable.",
             );
           const processingSignal = webRequestSignal(abortSignal, 10 * 60_000);
+          const repository = target.storage.type === "documentRepository";
+          if (repository)
+            await requireStorageAccess(target.storage, "write", {
+              supabase: context.supabase,
+              authenticatedClaims: context.userClaims,
+            });
           await using session = new StorageRealtimeSession({
+            history: {
+              supabase: context.supabase,
+              createServiceClient: context.createServiceClient,
+              userId: context.userId,
+              agentId: context.agentId,
+            },
             abortSignal: processingSignal,
             serverToken: context.serverToken,
             websocketProvider: context.websocketProvider,
@@ -168,22 +184,39 @@ export function webFetchTool(
           const blob = new Blob([new Uint8Array(response.body)], {
             type: mime,
           });
-          const file = await createFile(blob, target.path, session, {
-            upsert: true,
-          }).catch(() => {
-            abortSignal?.throwIfAborted();
-            throw new WebRequestError(
-              "Unable to save the download. Check destination permissions.",
-            );
-          });
+          const save = () =>
+            createFile(blob, target.path, session, {
+              upsert: true,
+            }).catch(() => {
+              abortSignal?.throwIfAborted();
+              throw new WebRequestError(
+                "Unable to save the download. Check destination permissions.",
+              );
+            });
+          const file = repository
+            ? await withStorageFileLock(
+                target.storage,
+                target.path,
+                context.supabase,
+                processingSignal,
+                async (signal) => {
+                  const saved = await save();
+                  signal.throwIfAborted();
+                  await clearDocumentContent(target.path, session);
+                  await removeFileIndex(target.path, session, context.supabase);
+                  return saved;
+                },
+              )
+            : await save();
           let processing: "ready" | "unavailable" | "failed" = "unavailable";
           let content: string | undefined;
           try {
-            await clearDocumentContent(target.path, session);
+            if (!repository) await clearDocumentContent(target.path, session);
             const task = await createStorageProcessingTask(
               {
                 path: target.path,
                 storage: target.storage,
+                agentId: context.agentId,
                 userId: context.userId,
                 userClaims: context.userClaims,
               },

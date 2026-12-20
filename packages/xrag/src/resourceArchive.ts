@@ -57,7 +57,8 @@ export async function* streamResourceArchive(
       signal?.throwIfAborted();
       const path = archivePath(file.path);
       if (
-        metadata.resourceType !== "documentRepository" ||
+        (metadata.resourceType !== "documentRepository" &&
+          metadata.resourceType !== "database") ||
         path === "." ||
         names.has(path)
       )

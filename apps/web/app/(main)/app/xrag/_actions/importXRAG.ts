@@ -12,14 +12,7 @@ export const importXRAG = serverActionClient
       target: parsedInput.target,
     });
     const { documentFileCount } = await importArchive(parsedInput, context);
-    for (const path of [
-      "/",
-      "/app",
-      "/app/xrag/export",
-      "/agent",
-      "/app/documents",
-      "/app/transcribe",
-    ])
-      revalidatePath(path);
+    // Imported databases affect table views, linked agents and automations.
+    revalidatePath("/", "layout");
     return { documentFileCount };
   });

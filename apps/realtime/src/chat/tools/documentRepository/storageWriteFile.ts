@@ -23,9 +23,11 @@ export function storageWriteFileTool(
     supabase,
     websocketProvider,
     authenticatedUser,
+    createServiceClient,
   }: {
     serverToken: `Worker ${string}`;
     supabase: SupabaseClient;
+    createServiceClient: () => SupabaseClient;
     authenticatedUser?: Parameters<
       typeof writeStorageFileText
     >[1]["authenticatedUser"];
@@ -64,6 +66,8 @@ export function storageWriteFileTool(
           {
             supabase,
             authenticatedUser,
+            createServiceClient,
+            agentId,
             serverToken,
             websocketProvider,
             abortSignal,

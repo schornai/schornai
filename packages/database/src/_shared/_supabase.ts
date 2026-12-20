@@ -580,6 +580,7 @@ export type Database = {
       database_attachments: {
         Row: {
           expires_at: string;
+          history_table_id: string | null;
           metadata: NonNullable<Json>;
           path: string;
           row_id: string | null;
@@ -588,6 +589,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           expires_at?: string;
+          history_table_id?: string | null;
           metadata: NonNullable<Json>;
           path: string;
           row_id?: string | null;
@@ -595,6 +597,7 @@ export type Database = {
         };
         Update: {
           expires_at?: string;
+          history_table_id?: string | null;
           metadata?: NonNullable<Json>;
           path?: string;
           row_id?: string | null;
@@ -602,10 +605,128 @@ export type Database = {
         };
         Relationships: [
           {
+            foreignKeyName: "database_attachments_history_table_id_fkey";
+            columns: ["history_table_id"];
+            isOneToOne: false;
+            referencedRelation: "database_tables";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "database_attachments_row_id_fkey";
             columns: ["row_id"];
             isOneToOne: false;
             referencedRelation: "database_rows";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      database_changes: {
+        Row: {
+          affected_columns: string[] | null;
+          agent_id: string | null;
+          agent_name: string | null;
+          cells: NonNullable<Json>;
+          columns_after: NonNullable<Json>;
+          columns_before: NonNullable<Json>;
+          created_at: string;
+          from_row_automation: boolean;
+          id: string;
+          operation: string;
+          ordinal: number;
+          original_change_id: string;
+          row_created_at: string | null;
+          row_id: string | null;
+          row_label: string | null;
+          row_xrag_origin_id: string | null;
+          table_id: string;
+          undo_of: string | null;
+          undone_by: string | null;
+          user_id: string;
+          user_name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          affected_columns?: string[] | null;
+          agent_id?: string | null;
+          agent_name?: string | null;
+          cells?: NonNullable<Json>;
+          columns_after?: NonNullable<Json>;
+          columns_before?: NonNullable<Json>;
+          created_at?: string;
+          from_row_automation?: boolean;
+          id?: string;
+          operation: string;
+          ordinal?: never;
+          original_change_id: string;
+          row_created_at?: string | null;
+          row_id?: string | null;
+          row_label?: string | null;
+          row_xrag_origin_id?: string | null;
+          table_id: string;
+          undo_of?: string | null;
+          undone_by?: string | null;
+          user_id: string;
+          user_name: string;
+        };
+        Update: {
+          affected_columns?: string[] | null;
+          agent_id?: string | null;
+          agent_name?: string | null;
+          cells?: NonNullable<Json>;
+          columns_after?: NonNullable<Json>;
+          columns_before?: NonNullable<Json>;
+          created_at?: string;
+          from_row_automation?: boolean;
+          id?: string;
+          operation?: string;
+          ordinal?: never;
+          original_change_id?: string;
+          row_created_at?: string | null;
+          row_id?: string | null;
+          row_label?: string | null;
+          row_xrag_origin_id?: string | null;
+          table_id?: string;
+          undo_of?: string | null;
+          undone_by?: string | null;
+          user_id?: string;
+          user_name?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "database_changes_table_id_fkey";
+            columns: ["table_id"];
+            isOneToOne: false;
+            referencedRelation: "database_tables";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      database_removed_cells: {
+        Row: {
+          change_id: string;
+          column_id: string;
+          row_id: string;
+          value: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          change_id: string;
+          column_id: string;
+          row_id: string;
+          value: NonNullable<Json>;
+        };
+        Update: {
+          change_id?: string;
+          column_id?: string;
+          row_id?: string;
+          value?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "database_removed_cells_change_id_fkey";
+            columns: ["change_id"];
+            isOneToOne: false;
+            referencedRelation: "database_changes";
             referencedColumns: ["id"];
           },
         ];
@@ -645,6 +766,7 @@ export type Database = {
           lock_user_id: string | null;
           table_id: string;
           values: NonNullable<Json>;
+          xrag_origin_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -657,6 +779,7 @@ export type Database = {
           lock_user_id?: string | null;
           table_id: string;
           values?: NonNullable<Json>;
+          xrag_origin_id?: string | null;
         };
         Update: {
           created_at?: string;
@@ -668,6 +791,7 @@ export type Database = {
           lock_user_id?: string | null;
           table_id?: string;
           values?: NonNullable<Json>;
+          xrag_origin_id?: string | null;
         };
         Relationships: [
           {
@@ -686,6 +810,7 @@ export type Database = {
           database_id: string;
           id: string;
           name: string;
+          xrag_origin_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -694,6 +819,7 @@ export type Database = {
           database_id: string;
           id?: string;
           name: string;
+          xrag_origin_id?: string | null;
         };
         Update: {
           columns?: NonNullable<Json>;
@@ -701,6 +827,7 @@ export type Database = {
           database_id?: string;
           id?: string;
           name?: string;
+          xrag_origin_id?: string | null;
         };
         Relationships: [
           {
@@ -1213,6 +1340,91 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      repository_file_versions: {
+        Row: {
+          agent_id: string | null;
+          agent_name: string | null;
+          created_at: string;
+          entry_id: string;
+          id: string;
+          is_trash_entry: boolean | null;
+          parts: string[] | null;
+          path: string;
+          pending_import_id: string | null;
+          pending_source: Json | null;
+          removed_by: string | null;
+          removed_by_agent: string | null;
+          removed_by_agent_name: string | null;
+          removed_by_name: string | null;
+          repository_id: string;
+          size: number;
+          trash_id: string | null;
+          trashed_at: string | null;
+          user_id: string | null;
+          user_name: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          agent_id?: string | null;
+          agent_name?: string | null;
+          created_at?: string;
+          entry_id?: string;
+          id?: string;
+          is_trash_entry?: never;
+          parts?: string[] | null;
+          path: string;
+          pending_import_id?: string | null;
+          pending_source?: Json | null;
+          removed_by?: string | null;
+          removed_by_agent?: string | null;
+          removed_by_agent_name?: string | null;
+          removed_by_name?: string | null;
+          repository_id: string;
+          size: number;
+          trash_id?: string | null;
+          trashed_at?: string | null;
+          user_id?: string | null;
+          user_name?: string | null;
+        };
+        Update: {
+          agent_id?: string | null;
+          agent_name?: string | null;
+          created_at?: string;
+          entry_id?: string;
+          id?: string;
+          is_trash_entry?: never;
+          parts?: string[] | null;
+          path?: string;
+          pending_import_id?: string | null;
+          pending_source?: Json | null;
+          removed_by?: string | null;
+          removed_by_agent?: string | null;
+          removed_by_agent_name?: string | null;
+          removed_by_name?: string | null;
+          repository_id?: string;
+          size?: number;
+          trash_id?: string | null;
+          trashed_at?: string | null;
+          user_id?: string | null;
+          user_name?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "repository_file_versions_pending_import_id_fkey";
+            columns: ["pending_import_id"];
+            isOneToOne: false;
+            referencedRelation: "xrag_import_transactions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "repository_file_versions_repository_id_fkey";
+            columns: ["repository_id"];
+            isOneToOne: false;
+            referencedRelation: "databases";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       scheduled_jobs: {
         Row: {
@@ -2129,14 +2341,27 @@ export type Database = {
         Args: { user_role: string; visibility: string };
         Returns: boolean;
       };
+      cancel_repository_trash: { Args: { p_id: string }; Returns: undefined };
+      capture_repository_version: {
+        Args: {
+          p_id: string;
+          p_parts: string[];
+          p_path: string;
+          p_repository: string;
+        };
+        Returns: undefined;
+      };
       change_database_row: {
         Args: {
+          p_activity_id?: string;
+          p_agent_id?: string;
           p_columns?: Json;
           p_database_id: string;
           p_operation: string;
           p_row_id: string;
           p_table_id: string;
           p_token?: string;
+          p_undo_of?: string;
           p_user_id: string;
           p_values?: Json;
         };
@@ -2351,6 +2576,13 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      expire_repository_versions: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          bucket: string;
+          object_path: string;
+        }[];
+      };
       expired_xrag_exports: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2514,6 +2746,18 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
       };
+      publish_repository_change: {
+        Args: {
+          p_agent?: string;
+          p_move_from?: string;
+          p_path: string;
+          p_repository: string;
+          p_restore?: string;
+          p_trash?: string;
+          p_user: string;
+        };
+        Returns: undefined;
+      };
       purge_chat_task_snapshots: {
         Args: { p_document_name: string };
         Returns: undefined;
@@ -2555,13 +2799,16 @@ export type Database = {
       };
       replace_database_columns: {
         Args: {
+          p_agent_id?: string;
           p_columns: Json;
           p_database_id: string;
           p_removed_id?: string;
           p_revision: string;
           p_table_id: string;
+          p_undo_of?: string;
+          p_user_id: string;
         };
-        Returns: undefined;
+        Returns: string;
       };
       replace_file_index: {
         Args: {
@@ -2575,6 +2822,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      repository_source_objects: { Args: { p_path: string }; Returns: Json };
       reserve_xrag_import: {
         Args: {
           p_id: string;
@@ -2639,6 +2887,7 @@ export type Database = {
         Args: { p_box_id: string; p_model_identifier: string };
         Returns: undefined;
       };
+      xrag_database_snapshot: { Args: { p_id: string }; Returns: Json };
       xrag_import_base_path: { Args: { p_path: string }; Returns: string };
       xrag_object_is_retained: {
         Args: { p_object_id: string };

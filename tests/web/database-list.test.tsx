@@ -34,6 +34,33 @@ vi.mock(
 vi.mock("../../apps/web/app/(main)/_actions/updateFavorite", () => ({
   updateFavorite: vi.fn(),
 }));
+vi.mock("../../apps/web/app/(main)/app/xrag/_actions/exportXRAG", () => ({
+  exportXRAG: vi.fn(),
+}));
+vi.mock(
+  "../../apps/web/app/(main)/app/xrag/_actions/getXRAGPackageOptions",
+  () => ({
+    getXRAGPackageOptions: vi.fn(),
+  }),
+);
+vi.mock(
+  "../../apps/web/app/(main)/app/xrag/_actions/addXRAGPackageItem",
+  () => ({
+    addXRAGPackageItem: vi.fn(),
+  }),
+);
+vi.mock(
+  "../../apps/web/app/(main)/app/xrag/_actions/getResourceIdentity",
+  () => ({
+    getResourceIdentity: vi.fn(),
+  }),
+);
+vi.mock(
+  "../../apps/web/app/(main)/app/xrag/_actions/setResourceIdentity",
+  () => ({
+    setResourceIdentity: vi.fn(),
+  }),
+);
 
 beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({
@@ -139,6 +166,41 @@ it("offers the same resource actions from the info view", () => {
   );
   fireEvent.click(screen.getByText("labelRemoveFavorite"));
   expect(client.execute).toHaveBeenCalledWith({ ...favorites, favorites: [] });
+  fireEvent.click(screen.getByText("labelExport"));
+  expect(client.execute).toHaveBeenLastCalledWith({
+    kind: "database",
+    id: database.id,
+  });
+  expect(screen.getByText("labelAdd")).toBeTruthy();
+});
+it("keeps database export and package actions out of previews and non-admin views", () => {
+  const view = render(
+    <DatabaseInfo database={database} workspace={workspace} preview />,
+  );
+  expect(screen.queryByText("labelExport")).toBeNull();
+  expect(screen.queryByText("labelAdd")).toBeNull();
+  view.rerender(
+    <DatabaseInfo
+      database={database}
+      workspace={{ ...workspace, claim: "editor" }}
+    />,
+  );
+  expect(screen.getByText("labelOpen")).toBeTruthy();
+  expect(screen.queryByText("labelExport")).toBeNull();
+  expect(screen.queryByText("labelAdd")).toBeNull();
+});
+it("loads an existing database's XRAG identity from its settings", () => {
+  client.params.set("view", "settings");
+  render(
+    <SidebarProvider>
+      <DatabaseEditor {...props} initial={database} />
+    </SidebarProvider>,
+  );
+  expect(screen.getByLabelText("labelGlobalId")).toBeTruthy();
+  expect(client.execute).toHaveBeenCalledWith({
+    kind: "database",
+    id: database.id,
+  });
 });
 it("keeps an invalid or failed create draft, then navigates on success", async () => {
   client.params.set("view", "settings");
@@ -148,6 +210,7 @@ it("keeps an invalid or failed create draft, then navigates on success", async (
     </SidebarProvider>
   );
   const ui = render(view);
+  expect(screen.queryByText("labelGlobalId")).toBeNull();
   fireEvent.click(screen.getByText("labelCreate"));
   expect(screen.getByText("errorName")).toBeTruthy();
   expect(client.execute).not.toHaveBeenCalled();

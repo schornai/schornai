@@ -97,6 +97,27 @@ beforeEach(() => {
   };
 });
 describe("StorageViewOptionsDropdown", () => {
+  it("shows repository trash only to writers and requests all folders", async () => {
+    const storage = {
+      type: "documentRepository",
+      workspaceId: "workspace",
+      documentRepositoryId: "repository",
+    };
+    mocks.preferences.storage = storage;
+    mocks.preferences.canWrite = false;
+    const { rerender } = render(<StorageViewOptionsDropdown />);
+    fireEvent.click(screen.getByRole("button", { name: "labelOptions" }));
+    await screen.findByRole("menu");
+    expect(screen.queryByRole("menuitem", { name: "labelTrash" })).toBeNull();
+    mocks.preferences.canWrite = true;
+    rerender(<StorageViewOptionsDropdown />);
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "labelTrash" }),
+    );
+    await screen.findByRole("dialog");
+    expect(client.execute).toHaveBeenCalledWith({ storage, path: undefined });
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  });
   it("offers and selects column browsing for document repositories", async () => {
     mocks.preferences.storage = {
       type: "documentRepository",
@@ -117,6 +138,7 @@ describe("StorageViewOptionsDropdown", () => {
     render(<StorageViewOptionsDropdown />);
     fireEvent.click(screen.getByRole("button", { name: "labelOptions" }));
     await screen.findByRole("menu");
+    expect(screen.queryByRole("menuitem", { name: "labelTrash" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "labelSaveView" }));
     expect(mocks.save).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "labelReset" }));

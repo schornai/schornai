@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Für semantische Suche: ein Embedding-Modell; für Audio und Video: ein Transkriptor."
   status: "verfügbar"
-  last_verified: "2026-12-03"
+  last_verified: "2026-12-20"
   source_files:
     [
       "apps/web/app/(main)/app/documents/[documentRepositoryId]/_components/DocumentRepositoryEditorSettingsAppearance.tsx",
@@ -33,7 +33,7 @@ Unter **Suchindex** schaltest du Schlüsselwortsuche und semantische Suche unabh
 
 Unter **Transkriptor** wählst du die Konfiguration für neue Audio- und Videodateien. Ein zugeordneter Transkriptor ermöglicht außerdem die direkte [Aufnahme](../transcribe/aufnahme.md).
 
-Nach einem Modell- oder Transkriptorwechsel öffne eine vorhandene Datei und prüfe Textvorschau und Suchergebnisse. Um eine Datei mit der neuen Konfiguration zu verarbeiten, wähle in ihrem Aktionsmenü **Erneut verarbeiten**. Lade manuelle Textkorrekturen vorher herunter: Die erneute Verarbeitung ersetzt sie. Für die gesamte Ablage gibt es keinen gemeinsamen Neuverarbeitungsbefehl.
+Nach einem Modell- oder Transkriptorwechsel öffne eine vorhandene Datei und prüfe Textvorschau und Suchergebnisse. Um eine Datei mit der neuen Konfiguration zu verarbeiten, wähle in ihrem Aktionsmenü **Erneut verarbeiten**. Die erneute Verarbeitung ersetzt manuelle Textkorrekturen. Den vorherigen Stand kannst du im [Versionsverlauf](files.md#eine-frühere-version-wiederherstellen) wiederherstellen. Für die gesamte Ablage gibt es keinen gemeinsamen Neuverarbeitungsbefehl.
 
 ## Allgemeine Einstellungen
 
@@ -45,10 +45,10 @@ Rücksetzsymbole verwerfen einzelne Änderungen. **Änderungen verwerfen** setzt
 
 **Als neue Dokumentenablage speichern** kopiert die Konfiguration in eine leere Ablage. Übertrage die benötigten Dateien anschließend mit [Kopieren](files.md#kopieren-und-verschieben) oder lade sie in die neue Ablage hoch.
 
-**Dokumentenablage löschen** entfernt die Ressource nach Bestätigung und kann in der Oberfläche nicht rückgängig gemacht werden. Lade benötigte Dateien vorher herunter und entferne die Verbindung aus betroffenen Agentenrollen. Für die Bereinigung verbliebener Storage-Objekte und Backups ist die Betriebsadministration zuständig.
+**Dokumentenablage löschen** entfernt die gesamte Ressource nach Bestätigung. Dabei gehen auch die Versionsverläufe und der Papierkorb dieser Ablage verloren. Die 30-Tage-Frist gilt nur für einzelne Dateien innerhalb einer bestehenden Ablage. Das Löschen der Ablage kannst du in der Oberfläche nicht rückgängig machen. Lade benötigte Dateien vorher herunter und entferne die Verbindung aus betroffenen Agentenrollen. Für die Bereinigung verbliebener Storage-Objekte und Backups ist die Betriebsadministration zuständig.
 
 ## Zugehörige MCP-Werkzeuge
 
 **Mindeststufe:** Arbeitsplatzadministrator:in. `platform_repositories_list` liest zugängliche Ablagen ab Benutzerstufe. `platform_repository_create`, `platform_repository_update` und `platform_repository_delete` verwalten Ablagen; Änderungen prüfen Quell- und Zielarbeitsplatz. Bei einem externen Embedding-Modell übergibst du dessen Kennung und Vektordimension im semantischen Index. `platform_documents_search` nutzt den konfigurierten Anbieter ab Benutzerstufe mit Lesezugriff auf die Ablage.
 
-Verbindung und gemeinsame Berechtigungsregeln: [Plattformzugriff](../../agent/edit/plattformzugriff.md).
+`platform_repository_delete` entfernt auch die Versionsverläufe und den Papierkorb der Ablage. Für einzelne Dateien stehen `platform_file_history` und `platform_file_restore` zum Auflisten und Wiederherstellen der gespeicherten Stände ab **Bearbeiter:in** mit Schreibrechten zur Verfügung. Die [Dateianleitung](files.md#zugehörige-mcp-werkzeuge) erklärt Fristen und Grenzen. Die gemeinsamen Berechtigungsregeln stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).

@@ -18,11 +18,24 @@ meta:
     - "apps/web/app/(main)/app/databases/page.tsx"
     - "apps/web/app/(main)/app/databases/_components/DatabaseList.tsx"
     - "apps/web/app/(main)/app/databases/_components/DatabaseInfo.tsx"
+    - "apps/web/app/(main)/app/databases/_components/DatabaseIconGroupActions.tsx"
+    - "apps/web/app/_components/xrag/XRAGObjectActions.tsx"
+    - "apps/web/app/_components/xrag/XRAGIdentitySettings.tsx"
+    - "apps/web/app/(main)/app/xrag/_components/XRAGTransfer.tsx"
+    - "packages/database/src/xrag/getDatabaseExport.ts"
+    - "packages/database/src/xrag/resolveDatabaseReferences.ts"
+    - "packages/realtime/src/platform/xragTools.ts"
+    - "packages/realtime/src/platform/automationTools.ts"
+    - "supabase/migrations/20261220150000_automation_database_events.sql"
+    - "supabase/migrations/20261220151000_xrag_databases.sql"
     - "apps/web/app/(main)/app/databases/_components/DatabaseEditor.tsx"
     - "apps/web/app/(main)/app/databases/_actions/saveDatabase.ts"
     - "apps/web/app/(main)/app/databases/_actions/deleteDatabase.ts"
     - "apps/web/app/(main)/app/databases/[databaseId]/page.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseView.tsx"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseHistory.tsx"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_actions/getDatabaseChanges.ts"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_actions/undoDatabaseChange.ts"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseGrid.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseColumnView.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseColumnEditor.tsx"
@@ -37,6 +50,8 @@ meta:
     - "packages/database/src/database/saveColumn.ts"
     - "packages/database/src/database/replaceDatabaseColumns.ts"
     - "packages/database/src/database/requireDatabaseAccess.ts"
+    - "packages/database/src/database/getDatabaseChanges.ts"
+    - "packages/database/src/database/undoDatabaseChange.ts"
     - "packages/database/src/database/uploadDatabaseAttachment.ts"
     - "packages/realtime/src/platform/databaseTools.ts"
     - "packages/realtime/src/platform/profileTools.ts"
@@ -45,6 +60,7 @@ meta:
     - "apps/realtime/src/chat/tools/database/tools.ts"
     - "supabase/migrations/20261218230333_workspace_databases.sql"
     - "supabase/migrations/20261218231159_database_attachment_lifecycle.sql"
+    - "supabase/migrations/20261220134141_database_change_history.sql"
 ---
 
 # Datenbanken
@@ -90,7 +106,11 @@ Um die Einstellungen einer Spalte zu ändern, klicke auf die Spaltenüberschrift
 | Datum, Uhrzeit, Dauer                          | Wähle Datum oder Uhrzeit. Gib eine Dauer in ganzen Sekunden ein. Die Vorschau zeigt Stunden, Minuten und Sekunden.                                                                                                |
 | Verknüpfung zu einem Datensatz                 | Wähle eine Zieltabelle derselben Datenbank. In der Zelle wählst du dann eine Zeile dieser Tabelle, etwa den Film zur Kritik.                                                                                      |
 
-Für Zahl, Währung und Prozent kannst du **Standardwert**, **Minimum** und **Maximum** unabhängig festlegen. Der Standardwert gilt für neue Zeilen. Eine geleerte Zelle bleibt leer. Die Vorschau verwendet die eingestellte Sprache. Mit einer festen Anzahl an Nachkommastellen rundet sie kaufmännisch. **Anzeigeeinheit** kürzt auf Tausend (k), Million (M) oder Milliarde (G). Bei zwei Nachkommastellen und Tausend erscheint 12 345 auf Deutsch als 12,35k. Der gespeicherte Wert bleibt vollständig erhalten.
+Für Zahl, Währung und Prozent kannst du **Standardwert**, **Minimum** und **Maximum** unabhängig festlegen. Der Standardwert gilt für neue Zeilen. Eine geleerte Zelle bleibt leer.
+
+Um Jahreszahlen wie **2025** ohne Trennzeichen anzuzeigen, öffne **Jahr → Spalte bearbeiten**, schalte **Tausendertrennzeichen anzeigen** aus und wähle **Speichern**. Diese Einstellung gilt für die ganze Spalte und ist für Zahl, Währung und Prozent verfügbar. Sie ändert weder die Werte noch die Sortierung.
+
+Die Vorschau verwendet die eingestellte Sprache. Mit einer festen Anzahl an Nachkommastellen rundet sie kaufmännisch. **Anzeigeeinheit** kürzt auf Tausend (k), Million (M) oder Milliarde (G). Bei zwei Nachkommastellen und Tausend erscheint 12 345 auf Deutsch als 12,35k. Der gespeicherte Wert bleibt vollständig erhalten.
 
 Ein hochgeladener Anhang ist erst nach dem Speichern der Zelle für den Arbeitsplatz abrufbar. Ungespeicherte Uploads verfallen nach einer Stunde. Öffne gespeicherte Dateien über den Dateinamen.
 
@@ -124,7 +144,23 @@ Mit **Ansicht speichern** speicherst du die Darstellung verknüpfter Spalten, Si
 
 Änderungen erscheinen bei bestehender Live-Verbindung automatisch. Sobald du eine Zelle öffnest, sperrt die App die ganze Zeile. Schloss und Profilbild zeigen anderen, wer sie gerade bearbeitet. Andere Zeilen bleiben frei. **Speichern** oder **Abbrechen** gibt die Zeile wieder frei. Der Editor erneuert die Sperre alle 20 Sekunden. Nach einem Verbindungsabbruch läuft sie spätestens 60 Sekunden nach der letzten Erneuerung aus. Kopiere bei einer abgelaufenen Sperre deine Eingabe und öffne die Zelle erneut.
 
-**Löschen ist endgültig.** Über das Kreuz am Zeilenende entfernst du den Datensatz. Löse zuerst Verknüpfungen, die aus anderen Zeilen auf ihn zeigen. **Spalte löschen** entfernt auch alle Werte dieser Spalte. Warte bei gesperrten Zeilen, bis die Bearbeitung beendet ist. Über **Datenbank bearbeiten → Datenbank löschen** entfernst du alle Tabellen und Datensätze. Verbundene Agenten verlieren den Zugriff.
+Über das Kreuz am Zeilenende entfernst du den Datensatz. Löse zuerst Verknüpfungen, die aus anderen Zeilen auf ihn zeigen. **Spalte löschen** entfernt auch alle Werte dieser Spalte. Warte bei gesperrten Zeilen, bis die Bearbeitung beendet ist.
+
+## Eine Änderung rückgängig machen
+
+Ein Agent hat die Bewertung eines Films geändert und du hast danach den Titel korrigiert. Wenn du die Bewertung zurücknimmst, bleibt deine Korrektur am Titel erhalten.
+
+1. Öffne den gewünschten Tabellenreiter. Wähle oben rechts das Uhrsymbol **Änderungsverlauf**. Dafür brauchst du mindestens die Rolle **Bearbeiter:in**.
+2. Suche die Änderung anhand von Zeitpunkt, Person und früheren Werten. Bei Änderungen durch einen schorn.ai-Agenten steht neben der Person auch der Agent. Unter **Ältere Änderungen** blätterst du zurück.
+3. Wähle beim passenden Eintrag **Rückgängig**, prüfe die Änderungen und bestätige. Hat ein Vorgang mehrere Zellen geändert, werden sie gemeinsam zurückgesetzt. Die Rücknahme erscheint als neuer Eintrag.
+
+![Verlauf der Tabelle Film mit früheren und neuen Werten, Bearbeiter:innen und dem Agenten Kinoassistent](../assets/datenbank-verlauf.png)
+
+Wurde eine betroffene Zelle später erneut geändert, schützt die App diese Eingabe. Das gilt auch, wenn jemand inzwischen wieder denselben Wert eingetragen hat. Du kannst im Verlauf zuerst die neuere Änderung zurücknehmen und danach die ältere. Spätere Änderungen an anderen Zellen bleiben erhalten.
+
+Du kannst auch hinzugefügte oder gelöschte Zeilen zurücknehmen. Für Änderungen an Spalten brauchst du Administrationsrechte im Arbeitsplatz. Dabei vergleicht die App alle Einstellungen der betroffenen Spalten. Gesperrte Zeilen, fehlende Verknüpfungen oder Werte, die nicht mehr zur Spalte passen, können eine Rücknahme verhindern.
+
+Der Verlauf erfasst Änderungen an Zeilen und Spalten ab Einführung der Funktion. Gespeicherte Anhänge bleiben für die Wiederherstellung erhalten. **Datenbank bearbeiten → Datenbank löschen** entfernt die gesamte Datenbank samt Tabellen und Verlauf endgültig. Verbundene Agenten verlieren den Zugriff.
 
 ## Einen Agenten verbinden
 
@@ -134,7 +170,19 @@ Wähle im [Rolleneditor](../agent/edit/rollen.md#datenbank-anbinden) **Werkzeuge
 
 Beschreibe im Prompt, wie der Agent bestehende Datensätze finden und verknüpfen soll. Für ein Filmtagebuch kann er zuerst nach Titel und Erscheinungsjahr suchen, einen fehlenden Film anlegen und dessen Zeilen-ID in Kritik und Check-in übernehmen. Bitte ihn, fehlende Angaben offen zu lassen.
 
-Solange eine Verbindung besteht, ersetzt sie für diese Rolle die allgemeinen Datenbankwerkzeuge des Plattformzugriffs. Das Senden von Nachrichten und das Fortsetzen fehlgeschlagener Chats über den Plattformzugriff erfordern dann eine Bestätigung, weil der Zielagent andere Rechte haben kann. Nach Entfernen der letzten Verbindung kann wieder ein umfassenderer Plattformzugriff gelten. Beim [XRAG-Export](../settings/xrag.md) werden lokale Datenbankverbindungen ausgelassen. Prüfe nach einem Import die Verbindungen und den Plattformzugriff.
+Solange eine Verbindung besteht, ersetzt sie für diese Rolle die allgemeinen Datenbankwerkzeuge des Plattformzugriffs. Das Senden von Nachrichten und das Fortsetzen fehlgeschlagener Chats über den Plattformzugriff erfordern dann eine Bestätigung, weil der Zielagent andere Rechte haben kann. Nach Entfernen der letzten Verbindung kann wieder ein umfassenderer Plattformzugriff gelten.
+
+## Eine Automation mit einer Zeile starten
+
+Unter [Apps → Automationen → Auslöser → Datenbank](automation.md#zeilenereignisse) wählst du die Tabelle und bestimmst, ob neue, geänderte oder gelöschte Zeilen einen Chat starten. Die Nachricht enthält die IDs des betroffenen Datensatzes und der Änderung. Damit der Agent die aktuellen Werte lesen kann, verbinde ihn mit der Tabelle. Auch Änderungen durch Agenten zählen. Damit keine Schleifen entstehen, lösen Änderungen in einem durch ein Zeilenereignis gestarteten Chat keine weiteren Zeilenautomationen aus. XRAG-Importe lösen ebenfalls keine Zeilenautomationen aus.
+
+## Datenbank als XRAG übertragen
+
+Als Arbeitsplatzadministrator:in kannst du über das Infosymbol **XRAG exportieren** wählen. Das Archiv enthält die gesamte Datenbank mit allen aktuellen Tabellen, Zeilen, Verknüpfungen und gespeicherten Anhängen. Der Änderungsverlauf, laufende Zeilensperren und persönliche Ansichten bleiben am bisherigen Arbeitsplatz. Die globale ID findest du unter **Datenbank bearbeiten → Einstellungen**.
+
+Wähle **Zu XRAG-Paket hinzufügen**, um auch verbundene Agenten auszuwählen. Eine eigene Automation kannst du über ihre Infoansicht ergänzen. Beim [Import in einen gemeinsamen Arbeitsplatz](../settings/xrag.md#datenbanken-mit-agenten-und-automationen-übertragen) bleiben die Verbindungen und die Tabellenfreigaben erhalten. Importierst du einen Agenten oder eine Automation separat, müssen die zugehörige Datenbank und die ausgewählten Tabellen bereits am Ziel vorhanden sein.
+
+**Wenn du das Ersetzen bestätigst, überschreibst du die gesamte Zieldatenbank. Auch ihr Änderungsverlauf geht verloren.** Sichere den aktuellen Stand vorab per Einzelexport. Bei gesperrten Zeilen musst du warten, bis die Bearbeitung abgeschlossen ist.
 
 ## Plattform-MCP und Agentenwerkzeuge
 
@@ -147,6 +195,9 @@ Der [Plattformzugriff](../agent/edit/plattformzugriff.md) über `/mcp` erfordert
 | `platform_database_attachment_download`                                                                                    | `user`       | Gespeicherten Anhang aus der Tabelle über seinen Pfad in Base64-Blöcken herunterladen.                                                                                             |
 | `platform_database_attachment_upload`                                                                                      | `editor`     | Bis 1 MiB pro Datei hochladen. Die zurückgegebenen Dateiangaben anschließend mit einem Zeilenwerkzeug speichern.                                                                   |
 | `platform_database_row_add`, `platform_database_row_update`, `platform_database_row_delete`                                | `editor`     | Eine Zeile anlegen, angegebene Zellen ändern oder die Zeile löschen. Sperren und Verknüpfungen gelten auch hier.                                                                   |
+| `platform_database_changes`                                                                                                | `editor`     | Verlauf einer Tabelle mit früheren Werten, Person und ggf. Agent lesen. Standardmäßig 50, höchstens 100 Einträge pro Aufruf. Mit `offset` weiterblättern.                          |
+| `platform_database_row_undo`                                                                                               | `editor`     | Einen Zeilenvorgang über die `changeId` aus dem Verlauf zurücknehmen. Spätere Änderungen an anderen Zellen bleiben erhalten.                                                       |
+| `platform_database_column_undo`                                                                                            | `workspace`  | Einen Spaltenvorgang über die `changeId` zurücknehmen. Die wiederhergestellte Struktur muss zu den vorhandenen Daten passen.                                                       |
 | `platform_database_save`, `platform_database_delete`                                                                       | `workspace`  | Datenbank anlegen, Einstellungen ändern oder die Datenbank samt Inhalt löschen. Der Arbeitsplatz bleibt fest.                                                                      |
 | `platform_database_table_add`                                                                                              | `workspace`  | Eine leere Tabelle hinzufügen.                                                                                                                                                     |
 | `platform_database_column_save`, `platform_database_column_delete`                                                         | `workspace`  | Spalten anlegen, kompatible Änderungen speichern oder die Spalte samt Werten löschen.                                                                                              |
@@ -155,10 +206,20 @@ Der [Plattformzugriff](../agent/edit/plattformzugriff.md) über `/mcp` erfordert
 | `platform_agent_create`, `platform_agent_update`                                                                           | `workspace`  | Verbindungen unter `roles[].databaseMounts` konfigurieren. Erfordert Administrationsrechte im Agenten-Arbeitsplatz und Zugriff auf die ausgewählten Tabellen.                      |
 | `platform_favorites_get`, `platform_favorites_update`, `platform_view_preferences_get`, `platform_view_preferences_update` | `user`       | Eigene Favoriten und Ansichten lesen oder speichern. Dadurch entstehen keine zusätzlichen Rechte.                                                                                  |
 
+Bei `platform_database_column_save` blendet `column.useGrouping: false` die Tausendertrennzeichen für Zahl, Währung und Prozent aus. Ohne diese Angabe gilt die sprachübliche Formatierung.
+
 Für eine Datumsspalte verknüpft `platform_database_column_save` über `column.timeColumnId` eine freie Uhrzeitspalte derselben Tabelle. Alternativ legt `newTimeColumnName` auf der obersten Ebene die Uhrzeitspalte im selben Vorgang an. Lass beim Speichern der Datumsspalte beide Angaben weg, um die Verknüpfung zu lösen. Die Zeilenwerkzeuge lesen und schreiben weiterhin zwei Werte unter eigenen Spalten-IDs. Übergib Änderungen an beiden Werten in einem Aufruf, etwa `2027-01-15` für das Datum und `19:30` für die Uhrzeit. Mit `null` leerst du die jeweilige Zelle.
 
 Für eine Datenbanktabelle verwenden die beiden Werkzeuge für Ansichten die ID `/app/databases/{databaseId}/{tableId}`. Das Feld `columns` enthält je Spalte `id` und `hidden` in der gewünschten Reihenfolge. Mit `separateTime: true` am Eintrag der Datumsspalte erscheint die verknüpfte Uhrzeit separat. Andernfalls gilt die Sichtbarkeit der Datumsspalte für beide Werte. Fehlende eigenständige Spalten erscheinen rechts und sichtbar. Mit `columns: []` stellst du die ursprüngliche Spaltenansicht wieder her.
 
-In einer verbundenen Agentenrolle lesen `database-list` und `database-read` ab **Benutzer:in** die freigegebene Struktur und Zeilen. Ab **Bearbeiter:in** können `database-add-row`, `database-update-row` und `database-delete-row` je nach Regel Zeilen anlegen, ändern oder löschen. Bei **Vor Änderungen nachfragen** ist pro Schreibvorgang eine [Freigabe](../agent/chat/freigaben.md#datenbankzeilen) nötig. Diese Werkzeuge übertragen keine Dateien und ändern keine Tabellenstruktur.
+In einer verbundenen Agentenrolle lesen `database-list` und `database-read` ab **Benutzer:in** die freigegebene Struktur und Zeilen. Ab **Bearbeiter:in** können `database-add-row`, `database-update-row` und `database-delete-row` je nach Regel Zeilen anlegen, ändern oder löschen. Bei **Vor Änderungen nachfragen** ist pro Schreibvorgang eine [Freigabe](../agent/chat/freigaben.md#datenbankzeilen) nötig. Diese Werkzeuge übertragen keine Dateien und ändern keine Tabellenstruktur. Die Rollenverbindung gibt nur aktuelle Zeilen frei. Frühere und gelöschte Werte bleiben damit geschützt. Die Änderungen des Agenten kannst du im Verlauf der App zurücknehmen.
 
 Die Zeilensperre gehört zur Bearbeitungssitzung im Browser. Werkzeuge schreiben jeweils in einem Vorgang und können fremde Sperren weder übernehmen noch freigeben. Die Live-Verbindung aktualisiert die App. Externe MCP-Clients können Zeilen erneut abrufen, aber derzeit keine Änderungen abonnieren.
+
+Mit `platform_automation_save` richtest du [Zeilenereignisse](automation.md#plattform-mcp-und-agentenwerkzeuge) ein. Dafür brauchst du die Stufe `editor`, Bearbeitungsrechte im Arbeitsplatz des Agenten und Lesezugriff auf die Tabelle. Wähle `trigger.type: "database"`, `databaseId`, `tableId` und unter `events` die passenden Werte `created`, `updated` und `deleted`. Ein schorn.ai-Agent braucht zum Speichern deine Bestätigung.
+
+Für den [XRAG-Transfer](../settings/xrag.md#zugehörige-mcp-werkzeuge) brauchst du die Stufe `workspace` und Administrationsrechte im jeweiligen Arbeitsplatz. Verwende `kind: "database"` und die lokale Datenbank-ID.
+
+- `platform_xrag_identity_get` und `platform_xrag_identity_set` lesen bzw. ändern die globale ID. Beim Ändern muss die bisherige ID übereinstimmen.
+- `platform_xrag_export` exportiert die gesamte Datenbank. `platform_xrag_related_objects` zeigt verbundene Agenten. `platform_xrag_saved_package_add` nimmt die Auswahl und ausdrücklich ausgewählte Verbindungen in ein eigenes Paket auf. `platform_xrag_saved_package_export` startet den Export, `platform_xrag_export_download` liefert nach Abschluss einen Downloadlink. Rollen mit direkter Datenbankverbindung können keine Datenbanken einzeln exportieren, ihre globale ID verwalten oder sie zu Paketen hinzufügen. Beim Export und Download gespeicherter Pakete brauchen sie deine Bestätigung.
+- `platform_xrag_preview` prüft die Auswahl. `platform_xrag_import` übernimmt sie mit bestätigten Ersetzungen in einen administrierten Arbeitsplatz. Ein neuer Arbeitsplatz oder Pakete mit Modellen erfordern `platform_xrag_import_admin` mit globalen Administrationsrechten und der Stufe `admin`. Agenten brauchen für beide Importwerkzeuge deine Bestätigung.

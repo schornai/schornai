@@ -8,7 +8,7 @@ meta:
   role_scope: "Dokumentation"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-12-19"
+  last_verified: "2026-12-20"
   source_files:
     [
       "tests/visual/storybook.visual.spec.mjs",
@@ -19,7 +19,7 @@ meta:
 
 # Bildverzeichnis und Herkunft
 
-Die beiden Datenbankabbildungen stammen aus dem lokalen Storybook vom 19. Dezember 2026 mit Chromium unter Linux ARM64 im hellen Modus. Die übrigen schorn.ai-Abbildungen stammen aus dem lokalen Storybook vom 15. Dezember 2026. Sie zeigen die deutsche Oberfläche im hellen Modus mit Beispieldaten. Die Aufnahmen wurden in Chromium auf macOS mit zweifacher Pixeldichte erstellt. Die Bildausschnitte zeigen die beschriebenen Bedienelemente mit einem kleinen Rand.
+Die Abbildungen zeigen die deutsche Oberfläche im hellen Modus mit Beispieldaten aus dem lokalen Storybook. Die Datenbankabbildungen einschließlich Zeilenereignissen und XRAG-Ersetzung entstanden am 19. und 20. Dezember 2026 in Chromium unter Linux ARM64, die Dateiansichten für Optionen, Versionsverlauf und Papierkorb am 20. Dezember 2026 im selben System mit zweifacher Pixeldichte. Die übrigen schorn.ai-Abbildungen stammen vom 15. Dezember 2026 aus Chromium auf macOS mit zweifacher Pixeldichte. Die Bildausschnitte zeigen die beschriebenen Bedienelemente mit einem kleinen Rand.
 
 Namen wie „Beispiel“, unbekannte Modelle und Uploadstände stammen aus den Testdaten. Verwende bei der Einrichtung die URLs, Modelle und Arbeitsplätze deiner eigenen Instanz.
 
@@ -40,6 +40,7 @@ Namen wie „Beispiel“, unbekannte Modelle und Uploadstände stammen aus den T
 | [arbeitsplatz.png](../assets/arbeitsplatz.png)                         | `web-main-workspace-workspacecard--default`                                                  | Arbeitsplatzkarte in Steingrau.                                      |
 | [aufgaben.png](../assets/aufgaben.png)                                 | `web-settings-tasks-tasktable--default`                                                      | Leerer Aufgabenstapel.                                               |
 | [aufnahme.png](../assets/aufnahme.png)                                 | `web-audiorecorder--preview`                                                                 | Vorschau einer fertigen Aufnahme.                                    |
+| [automation-datenbank.png](../assets/automation-datenbank.png)         | `web-main-app-automation-automationeditor--database`                                         | Datenbank mit drei aktivierten Zeilenereignissen.                    |
 | [benutzerliste.png](../assets/benutzerliste.png)                       | `web-settings-settings-user-userlist--default`                                               | Anmeldeverfahren und letzte Anmeldung.                               |
 | [berechtigungen.png](../assets/berechtigungen.png)                     | `web-settings-settings-user-userid-usereditpermissionlisttable--default`                     | Arbeitsplatz mit ausgewählter Berechtigung.                          |
 | [chat-eingabe.png](../assets/chat-eingabe.png)                         | `web-main-agent-agentid-activityid-chatcomposemessage--message-paused`                       | Eingabefeld mit pausierter Nachricht.                                |
@@ -47,12 +48,16 @@ Namen wie „Beispiel“, unbekannte Modelle und Uploadstände stammen aus den T
 | [chat-sprachnachricht.png](../assets/chat-sprachnachricht.png)         | `web-chat-voicemessageplayer--transcript`                                                    | Sprachnachricht mit geöffnetem Transkript.                           |
 | [chat-stapel.png](../assets/chat-stapel.png)                           | `web-main-agent-agentid-activityid-chatcomposemessagebatch--default`                         | Stapel mit einer Nachricht.                                          |
 | [chat-websuche.png](../assets/chat-websuche.png)                       | `web-main-agent-agentid-activityid-chatmessageparttoolwebsearch--search`                     | Abgeschlossene Suche mit eingeblendeter Quelle.                      |
-| [datei-optionen.png](../assets/datei-optionen.png)                     | `web-storageviewoptionsdropdown--menu-opened`                                                | Geöffnetes Optionsmenü im Hauptverzeichnis.                          |
+| [datei-optionen.png](../assets/datei-optionen.png)                     | `web-storageviewoptionsdropdown--repository-menu-opened`                                     | Optionsmenü der Ablage mit Papierkorb.                               |
+| [datei-papierkorb.png](../assets/datei-papierkorb.png)                 | `web-storagehistorydialog--trash`                                                            | Papierkorb mit Pfad und Frist zur Wiederherstellung.                 |
+| [datei-versionen.png](../assets/datei-versionen.png)                   | `web-storagehistorydialog--default`                                                          | Versionsverlauf einer Datei mit Person und Agent.                    |
 | [dateien.png](../assets/dateien.png)                                   | `web-storageview--success`                                                                   | Hauptverzeichnis während eines Uploads.                              |
 | [farbpalette.png](../assets/farbpalette.png)                           | `web-appcolorpicker--default`                                                                | Standardpalette mit Steingrau als Auswahl.                           |
 | [farbvorschau.png](../assets/farbvorschau.png)                         | `web-settings-settings-theme-themecoloreditor--cobalt`                                       | Kobaltblau mit RGB-Farbwahl und Regler für die Deckkraft.            |
 | [datenbank-agent.png](../assets/datenbank-agent.png)                   | `web-main-agent-agenteditorroledatabasemounts--tables`                                       | Unterschiedliche Berechtigungen pro Tabelle.                         |
+| [datenbank-beginn.png](../assets/datenbank-beginn.png)                 | `web-main-app-databases-databaseid-databasegrid--linked-date`                                | Verknüpfte Datums- und Uhrzeitspalten.                               |
 | [datenbank-tabelle.png](../assets/datenbank-tabelle.png)               | `web-main-app-databases-databaseid-databaseview--default`                                    | Filmtagebuch mit Tabellenreitern und Zeilensperre.                   |
+| [datenbank-verlauf.png](../assets/datenbank-verlauf.png)               | `web-main-app-databases-databaseid-databasehistory--editor`                                  | Tabellenverlauf mit Bearbeiter:innen, Agent und Rücknahme.           |
 | [favoriten.png](../assets/favoriten.png)                               | `web-main-dashboardfavorites--default`                                                       | Karte eines favorisierten Agenten.                                   |
 | [feedback.png](../assets/feedback.png)                                 | `web-feedback-errorlogs--populated`                                                          | Auswahl der Fehlermeldungen für das Feedback.                        |
 | [navigation.png](../assets/navigation.png)                             | `web-main-sidebar--default`                                                                  | Aktionsmenü des favorisierten Agenten „Beispiel“ geöffnet.           |
@@ -69,6 +74,7 @@ Namen wie „Beispiel“, unbekannte Modelle und Uploadstände stammen aus den T
 | [verlauf.png](../assets/verlauf.png)                                   | `web-main-activity-activitylisttable--default`                                               | Verlauf mit Zeitangaben und Status.                                  |
 | [volltextsuche.png](../assets/volltextsuche.png)                       | `web-storagesearchresult--default`                                                           | Datei mit gefundenem Textausschnitt.                                 |
 | [xrag.png](../assets/xrag.png)                                         | `web-settings-settings-xrag-xragupload--default`                                             | Uploadbereich für ein XRAG-Paket.                                    |
+| [xrag-datenbank-ersetzen.png](../assets/xrag-datenbank-ersetzen.png)   | `web-main-app-xrag-xragtransfer--database-replacement`                                       | Bestätigung vor dem Ersetzen einer Datenbank.                        |
 | [modelle-lokal.png](../assets/modelle-lokal.png)                       | `web-settings-models-modelsoverview--cards`                                                  | Modellübersicht als Karten.                                          |
 | [modelle-extern.png](../assets/modelle-extern.png)                     | `web-settings-models-modelsoverview--grouped-by-origin`                                      | Tabelle nach Herkunft gruppiert.                                     |
 | [cluster.png](../assets/cluster.png)                                   | `web-settings-cluster-clusteroverview--default`                                              | Übersicht mit drei Verwaltungszielen.                                |

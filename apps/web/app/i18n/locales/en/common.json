@@ -104,6 +104,9 @@
       "user": "User",
       "none": "Not authorized"
     },
+    "StorageContext": {
+      "errorUpload": "Check whether the file is already being processed and try again."
+    },
     "StorageView": {
       "placeholderSearch": "Search in this folder…"
     },
@@ -138,6 +141,10 @@
       "errorRemove": "Could not delete this item. Please try again."
     },
     "StorageDialogRemove": {
+      "labelTrash": "Move to trash",
+      "descriptionTrashFile": "You can restore “{{name}}” from “Options → Trash” for 30 days.",
+      "descriptionTrashFolder": "“{{name}}” and its subfolders will be removed. You can restore individual files from “Options → Trash” for 30 days. Empty folders are not retained.",
+      "errorRemove": "The operation could not be completed. Check which files remain and whether processing has finished.",
       "labelTitle": "Remove",
       "labelDescription": "Are you sure you want to remove \"{{name}}\"? This cannot be undone.",
       "labelCancel": "Cancel",
@@ -153,6 +160,7 @@
       "labelCreateFile": "Create file"
     },
     "StorageViewOptionsDropdown": {
+      "labelTrash": "Trash",
       "labelOptions": "Options",
       "labelView": "View",
       "labelSort": "Sort",
@@ -244,6 +252,9 @@
       "errorCreate": "The file could not be created. Check the filename and your write permissions."
     },
     "StorageFileActions": {
+      "labelHistory": "Version history",
+      "labelTrash": "Move to trash",
+      "descriptionTrash": "“{{name}}” will disappear from the repository and from search results. You can restore it from “Options → Trash” for 30 days.",
       "labelActions": "Actions for {{name}}",
       "labelDownloadOriginal": "Download original",
       "labelDownloadProcessed": "Download processed text",
@@ -269,8 +280,36 @@
       "descriptionTransferProcessingError": "The file was transferred, but processing could not be started. Open the destination file and choose “Reprocess”. Do not repeat the transfer."
     },
     "StorageObjectActions": {
+      "labelTrash": "Move to trash",
       "labelActions": "Actions for {{name}}",
       "labelDelete": "Delete folder"
+    },
+    "StorageHistoryDialog": {
+      "labelHistory": "Version history",
+      "labelTrash": "Trash",
+      "descriptionHistory": "Up to 20 previous versions of “{{path}}” are available.",
+      "descriptionTrash": "Deleted files from all folders in this repository stay in the trash for 30 days.",
+      "labelLoading": "Loading entries",
+      "labelSearch": "Search by file or person",
+      "labelNoResults": "No matching files",
+      "labelTrashEmpty": "The trash is empty",
+      "labelHistoryEmpty": "No versions saved yet",
+      "labelCurrent": "Current",
+      "labelAgent": "Agent",
+      "labelUnknownUser": "Unknown user",
+      "descriptionExpires": "Can be restored until {{date}}",
+      "labelRestore": "Restore",
+      "labelConfirm": "Restore?",
+      "descriptionConfirmTrash": "The file will return to its original location. Existing files will be left untouched.",
+      "descriptionConfirmVersion": "This version of “{{path}}” will become current. You can still access the previous version in the history.",
+      "labelCancel": "Cancel",
+      "labelRetry": "Reload",
+      "errorLoad": "Could not load entries. Check your write permissions.",
+      "errorRestore": "Could not restore the file. Check your write permissions and wait for file processing to finish.",
+      "errorCollision": "The original path is already in use. Rename or move the existing file and try again.",
+      "errorConflict": "The file has changed. Reopen the version history.",
+      "descriptionRestored": "“{{path}}” was restored.",
+      "descriptionIndexFailed": "“{{path}}” was restored, but the search index could not be updated."
     },
     "StorageFileEditor": {
       "errorRecovery": "Saving was interrupted. The previous version remains available. Your draft is kept here; try saving again to complete recovery.",
@@ -344,7 +383,11 @@
       "labelWorkspace": "Workspace",
       "labelNewWorkspace": "Create workspace",
       "labelName": "Workspace name",
-      "descriptionConfirm": "Review the included objects. Confirm each existing object you want to replace. In document repositories, files with matching names are replaced; other existing files are retained.",
+      "descriptionConfirm": "Review the included objects. Confirm each existing object you want to replace.",
+      "descriptionReplaceRepository": "In document repositories, files with matching names are replaced. Other existing files are retained.",
+      "descriptionReplaceDatabase": "Importing replaces all tables, rows and attachments in the selected databases in the target workspace. All local changes and the change history will be lost. Export the affected databases first to keep a copy of their current contents.",
+      "labelReplaceDatabase": "Replace the entire database “{{name}}” (global ID {{id}})",
+      "errorMissingReference": "A required resource is missing. Select the connected database with the required tables or check that it exists under the same global ID in the target workspace.",
       "labelReplace": "Replace “{{name}}”",
       "labelImport": "Import",
       "descriptionImported": "Import completed.",
@@ -368,6 +411,7 @@
       "descriptionWorkspace": "This workspace applies to all selected objects.",
       "kind": {
         "agent": "Agent",
+        "database": "Database",
         "documentRepository": "Document repository",
         "transcriber": "Transcriber",
         "ollamaModel": "Model",
@@ -403,8 +447,10 @@
       "descriptionNoPackages": "You don’t have any XRAG packages yet.",
       "labelRelated": "Add connected objects",
       "descriptionRelated": "Select connected objects to add as separate entries in the XRAG package.",
+      "descriptionRelatedDatabase": "A selected database includes all tables, rows and attachments, even if the agent can only access specific tables.",
       "kind": {
         "agent": "Agent",
+        "database": "Database",
         "documentRepository": "Document repository",
         "transcriber": "Transcriber",
         "model": "Model",

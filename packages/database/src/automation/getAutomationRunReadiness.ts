@@ -52,11 +52,11 @@ async function automationFileIsReady(
   )
     return true;
   const trigger = automationTriggerSchema.parse(a.trigger);
+  if (trigger.type !== "storage") return true;
   const event = z
     .object({ type: z.string(), path: z.string() })
     .parse(run.event);
   if (
-    trigger.type !== "storage" ||
     trigger.attachment === "none" ||
     event.type === "deleted" ||
     !fileNeedsProcessing(event.path)

@@ -11,6 +11,7 @@ import { query } from "./helpers/supabase";
 import { platformPreviewAgent } from "../apps/web/.storybook/platform-tool-fixtures";
 
 const databaseId = crypto.randomUUID();
+const activityId = crypto.randomUUID();
 const tableId = crypto.randomUUID();
 const rowId = crypto.randomUUID();
 const target = { databaseId, tableId };
@@ -128,7 +129,7 @@ function setup(
     platform.find((tool) => tool.name === name)!.execute(input);
   const session = (databaseMounts: DatabaseMount[], platformAccess = false) =>
     new AgentToolSession(
-      "activity",
+      activityId,
       "agent",
       {
         id: "role",
@@ -250,6 +251,7 @@ describe("connected agent databases", () => {
     ).rejects.toThrow("outside");
     const added = await execute(tools, "add-row", {
       ...target,
+      activityId: crypto.randomUUID(),
       cells: [
         { column: "Film", value: "M" },
         { column: "Sterne", value: "4.5" },
@@ -268,6 +270,8 @@ describe("connected agent databases", () => {
         p_row_id: added.rowId,
         p_operation: "add",
         p_user_id: "viewer",
+        p_agent_id: "agent",
+        p_activity_id: activityId,
         p_values: {
           [title]: "M",
           [rating]: 4.5,
@@ -396,6 +400,120 @@ describe("connected agent databases", () => {
 });
 
 describe("platform database operations", () => {
+  it("keeps historical data and schema undo within the caller's approval ceiling", async () => {
+    const user = setup("admin", "user");
+    const editor = setup("admin", "editor");
+    const admin = setup("admin", "workspace");
+    const changeId = crypto.randomUUID();
+    const change = {
+      id: changeId,
+      operation: "columns",
+      row_id: null,
+      row_label: null,
+      created_at: "2026-04-04T14:12:07Z",
+      user_id: crypto.randomUUID(),
+      user_name: "Frida",
+      agent_id: "cinema",
+      agent_name: "Kinoassistent",
+      cells: [],
+      columns_before: columns.filter((column) => column.id !== poster),
+      columns_after: columns,
+      undo_of: null,
+      undone_by: null,
+    };
+    expect(
+      user.platform.some((tool) => tool.name === "platform_database_changes"),
+    ).toBe(false);
+    expect(
+      editor.platform.some(
+        (tool) => tool.name === "platform_database_column_undo",
+      ),
+    ).toBe(false);
+    const history = query({ data: [change] });
+    editor.privileged.mockReturnValue(history);
+    expect(
+      await editor.call("platform_database_changes", { ...target, offset: 50 }),
+    ).toMatchObject([
+      {
+        id: changeId,
+        userName: "Frida",
+        agentName: "Kinoassistent",
+        columns: [{ after: { id: poster } }],
+      },
+    ]);
+    expect(history.range).toHaveBeenCalledWith(50, 99);
+    await expect(
+      editor.call("platform_database_row_undo", {
+        ...target,
+        changeId,
+        scope: "columns",
+      }),
+    ).rejects.toThrow("DATABASE_CHANGED");
+    expect(history.neq).toHaveBeenCalledWith("operation", "columns");
+    expect(editor.rpc).not.toHaveBeenCalled();
+
+    admin.context.agentId = "current-agent";
+    admin.privileged.mockReturnValueOnce(history);
+    const reversal = crypto.randomUUID();
+    admin.rpc.mockResolvedValueOnce({ data: reversal });
+    expect(
+      await admin.call("platform_database_column_undo", {
+        ...target,
+        changeId,
+        agentId: "forged",
+      }),
+    ).toEqual({ id: reversal });
+    expect(admin.rpc).toHaveBeenCalledWith(
+      "replace_database_columns",
+      expect.objectContaining({
+        p_columns: change.columns_before,
+        p_user_id: "viewer",
+        p_agent_id: "current-agent",
+        p_undo_of: changeId,
+      }),
+    );
+    editor.privileged.mockReturnValueOnce(
+      query({
+        data: [
+          {
+            ...change,
+            operation: "update",
+            row_id: rowId,
+            columns_before: [],
+            columns_after: [],
+            cells: [
+              {
+                columnId: title,
+                name: "Film",
+                before: "Metropolis",
+                after: "M",
+                type: "text",
+                targetTableId: null,
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    editor.rpc.mockResolvedValueOnce({ data: { changeId: reversal } });
+    expect(
+      await editor.call("platform_database_row_undo", {
+        ...target,
+        changeId,
+        userId: "forged",
+        agentId: "forged",
+      }),
+    ).toEqual({ id: reversal });
+    expect(editor.rpc).toHaveBeenCalledWith(
+      "change_database_row",
+      expect.objectContaining({
+        p_operation: "undo",
+        p_user_id: "viewer",
+        p_agent_id: undefined,
+        p_undo_of: changeId,
+      }),
+    );
+  });
   it("searches filenames and options beyond a page and resumes at the next matching row", async () => {
     const { call, rows } = setup();
     for (let index = 0; index < 100; index++)
@@ -455,6 +573,28 @@ describe("platform database operations", () => {
     ).rejects.toThrow("NOT_AUTHORIZED");
     expect(editor.rpc).not.toHaveBeenCalled();
   });
+  it("passes the real activity to platform tools in a native chat, ignoring forged tool arguments", async () => {
+    const { session, rpc } = setup();
+    await using chat = session([], true);
+    const tools = await chat.tools();
+    await tools.platform_database_row_delete!.execute!(
+      {
+        ...target,
+        rowId,
+        activityId: crypto.randomUUID(),
+        agentId: "forged",
+      },
+      { messages: [], toolCallId: "row-delete" },
+    );
+    expect(rpc).toHaveBeenLastCalledWith(
+      "change_database_row",
+      expect.objectContaining({
+        p_operation: "delete",
+        p_activity_id: activityId,
+        p_agent_id: "agent",
+      }),
+    );
+  });
   it("writes with authenticated business operations and ignores supplied grid lock tokens", async () => {
     const { call, rpc } = setup("admin", "editor");
     const values = { [title]: "M" };
@@ -464,6 +604,8 @@ describe("platform database operations", () => {
         rowId,
         values,
         lockToken: other,
+        activityId,
+        agentId: "forged",
       });
       expect(rpc).toHaveBeenLastCalledWith(
         "change_database_row",
@@ -471,6 +613,8 @@ describe("platform database operations", () => {
           p_operation: action,
           p_token: undefined,
           p_user_id: "viewer",
+          p_activity_id: undefined,
+          p_agent_id: undefined,
           p_database_id: databaseId,
           p_table_id: tableId,
         }),
@@ -499,6 +643,12 @@ describe("platform database operations", () => {
     await call("platform_database_delete", { databaseId });
     expect(rpc).toHaveBeenCalledTimes(2);
     expect(privileged).toHaveBeenCalledTimes(3);
+  });
+  it("persists an explicit opt-out of thousands separators for a numeric column", async () => {
+    const { call, rpc } = setup("admin", "workspace");
+    const column = { type: "number", name: "Jahr", useGrouping: false };
+    await call("platform_database_column_save", { ...target, column });
+    expect(rpc.mock.lastCall?.[1].p_columns.at(-1)).toMatchObject(column);
   });
   it("supports new and existing time columns through the shared schema operation", async () => {
     const { call, rpc } = setup("admin", "workspace");

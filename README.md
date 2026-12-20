@@ -112,7 +112,8 @@ text](LICENSE) for the terms that apply to this project.
 The local development seed includes a demo agent with calculator and chat support (automatic titles, reply suggestions and current time), automatic user/editor tools, workspace-admin approval, and global-admin tools disabled
 so the tool tab and read access can be tried without granting administrative tools.
 It also includes a paused weekly automation with a card description, color and icon for the demo account; enable it under `/app/automation` after configuring the local model.
-Under `/app/databases`, **Filmabend** contains a film suggestion with two genres and a half-star rating. The **Beginn** date and its linked **Uhrzeit** appear in one editable cell by default. **Filmabend planen** can read the suggestions table and requests approval before making changes.
-A personal XRAG package contains the demo agent, document repository and transcriber, without model archives. Download it under `/app/xrag/export` or add objects from their Info views.
+Under `/app/databases`, **Filmabend** contains a film suggestion with a release year shown without thousands separators, two genres and a half-star rating. The **Beginn** date and its linked **Uhrzeit** appear in one editable cell by default. **Filmabend planen** can read the suggestions table and requests approval before making changes.
+Enable the paused **Filmvorschläge prüfen** automation under `/app/automation` to start a chat with that agent whenever someone creates, edits or deletes a suggestion. To prevent loops, edits made in chats started by row events do not trigger further row automations.
+A personal XRAG package contains the demo agent, document repository and transcriber, plus **Filmabend**, its connected agent and the paused row automation. Download it under `/app/xrag/export` and import those three resources together to try the table links in a second workspace. The package excludes model archives.
 
 See [development setup](docs/development.md) for the local-only seed reset workflow.

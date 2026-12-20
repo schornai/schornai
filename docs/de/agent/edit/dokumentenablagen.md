@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Bearbeitbarer Agent und zugängliche Dokumentenablage."
   status: "verfügbar"
-  last_verified: "2026-10-18"
+  last_verified: "2026-12-20"
   source_files:
     [
       "apps/web/app/(main)/agent/_components/AgentEditorRoleDocumentRepositoryMounts.tsx",
@@ -53,6 +53,8 @@ Beim Schreiben von Dateiinhalten erhält der Agent nur nach erfolgreichem Speich
 eine Erfolgsmeldung. Schlägt das Speichern fehl, meldet das Werkzeug einen Fehler;
 der Agent kann darauf reagieren und den Schreibvorgang erneut versuchen.
 
+Im [Versionsverlauf](../../app/documents/files.md#eine-frühere-version-wiederherstellen) der Ablagedatei stehen bei einer Änderung durch den Agenten die Person, die ihn verwendet hat, und der Agent. Mit Schreibrechten für die Ablage kannst du dort einen früheren Stand wiederherstellen. Das gilt auch bei automatisch freigegebenen Schreibaktionen.
+
 Mit eingebundenen Ablagen stehen auch die Werkzeuge **Datei kopieren** und **Datei verschieben** zur Verfügung. Der Agent verwendet seine eingebundenen Pfade; Gesprächsdateien liegen unter `this_conversation/`. Quelle und Ziel sind vollständige Dateipfade. Fehlende Zielordner werden automatisch angelegt. Die Dateiendung bleibt gleich; eine vorhandene Zieldatei wird nicht überschrieben.
 
 Kopieren benötigt einen lesbaren Quellpfad und einen beschreibbaren Zielpfad. Beim Verschieben muss auch die Quelle beschreibbar sein. Verlangt eine betroffene Schreibverbindung eine Rückfrage, wartet das Werkzeug auf die Freigabe mit angezeigtem Quell- und Zielpfad.
@@ -64,3 +66,7 @@ Verarbeitete Inhalte bleiben erhalten; im Ziel einer Ablage wird die Indexierung
 Mit **Weitere Verbindung** fügst du zusätzliche Quellen hinzu. **Verbindung löschen** entfernt nach Bestätigung die ausgewählte Zuordnung aus der Rolle; speichere anschließend den Agenten. Die zugrunde liegende Dokumentenablage wird dadurch nicht gelöscht.
 
 Wenn der Agent nichts findet, prüfe Pfad, Berechtigungen, abgeschlossene Dateiverarbeitung und die [Suchindex-Einstellungen](../../app/documents/edit.md).
+
+## Zugehörige MCP-Werkzeuge
+
+Für den [Plattformzugriff](plattformzugriff.md) benötigen `platform_file_history` und `platform_file_restore` mindestens die Stufe **Bearbeiter:in** und Schreibrechte an der Ablage. Das erste Werkzeug listet frühere Versionen oder den Papierkorb auf, das zweite stellt einen Eintrag wieder her. Eine eingebundene Ablage allein aktiviert diese Werkzeuge nicht. Die [Dateianleitung](../../app/documents/files.md#zugehörige-mcp-werkzeuge) beschreibt die Grenzen für Versionen, Fristen und belegte Dateipfade.

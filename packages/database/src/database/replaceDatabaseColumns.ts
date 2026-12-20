@@ -64,6 +64,8 @@ export async function replaceDatabaseColumns(
   const { error } = await options.supabaseServiceRole.rpc(
     "replace_database_columns",
     {
+      p_agent_id: options.agentId,
+      p_user_id: options.userId,
       p_columns: columns,
       p_database_id: databaseId,
       p_removed_id: "removeId" in change ? id : undefined,

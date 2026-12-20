@@ -104,6 +104,9 @@
       "user": "Benutzer:in",
       "none": "Nicht berechtigt"
     },
+    "StorageContext": {
+      "errorUpload": "Prüfe, ob die Datei bereits verarbeitet wird, und versuche es erneut."
+    },
     "StorageView": {
       "placeholderSearch": "In diesem Ordner suchen…"
     },
@@ -138,6 +141,10 @@
       "errorRemove": "Das Löschen ist fehlgeschlagen. Bitte versuche es erneut."
     },
     "StorageDialogRemove": {
+      "labelTrash": "In den Papierkorb",
+      "descriptionTrashFile": "Du kannst „{{name}}“ 30 Tage lang über „Optionen → Papierkorb“ wiederherstellen.",
+      "descriptionTrashFolder": "„{{name}}“ und alle Unterordner werden entfernt. Du kannst die enthaltenen Dateien 30 Tage lang einzeln über „Optionen → Papierkorb“ wiederherstellen. Leere Ordner bleiben nicht erhalten.",
+      "errorRemove": "Der Vorgang konnte nicht abgeschlossen werden. Prüfe, welche Dateien noch vorhanden sind und ob die Verarbeitung abgeschlossen ist.",
       "labelTitle": "Entfernen",
       "labelDescription": "Möchten Sie \"{{name}}\" wirklich entfernen? Dies kann nicht rückgängig gemacht werden.",
       "labelCancel": "Abbrechen",
@@ -153,6 +160,7 @@
       "labelCreateFile": "Datei erstellen"
     },
     "StorageViewOptionsDropdown": {
+      "labelTrash": "Papierkorb",
       "labelOptions": "Optionen",
       "labelView": "Ansicht",
       "labelSort": "Sortieren",
@@ -244,6 +252,9 @@
       "errorCreate": "Die Datei konnte nicht angelegt werden. Prüfe den Namen und deine Schreibrechte."
     },
     "StorageFileActions": {
+      "labelHistory": "Versionsverlauf",
+      "labelTrash": "In den Papierkorb",
+      "descriptionTrash": "„{{name}}“ verschwindet aus der Ablage und aus den Suchergebnissen. Du kannst die Datei 30 Tage lang über „Optionen → Papierkorb“ wiederherstellen.",
       "labelActions": "Aktionen für {{name}}",
       "labelDownloadOriginal": "Original herunterladen",
       "labelDownloadProcessed": "Verarbeiteten Text herunterladen",
@@ -269,8 +280,36 @@
       "descriptionTransferProcessingError": "Die Datei wurde übertragen, ihre Verarbeitung konnte aber nicht gestartet werden. Öffne die Zieldatei und wähle „Erneut verarbeiten“. Wiederhole den Transfer nicht."
     },
     "StorageObjectActions": {
+      "labelTrash": "In den Papierkorb",
       "labelActions": "Aktionen für {{name}}",
       "labelDelete": "Ordner löschen"
+    },
+    "StorageHistoryDialog": {
+      "labelHistory": "Versionsverlauf",
+      "labelTrash": "Papierkorb",
+      "descriptionHistory": "Für „{{path}}“ stehen bis zu 20 frühere Versionen zur Verfügung.",
+      "descriptionTrash": "Dateien aus allen Ordnern dieser Ablage bleiben nach dem Löschen 30 Tage im Papierkorb.",
+      "labelLoading": "Einträge werden geladen",
+      "labelSearch": "Nach Datei oder Person suchen",
+      "labelNoResults": "Keine passenden Dateien",
+      "labelTrashEmpty": "Der Papierkorb ist leer",
+      "labelHistoryEmpty": "Noch keine Versionen gespeichert",
+      "labelCurrent": "Aktuell",
+      "labelAgent": "Agent",
+      "labelUnknownUser": "Unbekannte Person",
+      "descriptionExpires": "Wiederherstellbar bis {{date}}",
+      "labelRestore": "Wiederherstellen",
+      "labelConfirm": "Wiederherstellen?",
+      "descriptionConfirmTrash": "Die Datei kehrt an ihren ursprünglichen Speicherort zurück. Vorhandene Dateien bleiben unverändert.",
+      "descriptionConfirmVersion": "Diese Version von „{{path}}“ wird zum aktuellen Stand. Der bisherige Stand bleibt im Versionsverlauf verfügbar.",
+      "labelCancel": "Abbrechen",
+      "labelRetry": "Erneut laden",
+      "errorLoad": "Die Einträge konnten nicht geladen werden. Prüfe deine Schreibrechte.",
+      "errorRestore": "Die Wiederherstellung ist fehlgeschlagen. Prüfe deine Schreibrechte und warte, bis die Dateiverarbeitung abgeschlossen ist.",
+      "errorCollision": "Der ursprüngliche Pfad ist bereits belegt. Benenne die vorhandene Datei um oder verschiebe sie und versuche es erneut.",
+      "errorConflict": "Die Datei hat sich inzwischen geändert. Öffne den Versionsverlauf erneut.",
+      "descriptionRestored": "„{{path}}“ wurde wiederhergestellt.",
+      "descriptionIndexFailed": "„{{path}}“ wurde wiederhergestellt. Der Suchindex konnte nicht aktualisiert werden."
     },
     "StorageFileEditor": {
       "errorRecovery": "Speichern wurde unterbrochen. Der bisherige Stand bleibt verfügbar. Dein Entwurf bleibt hier erhalten; versuche das Speichern erneut, um die Wiederherstellung abzuschließen.",
@@ -344,7 +383,11 @@
       "labelWorkspace": "Arbeitsplatz",
       "labelNewWorkspace": "Neuen Arbeitsplatz erstellen",
       "labelName": "Name des Arbeitsplatzes",
-      "descriptionConfirm": "Prüfe die enthaltenen Objekte. Bestätige jedes vorhandene Objekt, das ersetzt werden soll. Bei Dokumentenablagen werden gleichnamige Dateien ersetzt; weitere vorhandene Dateien bleiben erhalten.",
+      "descriptionConfirm": "Prüfe die enthaltenen Objekte. Bestätige jedes vorhandene Objekt, das ersetzt werden soll.",
+      "descriptionReplaceRepository": "Bei Dokumentenablagen werden gleichnamige Dateien ersetzt. Weitere vorhandene Dateien bleiben erhalten.",
+      "descriptionReplaceDatabase": "Der Import ersetzt alle Tabellen, Zeilen und Anhänge der ausgewählten Datenbanken im Zielarbeitsplatz. Alle dortigen Änderungen und der Änderungsverlauf gehen verloren. Exportiere die betroffenen Datenbanken vor dem Ersetzen, wenn du den aktuellen Stand sichern möchtest.",
+      "labelReplaceDatabase": "Datenbank „{{name}}“ (globale ID {{id}}) vollständig ersetzen",
+      "errorMissingReference": "Eine benötigte Ressource fehlt. Wähle die verbundene Datenbank mit den benötigten Tabellen ebenfalls aus oder prüfe, ob sie unter derselben globalen ID im Zielarbeitsplatz vorhanden ist.",
       "labelReplace": "„{{name}}“ ersetzen",
       "labelImport": "Importieren",
       "descriptionImported": "Import abgeschlossen.",
@@ -368,6 +411,7 @@
       "descriptionWorkspace": "Dieser Arbeitsplatz gilt für alle ausgewählten Objekte.",
       "kind": {
         "agent": "Agent",
+        "database": "Datenbank",
         "documentRepository": "Dokumentenablage",
         "transcriber": "Transkriptor",
         "ollamaModel": "Modell",
@@ -403,8 +447,10 @@
       "descriptionNoPackages": "Du hast noch keine XRAG-Pakete.",
       "labelRelated": "Verbundene Objekte hinzufügen",
       "descriptionRelated": "Wähle aus, welche verbundenen Objekte ebenfalls als eigene Einträge in das XRAG-Paket aufgenommen werden sollen.",
+      "descriptionRelatedDatabase": "Eine ausgewählte Datenbank enthält alle Tabellen, Zeilen und Anhänge, auch wenn der Agent nur auf einzelne Tabellen zugreifen darf.",
       "kind": {
         "agent": "Agent",
+        "database": "Datenbank",
         "documentRepository": "Dokumentenablage",
         "transcriber": "Transkriptor",
         "model": "Modell",

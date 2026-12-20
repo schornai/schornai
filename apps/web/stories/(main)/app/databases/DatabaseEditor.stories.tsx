@@ -12,7 +12,15 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const Settings: Story = {
   args: { initial: database },
-  parameters: { nextjs: { navigation: { query: { view: "settings" } } } },
+  parameters: {
+    nextjs: { navigation: { query: { view: "settings" } } },
+    serviceFixtures: { actionResult: { globalId: "kinoclub/filmtagebuch" } },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByDisplayValue("kinoclub/filmtagebuch"),
+    ).toBeVisible();
+  },
 };
 export const ConfirmDelete: Story = {
   args: { initial: database },

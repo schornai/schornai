@@ -11,9 +11,25 @@ export const saveDatabaseSchema = z.object({
   workspaceId: z.string().min(1),
 });
 export const deleteDatabaseSchema = z.object({ databaseId: z.uuid() });
+// Automation runs always use UUIDs. A legacy text chat ID cannot identify
+// a run and must not prevent a normal agent write or undo.
+export const rowAutomationActivityIdSchema = z
+  .uuid()
+  .optional()
+  .catch(undefined);
 export const addTableSchema = deleteDatabaseSchema.extend({ name });
 export const databaseTableSchema = deleteDatabaseSchema.extend({
   tableId: z.uuid(),
+});
+const changeScope = z.enum(["rows", "columns"]);
+export const getDatabaseChangesSchema = databaseTableSchema.extend({
+  offset: z.number().int().min(0).optional(),
+  limit: z.number().int().min(1).max(100).optional(),
+  scope: changeScope.optional(),
+});
+export const undoDatabaseChangeSchema = databaseTableSchema.extend({
+  changeId: z.uuid(),
+  scope: changeScope,
 });
 
 export const columnTypeSchema = z.enum([
@@ -56,6 +72,7 @@ export const databaseColumnSchema = z.object({
   targetTableId: z.uuid().optional(),
   timeColumnId: z.uuid().optional(),
   type: columnTypeSchema,
+  useGrouping: z.boolean().optional(),
 });
 export const saveColumnSchema = databaseTableSchema.extend({
   column: databaseColumnSchema.partial({ id: true }),

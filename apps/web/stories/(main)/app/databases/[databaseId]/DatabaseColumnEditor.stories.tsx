@@ -11,6 +11,17 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const NewColumn: Story = {};
+export const Year: Story = {
+  args: { column: films.columns[1]! },
+  play: async ({ canvasElement }) => {
+    const dialog = within(canvasElement.ownerDocument.body);
+    await expect(
+      await dialog.findByRole("switch", {
+        name: "Tausendertrennzeichen anzeigen",
+      }),
+    ).not.toBeChecked();
+  },
+};
 export const Currency: Story = {
   args: { table: reviews, column: reviews.columns[3]! },
 };

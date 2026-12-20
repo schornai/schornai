@@ -143,6 +143,7 @@ export class AgentToolSession {
                     this.#role.documentRepositoryMounts,
                     mountedDocumentRepositories,
                     {
+                      createServiceClient: () => this.#supabaseServiceRole,
                       authenticatedUser: {
                         userId: this.#userId,
                         userClaims: this.#userClaims,
@@ -161,6 +162,7 @@ export class AgentToolSession {
                       mountedDocumentRepositories,
                     },
                     {
+                      createServiceClient: () => this.#supabaseServiceRole,
                       authenticatedUser: {
                         userId: this.#userId,
                         userClaims: this.#userClaims,
@@ -179,6 +181,7 @@ export class AgentToolSession {
                       mountedDocumentRepositories,
                     },
                     {
+                      createServiceClient: () => this.#supabaseServiceRole,
                       authenticatedUser: {
                         userId: this.#userId,
                         userClaims: this.#userClaims,
@@ -274,6 +277,8 @@ export class AgentToolSession {
 
   #getDatabaseTools() {
     return (this.#databaseTools ??= databaseTools(this.#role.databaseMounts, {
+      activityId: this.#activityId,
+      agentId: this.#agentId,
       userId: this.#userId,
       claims: this.#userClaims,
       supabase: this.#supabase,
@@ -285,6 +290,8 @@ export class AgentToolSession {
     const access = this.#role.toolPlatformAccess;
     return access?.active
       ? createPlatformTools({
+          activityId: this.#activityId,
+          agentId: this.#agentId,
           hasDatabaseMounts: Boolean(this.#role.databaseMounts?.length),
           userId: this.#userId,
           getSsoConfig: () => {
@@ -314,6 +321,7 @@ export class AgentToolSession {
       agentId: this.#agentId,
       mounts: this.#role.documentRepositoryMounts,
       mountedDocumentRepositories,
+      createServiceClient: () => this.#supabaseServiceRole,
       userId: this.#userId,
       userClaims: this.#userClaims,
       serverToken: this.#serverToken,

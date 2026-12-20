@@ -53,7 +53,7 @@ begin
     raise exception 'Second tab acquired lock';
   exception when raise_exception then assert sqlerrm='DATABASE_ROW_LOCKED'; end;
   begin
-    perform public.replace_database_columns(db,film,(select revision from public.workspace_databases where id=db),'[]',title);
+    perform public.replace_database_columns(db,film,(select revision from public.workspace_databases where id=db),'[]',editor,title);
     raise exception 'Column removed despite active lease';
   exception when raise_exception then assert sqlerrm='DATABASE_ROW_LOCKED'; end;
   update public.database_rows set lock_expires_at = now() - interval '1 minute' where id = movie;
@@ -75,7 +75,7 @@ begin
   exception when raise_exception then assert sqlerrm='DATABASE_INVALID_LINK'; end;
   begin
     perform public.replace_database_columns(db,review,(select revision from public.workspace_databases where id=db),
-      jsonb_set(review_columns,'{0,targetTableId}',to_jsonb(upper(film::text))));
+      jsonb_set(review_columns,'{0,targetTableId}',to_jsonb(upper(film::text))),editor);
     raise exception 'Unexpected mixed-case target table';
   exception when raise_exception then assert sqlerrm='DATABASE_INVALID_LINK'; end;
   begin
@@ -83,10 +83,10 @@ begin
     raise exception 'Dangling reference accepted';
   exception when raise_exception then assert sqlerrm='DATABASE_ROW_REFERENCED'; end;
   begin
-    perform public.replace_database_columns(db,film,initial_revision,'[]',title);
+    perform public.replace_database_columns(db,film,initial_revision,'[]',editor,title);
     raise exception 'Stale schema accepted';
   exception when raise_exception then assert sqlerrm='DATABASE_CHANGED'; end;
-  perform public.replace_database_columns(db,film,(select revision from public.workspace_databases where id=db),'[]',title);
+  perform public.replace_database_columns(db,film,(select revision from public.workspace_databases where id=db),'[]',editor,title);
   assert (select values='{}' from public.database_rows where id=movie);
   begin
     perform public.change_database_row(db,film,editor,'update',movie,null,'{}',film_columns);
@@ -136,8 +136,9 @@ do $$ begin
                         and tablename in ('workspace_databases','database_tables','database_rows'));
   assert not has_column_privilege('authenticated','public.database_rows','lock_token','SELECT');
   assert not has_column_privilege('authenticated','public.database_rows','values','UPDATE');
-  assert not has_function_privilege('authenticated','public.change_database_row(uuid,uuid,uuid,text,uuid,uuid,jsonb,jsonb)','EXECUTE');
-  assert not has_function_privilege('authenticated','public.replace_database_columns(uuid,uuid,uuid,jsonb,uuid)','EXECUTE');
+  assert to_regprocedure('public.change_database_row(uuid,uuid,uuid,text,uuid,uuid,jsonb,jsonb,text,uuid)') is null;
+  assert not has_function_privilege('authenticated','public.change_database_row(uuid,uuid,uuid,text,uuid,uuid,jsonb,jsonb,text,uuid,uuid)','EXECUTE');
+  assert not has_function_privilege('authenticated','public.replace_database_columns(uuid,uuid,uuid,jsonb,uuid,uuid,text,uuid)','EXECUTE');
 end $$;
 select set_config('request.jwt.claims','{"sub":"eca00000-0000-4000-8000-000000000002","organization_roles":[{"organization_id":"other","role":"workspace-admin"}]}',true);
 do $$ begin

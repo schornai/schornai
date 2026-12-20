@@ -103,6 +103,9 @@ describe("seed matches application schemas", () => {
     validateColumnSet(columns);
     const values = JSON.parse(sql.match(/\$cells\$([\s\S]*?)\$cells\$/)![1]);
     expect(validateCells(columns, values)).toEqual(values);
+    const year = columns.find((column) => column.name === "Jahr")!;
+    expect(year).toMatchObject({ type: "number", useGrouping: false });
+    expect(values[year.id]).toBe(2025);
     const start = columns.find((column) => column.name === "Beginn")!;
     const time = columns.find((column) => column.id === start.timeColumnId)!;
     expect(start.type).toBe("date");
@@ -119,6 +122,18 @@ describe("seed matches application schemas", () => {
       `VALUES ('${mount.tableId}', '${mount.databaseId}', 'Vorschläge'`,
     );
     expect(sql).toContain(`'${mount.tableId}',\n$cells$`);
+    const trigger = automationTriggerSchema.parse(
+      JSON.parse(sql.match(/\$row_trigger\$([\s\S]*?)\$row_trigger\$/)![1]),
+    );
+    expect(trigger).toEqual({
+      type: "database",
+      databaseId: mount.databaseId,
+      tableId: mount.tableId,
+      events: ["created", "updated", "deleted"],
+    });
+    expect(sql).toMatch(
+      /'a1b00000-0000-4000-8000-000000000056','Filmvorschläge prüfen','[^']+',false,\n\$row_trigger\$/,
+    );
   });
   it("has a valid paused automation example", () => {
     const trigger = automationTriggerSchema.parse(
@@ -269,6 +284,9 @@ it("seeds an owned XRAG package with valid source resources", () => {
   expect(sql).toContain("INSERT INTO public.xrag_packages(id,owner_id,name)");
   for (const [kind, suffix] of [
     ["agent", "016"],
+    ["database", "050"],
+    ["agent", "056"],
+    ["automation", "063"],
     ["documentRepository", "015"],
     ["transcriber", "014"],
   ]) {

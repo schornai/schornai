@@ -56,6 +56,8 @@ export function AutomationNextRun({
           t("labelPaused")
         ) : trigger.type === "storage" ? (
           t("labelOnFileEvent")
+        ) : trigger.type === "database" ? (
+          t("labelOnDatabaseEvent")
         ) : !now ? (
           "—"
         ) : !parsed?.success ? (

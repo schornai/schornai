@@ -51,6 +51,7 @@ export function storageTransferFileTool(
   context: Context,
   options: {
     supabase: SupabaseClient;
+    createServiceClient: () => SupabaseClient;
     authenticatedUser?: Parameters<
       typeof transferStorageFile
     >[1]["authenticatedUser"];
@@ -93,7 +94,7 @@ export function storageTransferFileTool(
             to: { storage: target.storage, folder: parts.join("/"), name },
             move,
           },
-          { ...options, abortSignal },
+          { ...options, agentId: context.agentId, abortSignal },
         );
         return { ok: true, ...result, storagePath: result.file.path };
       } catch (error) {

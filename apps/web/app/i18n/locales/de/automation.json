@@ -37,7 +37,7 @@
   "labelRuns": "Ausführungen",
   "labelEmpty": "Noch keine Automationen",
   "labelChat": "Chat öffnen",
-  "descriptionApp": "Starte persönliche Chats nach Zeitplan oder bei Dateiänderungen.",
+  "descriptionApp": "Starte persönliche Chats nach Zeitplan, bei Dateiereignissen oder bei Änderungen an Tabellenzeilen.",
   "options": {
     "time": "Zeitbasiert",
     "storage": "Dateibasiert",
@@ -58,7 +58,8 @@
     "paused": "Pausiert",
     "interval": "Stündlich",
     "favorite": "Favoriten",
-    "other": "Weitere Automationen"
+    "other": "Weitere Automationen",
+    "database": "Datenbank"
   },
   "states": {
     "pending": "Wartet",
@@ -81,7 +82,7 @@
   "labelRunNow": "Jetzt ausführen",
   "labelTestFile": "Datei für Testlauf auswählen",
   "descriptionTestFile": "Wähle eine vorhandene Datei aus der konfigurierten Ablage im Bereich {{folder}}. Der Test verwendet die gespeicherten Einstellungen und verändert den Zeitplan nicht.",
-  "errorRun": "Der Test konnte nicht gestartet werden. Prüfe Datei und Berechtigungen und versuche es erneut.",
+  "errorRun": "Der Test konnte nicht gestartet werden. Prüfe den Auslöser und deine Berechtigungen und versuche es erneut.",
   "labelView": "Darstellung",
   "labelCards": "Karten",
   "labelTable": "Tabelle",
@@ -102,13 +103,14 @@
   "descriptionSearch": "Suche nach dem Namen einer Automation oder nach ihrer Nachricht.",
   "descriptionOptions": "Unter Optionen wechselst du zwischen Karten und Tabelle, sortierst und gruppierst deine Automationen oder speicherst deine bevorzugte Ansicht.",
   "descriptionEditorOverview": "Lege Auslöser und Chat fest und vergib unter Einstellungen einen Namen. Hier aktivierst oder pausierst du die Automation und siehst eine Vorschau deiner Eingaben.",
-  "descriptionTrigger": "Wähle zuerst, ob ein Zeitplan oder ein Dateiereignis den Chat startet.",
+  "descriptionTrigger": "Wähle einen Zeitplan, ein Dateiereignis oder ein Zeilenereignis als Auslöser.",
   "descriptionStartChat": "Wähle den Agenten und die Nachricht für den neuen Chat.",
   "descriptionSchedule": "Lege die Wiederholung fest und passe darunter den Abstand oder Termin an.",
   "descriptionFolderScope": "Wähle Ablage und Ordner gemeinsam im Dialog. Der Stammordner umfasst die gesamte gewählte Ablage.",
   "descriptions": {
     "time": "Startet nach einem Zeitplan oder zu einem einmaligen Termin.",
-    "storage": "Reagiert auf Dateien in einer Ablage oder einem Ordner."
+    "storage": "Reagiert auf Dateien in einer Ablage oder einem Ordner.",
+    "database": "Reagiert auf neue, geänderte oder gelöschte Zeilen in einer Tabelle."
   },
   "summary": {
     "hours_one": "Jede Stunde",
@@ -139,7 +141,7 @@
   "labelDefineName": "Automation benennen",
   "descriptionDefineName": "Name, Beschreibung und Darstellung unter Einstellungen festlegen.",
   "labelDefineTrigger": "Auslöser festlegen",
-  "descriptionDefineTrigger": "Zeitplan oder Dateiereignisse und Ordner auswählen.",
+  "descriptionDefineTrigger": "Zeitplan, Dateiereignisse oder Zeilenereignisse auswählen.",
   "labelDefineChat": "Chat vorbereiten",
   "descriptionDefineChat": "Agenten auswählen und eine Nachricht schreiben.",
   "labelInformation": "Informationen",
@@ -180,5 +182,19 @@
   "errorTimezone": "Gib eine gültige Zeitzone ein, zum Beispiel Europe/Vienna.",
   "errorWeekdays": "Wähle mindestens einen Wochentag aus.",
   "errorOnce": "Gib ein gültiges Datum und eine Uhrzeit ein.",
-  "descriptionRunsConnecting": "Live-Verbindung wird hergestellt. Der angezeigte Stand wird nach dem Verbinden automatisch aktualisiert."
+  "descriptionRunsConnecting": "Live-Verbindung wird hergestellt. Der angezeigte Stand wird nach dem Verbinden automatisch aktualisiert.",
+  "labelDatabaseTable": "Datenbank und Tabelle",
+  "labelChooseDatabaseTable": "Tabelle auswählen",
+  "labelNoDatabaseTables": "Keine Tabellen verfügbar",
+  "labelDatabaseEvents": "Zeilenereignisse",
+  "labelOnDatabaseEvent": "Bei Zeilenereignis",
+  "descriptionDatabaseEvents": "Der Chat erhält Ereignis, Zeitpunkt und die IDs von Datenbank, Tabelle, Zeile und Änderung. Für Zellwerte braucht der Agent eigenen Zugriff. Hat ein Zeilenereignis den Chat gestartet, lösen Änderungen in diesem Chat keine weiteren Zeilenautomationen aus. Auch XRAG-Importe sind ausgenommen.",
+  "errorDatabaseTable": "Wähle eine Datenbanktabelle aus.",
+  "errorDatabaseUnavailable": "Die gewählte Tabelle ist nicht mehr verfügbar.",
+  "errorDatabaseEvents": "Wähle mindestens ein Zeilenereignis aus.",
+  "rowEvents": {
+    "created": "Zeile erstellt",
+    "updated": "Zeile geändert",
+    "deleted": "Zeile gelöscht"
+  }
 }

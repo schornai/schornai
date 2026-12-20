@@ -1,4 +1,8 @@
-import type { lockRowSchema, updateRowSchema } from "./_schema.ts";
+import {
+  rowAutomationActivityIdSchema,
+  type lockRowSchema,
+  type updateRowSchema,
+} from "./_schema.ts";
 import type { DatabaseOptions } from "./_types.ts";
 import { databaseError } from "./_errors.ts";
 import { getDatabaseColumns } from "./getDatabaseColumns.ts";
@@ -30,6 +34,8 @@ export async function changeDatabaseRow(
   const { data, error } = await options.supabaseServiceRole.rpc(
     "change_database_row",
     {
+      p_activity_id: rowAutomationActivityIdSchema.parse(options.activityId),
+      p_agent_id: options.agentId,
       p_columns: columns,
       p_database_id: databaseId,
       p_operation: operation,

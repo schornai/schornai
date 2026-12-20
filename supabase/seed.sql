@@ -74,6 +74,7 @@ INSERT INTO public.database_tables (id, database_id, name, columns)
 VALUES ('a1b00000-0000-4000-8000-000000000051', 'a1b00000-0000-4000-8000-000000000050', 'Vorschläge',
 $columns$[
   {"id":"a1b00000-0000-4000-8000-000000000052","type":"text","name":"Titel"},
+  {"id":"a1b00000-0000-4000-8000-000000000060","type":"number","name":"Jahr","useGrouping":false},
   {"id":"a1b00000-0000-4000-8000-000000000053","type":"select","name":"Genre","options":["Drama","Komödie","Abenteuer"],"multiple":true},
   {"id":"a1b00000-0000-4000-8000-000000000054","type":"rating","name":"Bewertung","halfStars":true},
   {"id":"a1b00000-0000-4000-8000-000000000061","type":"date","name":"Beginn","timeColumnId":"a1b00000-0000-4000-8000-000000000062"},
@@ -81,7 +82,7 @@ $columns$[
 ]$columns$::jsonb);
 INSERT INTO public.database_rows (id, table_id, values)
 VALUES ('a1b00000-0000-4000-8000-000000000055', 'a1b00000-0000-4000-8000-000000000051',
-$cells${"a1b00000-0000-4000-8000-000000000052":"Ein Sommer in den Bergen","a1b00000-0000-4000-8000-000000000053":["Komödie","Abenteuer"],"a1b00000-0000-4000-8000-000000000054":4.5,"a1b00000-0000-4000-8000-000000000061":"2027-01-15","a1b00000-0000-4000-8000-000000000062":"19:30"}$cells$::jsonb);
+$cells${"a1b00000-0000-4000-8000-000000000052":"Ein Sommer in den Bergen","a1b00000-0000-4000-8000-000000000060":2025,"a1b00000-0000-4000-8000-000000000053":["Komödie","Abenteuer"],"a1b00000-0000-4000-8000-000000000054":4.5,"a1b00000-0000-4000-8000-000000000061":"2027-01-15","a1b00000-0000-4000-8000-000000000062":"19:30"}$cells$::jsonb);
 
 INSERT INTO public.chatbots (id, name, description, organization_id, visibility, roles, config)
 VALUES ('a1b00000-0000-4000-8000-000000000056', 'Filmabend planen', 'Vorschläge lesen und nach Freigabe bearbeiten', 'a1b00000-0000-4000-8000-000000000010', 'public', '{}',
@@ -133,11 +134,18 @@ INSERT INTO public.automations(id,user_id,agent_id,name,message,enabled,trigger,
 VALUES ('a1b00000-0000-4000-8000-000000000040','a1b00000-0000-4000-8000-000000000001','a1b00000-0000-4000-8000-000000000016','Wochenbericht','Erstelle einen kurzen Wochenbericht.',false,
 $automation${"type":"time","schedule":{"kind":"weekly","weekdays":[1],"time":"09:00","timezone":"Europe/Vienna"}}$automation$::jsonb,'Fasst die Woche für das Team zusammen.','{"type":"color-oklch-hue","oklchHue":290}','{"type":"icon-lucide","iconName":"calendar-clock"}');
 
+INSERT INTO public.automations(id,user_id,agent_id,name,message,enabled,trigger,description)
+VALUES ('a1b00000-0000-4000-8000-000000000063','a1b00000-0000-4000-8000-000000000001','a1b00000-0000-4000-8000-000000000056','Filmvorschläge prüfen','Lies den aktuellen Vorschlag anhand der Zeilen-ID und fasse ihn zusammen. Bei einer Löschung nenne nur Zeitpunkt und Zeilen-ID. Ändere keine Daten.',false,
+$row_trigger${"type":"database","databaseId":"a1b00000-0000-4000-8000-000000000050","tableId":"a1b00000-0000-4000-8000-000000000051","events":["created","updated","deleted"]}$row_trigger$::jsonb,'Reagiert auf neue, geänderte und gelöschte Filmvorschläge.');
+
 -- A personal selection that can be downloaded without requiring model archives.
 INSERT INTO public.xrag_packages(id,owner_id,name)
 VALUES ('a1b00000-0000-4000-8000-000000000018','a1b00000-0000-4000-8000-000000000001','Lokales XRAG-Paket');
 INSERT INTO public.xrag_package_items(package_id,kind,resource_id,name) VALUES
 ('a1b00000-0000-4000-8000-000000000018','agent','a1b00000-0000-4000-8000-000000000016','Lokaler Testagent'),
+('a1b00000-0000-4000-8000-000000000018','database','a1b00000-0000-4000-8000-000000000050','Filmabend'),
+('a1b00000-0000-4000-8000-000000000018','agent','a1b00000-0000-4000-8000-000000000056','Filmabend planen'),
+('a1b00000-0000-4000-8000-000000000018','automation','a1b00000-0000-4000-8000-000000000063','Filmvorschläge prüfen'),
 ('a1b00000-0000-4000-8000-000000000018','documentRepository','a1b00000-0000-4000-8000-000000000015','Lokale Testdokumente'),
 ('a1b00000-0000-4000-8000-000000000018','transcriber','a1b00000-0000-4000-8000-000000000014','Lokale Transkription');
 COMMIT;

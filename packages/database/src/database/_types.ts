@@ -15,6 +15,9 @@ export type DatabaseReader = { supabase: SupabaseClient };
 export type DatabaseOptions = DatabaseReader & {
   supabaseServiceRole: SupabaseClient;
   userId: string;
+  /** Trusted chat and executing agent from the session, never tool input. */
+  activityId?: string;
+  agentId?: string;
   claims: UserClaims;
   level?: PlatformAccessLevel;
 };
@@ -24,6 +27,26 @@ export type DatabaseSummary = z.infer<typeof saveDatabaseSchema> & {
 export type DatabaseColumn = z.infer<typeof databaseColumnSchema>;
 export type CellValue = z.infer<typeof cellValueSchema>;
 export type DatabaseAttachment = z.infer<typeof attachmentSchema>;
+export type DatabaseChange = {
+  id: string;
+  createdAt: string;
+  userId: string;
+  userName: string;
+  agentId?: string;
+  agentName?: string;
+  operation: "add" | "update" | "delete" | "columns";
+  rowId?: string;
+  rowLabel?: string;
+  cells: {
+    columnId: string;
+    name: string;
+    before: CellValue;
+    after: CellValue;
+  }[];
+  columns: { before?: DatabaseColumn; after?: DatabaseColumn }[];
+  undoOf?: string;
+  undoneBy?: string;
+};
 export type DatabaseRow = {
   id: string;
   values: Record<string, CellValue>;

@@ -17,6 +17,7 @@ export function validateRepositoryFiles(
 ) {
   const files = resourceFileManifestSchema.parse(input);
   const paths = new Set<string>();
+  const documents = new Set<string>();
   for (const file of files) {
     if (
       archivePath(file.path) !== file.path ||
@@ -35,11 +36,17 @@ export function validateRepositoryFiles(
       (ending) => path.endsWith(ending),
     );
     const base = suffix ? path.slice(0, -suffix.length) : path;
-    if (base.split("/").at(-1) === EMPTY_FOLDER_PLACEHOLDER)
+    if (suffix) documents.add(base);
+    if (!suffix && base.split("/").at(-1) === EMPTY_FOLDER_PLACEHOLDER)
       validateStoragePath(base.split("/").slice(0, -1).join("/"), {
         allowRoot: true,
       });
     else validateStoragePath(base);
   }
+  // Sidecars are part of a document version. A standalone one would
+  // overwrite extracted text without capturing or processing its original.
+  for (const document of documents)
+    if (!paths.has(document))
+      throw new Error("XRAG_REPOSITORY_ORIGINAL_MISSING");
   return files;
 }

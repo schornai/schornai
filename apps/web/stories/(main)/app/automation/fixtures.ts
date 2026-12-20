@@ -1,4 +1,5 @@
 import type { AutomationInput } from "@schornio/aibox-package-database/automation/_schemas";
+import { databaseCatalog } from "../../../../.storybook/agent-database-fixtures";
 import type { Agent } from "@schornio/aibox-package-database/agent/_types";
 import type { DocumentRepository } from "@schornio/aibox-package-database/documentRepositories/_types";
 import type { Transcriber_new } from "@schornio/aibox-package-database/transcriber/_types";
@@ -86,3 +87,18 @@ export const savedAutomation = {
   nextRunAt: "2030-01-07T08:00:00Z",
   createdAt: "2030-01-01T00:00:00Z",
 };
+
+export const databaseAutomation = {
+  ...savedAutomation,
+  name: "Neue Filmkritiken",
+  description: "Informiert über neue oder überarbeitete Kritiken.",
+  message:
+    "Fasse die aktuelle Filmkritik anhand der mitgelieferten Zeilen-ID zusammen.",
+  nextRunAt: null,
+  trigger: {
+    type: "database",
+    databaseId: databaseCatalog[0]!.id,
+    tableId: databaseCatalog[0]!.tables[1]!.id,
+    events: ["created", "updated"],
+  },
+} satisfies AutomationInput & { nextRunAt: null };

@@ -19,6 +19,7 @@ import {
   XRAG_TRANSFER_BUCKET,
 } from "./transferSchema.ts";
 import { parseResource } from "./resource.ts";
+import { databaseManifest } from "./_databaseSnapshot.ts";
 import { validateRepositoryFiles } from "./validateRepositoryFiles.ts";
 
 type TransferArchive = {
@@ -120,7 +121,9 @@ export async function withTransferArchives<T>(
     for (const child of children) {
       if (child.xrag.xrag_type === "resource") {
         parseResource(child.xrag);
-        validateRepositoryFiles(child.resourceFiles);
+        if (child.xrag.resourceType === "database")
+          databaseManifest(child.resourceFiles);
+        else validateRepositoryFiles(child.resourceFiles);
       }
       extracted += child.extractedBytes;
       entries += child.entryCount;

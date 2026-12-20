@@ -6,8 +6,10 @@ import {
   deleteColumnSchema,
   deleteDatabaseSchema,
   deleteRowSchema,
+  getDatabaseChangesSchema,
   saveColumnSchema,
   saveDatabaseSchema,
+  undoDatabaseChangeSchema,
   updateRowSchema,
 } from "@schornio/aibox-database/database/_schema";
 import {
@@ -21,9 +23,11 @@ import { deleteDatabase } from "@schornio/aibox-database/database/deleteDatabase
 import { deleteRow } from "@schornio/aibox-database/database/deleteRow";
 import { downloadDatabaseAttachment } from "@schornio/aibox-database/database/downloadDatabaseAttachment";
 import { getDatabase } from "@schornio/aibox-database/database/getDatabase";
+import { getDatabaseChanges } from "@schornio/aibox-database/database/getDatabaseChanges";
 import { getDatabases } from "@schornio/aibox-database/database/getDatabases";
 import { saveColumn } from "@schornio/aibox-database/database/saveColumn";
 import { saveDatabase } from "@schornio/aibox-database/database/saveDatabase";
+import { undoDatabaseChange } from "@schornio/aibox-database/database/undoDatabaseChange";
 import { updateRow } from "@schornio/aibox-database/database/updateRow";
 import { uploadDatabaseAttachment } from "@schornio/aibox-database/database/uploadDatabaseAttachment";
 import { z } from "zod";
@@ -60,6 +64,32 @@ export function addDatabaseTools(
     readDatabaseRowsSchema,
     (input) => readDatabaseRows(input, context),
   );
+  add(
+    "platform_database_changes",
+    "Read changes to this table, newest first, including previous values, users and agents. Set offset and limit to page results. Use the change id to undo a single operation.",
+    "editor",
+    true,
+    getDatabaseChangesSchema,
+    (input) => getDatabaseChanges(input, context),
+  );
+  // Keep the approval level tied to the tool, even if a model supplies a different scope.
+  const undo = undoDatabaseChangeSchema.omit({ scope: true });
+  add(
+    "platform_database_row_undo",
+    "Undo one row change from platform_database_changes. Unrelated later edits remain. Conflicting edits and locks prevent undo.",
+    "editor",
+    false,
+    undo,
+    (input) => undoDatabaseChange({ ...input, scope: "rows" }, context),
+  );
+  add(
+    "platform_database_column_undo",
+    "Undo one column change from platform_database_changes if compatible with the current table and its values.",
+    "workspace",
+    false,
+    undo,
+    (input) => undoDatabaseChange({ ...input, scope: "columns" }, context),
+  );
 
   // Lock tokens belong to the editing session in the grid. Tool mutations
   // are atomic and must never take over, renew or release that session.
@@ -81,7 +111,7 @@ export function addDatabaseTools(
   );
   add(
     "platform_database_row_delete",
-    "Permanently remove one unlocked row.",
+    "Remove one unlocked row. Its change remains in the table history.",
     "editor",
     false,
     deleteRowSchema,
@@ -114,7 +144,7 @@ export function addDatabaseTools(
   );
   add(
     "platform_database_column_save",
-    "Create a column or update it with column.id. Provide options for select and a targetTableId in this database for link. For dates, set column.timeColumnId to an unpaired time column in this table or supply newTimeColumnName at the top level to create one. Omit both to unlink without deleting values. New currency columns default to EUR and fixedDecimals 2. On update, omit fixedDecimals to disable fixed precision. Scale 3/6/9 displays thousands/millions/billions.",
+    "Create a column or update it with column.id. Provide options for select and a targetTableId in this database for link. For dates, set column.timeColumnId to an unpaired time column in this table or supply newTimeColumnName at the top level to create one. Omit both to unlink without deleting values. New currency columns default to EUR and fixedDecimals 2. On update, omit fixedDecimals to disable fixed precision. Set useGrouping to false to hide thousands separators in number, currency or percent columns (e.g. years). Scale 3/6/9 displays thousands/millions/billions.",
     "workspace",
     false,
     saveColumnSchema,
@@ -132,7 +162,7 @@ export function addDatabaseTools(
   );
   add(
     "platform_database_column_delete",
-    "Permanently remove a column and all its cell values. A paired date or time column remains with its own values.",
+    "Remove a column and all its cell values. A paired date or time column remains with its own values.",
     "workspace",
     false,
     deleteColumnSchema,

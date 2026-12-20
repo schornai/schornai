@@ -1,10 +1,11 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Doc } from "yjs";
 const mocks = vi.hoisted(() => ({
   access: vi.fn(),
   inspect: vi.fn(),
   update: vi.fn(),
   create: vi.fn(),
+  install: vi.fn(),
   user: vi.fn(),
   claims: vi.fn(),
   lock: vi.fn(),
@@ -24,6 +25,9 @@ vi.mock("@schornio/aibox-database/storage/updateFileText", () => ({
 }));
 vi.mock("@schornio/aibox-database/storage/createFile", () => ({
   createFile: mocks.create,
+}));
+vi.mock("@schornio/aibox-database/storage/installRepositoryFile", () => ({
+  installRepositoryFile: mocks.install,
 }));
 vi.mock("@schornio/aibox-database/user/getCurrentUser", () => ({
   getCurrentUser: mocks.user,
@@ -46,9 +50,11 @@ vi.mock(
   () => ({
     StorageRealtimeSession: class {
       storage: any;
+      history: unknown;
       abortSignal: AbortSignal;
       constructor(options: any) {
         this.storage = options.storage;
+        this.history = options.history;
         this.abortSignal = options.abortSignal;
       }
       logAction = mocks.log;
@@ -57,6 +63,7 @@ vi.mock(
   }),
 );
 import { writeStorageFileText } from "../packages/realtime/src/documents/storage/writeStorageFileText";
+import { restoreStorageHistory } from "../packages/realtime/src/documents/storage/restoreStorageHistory";
 import { addTask } from "../packages/realtime/src/documents/taskQueue/addTask";
 const storage = {
   type: "documentRepository",
@@ -268,4 +275,197 @@ it("does not index conversation files", async () => {
   ).toMatchObject({ status: "saved", indexQueued: true });
   expect(mocks.queue.getArray("tasks").length).toBe(0);
   expect(mocks.user).not.toHaveBeenCalled();
+});
+
+describe("restoreStorageHistory", () => {
+  const restore = {
+    ...options,
+    path: file.path,
+    id: "version-id",
+    createServiceClient: vi.fn(),
+  };
+  const tasks = () => mocks.queue.getArray("tasks").toArray();
+
+  it("rejects unsafe paths, activity files and unauthorized users before opening the queue or locking", async () => {
+    await expect(
+      restoreStorageHistory(storage, { ...restore, path: "../notes.txt" }),
+    ).rejects.toThrow("INVALID_FILE_PATH");
+    await expect(
+      restoreStorageHistory(
+        { type: "activity", agentId: "agent", activityId: "activity" },
+        restore,
+      ),
+    ).rejects.toThrow("REPOSITORY_REQUIRED");
+    expect(mocks.access).not.toHaveBeenCalled();
+    mocks.access.mockRejectedValueOnce(new Error("denied"));
+    await expect(restoreStorageHistory(storage, restore)).rejects.toThrow(
+      "denied",
+    );
+    expect(mocks.access).toHaveBeenCalledWith(storage, "write", {
+      supabase: options.supabase,
+    });
+    expect(mocks.synced).not.toHaveBeenCalled();
+    expect(mocks.lock).not.toHaveBeenCalled();
+    expect(mocks.install).not.toHaveBeenCalled();
+    expect(restore.createServiceClient).not.toHaveBeenCalled();
+  });
+
+  it("installs the chosen version under the canonical path's lease, then indexes the saved content as the caller", async () => {
+    const lease = new AbortController().signal;
+    mocks.install.mockResolvedValue({ ...file, readableContent: "text" });
+    mocks.lock.mockImplementation(
+      async (_storage, _path, _supabase, _signal, operation) => {
+        expect(mocks.access).toHaveBeenCalledOnce();
+        expect(mocks.synced).toHaveBeenCalledOnce();
+        const result = await operation(lease);
+        expect(mocks.install).toHaveBeenCalledWith(
+          expect.objectContaining({
+            storage,
+            abortSignal: lease,
+            history: {
+              supabase: options.supabase,
+              createServiceClient: restore.createServiceClient,
+              userId: "user",
+              agentId: undefined,
+            },
+          }),
+          { path: file.path, versionId: restore.id },
+        );
+        expect(tasks()).toEqual([]);
+        return result;
+      },
+    );
+    expect(
+      await restoreStorageHistory(storage, { ...restore, path: "/notes.txt" }),
+    ).toEqual({
+      path: file.path,
+      indexQueued: true,
+    });
+    expect(mocks.lock).toHaveBeenCalledWith(
+      storage,
+      file.path,
+      options.supabase,
+      expect.any(AbortSignal),
+      expect.any(Function),
+    );
+    expect(tasks()).toMatchObject([
+      {
+        type: "process-file",
+        parameters: {
+          storage,
+          path: file.path,
+          userId: "user",
+          userClaims: [],
+          useSavedContent: true,
+        },
+      },
+    ]);
+    expect(mocks.synced).toHaveBeenCalledTimes(2);
+    expect(mocks.dispose).toHaveBeenCalledTimes(2);
+  });
+
+  it("attributes an agent restore to both the authenticated user and the agent", async () => {
+    const authenticatedUser = {
+      userId: "worker-user",
+      userClaims: "admin" as const,
+    };
+    mocks.install.mockResolvedValue(file);
+    await restoreStorageHistory(storage, {
+      ...restore,
+      authenticatedUser,
+      agentId: "agent",
+    });
+    expect(mocks.access).toHaveBeenCalledWith(storage, "write", {
+      supabase: options.supabase,
+      authenticatedClaims: "admin",
+    });
+    expect(mocks.user).not.toHaveBeenCalled();
+    expect(mocks.claims).not.toHaveBeenCalled();
+    expect(mocks.install.mock.calls[0][0].history).toMatchObject({
+      userId: "worker-user",
+      agentId: "agent",
+    });
+    expect(tasks()).toMatchObject([
+      {
+        parameters: {
+          ...authenticatedUser,
+          agentId: "agent",
+          useSavedContent: false,
+        },
+      },
+    ]);
+  });
+
+  it("checks for active processing after acquiring the path lock", async () => {
+    mocks.lock.mockImplementation(
+      async (_storage, _path, _supabase, signal, operation) => {
+        addTask(mocks.queue, {
+          id: "busy",
+          state: "pending",
+          type: "process-file",
+          requiredCapabilities: [],
+          parameters: {
+            storage,
+            path: file.path,
+            userId: "user",
+            userClaims: [],
+          },
+        });
+        return operation(signal);
+      },
+    );
+    await expect(restoreStorageHistory(storage, restore)).rejects.toThrow(
+      "FILE_PROCESSING_IN_PROGRESS",
+    );
+    expect(mocks.install).not.toHaveBeenCalled();
+    expect(tasks()).toHaveLength(1);
+    expect(mocks.dispose).toHaveBeenCalledOnce();
+  });
+
+  it("returns a path conflict without indexing the file occupying the original location", async () => {
+    mocks.install.mockResolvedValue(undefined);
+    expect(await restoreStorageHistory(storage, restore)).toEqual({
+      path: file.path,
+      conflict: true,
+    });
+    expect(tasks()).toEqual([]);
+    expect(mocks.dispose).toHaveBeenCalledTimes(2);
+  });
+
+  it("propagates installation errors without requesting processing", async () => {
+    mocks.install.mockRejectedValue(new Error("VERSION_NOT_FOUND"));
+    await expect(restoreStorageHistory(storage, restore)).rejects.toThrow(
+      "VERSION_NOT_FOUND",
+    );
+    expect(tasks()).toEqual([]);
+    expect(mocks.dispose).toHaveBeenCalledTimes(2);
+  });
+
+  it("skips the processing queue for restored archives", async () => {
+    const path = "archive.zip";
+    mocks.install.mockResolvedValue({
+      ...file,
+      path,
+      name: path,
+      type: "application/zip",
+    });
+    expect(await restoreStorageHistory(storage, { ...restore, path })).toEqual({
+      path,
+    });
+    expect(tasks()).toEqual([]);
+  });
+
+  it("reports failed queue synchronization separately from a successful restore", async () => {
+    mocks.install.mockResolvedValue(file);
+    mocks.synced
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error("offline"));
+    expect(await restoreStorageHistory(storage, restore)).toEqual({
+      path: file.path,
+      indexQueued: false,
+    });
+    expect(mocks.install).toHaveBeenCalledOnce();
+    expect(tasks()).toHaveLength(1);
+    expect(mocks.dispose).toHaveBeenCalledTimes(2);
+  });
 });

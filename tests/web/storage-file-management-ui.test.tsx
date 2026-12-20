@@ -22,6 +22,12 @@ vi.mock("../../apps/web/app/_actions/storageTransferFile", () => ({
 vi.mock("../../apps/web/app/_actions/storageBrowse", () => ({
   storageBrowse: vi.fn(),
 }));
+vi.mock("../../apps/web/app/_actions/storageHistory", () => ({
+  storageHistory: vi.fn(),
+}));
+vi.mock("../../apps/web/app/_actions/storageRestore", () => ({
+  storageRestore: vi.fn(),
+}));
 import { storageTransferFile } from "../../apps/web/app/_actions/storageTransferFile";
 import { storageBrowse } from "../../apps/web/app/_actions/storageBrowse";
 import { StorageDialogCreateTextFile } from "../../apps/web/app/_components/StorageDialogCreateTextFile";
@@ -348,9 +354,11 @@ it("offers downloads and copying but no source mutations to a reader", async () 
   expect(screen.getByRole("menuitem", { name: "labelCopy" })).toBeTruthy();
   expect(screen.queryByRole("menuitem", { name: "labelMove" })).toBeNull();
   expect(screen.queryByRole("menuitem", { name: "labelDelete" })).toBeNull();
+  expect(screen.queryByRole("menuitem", { name: "labelTrash" })).toBeNull();
+  expect(screen.queryByRole("menuitem", { name: "labelHistory" })).toBeNull();
   expect(screen.queryByRole("menuitem", { name: "labelRename" })).toBeNull();
 });
-it("requires confirmation for deletion and navigates only after success", async () => {
+it("requires confirmation for trashing and navigates only after success", async () => {
   client.execute
     .mockResolvedValueOnce({ serverError: "failed" })
     .mockResolvedValueOnce({ data: { deleted: true } });
@@ -367,16 +375,17 @@ it("requires confirmation for deletion and navigates only after success", async 
   fireEvent.keyDown(trigger, { key: "ArrowDown" });
   await screen.findByRole("menu");
   await userEvent.click(
-    await screen.findByRole("menuitem", { name: "labelDelete" }),
+    await screen.findByRole("menuitem", { name: "labelTrash" }),
   );
+  expect(screen.getByText("descriptionTrash")).toBeTruthy();
   expect(client.execute).not.toHaveBeenCalled();
   fireEvent.submit(
-    screen.getByRole("button", { name: "labelConfirm" }).closest("form")!,
+    screen.getByRole("button", { name: "labelTrash" }).closest("form")!,
   );
   await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
   expect(client.push).not.toHaveBeenCalled();
   fireEvent.submit(
-    screen.getByRole("button", { name: "labelConfirm" }).closest("form")!,
+    screen.getByRole("button", { name: "labelTrash" }).closest("form")!,
   );
   await waitFor(() =>
     expect(client.push).toHaveBeenCalledWith("/app/documents/repo/files/"),
@@ -394,10 +403,35 @@ it("blocks changes while the file is being processed", async () => {
   trigger.focus();
   fireEvent.keyDown(trigger, { key: "ArrowDown" });
   await screen.findByRole("menu");
-  for (const name of ["labelRename", "labelProcess", "labelDelete"])
+  for (const name of [
+    "labelRename",
+    "labelProcess",
+    "labelTrash",
+    "labelHistory",
+  ])
     expect(
       (await screen.findByRole("menuitem", { name })).getAttribute(
         "aria-disabled",
       ),
     ).toBe("true");
+});
+it("loads history for the selected repository path only on request", async () => {
+  render(<StorageFileActions file={file} storage={storage} canWrite />);
+  expect(client.execute).not.toHaveBeenCalled();
+  await chooseAction("labelHistory");
+  expect(client.execute).toHaveBeenCalledWith({ storage, path: file.path });
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+it("keeps activity deletion separate from repository trash and history", async () => {
+  render(
+    <StorageFileActions
+      file={file}
+      storage={{ type: "activity", activityId: "a", agentId: "b" }}
+      canWrite
+    />,
+  );
+  await chooseAction("labelDelete");
+  expect(screen.getByText("descriptionDelete")).toBeTruthy();
+  expect(screen.queryByText("descriptionTrash")).toBeNull();
 });

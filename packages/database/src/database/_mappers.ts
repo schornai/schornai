@@ -19,7 +19,10 @@ export function mapDatabase({
 }
 
 export function mapRow(
-  row: Omit<Tables["database_rows"]["Row"], "lock_token" | "created_at">,
+  row: Omit<
+    Tables["database_rows"]["Row"],
+    "lock_token" | "created_at" | "xrag_origin_id"
+  >,
 ): DatabaseRow {
   const {
     id,

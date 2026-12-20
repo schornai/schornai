@@ -1,3 +1,5 @@
+import { listStorageHistory } from "@schornio/aibox-database/storage/listStorageHistory";
+import { restoreStorageHistory } from "../documents/storage/restoreStorageHistory.ts";
 import { limitPlatformClaims } from "@schornio/aibox-database/mcp/platformAccess";
 import { getWorkspaces } from "@schornio/aibox-database/workspace/getWorkspaces";
 import {
@@ -76,6 +78,16 @@ export function addStorageTools(
     );
   };
   const { supabase } = context;
+  const history = {
+    supabase,
+    createServiceClient: () => context.supabaseServiceRole,
+    userId: context.userId,
+    agentId: context.agentId,
+  };
+  const authenticatedUser = {
+    userId: context.userId,
+    userClaims: context.claims,
+  };
   const location = {
     repositoryId: z.string().min(1).optional(),
     storage: z.optional(storageSchema),
@@ -121,6 +133,39 @@ export function addStorageTools(
     });
     return storage;
   }
+  registry.add(
+    "platform_file_history",
+    "List the current and last 20 saved versions by path. Omit path for the repository trash (30 days).",
+    "editor",
+    true,
+    z.object({ repositoryId: z.string().min(1), path: z.string().optional() }),
+    async ({ repositoryId, path }) =>
+      listStorageHistory(await storageFor({ repositoryId }, true), {
+        ...history,
+        path,
+        authenticatedClaims: context.claims,
+      }),
+  );
+  registry.add(
+    "platform_file_restore",
+    "Restore an archived file version as a new version, or return a trashed file to its original path. Never overwrites an occupied trash destination.",
+    "editor",
+    false,
+    z.object({
+      repositoryId: z.string().min(1),
+      path: z.string().min(1),
+      id: z.uuid(),
+    }),
+    async ({ repositoryId, path, id }) =>
+      restoreStorageHistory(await storageFor({ repositoryId }, true), {
+        ...history,
+        path,
+        id,
+        authenticatedUser,
+        serverToken: context.serverToken,
+        websocketProvider: context.websocketProvider,
+      }),
+  );
   add(
     "platform_files_list",
     "List files and folders in authorized repository or activity storage. Use an empty path for its root.",
@@ -213,11 +258,8 @@ export function addStorageTools(
       return writeStorageFileText(
         { ...input, storage },
         {
-          supabase,
-          authenticatedUser: {
-            userId: context.userId,
-            userClaims: context.claims,
-          },
+          ...history,
+          authenticatedUser,
           serverToken: context.serverToken,
           websocketProvider: context.websocketProvider,
         },
@@ -248,11 +290,8 @@ export function addStorageTools(
           move: input.move,
         },
         {
-          supabase,
-          authenticatedUser: {
-            userId: context.userId,
-            userClaims: context.claims,
-          },
+          ...history,
+          authenticatedUser,
           serverToken: context.serverToken,
           websocketProvider: context.websocketProvider,
         },
@@ -276,13 +315,14 @@ export function addStorageTools(
     });
     await queue.waitForSynced({ abortSignal: signal });
     await using session = new StorageRealtimeSession({
+      history,
       storage,
       supabaseStorage: supabase.storage,
       serverToken: context.serverToken,
       websocketProvider: context.websocketProvider,
       abortSignal: signal,
     });
-    return run(session, queue);
+    return await run(session, queue);
   }
   function requireIdle(
     session: StorageRealtimeSession,
@@ -304,6 +344,7 @@ export function addStorageTools(
       {
         path,
         storage: session.storage,
+        agentId: context.agentId,
         userId: context.userId,
         userClaims: limitPlatformClaims(
           context.claims,
@@ -338,7 +379,7 @@ export function addStorageTools(
   );
   add(
     "platform_file_delete",
-    "Permanently delete a file or recursively delete a folder and its indexes. Processing files cannot be removed.",
+    "Move repository files (including folder contents) to trash for 30 days and remove their indexes. Activity files are permanently removed. Processing files cannot be removed.",
     "editor",
     false,
     file,
@@ -395,12 +436,18 @@ export function addStorageTools(
           requireIdle(session, queue, path);
           const bytes = Buffer.from(base64, "base64");
           if (bytes.length > 1024 * 1024) throw new Error("FILE_TOO_LARGE");
-          await createFile(
-            new Blob([bytes], { type: mimeType }),
+          await withStorageFileLock(
+            session.storage,
             path,
-            session,
-            {
-              upsert: false,
+            supabase,
+            session.abortSignal,
+            async () => {
+              await createFile(
+                new Blob([bytes], { type: mimeType }),
+                path,
+                session,
+                { upsert: false },
+              );
             },
           );
           return { path, processing: await processFile(path, session, queue) };

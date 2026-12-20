@@ -14,6 +14,7 @@ vi.mock("../../apps/web/app/_models/systemConfigTheme", () => ({
 }));
 import { beforeEach, expect, it, vi } from "vitest";
 import { redirect, notFound } from "next/navigation";
+import { databaseCatalog } from "../../apps/web/.storybook/agent-database-fixtures";
 import {
   savedAutomation,
   agents,
@@ -37,6 +38,9 @@ vi.mock(
 );
 vi.mock("@schornio/aibox-package-database/agent/getAgents", () => ({
   getAgents: io.agents,
+}));
+vi.mock("@schornio/aibox-package-database/database/getDatabaseCatalog", () => ({
+  getDatabaseCatalog: async () => databaseCatalog,
 }));
 vi.mock("../../apps/web/app/_models/getDocumentRepositories", () => ({
   getDocumentRepositories: async () => repositories,
@@ -81,6 +85,7 @@ it("loads only owned automations and only selectable editor agents on detail pag
   const result = await getAutomationPageData(savedAutomation.id);
   expect(result.automation).toEqual(savedAutomation);
   expect(result.agents).toEqual(agents);
+  expect(result.databases).toEqual(databaseCatalog);
   await expect(getAutomationPageData("foreign-id")).rejects.toThrow(
     "NOT_FOUND",
   );
@@ -91,6 +96,7 @@ it("serves list, new, edit and info routes using the same authorized data", asyn
   const params = Promise.resolve({ automationId: savedAutomation.id });
   expect(await ListPage({ searchParams: Promise.resolve({}) })).toBeTruthy();
   expect((await NewPage()).props.initial).toBeUndefined();
+  expect((await NewPage()).props.databases).toEqual(databaseCatalog);
   expect((await EditPage({ params })).props.initial).toEqual(savedAutomation);
   expect(await InfoPage({ params })).toBeTruthy();
   expect(await RunsPage({ params })).toBeTruthy();
