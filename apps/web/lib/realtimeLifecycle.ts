@@ -51,8 +51,9 @@ export function createRealtimeRoomStore({
   connection,
   document,
   name,
-  token,
-}: Pick<HocuspocusRoomProps, "name" | "token"> & {
+  checkSession,
+}: Pick<HocuspocusRoomProps, "name"> & {
+  checkSession?: () => void;
   connection: ReturnType<typeof createRealtimeConnection>;
   document: Doc;
 }) {
@@ -63,7 +64,7 @@ export function createRealtimeRoomStore({
   return {
     getServerSnapshot: () => undefined,
     getSnapshot: () => snapshot,
-    subscribe: (onChange: () => void) => {
+    subscribe: (onChange: () => void, token: HocuspocusRoomProps["token"]) => {
       if (!dispose) {
         const lease = connection.acquire();
         let provider: HocuspocusProvider | undefined;
@@ -77,6 +78,12 @@ export function createRealtimeRoomStore({
             token,
             websocketProvider: lease.websocketProvider,
           });
+          if (checkSession) {
+            // A sleeping laptop may resume directly into an expired room
+            // without a focus or visibility event.
+            provider.on("close", checkSession);
+            provider.on("authenticationFailed", checkSession);
+          }
           provider.attach();
         } catch (error) {
           try {

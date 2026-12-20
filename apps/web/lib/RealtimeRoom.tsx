@@ -5,8 +5,8 @@ import { Doc } from "yjs";
 import { HocuspocusRoomContext } from "@hocuspocus/provider-react";
 import type { HocuspocusRoomProps } from "@hocuspocus/provider-react";
 import { createRealtimeRoomStore } from "./realtimeLifecycle";
-import { useSessionToken } from "./supabase/use-session-token";
 import { useRealtimeConnection } from "./RealtimeProvider";
+import { useSessionToken } from "./supabase/use-session-token";
 
 type RealtimeRoomProps = Pick<
   HocuspocusRoomProps,
@@ -41,8 +41,9 @@ export function RealtimeRoom(props: RealtimeRoomProps) {
 }
 
 function Room({ children, name, token }: RealtimeRoomProps) {
-  const connection = useRealtimeConnection();
-  const sessionToken = useSessionToken();
+  const { connection, session } = useRealtimeConnection();
+  const userSession = token == null ? session : undefined;
+  const sessionToken = useSessionToken(userSession);
   const userToken = useCallback(
     () => (sessionToken ? `User ${sessionToken}` : ""),
     [sessionToken],
@@ -54,15 +55,21 @@ function Room({ children, name, token }: RealtimeRoomProps) {
   const store = useMemo(
     () =>
       createRealtimeRoomStore({
+        checkSession: userSession?.check,
         connection,
         document,
         name,
-        token: authentication,
       }),
-    [document, name, authentication, connection],
+    [document, name, connection, userSession],
+  );
+  // Renew only the subscription. A new store would render null between
+  // providers and unmount the editor, losing local state such as drafts.
+  const subscribe = useCallback(
+    (notify: () => void) => store.subscribe(notify, authentication),
+    [store, authentication],
   );
   const provider = useSyncExternalStore(
-    store.subscribe,
+    subscribe,
     store.getSnapshot,
     store.getServerSnapshot,
   );
