@@ -15,6 +15,10 @@ import { setUserConfig } from "@schornio/aibox-database/config/setUserConfig";
 import { listMCPOAuthConnections } from "@schornio/aibox-database/mcp/listMCPOAuthConnections";
 import { deleteMCPOAuthConnection } from "@schornio/aibox-database/mcp/deleteMCPOAuthConnection";
 import { createAssetUpload } from "@schornio/aibox-database/storage/createAssetUpload";
+
+const tablePreferenceHint =
+  "For a database table, pass /app/databases/{databaseId}/{tableId} as the preference key id. Never use this key as a URL. For links, use the table's appUrl unchanged.";
+
 export function addProfileTools(
   context: PlatformContext,
   { add }: ReturnType<typeof platformRegistry>,
@@ -168,7 +172,7 @@ export function addProfileTools(
   );
   add(
     "platform_view_preferences_get",
-    "Read your saved grouping, sorting and layout. For database tables use /app/databases/{databaseId}/{tableId}. The columns array gives column IDs in display order, their hidden flags and optional separateTime flags on dates linked to times.",
+    `Read your saved grouping, sorting and layout. ${tablePreferenceHint} The columns array gives column IDs in display order, their hidden flags and optional separateTime flags on dates linked to times.`,
     "user",
     true,
     z.object({ id: z.string().min(1).max(100) }),
@@ -179,7 +183,7 @@ export function addProfileTools(
   );
   add(
     "platform_view_preferences_update",
-    "Save your grouping, sorting and layout. For /app/databases/{databaseId}/{tableId}, set columns to an ordered array of {id, hidden, separateTime?}. Unlisted columns appear last and visible. Linked times share their date's cell and visibility by default. Set separateTime to true on a date to display its time independently. Use [] to restore the default columns. Only your view changes.",
+    `Save your grouping, sorting and layout. ${tablePreferenceHint} Set columns to an ordered array of {id, hidden, separateTime?}. Unlisted columns appear last and visible. Linked times share their date's cell and visibility by default. Set separateTime to true on a date to display its time independently. Use [] to restore the default columns. Only your view changes.`,
     "user",
     false,
     z.object({

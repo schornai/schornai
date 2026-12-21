@@ -1,17 +1,21 @@
 /* eslint-disable sort-keys */
 
+import {
+  documentLink,
+  documentLinkHint,
+} from "@schornio/aibox-realtime/tools/documentLink";
 import type { Agent } from "@schornio/aibox-database/agent/_types";
 import type { DocumentRepository } from "@schornio/aibox-database/documentRepositories/_types";
 import type { ServerRealtimeWebsocketProvider } from "@schornio/aibox-realtime/server/ServerRealtimeWebsocketProvider";
-import { writeStorageFileText } from "@schornio/aibox-realtime/documents/storage/writeStorageFileText";
 import type { SupabaseClient } from "@schornio/aibox-database/_shared/_types";
 import type { ToolApprovalStatus } from "ai";
 import type { ToolStorageWriteFile } from "@schornio/aibox-database/chat/_types";
 import { agentToStoragePath } from "@schornio/aibox-package-database/storage/_utils/agentToStoragePath";
-import { validateStoragePath } from "@schornio/aibox-database/storage/validatePath";
-import { resolvePath } from "@schornio/aibox-package-utils/resolvePath";
 import { isTextFile } from "@schornio/aibox-package-utils/getFileTypeLabel";
+import { resolvePath } from "@schornio/aibox-package-utils/resolvePath";
 import { tool } from "ai";
+import { validateStoragePath } from "@schornio/aibox-database/storage/validatePath";
+import { writeStorageFileText } from "@schornio/aibox-realtime/documents/storage/writeStorageFileText";
 import { z } from "zod/mini";
 
 export function storageWriteFileTool(
@@ -37,7 +41,8 @@ export function storageWriteFileTool(
 ) {
   return tool({
     description:
-      "Creates or replaces a text or code original with its entire UTF-8 source (up to 1 MiB). For HTML, SVG and CSV supply complete source, since reading returns extracted Markdown. Extracts, binary documents and transcripts are read-only here. Processing and repository indexing are queued after saving. If queuing failed, retry the same content.",
+      "Creates or replaces a text or code original with its entire UTF-8 source (up to 1 MiB). For HTML, SVG and CSV supply complete source, since reading returns extracted Markdown. Extracts, binary documents and transcripts are read-only here. Processing and repository indexing are queued after saving. If queuing failed, retry the same content. " +
+      documentLinkHint,
     async execute(
       { content, path: pathInput }: ToolStorageWriteFile["input"],
       { abortSignal },
@@ -97,6 +102,7 @@ export function storageWriteFileTool(
           file: result.file,
           storage: storagePath.storage,
           storagePath: storagePath.path,
+          ...documentLink(storagePath.storage, storagePath.path),
         };
       } catch (error) {
         const messages: Record<string, string> = {

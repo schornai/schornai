@@ -57,7 +57,7 @@ Unter [XRAG Import und Export](../../settings/xrag.md) findest du die Schritte z
 
 ## Zugehörige MCP-Werkzeuge
 
-- `platform_repositories_list` liefert ab **Benutzer:in** die zugänglichen Ablagen einschließlich ihrer HTML-Einstellungen. `platform_files_list` zeigt den Inhalt eines lesbaren Ordners. Die interaktive [Vorschau](files.md#html-seiten-und-startdateien) benötigt einen Browser.
+- `platform_repositories_list` liefert ab **Benutzer:in** die zugänglichen Ablagen einschließlich ihrer HTML-Einstellungen. `platform_files_list` zeigt den Inhalt eines lesbaren Ordners. Beide Werkzeuge liefern den passenden Link im Feld `appUrl` jedes Eintrags. Die interaktive [Vorschau](files.md#html-seiten-und-startdateien) benötigt einen Browser.
 - `platform_xrag_export`: Ein Objekt mit `kind: "documentRepository"` exportieren, optional mit Modellarchiven. Mindeststufe: **Arbeitsplatzadministrator:in**; Administratorrechte im Arbeitsplatz des Objekts. Downloadlink zehn Minuten gültig; Die Modelldateien müssen auf dem Core-Host lesbar sein oder als veröffentlichtes Archiv vorliegen.
 - `platform_xrag_related_objects` und `platform_xrag_saved_package_add` ermitteln die verbundenen Ressourcen und übernehmen die gewählte Auswahl in ein eigenes Paket. Mindeststufe **Arbeitsplatzadministrator:in** mit Exportrechten für jedes ausgewählte Objekt.
 - `platform_xrag_identity_get` / `platform_xrag_identity_set`: Globalen Identifier lesen bzw. initialisieren oder mit Prüfung der bisherigen ID ändern. Mindeststufe: **Arbeitsplatzadministrator:in**; Administratorrechte im betroffenen Arbeitsplatz. Bereits exportierte Archive bleiben unverändert.

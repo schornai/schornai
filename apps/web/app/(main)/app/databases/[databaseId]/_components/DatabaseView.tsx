@@ -43,6 +43,7 @@ import Link from "next/link";
 import type { Preferences } from "@/lib/groupSortView/types";
 import { RealtimeRoom } from "@/lib/RealtimeRoom";
 import { addTable } from "../_actions/addTable";
+import { databaseAppPath } from "@schornio/aibox-package-utils/appPaths";
 import { getDatabaseDocumentName } from "@schornio/aibox-package-database/database/_realtime";
 import { getDatabaseUpdates } from "@schornio/aibox-realtime/documents/database/_schema";
 import { useAction } from "next-safe-action/hooks";
@@ -96,7 +97,7 @@ function NewTable({
   const create = useAction(addTable, {
     onSuccess: ({ data }) => {
       onClose();
-      router.push(`/app/databases/${databaseId}?table=${data.id}`);
+      router.push(databaseAppPath(databaseId, data.id));
     },
   });
   return (
@@ -172,7 +173,7 @@ export function DatabaseView({
   const [creating, setCreating] = useState(false);
   const table =
     database.tables.find(({ id }) => id === tableId) ?? database.tables[0];
-  const path = `/app/databases/${database.id}`;
+  const path = databaseAppPath(database.id);
   return (
     <>
       <HeaderMain appColor={database.color}>
@@ -220,7 +221,7 @@ export function DatabaseView({
               key={item.id}
               isCurrentView={item.id === table.id}
               nativeButton={false}
-              render={<Link href={path + "?table=" + item.id} />}
+              render={<Link href={databaseAppPath(database.id, item.id)} />}
             >
               <Table2 />
               {item.name}

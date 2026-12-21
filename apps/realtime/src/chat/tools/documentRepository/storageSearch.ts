@@ -4,17 +4,21 @@ import type {
   ToolStorageSearch,
   ToolStorageSearchResult,
 } from "@schornio/aibox-database/chat/_types";
+import {
+  documentLink,
+  documentLinkHint,
+} from "@schornio/aibox-realtime/tools/documentLink";
 import type { Agent } from "@schornio/aibox-database/agent/_types";
 import type { DocumentRepository } from "@schornio/aibox-database/documentRepositories/_types";
 import { ServerRealtimeWebsocketProvider } from "@schornio/aibox-realtime/server/ServerRealtimeWebsocketProvider";
 import type { SupabaseClient } from "@schornio/aibox-database/_shared/_types";
 import { aiboxModelEmbedding } from "@schornio/aibox-realtime/_lib/aiboxModelEmbedding";
+import { getRealtimeServerToken } from "@schornio/aibox-realtime/server/getRealtimeServerToken";
 import { omitNullish } from "@schornio/aibox-package-utils/omitNullish";
 import { resolvePath } from "@schornio/aibox-package-utils/resolvePath";
 import { searchDocuments } from "@schornio/aibox-database/documentRepositories/searchDocuments";
 import { tool } from "ai";
 import { z } from "zod/mini";
-import { getRealtimeServerToken } from "@schornio/aibox-realtime/server/getRealtimeServerToken";
 
 export function storageSearchTool(
   mounts: Agent["roles"][number]["documentRepositoryMounts"],
@@ -27,7 +31,8 @@ export function storageSearchTool(
   return tool({
     description:
       "Searches through mounted document repositories for files matching the provided keywords or semantic context. " +
-      "Returns a list of relevant documents with their paths, relevance scores, and metadata. Useful for discovering available content before reading or processing files.",
+      "Returns documents with their paths, relevance scores and metadata. " +
+      documentLinkHint,
     async execute(
       { keywords }: ToolStorageSearch["input"],
       { abortSignal, messages },
@@ -67,6 +72,11 @@ export function storageSearchTool(
               },
             );
 
+          const storage = {
+            documentRepositoryId: documentRepository.id,
+            workspaceId: documentRepository.workspaceId,
+            type: "documentRepository",
+          } as const;
           const result: ToolStorageSearchResult[] = [
             ...documentsByKeywords,
             ...documentsBySemantic,
@@ -98,12 +108,9 @@ export function storageSearchTool(
                     ),
                   ),
                 },
-                storage: {
-                  documentRepositoryId: documentRepository.id,
-                  workspaceId: documentRepository.workspaceId,
-                  type: "documentRepository",
-                },
+                storage,
                 storagePath: result.file.path,
+                ...documentLink(storage, result.file.path),
               } satisfies ToolStorageSearchResult;
             })
             .filter(omitNullish);

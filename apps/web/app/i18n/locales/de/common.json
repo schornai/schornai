@@ -342,6 +342,9 @@
       "errorEditor": "Der Versionsvergleich konnte nicht angezeigt werden. Lade die Seite neu."
     },
     "StorageHtmlFrame": {
+      "labelOpenLink": "Link aus der HTML-Vorschau öffnen?",
+      "labelCancel": "Abbrechen",
+      "labelOpenTab": "In neuem Tab öffnen",
       "labelLoading": "Vorschau wird geladen…",
       "labelPreview": "HTML-Vorschau für {{name}}",
       "errorLoad": "Die HTML-Vorschau konnte nicht geladen werden. Prüfe deinen Zugriff und lade die Vorschau neu."

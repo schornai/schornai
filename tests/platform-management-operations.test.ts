@@ -295,6 +295,9 @@ beforeEach(() => {
   Object.values(io).forEach((f) => f.mockReset());
   io.getAgentById.mockResolvedValue(agent);
   io.getDocumentRepositoryById.mockResolvedValue(repository);
+  io.createDocumentRepository.mockResolvedValue({
+    documentRepositoryId: "created-repo",
+  });
   io.getTranscriberById.mockResolvedValue(transcriber);
   io.getUserById.mockResolvedValue({
     email: "alice@example.test",
@@ -313,7 +316,6 @@ describe("platform management operations", () => {
       { supabase },
       { id: agent.id },
     ],
-    ["platform_repositories_list", "getDocumentRepositories", [], { supabase }],
     ["platform_transcribers_list", "getTranscribers", [], { supabase }],
     ["platform_users_list", "getUsers", [], { supabaseServiceRole: service }],
     ["platform_connections_list", "listConnections", [], { supabase: service }],
@@ -357,6 +359,19 @@ describe("platform management operations", () => {
       expect(io[operation]).toHaveBeenCalledExactlyOnceWith(...args, options);
     },
   );
+  it("links repositories by their local ID and preserves their mount identifier and workspace", async () => {
+    io.getDocumentRepositories.mockResolvedValue([repository]);
+    const tool = createPlatformTools(context({ level: "user" })).find(
+      ({ name }) => name === "platform_repositories_list",
+    )!;
+    expect(tool.description).toContain("appUrl unchanged");
+    expect(await tool.execute({})).toEqual([
+      { ...repository, appUrl: "/app/documents/demo-repository/files" },
+    ]);
+    expect(io.getDocumentRepositories).toHaveBeenCalledExactlyOnceWith({
+      supabase,
+    });
+  });
   it("lists public model data and retains connection metadata only for administrative access", async () => {
     const local = {
       id: "local",
@@ -447,7 +462,11 @@ describe("platform management operations", () => {
       expect(io[update]).not.toHaveBeenCalled();
       expect(
         await execute(`platform_${kind}_update`, { [kind]: value }, restricted),
-      ).toEqual({ id: value.id });
+      ).toEqual(
+        kind === "repository"
+          ? { id: value.id, appUrl: "/app/documents/demo-repository/files" }
+          : { id: value.id },
+      );
       expect(io[update]).toHaveBeenCalledWith(
         value,
         kind === "agent"
@@ -498,10 +517,12 @@ describe("platform management operations", () => {
     const c = context({
       claims: [{ organization_id: workspaceId, role: "workspace-admin" }],
     });
-    io.createDocumentRepository.mockResolvedValue({ id: repository.id });
     expect(
       await execute("platform_repository_create", { repository }, c),
-    ).toEqual({ id: repository.id });
+    ).toEqual({
+      documentRepositoryId: "created-repo",
+      appUrl: "/app/documents/created-repo/files",
+    });
     expect(io.createDocumentRepository).toHaveBeenCalledWith(repository, {
       supabase,
     });

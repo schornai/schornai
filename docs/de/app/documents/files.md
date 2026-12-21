@@ -33,6 +33,9 @@ meta:
       "apps/web/app/_actions/storageHtmlPreview.ts",
       "apps/web/app/api/storage-file/preview/[id]/[...path]/route.ts",
       "apps/web/lib/htmlPreview.ts",
+      "apps/web/lib/htmlPreviewLink.ts",
+      "packages/realtime/src/tools/documentLink.ts",
+      "packages/utils/src/appPaths.ts",
       "apps/web/lib/storageOriginalResponse.ts",
       "packages/database/src/storage/getOriginalFileSource.ts",
       "apps/web/app/(main)/app/documents/[documentRepositoryId]/files/_components/File.tsx",
@@ -148,6 +151,12 @@ Lege die benötigten Dateien im Ordner der HTML-Datei oder in dessen Unterordner
 
 Auch verlinkte HTML-Seiten, JavaScript-Module, Bilder, Schriftarten und Medien können relative Pfade verwenden. Die Vorschau blockiert externe Skripte, Stylesheets und Bilder, Zugriffe auf Dateien außerhalb des Startordners, Formularübermittlungen, Pop-ups und die Steuerung der App. Mit **Neu laden** in der Reiterleiste öffnest du die HTML-Datei erneut. Das erneuert auch die Sitzung zum Nachladen von Dateien, die höchstens 15 Minuten gültig ist.
 
+### Links aus einem Dashboard öffnen
+
+Für einen Verweis auf eine Dokumentenablage, einen Ordner, eine Datei, eine Datenbank oder eine Tabelle derselben Installation verwende den Pfad aus `appUrl`. Ein Beispiel für eine Tabelle ist `/app/databases/{databaseId}?table={tableId}`. Bei älteren Dashboards mit `/app/databases/{databaseId}/{tableId}` erkennt die Vorschau beide IDs und zeigt den korrigierten Link an. Der gespeicherte HTML-Quelltext bleibt unverändert.
+
+Klicke in der Vorschau auf den Link und prüfe den Zielpfad im Dialog der App. Mit **In neuem Tab öffnen** rufst du das Ziel mit deinen eigenen Zugriffsrechten auf. Mit **Abbrechen** bleibst du im Dashboard. Die App öffnet über diesen Dialog ausschließlich die genannten internen Ziele. Die Vorschau selbst kann weiterhin keine neuen Tabs öffnen.
+
 ## Neue Datei und Text bearbeiten
 
 Wähle **Optionen → Neu → Neue Datei** und gib einen freien Dateinamen ein. Bei einer erkannten Text- oder Codedatei öffnet die App den Reiter **Quelltext** der leeren Datei. Bei anderen Dateitypen bleibst du im Ordner. Pfadzeichen und reservierte interne Namen sind unzulässig.
@@ -243,6 +252,8 @@ Auch beim Entfernen eines Ordners werden die Suchindexeinträge jeder enthaltene
 Die hier beschriebenen Dateiaktionen beziehen sich jeweils auf eine einzelne Datei. Ganze Ordner oder mehrere Dateien gleichzeitig lassen sich nicht kopieren oder verschieben. Bei Copy-/Move-Aufrufen durch den Agenten werden fehlende Zielordner einschließlich verschachtelter Unterordner automatisch angelegt. Belegt eine Datei einen Teil des Ordnerpfads, wird der Transfer abgewiesen. Die Dateiansicht bietet weiterhin die Auswahl eines vorhandenen Zielordners.
 
 ## Zugehörige MCP-Werkzeuge
+
+Bei Ablagedateien liefern etwa `platform_files_list`, `platform_file_read`, `platform_documents_search` und `platform_file_write` den App-Pfad in `appUrl`. Übernimm diesen Wert unverändert in Links. Bei `platform_file_download` führt `appUrl` zur Datei in der App, während `url` das Original nur für kurze Zeit zum Download bereitstellt. Das Bestätigen eines Links in der HTML-Vorschau ist eine persönliche Entscheidung im Browser und steht als Werkzeug nicht zur Verfügung.
 
 - `platform_files_list`: Dateien und Ordner auflisten. Mindeststufe: **Benutzer:in**.
 - `platform_file_upload`: Datei bis 1 MiB als Base64 hochladen und verarbeiten. Mindeststufe: **Bearbeiter:in**.

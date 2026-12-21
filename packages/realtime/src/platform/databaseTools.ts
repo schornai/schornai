@@ -15,9 +15,11 @@ import {
 import {
   readDatabaseRows,
   readDatabaseRowsSchema,
+  tableLinkHint,
 } from "../tools/readDatabaseRows.ts";
 import { addRow } from "@schornio/aibox-database/database/addRow";
 import { addTable } from "@schornio/aibox-database/database/addTable";
+import { databaseAppPath } from "@schornio/aibox-package-utils/appPaths";
 import { deleteColumn } from "@schornio/aibox-database/database/deleteColumn";
 import { deleteDatabase } from "@schornio/aibox-database/database/deleteDatabase";
 import { deleteRow } from "@schornio/aibox-database/database/deleteRow";
@@ -35,30 +37,53 @@ import { z } from "zod";
 const cellFormat =
   "Values are keyed by column UUID. Use numbers for percentages (25 for 25%), duration in seconds and ratings. Use booleans for checkboxes, YYYY-MM-DD for dates, HH:mm or HH:mm:ss for times, option text or an array of option texts for select, target row UUID for links, uploaded attachment arrays for files, and null to clear. A date with timeColumnId uses two separate cells. To change both, send both values in one operation.";
 
+async function rowResult(
+  { databaseId, tableId }: z.infer<typeof databaseTableSchema>,
+  operation: Promise<{ id: string }>,
+) {
+  const { id } = await operation;
+  return { appUrl: databaseAppPath(databaseId, tableId), id };
+}
+
 export function addDatabaseTools(
   context: PlatformContext,
   { add }: ReturnType<typeof platformRegistry>,
 ) {
   add(
     "platform_databases_list",
-    "List accessible workspace databases.",
+    "List accessible workspace databases. For links, use each database's root-relative appUrl unchanged.",
     "user",
     true,
     z.object({}),
-    () => getDatabases(context),
+    async () =>
+      (await getDatabases(context)).map((database) => ({
+        ...database,
+        appUrl: databaseAppPath(database.id),
+      })),
   );
   add(
     "platform_database_read",
-    "Get table IDs, column IDs and definitions for a database. Use platform_database_rows for contents.",
+    "Get table IDs, column IDs and definitions for a database. Use platform_database_rows for contents. For links, use the database or table appUrl unchanged.",
     "user",
     true,
     deleteDatabaseSchema,
-    ({ databaseId }) => getDatabase(databaseId, context, { schemaOnly: true }),
+    async ({ databaseId }) => {
+      const database = await getDatabase(databaseId, context, {
+        schemaOnly: true,
+      });
+      return {
+        ...database,
+        appUrl: databaseAppPath(database.id),
+        tables: database.tables.map((table) => ({
+          ...table,
+          appUrl: databaseAppPath(database.id, table.id),
+        })),
+      };
+    },
   );
   add(
     "platform_database_rows",
-    "Read a table page, optionally by rowId or case-insensitive substring search across values. Follow nextOffset to continue. " +
-      cellFormat,
+    `Read a table page, optionally by rowId or case-insensitive substring search across values. Follow nextOffset to continue. ${tableLinkHint} ${cellFormat}`,
     "user",
     true,
     readDatabaseRowsSchema,
@@ -95,36 +120,39 @@ export function addDatabaseTools(
   // are atomic and must never take over, renew or release that session.
   add(
     "platform_database_row_add",
-    "Insert one row. Omitted columns use their defaults. " + cellFormat,
+    `Insert one row. Omitted columns use their defaults. ${tableLinkHint} ${cellFormat}`,
     "editor",
     false,
     addRowSchema,
-    (input) => addRow(input, context),
+    (input) => rowResult(input, addRow(input, context)),
   );
   add(
     "platform_database_row_update",
-    "Patch only specified cells of an unlocked row. " + cellFormat,
+    `Patch only specified cells of an unlocked row. ${tableLinkHint} ${cellFormat}`,
     "editor",
     false,
     updateRowSchema.omit({ lockToken: true }),
-    (input) => updateRow(input, context),
+    (input) => rowResult(input, updateRow(input, context)),
   );
   add(
     "platform_database_row_delete",
-    "Remove one unlocked row. Its change remains in the table history.",
+    `Remove one unlocked row. Its change remains in the table history. ${tableLinkHint}`,
     "editor",
     false,
     deleteRowSchema,
-    (input) => deleteRow(input, context),
+    (input) => rowResult(input, deleteRow(input, context)),
   );
 
   add(
     "platform_database_save",
-    "Create a workspace database or update its settings by supplying its id. The workspace cannot be changed.",
+    "Create a workspace database or update its settings by supplying its id. The workspace cannot be changed. For links, use the returned database appUrl unchanged.",
     "workspace",
     false,
     saveDatabaseSchema,
-    (input) => saveDatabase(input, context),
+    async (input) => {
+      const { id } = await saveDatabase(input, context);
+      return { appUrl: databaseAppPath(id), id };
+    },
   );
   add(
     "platform_database_delete",
@@ -136,11 +164,14 @@ export function addDatabaseTools(
   );
   add(
     "platform_database_table_add",
-    "Create an empty table within a database.",
+    `Create an empty table within a database. ${tableLinkHint}`,
     "workspace",
     false,
     addTableSchema,
-    (input) => addTable(input, context),
+    async (input) => {
+      const { id } = await addTable(input, context);
+      return { appUrl: databaseAppPath(input.databaseId, id), id };
+    },
   );
   add(
     "platform_database_column_save",

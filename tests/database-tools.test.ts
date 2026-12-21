@@ -15,6 +15,8 @@ const activityId = crypto.randomUUID();
 const tableId = crypto.randomUUID();
 const rowId = crypto.randomUUID();
 const target = { databaseId, tableId };
+const databaseUrl = `/app/databases/${databaseId}`;
+const tableUrl = `${databaseUrl}?table=${tableId}`;
 const other = crypto.randomUUID();
 const title = crypto.randomUUID();
 const rating = crypto.randomUUID();
@@ -215,10 +217,17 @@ describe("connected agent databases", () => {
     const listing = await execute(tools, "list");
     expect(listing).toEqual([
       {
+        appUrl: databaseUrl,
         databaseId,
         name: db.name,
         tables: [
-          { tableId, name: "Filme", columns, permission: "confirm-write" },
+          {
+            appUrl: tableUrl,
+            tableId,
+            name: "Filme",
+            columns,
+            permission: "confirm-write",
+          },
         ],
       },
     ]);
@@ -267,6 +276,7 @@ describe("connected agent databases", () => {
       ],
     });
     expect(z.uuid().safeParse(added.rowId).success).toBe(true);
+    expect(added.appUrl).toBe(tableUrl);
     expect(rpc).toHaveBeenLastCalledWith(
       "change_database_row",
       expect.objectContaining({
@@ -328,6 +338,7 @@ describe("connected agent databases", () => {
       { tableId: other, permission: "read-only" },
     ]);
     const result = await execute(tools, "read", { ...target, limit: 1 });
+    expect(result.appUrl).toBe(tableUrl);
     expect(result.nextOffset).toBe(1);
     expect(result.rows).toEqual([
       { rowId, values: { [title]: "M", [rating]: 4.5 }, locked: true },
@@ -552,14 +563,21 @@ describe("platform database operations", () => {
       "platform_database_row_add",
     );
     expect(await call("platform_databases_list")).toMatchObject([
-      { id: databaseId },
+      { id: databaseId, appUrl: databaseUrl },
     ]);
     expect(await call("platform_database_read", { databaseId })).toMatchObject({
-      tables: [{ rows: [] }, { rows: [] }],
+      appUrl: databaseUrl,
+      tables: [
+        { id: tableId, appUrl: tableUrl, rows: [] },
+        { id: other, appUrl: `${databaseUrl}?table=${other}`, rows: [] },
+      ],
     });
     expect(
       await call("platform_database_rows", { ...target, offset: 1 }),
-    ).toMatchObject({ rows: [{ values: { [title]: "Metropolis" } }] });
+    ).toMatchObject({
+      appUrl: tableUrl,
+      rows: [{ values: { [title]: "Metropolis" } }],
+    });
     await expect(
       call("platform_database_rows", {
         ...target,
@@ -577,6 +595,17 @@ describe("platform database operations", () => {
       editor.call("platform_database_row_delete", { ...target, rowId }),
     ).rejects.toThrow("NOT_AUTHORIZED");
     expect(editor.rpc).not.toHaveBeenCalled();
+  });
+  it("distinguishes table links from view preference keys in model instructions", () => {
+    const { platform } = setup("admin", "user");
+    const description = (name: string) =>
+      platform.find((tool) => tool.name === name)?.description;
+    for (const action of ["get", "update"]) {
+      const hint = description(`platform_view_preferences_${action}`);
+      expect(hint).toContain("/app/databases/{databaseId}/{tableId}");
+      expect(hint).toContain("Never use this key as a URL");
+    }
+    expect(description("platform_database_read")).toContain("appUrl unchanged");
   });
   it("passes the real activity to platform tools in a native chat, ignoring forged tool arguments", async () => {
     const { session, rpc } = setup();
@@ -604,13 +633,17 @@ describe("platform database operations", () => {
     const { call, rpc } = setup("admin", "editor");
     const values = { [title]: "M" };
     for (const action of ["add", "update", "delete"]) {
-      await call("platform_database_row_" + action, {
+      const result = await call("platform_database_row_" + action, {
         ...target,
         rowId,
         values,
         lockToken: other,
         activityId,
         agentId: "forged",
+      });
+      expect(result).toMatchObject({
+        id: expect.any(String),
+        appUrl: tableUrl,
       });
       expect(rpc).toHaveBeenLastCalledWith(
         "change_database_row",
@@ -631,12 +664,17 @@ describe("platform database operations", () => {
   });
   it("exposes authorized database and table configuration", async () => {
     const { call, rpc, privileged } = setup("admin", "workspace");
-    await call("platform_database_save", {
-      workspaceId: "cinema",
-      name: "Filme",
-      description: "",
-    });
-    await call("platform_database_table_add", { databaseId, name: "Films" });
+    expect(
+      await call("platform_database_save", {
+        workspaceId: "cinema",
+        name: "Filme",
+        description: "",
+      }),
+    ).toEqual({ id: databaseId, appUrl: databaseUrl });
+    privileged.mockReturnValueOnce(query({ data: { id: tableId } }));
+    expect(
+      await call("platform_database_table_add", { databaseId, name: "Films" }),
+    ).toEqual({ id: tableId, appUrl: tableUrl });
     await call("platform_database_column_save", {
       ...target,
       column: { type: "date", name: "Datum" },

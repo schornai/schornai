@@ -625,6 +625,7 @@
         "mimeType": "File type",
         "folder": "Folder",
         "url": "URL",
+        "appUrl": "App link",
         "language": "Language",
         "timeZone": "Time zone",
         "applicationUrl": "Application URL",

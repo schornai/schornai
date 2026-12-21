@@ -342,6 +342,9 @@
       "errorEditor": "Could not display the comparison. Reload the page."
     },
     "StorageHtmlFrame": {
+      "labelOpenLink": "Open link from HTML preview?",
+      "labelCancel": "Cancel",
+      "labelOpenTab": "Open in new tab",
       "labelLoading": "Loading preview…",
       "labelPreview": "HTML preview of {{name}}",
       "errorLoad": "Unable to load the HTML preview. Check your permissions and reload the preview."

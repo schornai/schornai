@@ -1,3 +1,7 @@
+import {
+  appendStoragePath,
+  documentAppPath,
+} from "@schornio/aibox-package-utils/appPaths";
 import type { Storage } from "@schornio/aibox-package-database/storage/_types";
 
 export function storageToAppBasePath(storage?: Storage) {
@@ -7,7 +11,7 @@ export function storageToAppBasePath(storage?: Storage) {
     case "activity-transcription":
       return `/app/transcribe/${storage.transcriberId}/${storage.activityId}/files`;
     case "documentRepository":
-      return `/app/documents/${storage.documentRepositoryId}/files`;
+      return documentAppPath(storage.documentRepositoryId);
   }
 
   return undefined;
@@ -15,6 +19,5 @@ export function storageToAppBasePath(storage?: Storage) {
 
 export function storageAppPath(base: Storage | string, path: string) {
   const root = typeof base === "string" ? base : storageToAppBasePath(base);
-  const segments = path.split("/").filter(Boolean).map(encodeURIComponent);
-  return [root, ...segments].join("/");
+  return appendStoragePath(root, path);
 }

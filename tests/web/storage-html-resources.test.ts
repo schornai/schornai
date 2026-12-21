@@ -83,7 +83,11 @@ beforeEach(() => {
     vi.fn(
       async () =>
         new Response("stored bytes", {
-          headers: { "Content-Type": "text/plain" },
+          headers: {
+            "Content-Type": "text/plain",
+            "Content-Length": "12",
+            ETag: '"original"',
+          },
         }),
     ),
   );
@@ -96,7 +100,12 @@ it("opens only an authorized document repository HTML original in a credentialle
   );
   const response = await load(url, "start #1.html", "iframe");
   expect(response.status).toBe(200);
-  expect(await response.text()).toBe("stored bytes");
+  const html = await response.text();
+  expect(html).toMatch(/^stored bytes\s*<script>/);
+  expect(html).toContain("schornai:preview-link");
+  expect(html).not.toContain("private-user-token");
+  expect(response.headers.has("content-length")).toBe(false);
+  expect(response.headers.has("etag")).toBe(false);
   expect(response.headers.get("content-type")).toContain("text/html");
   expect(response.headers.has("content-disposition")).toBe(false);
   expect(response.headers.get("referrer-policy")).toBe("no-referrer");
@@ -105,6 +114,7 @@ it("opens only an authorized document repository HTML original in a credentialle
   const csp = response.headers.get("content-security-policy");
   expect(csp).toContain("sandbox allow-scripts;");
   expect(csp).not.toContain("allow-same-origin");
+  expect(csp).not.toMatch(/allow-popups|allow-top-navigation/);
   expect(csp).toContain("default-src 'none'");
   expect(csp).toContain("base-uri 'none'");
   expect(csp).toContain(
@@ -143,6 +153,10 @@ it.each([
     const response = await load(url, path, dest);
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain(mime);
+    if (dest !== "iframe") {
+      expect(await response.text()).toBe("stored bytes");
+      expect(response.headers.get("content-length")).toBe("12");
+    }
     expect(response.headers.get("access-control-allow-origin")).toBe("null");
     expect(response.headers.has("access-control-allow-credentials")).toBe(
       false,

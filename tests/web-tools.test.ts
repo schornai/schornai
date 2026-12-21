@@ -268,15 +268,21 @@ describe("web fetch", () => {
             response("pdf", { contentType: "application/pdf" }),
           ),
       );
-      expect(
-        await execute(tool, { url: "https://example.com/report.pdf", path }),
-      ).toMatchObject({
+      const url = "https://example.com/report.pdf";
+      const result = await execute(tool, { url, path });
+      expect(result).toMatchObject({
         ok: true,
+        url,
         path,
         storagePath,
         file: { path },
         storage: { type },
       });
+      if (type === "documentRepository")
+        expect(result.appUrl).toBe(
+          "/app/documents/repo-id/files/research/sub/report.pdf",
+        );
+      else expect(result).not.toHaveProperty("appUrl");
       for (const folder of ["/", "/this_conversation", mount]) {
         expect(
           webFetchToolApproval(

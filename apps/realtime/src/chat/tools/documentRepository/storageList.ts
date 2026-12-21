@@ -4,14 +4,16 @@ import {
   THIS_CONVERSATION_MOUNT,
   agentToStoragePath,
 } from "@schornio/aibox-package-database/storage/_utils/agentToStoragePath";
+import {
+  documentLink,
+  documentLinkHint,
+} from "@schornio/aibox-realtime/tools/documentLink";
 import type { Agent } from "@schornio/aibox-database/agent/_types";
 import type { DocumentRepository } from "@schornio/aibox-database/documentRepositories/_types";
-import type { StorageObject } from "@schornio/aibox-package-database/storage/_types";
 import { StorageSession } from "@schornio/aibox-package-database/storage/_utils/StorageSession";
 import type { SupabaseClient } from "@schornio/aibox-database/_shared/_types";
 import type { ToolStorageList } from "@schornio/aibox-database/chat/_types";
 import { list } from "@schornio/aibox-package-database/storage/list";
-import { omitNullish } from "@schornio/aibox-package-utils/omitNullish";
 import { resolvePath } from "@schornio/aibox-package-utils/resolvePath";
 import { tool } from "ai";
 import { tryAsync } from "@schornio/aibox-package-utils/tryAsync";
@@ -27,60 +29,24 @@ export function storageListTool(
   return tool({
     description:
       "Lists the contents (files and subdirectories) of a directory at the specified path. " +
-      "Use this tool to explore the filesystem and discover available documents before reading them.",
+      "Use path for tool calls. " +
+      documentLinkHint,
     async execute(
       { path: pathInput }: ToolStorageList["input"],
       { abortSignal },
     ): Promise<ToolStorageList["output"]> {
       const path = resolvePath(pathInput);
 
-      const storagePath = agentToStoragePath({
-        activityId,
-        agentId,
-        mountedDocumentRepositories,
-        mounts,
-        path,
-      });
+      const resolveMount = (path: string) =>
+        agentToStoragePath({
+          activityId,
+          agentId,
+          mountedDocumentRepositories,
+          mounts,
+          path,
+        });
 
-      const mountFolders = mounts
-        .map((mount) => resolvePath(mount.mount))
-        .filter(
-          (mount) =>
-            mount.startsWith(path) &&
-            !resolvePath(mount.substring(path.length)).includes("/"),
-        )
-        .map((mountPath) => {
-          const relativePath = resolvePath(mountPath.substring(path.length));
-
-          if (relativePath.length > 0) {
-            const relativePathComponents = relativePath.split("/");
-            const name = relativePathComponents.at(0);
-
-            if (name) {
-              return {
-                folder: true,
-                name,
-                path: mountPath,
-              } satisfies StorageObject;
-            }
-          }
-
-          return undefined;
-        })
-        .filter(omitNullish);
-
-      const systemFolders =
-        path === ""
-          ? [
-              ...mountFolders,
-              {
-                folder: true,
-                name: THIS_CONVERSATION_MOUNT,
-                path: THIS_CONVERSATION_MOUNT,
-              } satisfies StorageObject,
-            ]
-          : mountFolders;
-
+      const storagePath = resolveMount(path);
       if (storagePath) {
         const { data } = await tryAsync(() =>
           list(
@@ -96,12 +62,12 @@ export function storageListTool(
         if (data) {
           return {
             ok: true,
-            content: [
-              ...data.map((storageObject) => ({
-                ...storageObject,
-                path: `${path}/${storageObject.name}`,
-              })),
-            ],
+            ...documentLink(storagePath.storage, storagePath.path),
+            content: data.map((storageObject) => ({
+              ...storageObject,
+              ...documentLink(storagePath.storage, storageObject.path),
+              path: `${path}/${storageObject.name}`,
+            })),
             storage: storagePath.storage,
             storageParent: {
               folder: true,
@@ -112,6 +78,30 @@ export function storageListTool(
         }
       }
 
+      // Only a concrete mount can link to a repository. The virtual root and
+      // this_conversation have no repository URL.
+      const systemFolders = mounts.flatMap((mount) => {
+        const mountPath = resolvePath(mount.mount);
+        const parts = mountPath.split("/");
+        const name = parts.pop();
+        if (!name || parts.join("/") !== path) return [];
+        const target = resolveMount(mountPath);
+        return [
+          {
+            folder: true as const,
+            name,
+            path: mountPath,
+            ...(target && documentLink(target.storage, target.path)),
+          },
+        ];
+      });
+      if (!path) {
+        systemFolders.push({
+          folder: true,
+          name: THIS_CONVERSATION_MOUNT,
+          path: THIS_CONVERSATION_MOUNT,
+        });
+      }
       if (systemFolders.length > 0) {
         return { ok: true, content: systemFolders };
       }

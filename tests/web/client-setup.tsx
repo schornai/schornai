@@ -8,6 +8,7 @@ const client = vi.hoisted(() => ({
   execute: vi.fn(),
   reset: vi.fn(),
   validationErrors: undefined as any,
+  actionData: undefined as unknown,
   actionOptions: undefined as any,
   actionOptionsByAction: new Map<unknown, any>(),
   pending: false,
@@ -72,7 +73,10 @@ vi.mock("next-safe-action/hooks", () => ({
       reset: client.reset,
       isPending: client.pending,
       hasErrored: client.actionErrored,
-      result: { validationErrors: client.validationErrors },
+      result: {
+        data: client.actionData,
+        validationErrors: client.validationErrors,
+      },
     };
   },
 }));

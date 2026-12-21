@@ -11,6 +11,7 @@ import { StorageSession } from "@schornio/aibox-package-database/storage/_utils/
 import { validateStoragePath } from "@schornio/aibox-package-database/storage/validatePath";
 import { getEnvSafe } from "@schornio/aibox-package-utils/getEnvSafe";
 import { mcpRequestOrigin } from "./mcp/requestOrigin";
+import { previewLinkMessage } from "./htmlPreviewLink";
 import { storageOriginalResponse } from "./storageOriginalResponse";
 
 type Repository = Extract<Storage, { type: "documentRepository" }>;
@@ -122,6 +123,22 @@ function previewPolicy(source: string) {
   ].join("; ");
 }
 
+// Only the sandboxed HTML response gets this handler. Append it after the
+// document so the doctype, stored original and streamed assets stay intact.
+const linkHandler = new TextEncoder().encode(`
+<script>
+document.addEventListener("click", (event) => {
+  if (!event.isTrusted || event.defaultPrevented) return;
+  const link = event.target.closest?.("a[href]");
+  if (!link || link.hasAttribute("download")) return;
+  const href = link.getAttribute("href");
+  const path = href.startsWith(location.origin + "/") ? href.slice(location.origin.length) : href;
+  if (!path.startsWith("/app/databases/") && !path.startsWith("/app/documents/")) return;
+  event.preventDefault();
+  window.parent.postMessage({type: "${previewLinkMessage}", href}, location.origin);
+});
+</script>`);
+
 export async function htmlPreviewResponse(
   request: Request,
   id: string,
@@ -179,5 +196,26 @@ export async function htmlPreviewResponse(
   );
   // Only this random URL accepts credentialless CORS from an opaque frame.
   headers.set("Access-Control-Allow-Origin", "null");
+  if (
+    type.startsWith("text/html") &&
+    response.status === 200 &&
+    response.body
+  ) {
+    for (const header of [
+      "Content-Length",
+      "Accept-Ranges",
+      "ETag",
+      "Last-Modified",
+    ])
+      headers.delete(header);
+    const body = response.body.pipeThrough(
+      new TransformStream<Uint8Array, Uint8Array>({
+        flush(controller) {
+          controller.enqueue(linkHandler);
+        },
+      }),
+    );
+    return new Response(body, { headers });
+  }
   return response;
 }

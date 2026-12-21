@@ -28,6 +28,8 @@ meta:
     - "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/PlatformToolPreview.tsx"
     - "packages/realtime/src/platform/tools.ts"
     - "packages/realtime/src/platform/storageTools.ts"
+    - "packages/realtime/src/tools/documentLink.ts"
+    - "packages/utils/src/appPaths.ts"
     - "packages/database/src/storage/getDocumentContent.ts"
     - "packages/realtime/src/documents/storage/writeStorageFileText.ts"
     - "packages/database/src/storage/listStorageHistory.ts"
@@ -117,6 +119,12 @@ Unter [Profil → Verbindungen](../../me/connections.md) kannst du deine eingehe
 Clients können über den in den OAuth-Metadaten angegebenen Widerrufsendpunkt ein Zugriffstoken oder Refresh-Token zusammen mit ihrer `client_id` widerrufen. Das beendet die gesamte Freigabe. MCP-Tokens sind keine Supabase-Sitzungstokens und funktionieren nicht direkt an der Datenbank-API. Die Migration `platform_mcp_refresh_tokens` ist für Ausgabe, Erneuerung und Widerruf erforderlich. Registrierung, Tokenaustausch und Widerruf akzeptieren höchstens 32 KiB Anfragedaten, auch bei Übertragung ohne `Content-Length`. Der mitgelieferte Proxy begrenzt pro Verbindungs-IP Registrierungen auf 20 pro Minute (kurzzeitiger Puffer: 10) und Token-/Widerrufsanfragen zusammen auf 120 pro Minute (Puffer: 30); Überschreitungen erhalten HTTP 429. Hinter einem weiteren Reverse-Proxy teilen sich dessen Verbindungen dieses Kontingent. Bei eigenem Ingress müssen entsprechende Grenzen gesetzt werden; der Web-Port darf nicht öffentlich am Proxy vorbei erreichbar sein. OAuth-Erneuerung und -Widerruf sind Protokollendpunkte, keine Modellwerkzeuge; Tokens gehören nicht in Chatnachrichten.
 
 Externe Clients entscheiden selbst, wann sie zusätzlich vor einzelnen Werkzeugaufrufen nachfragen. Die Bestätigung im schorn.ai-Chat gilt für interne Plattformwerkzeuge.
+
+## Links zu Dokumenten und Datenbanken
+
+Werkzeuge wie `platform_repositories_list`, `platform_files_list`, `platform_databases_list` und `platform_database_read` liefern in `appUrl` den passenden Pfad ab dem Stamm der Installation. Übernimm den Pfad in Chatnachrichten und HTML-Dateien unverändert. Ein externer MCP-Client kann ihn mit der Adresse der Installation kombinieren. Die App prüft beim Öffnen die Rechte der angemeldeten Person.
+
+Für Tabellen enthält der Link bereits die Auswahl über `?table=…`. Der Schlüssel für [Ansichtseinstellungen](../../app/databases.md#plattform-mcp-und-agentenwerkzeuge) dient ausschließlich dem Speichern und Lesen der persönlichen Ansicht.
 
 ## Voraussetzungen und Grenzen
 

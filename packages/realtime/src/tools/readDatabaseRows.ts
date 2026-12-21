@@ -3,10 +3,14 @@ import type {
   DatabaseReader,
   DatabaseRow,
 } from "@schornio/aibox-database/database/_types";
+import { databaseAppPath } from "@schornio/aibox-package-utils/appPaths";
 import { databaseTableSchema } from "@schornio/aibox-database/database/_schema";
 import { getDatabase } from "@schornio/aibox-database/database/getDatabase";
 import { getDatabaseRowPage } from "@schornio/aibox-database/database/getDatabaseRowPage";
 import { z } from "zod";
+
+export const tableLinkHint =
+  "Use the returned root-relative appUrl unchanged for table links. Never append a row ID.";
 
 export const readDatabaseRowsSchema = databaseTableSchema.extend({
   limit: z.int().min(1).max(100).optional(),
@@ -71,6 +75,7 @@ export async function readDatabaseRows(
     if (nextOffset !== undefined || page.length < pageSize) break;
   }
   return {
+    appUrl: databaseAppPath(databaseId, tableId),
     columns: table.columns,
     databaseId,
     nextOffset,

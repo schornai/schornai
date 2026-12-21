@@ -1,3 +1,5 @@
+import { documentLink, documentLinkHint } from "../tools/documentLink.ts";
+import type { DocumentRepositorySearchResult } from "@schornio/aibox-database/documentRepositories/_types";
 import { listStorageHistory } from "@schornio/aibox-database/storage/listStorageHistory";
 import { compareStorageVersions } from "@schornio/aibox-database/storage/compareStorageVersions";
 import { restoreStorageHistory } from "../documents/storage/restoreStorageHistory.ts";
@@ -198,7 +200,7 @@ export function addStorageTools(
   );
   registry.add(
     "platform_file_restore",
-    "Restore an archived file version as a new version, or return a trashed file to its original path. Never overwrites an occupied trash destination.",
+    `Restore an archived file version as a new version, or return a trashed file to its original path. Never overwrites an occupied trash destination. ${documentLinkHint}`,
     "editor",
     false,
     z.object({
@@ -206,19 +208,24 @@ export function addStorageTools(
       path: z.string().min(1),
       id: z.uuid(),
     }),
-    async ({ repositoryId, path, id }) =>
-      restoreStorageHistory(await storageFor({ repositoryId }, true), {
+    async ({ repositoryId, path, id }) => {
+      const storage = await storageFor({ repositoryId }, true);
+      const result = await restoreStorageHistory(storage, {
         ...history,
         path,
         id,
         authenticatedUser,
         serverToken: context.serverToken,
         websocketProvider: context.websocketProvider,
-      }),
+      });
+      return result.conflict
+        ? result
+        : { ...result, ...documentLink(storage, result.path) };
+    },
   );
   add(
     "platform_files_list",
-    "List files and folders in authorized repository or activity storage. Use an empty path for its root.",
+    `List files and folders in authorized repository or activity storage. Use an empty path for its root. ${documentLinkHint}`,
     "user",
     true,
     file,
@@ -228,15 +235,19 @@ export function addStorageTools(
         false,
       );
       if (path) validateStoragePath(path);
-      return list(
+      const items = await list(
         path,
         new StorageSession({ storage, supabaseStorage: supabase.storage }),
       );
+      return items.map((item) => ({
+        ...item,
+        ...documentLink(storage, item.path),
+      }));
     },
   );
   add(
     "platform_file_read",
-    "Read text or code, read-only Markdown extracted from HTML, CSV, SVG, images and documents, or transcript segments from authorized repository or activity storage. Use platform_file_download for the original.",
+    `Read text or code, read-only Markdown extracted from HTML, CSV, SVG, images and documents, or transcript segments from authorized repository or activity storage. Use platform_file_download for the original. ${documentLinkHint}`,
     "user",
     true,
     file,
@@ -245,17 +256,19 @@ export function addStorageTools(
         { repositoryId, storage: suppliedStorage },
         false,
       );
-      return (
-        (await getDocumentContent(
-          validateStoragePath(path),
-          new StorageSession({ storage, supabaseStorage: supabase.storage }),
-        )) ?? { status: "content_unavailable" }
+      const filePath = validateStoragePath(path);
+      const content = await getDocumentContent(
+        filePath,
+        new StorageSession({ storage, supabaseStorage: supabase.storage }),
       );
+      return content
+        ? { ...content, ...documentLink(storage, filePath) }
+        : { status: "content_unavailable" };
     },
   );
   add(
     "platform_documents_search",
-    "Search indexed repository documents by keywords and optional semantic query using the configured indexes.",
+    "Search indexed repository documents by keywords and optional semantic query using the configured indexes. Use each match's appUrl unchanged for links.",
     "user",
     true,
     z.object({
@@ -266,11 +279,11 @@ export function addStorageTools(
       skip: z.number().int().min(0).default(0),
     }),
     async ({ repositoryId, keywords, semantic, limit, skip }) => {
-      await storageFor({ repositoryId }, false);
+      const storage = await storageFor({ repositoryId }, false);
       const repository = await getDocumentRepositoryById(repositoryId, {
         supabase,
       });
-      return searchDocuments(
+      const results = await searchDocuments(
         repository,
         { keywords, semantic },
         {
@@ -285,11 +298,19 @@ export function addStorageTools(
             }),
         },
       );
+      const withLink = (match: DocumentRepositorySearchResult) => ({
+        ...match,
+        ...documentLink(storage, match.file.path),
+      });
+      return {
+        documentsByKeywords: results.documentsByKeywords.map(withLink),
+        documentsBySemantic: results.documentsBySemantic.map(withLink),
+      };
     },
   );
   add(
     "platform_file_write",
-    "Create or update a text or code original in authorized storage (up to 1 MiB UTF-8). For updates pass the previous source as expectedText to detect conflicts. For HTML, SVG and CSV obtain source with platform_file_download. Extracted Markdown and transcripts are read-only here. Saves history and queues processing and indexing.",
+    `Create or update a text or code original in authorized storage (up to 1 MiB UTF-8). For updates pass the previous source as expectedText to detect conflicts. For HTML, SVG and CSV obtain source with platform_file_download. Extracted Markdown and transcripts are read-only here. Saves history and queues processing and indexing. ${documentLinkHint}`,
     "editor",
     false,
     file.extend({
@@ -305,7 +326,7 @@ export function addStorageTools(
         { repositoryId, storage: suppliedStorage },
         true,
       );
-      return writeStorageFileText(
+      const result = await writeStorageFileText(
         { ...input, storage },
         {
           ...history,
@@ -314,11 +335,14 @@ export function addStorageTools(
           websocketProvider: context.websocketProvider,
         },
       );
+      return result.status === "saved"
+        ? { ...result, ...documentLink(storage, result.file.path) }
+        : result;
     },
   );
   add(
     "platform_file_transfer",
-    "Copy, move or rename a file between permitted storage locations. Extension changes and overwriting existing targets are rejected.",
+    "Copy, move or rename a file between permitted storage locations. Extension changes and overwriting existing targets are rejected. Use the returned appUrl unchanged for links to a repository destination.",
     "editor",
     false,
     z.object({
@@ -333,7 +357,7 @@ export function addStorageTools(
     async (input) => {
       const from = await storageFor(input.from, input.move);
       const to = await storageFor(input.to, true);
-      return transferStorageFile(
+      const result = await transferStorageFile(
         {
           from: { storage: from, path: input.from.path },
           to: { storage: to, folder: input.to.folder, name: input.to.name },
@@ -346,6 +370,7 @@ export function addStorageTools(
           websocketProvider: context.websocketProvider,
         },
       );
+      return { ...result, ...documentLink(to, result.file.path) };
     },
   );
   async function withSession<T>(
@@ -414,7 +439,7 @@ export function addStorageTools(
   }
   add(
     "platform_folder_create",
-    "Create a folder in authorized storage.",
+    `Create a folder in authorized storage. ${documentLinkHint}`,
     "editor",
     false,
     file,
@@ -422,8 +447,9 @@ export function addStorageTools(
       withSession(
         { repositoryId, storage: suppliedStorage },
         async (session) => {
-          await createFolder(validateStoragePath(path), session);
-          return { path };
+          const folderPath = validateStoragePath(path);
+          await createFolder(folderPath, session);
+          return { path, ...documentLink(session.storage, folderPath) };
         },
       ),
   );
@@ -447,20 +473,23 @@ export function addStorageTools(
   );
   add(
     "platform_file_process",
-    "Queue extraction, indexing or transcription for a stored file using its configured transcriber.",
+    `Queue extraction, indexing or transcription for a stored file using its configured transcriber. ${documentLinkHint}`,
     "editor",
     false,
     file,
     async ({ repositoryId, storage: suppliedStorage, path }) =>
       withSession(
         { repositoryId, storage: suppliedStorage },
-        (session, queue) =>
-          processFile(validateStoragePath(path), session, queue),
+        async (session, queue) => {
+          const filePath = validateStoragePath(path);
+          const result = await processFile(filePath, session, queue);
+          return { ...result, ...documentLink(session.storage, filePath) };
+        },
       ),
   );
   add(
     "platform_file_upload",
-    "Upload a new base64-encoded file (up to 1 MiB) and queue extraction or transcription when supported. Existing files are never overwritten.",
+    `Upload a new base64-encoded file (up to 1 MiB) and queue extraction or transcription when supported. Existing files are never overwritten. ${documentLinkHint}`,
     "editor",
     false,
     file.extend({
@@ -500,13 +529,17 @@ export function addStorageTools(
               );
             },
           );
-          return { path, processing: await processFile(path, session, queue) };
+          return {
+            path,
+            processing: await processFile(path, session, queue),
+            ...documentLink(session.storage, path),
+          };
         },
       ),
   );
   add(
     "platform_file_download",
-    "Get a short-lived download URL for an authorized original file, including audio or binary content.",
+    "Get a short-lived download URL for an authorized original file, including audio or binary content. For repository files, use appUrl unchanged for links to the app and url only for downloading.",
     "user",
     true,
     file,
@@ -519,13 +552,18 @@ export function addStorageTools(
         storage,
         supabaseStorage: supabase.storage,
       });
+      const filePath = validateStoragePath(path);
       const { data, error } = await session.supabaseStorage.createSignedUrl(
-        session.getStoragePath(validateStoragePath(path)).storagePath,
+        session.getStoragePath(filePath).storagePath,
         60,
         { download: true },
       );
       if (error || !data) throw new Error("DOWNLOAD_FAILED");
-      return { url: data.signedUrl, expiresIn: 60 };
+      return {
+        expiresIn: 60,
+        url: data.signedUrl,
+        ...documentLink(storage, filePath),
+      };
     },
   );
   add(

@@ -201,6 +201,13 @@ short-lived folder URL from [the preview action](../apps/web/app/_actions/storag
 each resource and restricts the opaque frame to its own URL subtree. The action
 and resource requests must reach the same web process. Restarting it expires
 the grants. Treat these URLs as private and omit them from access logs.
+For links to documents and tables, [app paths](../packages/utils/src/appPaths.ts)
+supply the web UI, agent tools and platform MCP results (`appUrl`).
+The sandbox may request a link through a message. The parent checks the sending
+frame and user activation, [rebuilds the allowed path](../apps/web/lib/htmlPreviewLink.ts)
+and asks for confirmation before opening a separate tab.
+[Link tests](../tests/web/storage-html-links.test.tsx) cover rejected destinations,
+cancellation and legacy dashboard links.
 Downloads and previews share [original file retrieval](../packages/database/src/storage/getOriginalFileSource.ts)
 including recovery of interrupted writes. See [resource checks](../tests/web/storage-html-resources.test.ts)
 and [navigation tests](../tests/web/storage-html-preview.test.tsx).

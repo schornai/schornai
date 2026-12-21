@@ -26,6 +26,7 @@ import {
   createAgentInputSchema,
 } from "@schornio/aibox-database/agent/_schemas";
 import { addDatabaseTools } from "./databaseTools.ts";
+import { documentAppPath } from "@schornio/aibox-package-utils/appPaths";
 import { getDocumentRepositories } from "@schornio/aibox-database/documentRepositories/getDocumentRepositories";
 import { getDocumentRepositoryById } from "@schornio/aibox-database/documentRepositories/getDocumentRepositoryById";
 import { createDocumentRepository } from "@schornio/aibox-database/documentRepositories/createDocumentRepository";
@@ -82,11 +83,15 @@ export function createPlatformTools(context: PlatformContext) {
   );
   add(
     "platform_repositories_list",
-    "List accessible document repositories, workspace IDs and HTML preview settings. If htmlPreview is absent, folders do not open a preview automatically.",
+    "List accessible document repositories, workspace IDs and HTML preview settings. Use each repository's root-relative appUrl unchanged when linking to it. Use id for file tools and identifier for agent mounts. If htmlPreview is absent, folders do not open a preview automatically.",
     "user",
     true,
     empty,
-    () => getDocumentRepositories({ supabase }),
+    async () =>
+      (await getDocumentRepositories({ supabase })).map((repository) => ({
+        ...repository,
+        appUrl: documentAppPath(repository.id),
+      })),
   );
   add(
     "platform_transcribers_list",
@@ -180,18 +185,25 @@ export function createPlatformTools(context: PlatformContext) {
   );
   add(
     "platform_repository_create",
-    "Create a document repository in an administered workspace. Optional htmlPreview.autoOpen shows the first matching file in each folder. Supply startFiles in priority order as distinct, case-sensitive .html or .htm filenames without paths.",
+    "Create a document repository in an administered workspace. Use the returned documentRepositoryId for file tools and the returned appUrl unchanged for links. Optional htmlPreview.autoOpen shows the first matching file in each folder. Supply startFiles in priority order as distinct, case-sensitive .html or .htm filenames without paths.",
     "workspace",
     false,
     z.object({ repository: documentRepositorySchema }),
     async ({ repository }) => {
       workspace("workspace", repository.workspaceId);
-      return createDocumentRepository(repository, { supabase });
+      const { documentRepositoryId } = await createDocumentRepository(
+        repository,
+        { supabase },
+      );
+      return {
+        appUrl: documentAppPath(documentRepositoryId),
+        documentRepositoryId,
+      };
     },
   );
   add(
     "platform_repository_update",
-    "Replace a document repository configuration in authorized source and target workspaces. Preserve htmlPreview unless changing it. autoOpen shows the first match in startFiles, an ordered list of distinct, case-sensitive .html or .htm filenames without paths.",
+    "Replace a document repository configuration in authorized source and target workspaces. Use the returned appUrl unchanged for links. Preserve htmlPreview unless changing it. autoOpen shows the first match in startFiles, an ordered list of distinct, case-sensitive .html or .htm filenames without paths.",
     "workspace",
     false,
     z.object({ repository: documentRepositorySchema }),
@@ -203,7 +215,7 @@ export function createPlatformTools(context: PlatformContext) {
       );
       workspace("workspace", repository.workspaceId);
       await updateDocumentRepository(repository, { supabase });
-      return { id: repository.id };
+      return { appUrl: documentAppPath(repository.id), id: repository.id };
     },
   );
   add(

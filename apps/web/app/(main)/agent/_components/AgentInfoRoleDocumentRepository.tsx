@@ -20,6 +20,7 @@ import { InfoTitle } from "../../../_components/InfoTitle";
 import Link from "next/link";
 import { cn } from "@schornio/aibox-package-ui/lib/utils";
 import { composite } from "@schornio/aibox-package-utils/composite";
+import { documentAppPath } from "@schornio/aibox-package-utils/appPaths";
 import { useState } from "react";
 import { useT } from "next-i18next/client";
 
@@ -197,21 +198,19 @@ function AgentInfoRoleDocumentRepositoryMount({
           {mount.permission === "read-only" ? t("labelReadOnly") : undefined}
           {mount.permission === "write" ? t("labelWrite") : undefined}
         </li>
-        <li>
-          <Button
-            className="no-underline!"
-            nativeButton={false}
-            render={
-              <Link
-                href={`/app/documents/${mount.documentRepositoryIdentifier}`}
-              />
-            }
-            size="xs"
-            variant="outline"
-          >
-            <FolderOpen /> {t("labelGoToRepository")}
-          </Button>
-        </li>
+        {repository && (
+          <li>
+            <Button
+              className="no-underline!"
+              nativeButton={false}
+              render={<Link href={documentAppPath(repository.id)} />}
+              size="xs"
+              variant="outline"
+            >
+              <FolderOpen /> {t("labelGoToRepository")}
+            </Button>
+          </li>
+        )}
       </ul>
     </li>
   );

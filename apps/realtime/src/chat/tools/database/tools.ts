@@ -7,9 +7,11 @@ import { type ToolApprovalConfiguration, type ToolSet, tool } from "ai";
 import {
   readDatabaseRows,
   readDatabaseRowsSchema,
+  tableLinkHint,
 } from "@schornio/aibox-realtime/tools/readDatabaseRows";
 import type { DatabaseMount } from "@schornio/aibox-database/agent/_types";
 import { addRow } from "@schornio/aibox-database/database/addRow";
+import { databaseAppPath } from "@schornio/aibox-package-utils/appPaths";
 import { deleteRow } from "@schornio/aibox-database/database/deleteRow";
 import { getDatabase } from "@schornio/aibox-database/database/getDatabase";
 import { getDatabaseColumns } from "@schornio/aibox-database/database/getDatabaseColumns";
@@ -159,13 +161,16 @@ export async function databaseTools(
     operation: () => Promise<{ id: string }>,
   ) {
     const { id } = await run(target, "write", operation);
-    return { rowId: id };
+    return {
+      appUrl: databaseAppPath(target.databaseId, target.tableId),
+      rowId: id,
+    };
   }
 
   const tools: ToolSet = {
     "database-list": tool({
       description:
-        "Start here. List connected databases, allowed tables, columns, data types and permissions for this role. Use the returned databaseId and tableId for every call.",
+        "Start here. List connected databases, allowed tables, columns, data types and permissions for this role. Use the returned databaseId and tableId for every call. For links, use the database or table appUrl unchanged.",
       async execute() {
         try {
           return await Promise.all(
@@ -183,6 +188,7 @@ export async function databaseTools(
                   tableIds,
                 });
                 return {
+                  appUrl: databaseAppPath(databaseId),
                   databaseId,
                   name,
                   tables: schema.tables.flatMap(
@@ -192,7 +198,15 @@ export async function databaseTools(
                         tableId,
                       });
                       return grant
-                        ? [{ columns, name, permission: grant, tableId }]
+                        ? [
+                            {
+                              appUrl: databaseAppPath(databaseId, tableId),
+                              columns,
+                              name,
+                              permission: grant,
+                              tableId,
+                            },
+                          ]
                         : [];
                     },
                   ),
@@ -206,8 +220,7 @@ export async function databaseTools(
       inputSchema: z.object({}),
     }),
     "database-read": tool({
-      description:
-        "Read rows and column definitions for one connected table. Values are keyed by column UUID. Search values by case-insensitive substring or supply a rowId. Follow nextOffset to continue.",
+      description: `Read rows and column definitions for one connected table. Values are keyed by column UUID. Search values by case-insensitive substring or supply a rowId. Follow nextOffset to continue. ${tableLinkHint}`,
       execute: (input) =>
         run(input, "read", () => readDatabaseRows(input, options)),
       inputSchema: readDatabaseRowsSchema,
@@ -221,9 +234,7 @@ export async function databaseTools(
     tools: {
       ...tools,
       "database-add-row": tool({
-        description:
-          "Add one row. Omitted columns use their defaults. Returns the new row ID. " +
-          cellInstructions,
+        description: `Add one row. Omitted columns use their defaults. Returns the new row ID. ${tableLinkHint} ${cellInstructions}`,
         execute: ({ cells, ...target }) =>
           write(target, async () =>
             addRow({ ...target, values: await values(target, cells) }, options),
@@ -231,14 +242,12 @@ export async function databaseTools(
         inputSchema: tableSchema.extend({ cells }),
       }),
       "database-delete-row": tool({
-        description:
-          "Delete an unlocked row by its rowId. Read the row first to confirm the target.",
+        description: `Delete an unlocked row by its rowId. Read the row first to confirm the target. ${tableLinkHint}`,
         execute: (target) => write(target, () => deleteRow(target, options)),
         inputSchema: row,
       }),
       "database-update-row": tool({
-        description:
-          "Update only the named cells of an unlocked row. " + cellInstructions,
+        description: `Update only the named cells of an unlocked row. ${tableLinkHint} ${cellInstructions}`,
         execute: ({ cells, ...target }) =>
           write(target, async () =>
             updateRow(

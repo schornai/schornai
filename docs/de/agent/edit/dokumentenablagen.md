@@ -15,6 +15,10 @@ meta:
       "packages/database/src/storage/_utils/agentToStoragePath.ts",
       "packages/database/src/storage/validatePath.ts",
       "packages/utils/src/resolvePath.ts",
+      "apps/web/app/(main)/agent/_components/AgentInfoRoleDocumentRepository.tsx",
+      "apps/realtime/src/chat/tools/documentRepository/storageList.ts",
+      "apps/realtime/src/chat/tools/documentRepository/storageSearch.ts",
+      "packages/realtime/src/tools/documentLink.ts",
       "apps/realtime/src/chat/tools/documentRepository/storageWriteFile.ts",
       "apps/realtime/src/chat/tools/documentRepository/storageReadFile.ts",
       "packages/realtime/src/documents/storage/writeStorageFileText.ts",
@@ -51,6 +55,8 @@ Beispiel: Der Ordner `/handbuch` aus einer Ablage erscheint für den Agenten unt
 | **Lesen und Schreiben (automatisch)** | Schreibaktionen können ohne diese einzelne Rückfrage ausgeführt werden.  |
 
 Für das Lesen braucht das Konto der chattenden Person mindestens die Benutzerrolle im Arbeitsplatz der Ablage; zum Schreiben mindestens die Bearbeiterrolle. Wähle zusätzlich den passenden Schreibmodus an der Verbindung. Verwende vollständige Agentenpfade wie `/wissen/urlaub.md`; Pfadsegmente wie `..` werden bei Dateiänderungen und Transfers abgelehnt.
+
+Beim Auflisten, Suchen, Lesen und Speichern von Ablagedateien erhält der Agent in `appUrl` einen direkt verwendbaren Link. Er enthält die lokale ID der Ablage und den tatsächlichen Pfad. Für weitere Werkzeugaufrufe verwendet der Agent weiterhin den eingebundenen Pfad. Dateien unter `this_conversation/` erhalten keinen Ablagelink.
 
 ## Dateien durch den Agenten übertragen
 

@@ -127,17 +127,34 @@ beforeEach(() => {
 describe("agent filesystem tools", () => {
   it("lists virtual root folders and rejects unmounted paths", async () => {
     const tool = storageListTool("activity", "agent", [mount], [repo], context);
-    expect(await execute(tool, { path: "/" })).toMatchObject({
+    const root = await execute(tool, { path: "/" });
+    expect(root).toMatchObject({
       ok: true,
       content: [
-        { folder: true, name: "docs", path: "docs" },
+        {
+          folder: true,
+          name: "docs",
+          path: "docs",
+          appUrl: "/app/documents/repo-id/files/base",
+        },
         { name: "this_conversation", folder: true },
       ],
     });
+    expect(root).not.toHaveProperty("appUrl");
+    expect(root.content[1]).not.toHaveProperty("appUrl");
+    expect(await execute(tool, { path: "/doc" })).toMatchObject({ ok: false });
     expect(await execute(tool, { path: "/unknown" })).toMatchObject({
       ok: false,
     });
     expect(state.list).not.toHaveBeenCalled();
+  });
+  it("omits repository URLs for unresolved mounts and conversation files", async () => {
+    const tool = storageListTool("activity", "agent", [mount], [], context);
+    const root = await execute(tool, { path: "/" });
+    expect(root.content[0]).not.toHaveProperty("appUrl");
+    const conversation = await execute(tool, { path: "/this_conversation" });
+    expect(conversation).not.toHaveProperty("appUrl");
+    expect(conversation.content[0]).not.toHaveProperty("appUrl");
   });
   it("maps mounted directories and handles failed or nested listing", async () => {
     const tool = storageListTool(
@@ -147,10 +164,24 @@ describe("agent filesystem tools", () => {
       [repo],
       context,
     );
+    state.list.mockResolvedValueOnce([
+      file,
+      { folder: true, name: "Report #1", path: "base/Report #1" },
+    ]);
     const result = await execute(tool, { path: "/docs" });
     expect(result).toMatchObject({
       ok: true,
-      content: [{ path: "docs/file.txt" }],
+      appUrl: "/app/documents/repo-id/files/base",
+      content: [
+        {
+          path: "docs/file.txt",
+          appUrl: "/app/documents/repo-id/files/base/file.txt",
+        },
+        {
+          path: "docs/Report #1",
+          appUrl: "/app/documents/repo-id/files/base/Report%20%231",
+        },
+      ],
       storage: { documentRepositoryId: "repo-id" },
       storageParent: { path: "base" },
     });
@@ -161,7 +192,7 @@ describe("agent filesystem tools", () => {
     });
     expect(await execute(tool, { path: "/nested" })).toMatchObject({
       ok: true,
-      content: [{ name: "deep" }],
+      content: [{ name: "deep", appUrl: "/app/documents/repo-id/files/base" }],
     });
   });
   it("paginates file content and returns original mount paths with storage metadata", async () => {
@@ -184,6 +215,7 @@ describe("agent filesystem tools", () => {
       totalLength: 20001,
       contentOffset: 1,
       storagePath: "base/file.txt",
+      appUrl: "/app/documents/repo-id/files/base/file.txt",
     });
     expect(state.inspect).toHaveBeenCalledWith(
       "base/file.txt",
@@ -218,7 +250,11 @@ describe("agent filesystem tools", () => {
     });
     expect(
       await execute(tool, { path: "/docs/file.txt", content: "changed" }),
-    ).toMatchObject({ ok: true, storagePath: "base/file.txt" });
+    ).toMatchObject({
+      ok: true,
+      storagePath: "base/file.txt",
+      appUrl: "/app/documents/repo-id/files/base/file.txt",
+    });
     expect(state.write).toHaveBeenCalledWith(
       {
         storage: {
@@ -365,6 +401,7 @@ describe("agent search", () => {
       file: { path: "docs/inside.txt" },
       storage: { workspaceId: "workspace", documentRepositoryId: "repo-id" },
       storagePath: "base/inside.txt",
+      appUrl: "/app/documents/repo-id/files/base/inside.txt",
     });
     expect(state.search).toHaveBeenCalledWith(
       repo,

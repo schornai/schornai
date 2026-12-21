@@ -1,14 +1,25 @@
 "use client";
-import { useEffect, useRef } from "react";
-import { useT } from "next-i18next/client";
-import { useAction } from "next-safe-action/hooks";
-import type { Storage } from "@schornio/aibox-package-database/storage/_types";
 import {
   Alert,
   AlertDescription,
 } from "@schornio/aibox-package-ui/components/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@schornio/aibox-package-ui/components/alert-dialog";
+import { useEffect, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
+import type { Storage } from "@schornio/aibox-package-database/storage/_types";
+import { previewLinkPath } from "@/lib/htmlPreviewLink";
 import { storageHtmlPreview } from "../_actions/storageHtmlPreview";
+import { useAction } from "next-safe-action/hooks";
+import { useT } from "next-i18next/client";
 
 export function StorageHtmlFrame({
   storage,
@@ -22,11 +33,29 @@ export function StorageHtmlFrame({
   const { t } = useT("common", { keyPrefix: "_components.StorageHtmlFrame" });
   const { execute, result, hasErrored } = useAction(storageHtmlPreview);
   const started = useRef<string | null>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [destination, setDestination] = useState<string>();
+  useEffect(() => {
+    function requestLink(event: MessageEvent) {
+      if (
+        event.origin !== "null" ||
+        !frame.current?.contentWindow ||
+        event.source !== frame.current.contentWindow ||
+        !navigator.userActivation?.isActive
+      )
+        return;
+      const href = previewLinkPath(event.data, window.location.origin);
+      // The untrusted frame cannot replace a destination under review.
+      if (href) setDestination((current) => current ?? href);
+    }
+    window.addEventListener("message", requestLink);
+    return () => window.removeEventListener("message", requestLink);
+  }, []);
   useEffect(() => {
     const key = JSON.stringify([storage, path]);
     if (started.current === key) return;
     started.current = key;
-    execute({ storage, path });
+    execute({ path, storage });
   }, [storage, path, execute]);
   if (hasErrored)
     return (
@@ -42,12 +71,42 @@ export function StorageHtmlFrame({
       />
     );
   return (
-    <iframe
-      title={t("labelPreview", { name: path.split("/").at(-1) })}
-      className={className}
-      sandbox="allow-scripts"
-      referrerPolicy="no-referrer"
-      src={result.data.url}
-    />
+    <>
+      <iframe
+        ref={frame}
+        title={t("labelPreview", { name: path.split("/").at(-1) })}
+        className={className}
+        sandbox="allow-scripts"
+        referrerPolicy="no-referrer"
+        src={result.data.url}
+      />
+      <AlertDialog
+        open={!!destination}
+        onOpenChange={(open) => {
+          if (!open) setDestination(undefined);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("labelOpenLink")}</AlertDialogTitle>
+            <AlertDialogDescription className="max-h-48 overflow-auto font-mono break-all">
+              {destination}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("labelCancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (destination)
+                  window.open(destination, "_blank", "noopener,noreferrer");
+                setDestination(undefined);
+              }}
+            >
+              {t("labelOpenTab")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
