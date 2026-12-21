@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import { query } from "./helpers/supabase";
 import { updateFileText } from "../packages/database/src/storage/updateFileText";
 import { getDocumentBlob } from "../packages/database/src/storage/getDocumentBlob";
 import { getDocumentContent } from "../packages/database/src/storage/getDocumentContent";
@@ -11,21 +12,22 @@ import { validateStoragePath } from "../packages/database/src/storage/validatePa
 import { list } from "../packages/database/src/storage/list";
 import { StorageSession } from "../packages/database/src/storage/_utils/StorageSession";
 import {
-  MDC_FILE_EXTENSION,
+  MARKDOWN_FILE_EXTENSION,
   TEXT_WRITE_FILE_EXTENSION,
   TRANSCRIPT_FILE_EXTENSION,
 } from "../packages/database/src/storage/_utils/toStorageObjectArray";
-import { serializeMDC } from "../packages/markdown-changelog/src/serialize";
 
 const prefix = "workspace/repo/";
 const original = prefix + "notes.txt";
-const sidecar = original + MDC_FILE_EXTENSION;
+const sidecar = original + MARKDOWN_FILE_EXTENSION;
 const journal = original + TEXT_WRITE_FILE_EXTENSION;
 let blobs: Map<string, Blob>;
 let fail: (operation: string, path: string) => "before" | "after" | undefined;
 let controller: AbortController;
 const logAction = vi.fn();
 const events: string[] = [];
+const index = query();
+const from = vi.fn(() => index);
 const api = {
   download: vi.fn(
     async (
@@ -96,7 +98,7 @@ const session = () =>
     new StorageSession({
       history: {
         userId: "user",
-        supabase: {} as any,
+        supabase: { from } as any,
         createServiceClient: () =>
           ({
             rpc: async () => ({ error: null }),
@@ -122,18 +124,67 @@ beforeEach(() => {
   fail = () => undefined;
   blobs = new Map([
     [original, new Blob(["before"], { type: "text/plain" })],
-    [sidecar, new Blob([serializeMDC({ current: "before", versions: [] })])],
+    [sidecar, new Blob(["before\n# CHANGELOG\n\n"])],
   ]);
 });
-it("publishes the original and one history entry only after both writes commit", async () => {
+it("compares HTML source under the file lease even when the extracted text is unchanged", async () => {
+  const path = "start.HTML";
+  const html = '<h1>Films</h1><script src="films.js"></script>';
+  blobs.set(prefix + path, new Blob([html], { type: "text/html" }));
+  blobs.set(
+    prefix + path + MARKDOWN_FILE_EXTENSION,
+    new Blob(["Films\n# CHANGELOG\n\n"]),
+  );
+  expect(await edit("replacement", "Films", path)).toEqual({
+    status: "conflict",
+  });
+  expect(await edit(html, html, path)).toMatchObject({ status: "saved" });
+  expect(events).toHaveLength(0);
+  const next = html.replace("films.js", "dashboard.js");
+  expect(await edit(next, html, path)).toMatchObject({
+    status: "saved",
+    file: { size: next.length, readableContent: undefined },
+  });
+  expect(from).toHaveBeenCalledExactlyOnceWith("sources");
+  expect(index.delete).toHaveBeenCalledOnce();
+  expect(index.eq).toHaveBeenCalledWith("database_id", "repo");
+  expect(index.eq).toHaveBeenCalledWith(
+    "url",
+    "database_files/" + prefix + path,
+  );
+  expect(await blobs.get(prefix + path)!.text()).toBe(next);
+  expect(blobs.has(prefix + path + MARKDOWN_FILE_EXTENSION)).toBe(false);
+  expect(await getDocumentContent(path, session())).toBeUndefined();
+  expect(logAction).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ state: "created", content: undefined }),
+  );
+  expect(await edit("<h1>New</h1>", html, path)).toEqual({
+    status: "conflict",
+  });
+});
+it("corrects the MIME when editing a legacy text/plain SVG and invalidates the old extract", async () => {
+  const path = "art.svg";
+  blobs.set(prefix + path, new Blob(["<svg/>"], { type: "text/plain" }));
+  blobs.set(prefix + path + MARKDOWN_FILE_EXTENSION, new Blob(["old"]));
+  expect(
+    await edit("<svg><title>New</title></svg>", "<svg/>", path),
+  ).toMatchObject({
+    status: "saved",
+    file: { type: "image/svg+xml" },
+  });
+  expect(blobs.get(prefix + path)!.type).toBe("image/svg+xml");
+  expect(await getDocumentContent(path, session())).toBeUndefined();
+});
+it("publishes the new original and its plain Markdown only after both writes commit", async () => {
   expect(await edit("Grüße 👋")).toMatchObject({ status: "saved" });
   expect(await blobs.get(original)!.text()).toBe("Grüße 👋");
   const content = await getDocumentContent("notes.txt", session());
   expect(content).toMatchObject({
     current: "Grüße 👋",
-    versions: [expect.objectContaining({ version: 1 })],
+    type: "markdown",
   });
   expect(blobs.has(journal)).toBe(false);
+  expect(await blobs.get(sidecar)!.text()).toBe("Grüße 👋");
   expect(events[0]).toBe("upload:" + journal);
   expect(events.at(-1)).toBe("remove:" + journal);
   expect(logAction).toHaveBeenCalledExactlyOnceWith(
@@ -144,7 +195,7 @@ it("publishes the original and one history entry only after both writes commit",
   );
 });
 it.each([false, true])(
-  "restores exact original and history after the second write fails (sidecar existed: %s)",
+  "restores exact original and extract if replacing the original fails (sidecar existed: %s)",
   async (hasSidecar) => {
     if (!hasSidecar) blobs.delete(sidecar);
     const before = new Map(blobs);
@@ -176,7 +227,7 @@ it("keeps backups readable and retries recovery before checking the expected tex
   );
   expect(await getDocumentContent("notes.txt", session())).toMatchObject({
     current: "before",
-    versions: [],
+    type: "markdown",
   });
   expect(
     await (await getFileTextBackup(original, {
@@ -191,7 +242,7 @@ it("keeps backups readable and retries recovery before checking the expected tex
   expect(await edit()).toMatchObject({ status: "saved" });
   expect(await getDocumentContent("notes.txt", session())).toMatchObject({
     current: "after",
-    versions: [expect.objectContaining({ version: 1 })],
+    type: "markdown",
   });
 });
 it("recovers after cancellation without writing after the lease signal is aborted", async () => {
@@ -224,12 +275,42 @@ it("does not modify data when the backup cannot be read or persisted", async () 
   expect(await blobs.get(original)!.text()).toBe("before");
   expect(api.update).not.toHaveBeenCalled();
 });
-it("leaves no changed sidecar when its write fails", async () => {
+it("rolls back a text change if old search snippets could not be invalidated", async () => {
+  index.throwOnError.mockRejectedValueOnce(new Error("index unavailable"));
+  await expect(edit()).rejects.toThrow("index unavailable");
+  expect(await blobs.get(original)!.text()).toBe("before");
+  expect(await blobs.get(sidecar)!.text()).toBe("before\n# CHANGELOG\n\n");
+  expect(blobs.has(journal)).toBe(false);
+  expect(logAction).not.toHaveBeenCalled();
+});
+it("leaves the old version intact when removing the stale sidecar fails", async () => {
+  const path = "page.html";
+  const extract = prefix + path + MARKDOWN_FILE_EXTENSION;
+  blobs.set(prefix + path, new Blob(["<p>old</p>"]));
+  blobs.set(extract, new Blob(["old"]));
+  fail = (operation, target) =>
+    operation === "remove" && target === extract ? "before" : undefined;
+  await expect(edit("<p>new</p>", "<p>old</p>", path)).rejects.toThrow(
+    "remove unavailable",
+  );
+  expect(await blobs.get(extract)!.text()).toBe("old");
+  expect(blobs.has(prefix + path + TEXT_WRITE_FILE_EXTENSION)).toBe(false);
+  expect(api.update).not.toHaveBeenCalled();
+  expect(await getDocumentContent(path, session())).toMatchObject({
+    current: "old",
+  });
+  fail = () => undefined;
+  expect(await edit("<p>new</p>", "<p>old</p>", path)).toMatchObject({
+    status: "saved",
+  });
+});
+it("keeps the previous contents visible if writing or rolling back a text sidecar fails", async () => {
   fail = (operation, path) =>
     operation === "upload" && path === sidecar ? "before" : undefined;
   expect(await edit()).toEqual({ status: "recoveryRequired" });
   expect(api.update).not.toHaveBeenCalled();
-  expect(await getDocumentContent("notes.txt", session())).toMatchObject({
+  expect(await getDocumentContent("notes.txt", session())).toEqual({
+    type: "markdown",
     current: "before",
   });
   fail = () => undefined;
@@ -242,39 +323,38 @@ it("rejects stale edits and oversized text without creating a backup", async () 
   );
   expect(events).toEqual([]);
 });
-it("preserves binary originals and timed transcription when editing their extracted text", async () => {
-  blobs.set(prefix + "report.pdf", new Blob(["binary"]));
-  blobs.set(prefix + "report.pdf" + MDC_FILE_EXTENSION, new Blob(["before"]));
-  expect(await edit("correction", "before", "report.pdf")).toMatchObject({
-    status: "saved",
-  });
-  expect(await blobs.get(prefix + "report.pdf")!.text()).toBe("binary");
-  blobs.set(prefix + "speech.wav", new Blob(["audio"]));
-  blobs.set(
-    prefix + "speech.wav" + TRANSCRIPT_FILE_EXTENSION,
-    new Blob([
-      JSON.stringify({
-        segments: [
-          {
-            noSpeechProbability: 0,
-            timeStart: 1,
-            timeEnd: 2,
-            words: [
-              { probability: 1, timeStart: 1, timeEnd: 2, word: "Hello" },
-            ],
-          },
-        ],
-      }),
-    ]),
-  );
-  expect(await edit("", "Hello", "speech.wav")).toMatchObject({
-    status: "saved",
-  });
-  expect(await getDocumentContent("speech.wav", session())).toMatchObject({
-    textOverride: "",
-    segments: [expect.objectContaining({ timeStart: 1, timeEnd: 2 })],
-  });
-  expect(api.update).not.toHaveBeenCalled();
+it.each([
+  "report.pdf",
+  "picture.png",
+  "compressed.svgz",
+  "document.docx",
+  "movie.mp4",
+  "audio.webm",
+  "speech.wav",
+])(
+  "rejects edits to %s even with available extracted content",
+  async (path) => {
+    blobs.set(prefix + path, new Blob(["binary"]));
+    const suffix = /\.(webm|wav|mp4)$/.test(path)
+      ? TRANSCRIPT_FILE_EXTENSION
+      : MARKDOWN_FILE_EXTENSION;
+    const content =
+      suffix === TRANSCRIPT_FILE_EXTENSION ? '{"segments":[]}' : "before";
+    blobs.set(prefix + path + suffix, new Blob([content]));
+    await expect(edit("correction", "before", path)).rejects.toThrow(
+      "FILE_NOT_EDITABLE",
+    );
+    expect(await blobs.get(prefix + path)!.text()).toBe("binary");
+    expect(await blobs.get(prefix + path + suffix)!.text()).toBe(content);
+    expect(events).toHaveLength(0);
+    expect(logAction).not.toHaveBeenCalled();
+  },
+);
+it("rejects reserved JSON paths even on the internal edit operation", async () => {
+  await expect(
+    edit("", "", "speech.wav" + TRANSCRIPT_FILE_EXTENSION),
+  ).rejects.toThrow("INVALID_FILE_PATH");
+  expect(events).toHaveLength(0);
 });
 it("hides and reserves recovery files and rejects competing overwrites or copies", async () => {
   fail = (operation) =>
@@ -296,7 +376,7 @@ it("hides and reserves recovery files and rejects competing overwrites or copies
   expect(
     await saveDocumentContent(
       { file: true, path: "notes.txt" } as any,
-      { type: "mdc", current: "replacement", versions: [] },
+      { type: "markdown", current: "replacement" },
       session(),
     ),
   ).toBe(false);

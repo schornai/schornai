@@ -13,6 +13,8 @@ const config: KnipConfig = {
       entry: [
         "scripts/storybook/serve-static.mjs",
         "scripts/test-report.mjs",
+        // Loaded by the seeded HTML document inside the repository preview.
+        "supabase/film-dashboard/dashboard.js",
         "tests/visual/playwright.config.mjs",
       ],
     },

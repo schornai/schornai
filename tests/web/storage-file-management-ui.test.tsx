@@ -25,6 +25,9 @@ vi.mock("../../apps/web/app/_actions/storageBrowse", () => ({
 vi.mock("../../apps/web/app/_actions/storageHistory", () => ({
   storageHistory: vi.fn(),
 }));
+vi.mock("../../apps/web/app/_actions/storageCompareVersions", () => ({
+  storageCompareVersions: vi.fn(),
+}));
 vi.mock("../../apps/web/app/_actions/storageRestore", () => ({
   storageRestore: vi.fn(),
 }));
@@ -78,7 +81,7 @@ function confirm() {
 it("keeps a failed rename draft and navigates to the saved path only after retry succeeds", async () => {
   client.execute.mockResolvedValueOnce(undefined).mockResolvedValueOnce({
     data: {
-      file: { ...file, name: "renamed.txt", path: "folder/renamed.txt" },
+      file: { ...file, name: "renamed #1.txt", path: "folder/renamed #1.txt" },
     },
   });
   render(
@@ -91,23 +94,23 @@ it("keeps a failed rename draft and navigates to the saved path only after retry
   );
   await chooseAction("labelRename");
   fireEvent.change(screen.getByLabelText("labelName"), {
-    target: { value: "renamed.txt" },
+    target: { value: "renamed #1.txt" },
   });
   confirm();
   await screen.findByRole("alert");
-  expect(screen.getByDisplayValue("renamed.txt")).toBeTruthy();
+  expect(screen.getByDisplayValue("renamed #1.txt")).toBeTruthy();
   expect(client.push).not.toHaveBeenCalled();
   confirm();
   await waitFor(() =>
     expect(client.push).toHaveBeenCalledWith(
-      "/app/documents/repo/files/folder/renamed.txt",
+      "/app/documents/repo/files/folder/renamed%20%231.txt",
     ),
   );
   expect(client.execute).toHaveBeenLastCalledWith({
     action: "rename",
     storage,
     path: "notes.txt",
-    newName: "renamed.txt",
+    newName: "renamed #1.txt",
   });
 });
 
@@ -138,20 +141,14 @@ it.each(["unsupported", "queued", "alreadyQueued"])(
   },
 );
 
-it("opens the editor from the options menu using an encoded file path", async () => {
-  render(
-    <StorageFileActions
-      file={{ ...file, path: "folder/my file#.txt" }}
-      storage={storage}
-      canWrite
-      editable
-      options
-    />,
-  );
-  await chooseAction("labelEdit", "labelOptions");
-  expect(client.push).toHaveBeenCalledWith(
-    "/app/documents/repo/files/folder/my%20file%23.txt?view=edit",
-  );
+it("keeps editing in the source tab and out of the options menu", async () => {
+  render(<StorageFileActions file={file} storage={storage} canWrite options />);
+  fireEvent.keyDown(screen.getByRole("button", { name: "labelOptions" }), {
+    key: "ArrowDown",
+  });
+  await screen.findByText("labelDownloadOriginal");
+  expect(screen.queryByText("labelEdit")).toBeNull();
+  expect(screen.queryByText("labelHistory")).toBeNull();
 });
 
 it("omits processed downloads and processing for an unsupported binary file", async () => {
@@ -200,7 +197,7 @@ it.each([
     } as any);
     render(
       <StorageFileActions
-        file={{ ...file, path: "source/notes.txt" }}
+        file={{ ...file, path: "source #1/notes.txt" }}
         storage={storage}
         canWrite
         navigateAfterChange={navigate}
@@ -219,12 +216,14 @@ it.each([
       ),
     );
     expect(storageTransferFile).toHaveBeenCalledWith({
-      from: { storage, path: "source/notes.txt" },
+      from: { storage, path: "source #1/notes.txt" },
       to: { storage, folder: "" },
       move,
     });
     expect(client.push.mock.calls).toEqual(
-      move && navigate ? [["/app/documents/repo/files/source"]] : [],
+      move && navigate
+        ? [["/app/documents/repo/files/source%20%231?preview=off"]]
+        : [],
     );
     expect(client.refresh).toHaveBeenCalledOnce();
   },
@@ -272,7 +271,7 @@ it("creates a text file and closes only after successful saving", async () => {
   });
   expect(client.refresh).toHaveBeenCalled();
   expect(client.push).toHaveBeenCalledWith(
-    "/app/documents/repo/files/notes.txt?view=edit",
+    "/app/documents/repo/files/notes.txt?view=source",
   );
 });
 it("retains filename and content after validation or server failure", async () => {
@@ -388,7 +387,9 @@ it("requires confirmation for trashing and navigates only after success", async 
     screen.getByRole("button", { name: "labelTrash" }).closest("form")!,
   );
   await waitFor(() =>
-    expect(client.push).toHaveBeenCalledWith("/app/documents/repo/files/"),
+    expect(client.push).toHaveBeenCalledWith(
+      "/app/documents/repo/files?preview=off",
+    ),
   );
   expect(client.execute).toHaveBeenLastCalledWith({
     storage,
@@ -415,23 +416,36 @@ it("blocks changes while the file is being processed", async () => {
       ),
     ).toBe("true");
 });
-it("loads history for the selected repository path only on request", async () => {
-  render(<StorageFileActions file={file} storage={storage} canWrite />);
-  expect(client.execute).not.toHaveBeenCalled();
-  await chooseAction("labelHistory");
-  expect(client.execute).toHaveBeenCalledWith({ storage, path: file.path });
-  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-});
-it("keeps activity deletion separate from repository trash and history", async () => {
+it("links to the version tab from a file in the list", async () => {
   render(
     <StorageFileActions
-      file={file}
+      file={{ ...file, path: "team/a #b.txt" }}
+      storage={storage}
+      canWrite
+    />,
+  );
+  expect(client.execute).not.toHaveBeenCalled();
+  await chooseAction("labelHistory");
+  expect(client.push).toHaveBeenCalledWith(
+    "/app/documents/repo/files/team/a%20%23b.txt?view=history",
+  );
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+it("keeps activity deletion separate from repository trash and history", async () => {
+  client.execute.mockResolvedValueOnce({ data: { deleted: true } });
+  render(
+    <StorageFileActions
+      file={{ ...file, path: "notes #1/notes.txt" }}
       storage={{ type: "activity", activityId: "a", agentId: "b" }}
       canWrite
+      navigateAfterChange
     />,
   );
   await chooseAction("labelDelete");
   expect(screen.getByText("descriptionDelete")).toBeTruthy();
   expect(screen.queryByText("descriptionTrash")).toBeNull();
+  confirm();
+  await waitFor(() =>
+    expect(client.push).toHaveBeenCalledWith("/agent/b/a/files/notes%20%231"),
+  );
 });

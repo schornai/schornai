@@ -190,6 +190,52 @@ it("creates a missing text file once and indexes the original without extraction
     { parameters: { useSavedContent: true } },
   ]);
 });
+it.each([
+  ["index.html", "text/html"],
+  ["table.csv", "text/csv"],
+  ["drawing.svg", "image/svg+xml"],
+])(
+  "queues fresh extraction after creating and editing %s",
+  async (path, type) => {
+    mocks.inspect.mockResolvedValueOnce(undefined);
+    const created = await writeStorageFileText(
+      { ...input, path, createIfMissing: true },
+      options,
+    );
+    expect(created).toMatchObject({ status: "saved", indexQueued: true });
+    expect(mocks.create.mock.calls[0][0].type).toBe(type);
+    const activity = {
+      type: "activity",
+      agentId: "agent",
+      activityId: "activity",
+    } as const;
+    const edited = await writeStorageFileText(
+      { ...input, path, storage: activity },
+      options,
+    );
+    expect(edited).toMatchObject({ status: "saved", indexQueued: true });
+    expect(mocks.queue.getArray("tasks").toArray()).toMatchObject([
+      {
+        type: "process-file",
+        parameters: { storage, path, useSavedContent: false },
+      },
+      {
+        type: "process-file",
+        parameters: { storage: activity, path, useSavedContent: false },
+      },
+    ]);
+  },
+);
+it.each(["report.pdf", "audio.webm", "video.mp4", "photo.jpg", "data.svgz"])(
+  "denies writes to a non-text original %s",
+  async (path) => {
+    await expect(
+      writeStorageFileText({ ...input, path }, options),
+    ).rejects.toThrow("FILE_NOT_EDITABLE");
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.queue.getArray("tasks").length).toBe(0);
+  },
+);
 it("distinguishes absent files from inspection errors and rejects unsupported new files", async () => {
   mocks.inspect.mockRejectedValueOnce(new Error("storage unavailable"));
   await expect(

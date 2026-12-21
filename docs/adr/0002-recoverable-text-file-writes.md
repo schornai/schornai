@@ -19,3 +19,13 @@ pre-existing differences between legacy originals and sidecars; it does not
 retroactively repair those differences. Direct access to raw Storage objects
 bypasses the application's read behavior, so this is a recoverable application
 write protocol, not a transaction across Storage objects.
+
+## Current Markdown storage
+
+The [current write path](../../packages/database/src/storage/updateFileText.ts)
+keeps the same recovery protocol. The Markdown sidecar now stores the current
+text without a changelog. For HTML, XHTML, CSV and SVG, saving the original
+invalidates the previous extraction so the worker can produce a fresh one.
+The recovery record still protects both previous blobs, including the case
+where the sidecar was absent. [Repository versions](../architecture.md#follow-file-processing)
+archive the original and its associated content independently.

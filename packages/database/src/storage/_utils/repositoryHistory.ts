@@ -3,14 +3,18 @@ import { getCurrentUser } from "../../user/getCurrentUser.ts";
 import type { StorageSession } from "./StorageSession.ts";
 import { listStorageRows } from "./listStorageRows.ts";
 import {
-  MDC_FILE_EXTENSION,
+  MARKDOWN_FILE_EXTENSION,
   TRANSCRIPT_FILE_EXTENSION,
   TEXT_WRITE_FILE_EXTENSION,
 } from "./toStorageObjectArray.ts";
 import { validateStoragePath } from "../validatePath.ts";
 
 export const archiveBucket = "repository-versions";
-export const fileParts = ["", MDC_FILE_EXTENSION, TRANSCRIPT_FILE_EXTENSION];
+export const fileParts = [
+  "",
+  MARKDOWN_FILE_EXTENSION,
+  TRANSCRIPT_FILE_EXTENSION,
+];
 
 /** Only attach to server sessions after authorizing the exact destination.
  * Worker identity comes from the same trusted context as the signed client. */

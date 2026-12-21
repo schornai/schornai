@@ -8,10 +8,14 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Mindestens ein aktiver Suchindex und erfolgreich verarbeitete Dateien."
   status: "verfügbar"
-  last_verified: "2026-11-05"
+  last_verified: "2026-12-21"
   source_files:
     [
       "apps/web/app/(main)/app/documents/[documentRepositoryId]/search/page.tsx",
+      "apps/web/app/(main)/app/documents/[documentRepositoryId]/_components/TabsDocumentRepository.tsx",
+      "apps/web/app/_models/getRepositoryHtmlPreview.ts",
+      "packages/database/src/storage/getDocumentContent.ts",
+      "packages/database/src/storage/updateFileText.ts",
       "apps/web/app/(main)/app/documents/[documentRepositoryId]/search/_components/Search.tsx",
       "apps/web/app/_components/StorageSearchResult.tsx",
       "packages/database/src/storage/createIndex.ts",
@@ -26,14 +30,16 @@ Die **Volltextsuche** sucht innerhalb der verarbeiteten Dateien einer Dokumenten
 
 ## Suche ausführen
 
-1. Öffne eine Dokumentenablage und wähle **Volltextsuche**.
+1. Öffne eine Dokumentenablage und wähle **Volltextsuche**. Öffnet sich eine Startdatei, klicke zuerst rechts in der Reiterleiste auf **Hauptverzeichnis** oder das Ordnersymbol.
 2. Gib Suchbegriffe oder eine kurze Frage ein.
 3. Wähle **Suchen**.
 4. Lies die Textausschnitte und öffne die passende Datei für den Zusammenhang.
 
+Über **Dateien** gelangst du zur Liste im Hauptverzeichnis. **Vorschau** öffnet dessen [Startdatei](files.md#html-seiten-und-startdateien), falls eine eingerichtet und vorhanden ist.
+
 Die Suche verwendet die in der Ablage aktivierten Verfahren. Es gibt dabei keinen separaten Umschalter pro Suchanfrage zwischen Schlüsselwort- und semantischer Suche.
 
-Während einer erneuten Indexierung bleibt der bisherige Suchbestand einer Datei verfügbar. Erst nach erfolgreicher Vorbereitung werden Textausschnitte, Schlüsselwortindex und Vektoren gemeinsam ersetzt. Scheitert die Verarbeitung, findet die Suche weiterhin den zuletzt erfolgreich indexierten Stand; dieser kann vom inzwischen bearbeiteten Dateitext abweichen. Wiederhole dann **Erneut verarbeiten** im Dateimenü.
+Die Suche berücksichtigt den für die KI verfügbaren Text. Bei HTML, XHTML, CSV und SVG entsteht dieser durch Textextraktion. Prüfe den Inhalt unter **Text für KI**. Nach einer Änderung am Original kann die Datei vorübergehend in den Treffern fehlen. Die Verarbeitung und die Aktualisierung des Suchindex laufen im Hintergrund. Bei einem Fehler wähle im Dateimenü **Erneut verarbeiten**.
 
 ## Gute Suchanfragen
 
@@ -54,6 +60,6 @@ Um eine andere Ablage zu durchsuchen, öffne dort den Reiter **Volltextsuche**.
 
 ## Zugehörige MCP-Werkzeuge
 
-**Mindeststufe:** Benutzer:in. `platform_documents_search` durchsucht den aktivierten Schlüsselwortindex einer zugänglichen Ablage. `platform_file_read` liest anschließend den gespeicherten Inhalt. Mit `semantic` ist zusätzlich die semantische Suche möglich, wenn der entsprechende Index und das Embedding-Modell eingerichtet sind.
+Ab **Benutzer:in** mit Leserechten durchsucht `platform_documents_search` den aktivierten Schlüsselwortindex einer zugänglichen Ablage. `platform_file_read` liest anschließend den für die KI verfügbaren Inhalt. Das Original erhältst du mit denselben Rechten über die 60 Sekunden gültige Adresse von `platform_file_download`. Mit `semantic` ist zusätzlich die semantische Suche möglich, wenn der entsprechende Index und das Embedding-Modell eingerichtet sind.
 
 Verbindung und gemeinsame Berechtigungsregeln: [Plattformzugriff](../../agent/edit/plattformzugriff.md).

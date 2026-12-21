@@ -1,17 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, within } from "storybook/test";
 import { StorageHistoryDialog } from "../../app/_components/StorageHistoryDialog";
-import {
-  fileVersions,
-  historyStorage,
-  trashedFiles,
-} from "./storageHistoryFixtures";
+import { historyStorage, trashedFiles } from "./storageHistoryFixtures";
 
 const meta = {
   title: "Web/StorageHistoryDialog",
   component: StorageHistoryDialog,
-  args: { storage: historyStorage, path: fileVersions[0]!.path, onClose: fn() },
-  parameters: { serviceFixtures: { actionResult: { entries: fileVersions } } },
+  args: { storage: historyStorage, onClose: fn() },
+  parameters: { serviceFixtures: { actionResult: { entries: trashedFiles } } },
 } satisfies Meta<typeof StorageHistoryDialog>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -23,18 +19,13 @@ const loaded: Story["play"] = async ({ canvasElement }) => {
   await expect(body.getByText("Redaktion")).toBeVisible();
 };
 
-export const Default: Story = { play: loaded };
-export const Trash: Story = {
-  args: { path: undefined },
-  parameters: { serviceFixtures: { actionResult: { entries: trashedFiles } } },
-  play: loaded,
-};
-export const ConfirmVersion: Story = {
+export const Trash: Story = { play: loaded };
+export const ConfirmTrash: Story = {
   play: async (context) => {
     await loaded(context);
     const body = within(context.canvasElement.ownerDocument.body);
     await context.userEvent.click(
-      body.getByRole("button", { name: /Wiederherstellen|Restore/ }),
+      body.getAllByRole("button", { name: /Wiederherstellen|Restore/ })[0]!,
     );
     await expect(
       await body.findByRole("button", { name: /Abbrechen|Cancel/ }),
@@ -42,7 +33,6 @@ export const ConfirmVersion: Story = {
   },
 };
 export const Empty: Story = {
-  args: { path: undefined },
   parameters: { serviceFixtures: { actionResult: { entries: [] } } },
   play: async ({ canvasElement }) => {
     await expect(
@@ -55,8 +45,10 @@ export const Empty: Story = {
 export const Error: Story = {
   parameters: { scenario: "error" },
   play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement.ownerDocument.body).findByRole("alert"),
-    ).toBeVisible();
+    const body = within(canvasElement.ownerDocument.body);
+    await body.findByRole("status", {
+      name: /Einträge werden geladen|Loading entries/,
+    });
+    await expect(await body.findByRole("alert")).toBeVisible();
   },
 };

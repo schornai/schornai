@@ -13,6 +13,7 @@ export function mapDocumentRepository(row: DatabaseRow): DocumentRepository {
   return {
     color: config.color,
     description: row.description,
+    htmlPreview: config.htmlPreview,
     icon: config.icon,
     id: row.id,
     identifier: config.identifier ?? row.id,

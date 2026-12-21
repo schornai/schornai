@@ -8,7 +8,7 @@ meta:
   role_scope: "Dokumentation"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-12-19"
+  last_verified: "2026-12-21"
   source_files: ["apps/web/app"]
 ---
 
@@ -45,7 +45,7 @@ Setze vor eine App-Route die Adresse deiner Instanz, etwa `https://box.example.o
 | `/app/documents`                                                 | [Dokumentenablagen](../app/documents/index.md)                                              | Benutzer:in (user) oder höher zum Lesen; Bearbeiter:in (editor) für gemeinsame Dateien; Arbeitsplatzadministrator:in für die Konfiguration.                  |
 | `/app/documents/[documentRepositoryId]`                          | [Dokumentenablagen](../app/documents/index.md)                                              | Benutzer:in (user) oder höher zum Lesen; Bearbeiter:in (editor) für gemeinsame Dateien; Arbeitsplatzadministrator:in für die Konfiguration.                  |
 | `/app/documents/[documentRepositoryId]/edit`                     | [Eine Dokumentenablage konfigurieren](../app/documents/edit.md)                             | Arbeitsplatzadministrator:in (workspace-admin) oder Administrator:in (admin).                                                                                |
-| `/app/documents/[documentRepositoryId]/files/[[...path]]`        | [Dateien hochladen, öffnen und organisieren](../app/documents/files.md)                     | Benutzer:in (user) zum Lesen; Bearbeiter:in (editor) oder höher zum Ändern gemeinsamer Ablagedateien.                                                        |
+| `/app/documents/[documentRepositoryId]/files/[[...path]]`        | [Dateien hochladen, öffnen und organisieren](../app/documents/files.md)                     | Benutzer:in (user) zum Lesen. Bearbeiter:in (editor) oder höher für Änderungen an Ablagedateien, Versionsverlauf, Vergleich und Papierkorb.                  |
 | `/app/documents/[documentRepositoryId]/info`                     | [Informationen zu einer Dokumentenablage](../app/documents/info.md)                         | Benutzer:in (user) oder höher im Arbeitsplatz der Ablage.                                                                                                    |
 | `/app/documents/[documentRepositoryId]/search`                   | [In Dokumenten suchen](../app/documents/search.md)                                          | Benutzer:in (user) oder höher im Arbeitsplatz der Ablage.                                                                                                    |
 | `/app/documents/new`                                             | [Eine Dokumentenablage erstellen](../app/documents/new.md)                                  | Arbeitsplatzadministrator:in (workspace-admin) oder Administrator:in (admin).                                                                                |

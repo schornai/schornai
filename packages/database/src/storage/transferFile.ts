@@ -5,7 +5,7 @@ import {
 } from "./_utils/repositoryHistory.ts";
 import type { StorageFileObject, StorageRealtimeSession } from "./_types.ts";
 import {
-  MDC_FILE_EXTENSION,
+  MARKDOWN_FILE_EXTENSION,
   TRANSCRIPT_FILE_EXTENSION,
   TEXT_WRITE_FILE_EXTENSION,
 } from "./_utils/toStorageObjectArray.ts";
@@ -27,7 +27,7 @@ export async function transferFile(
 ) {
   const pathFrom = validateStoragePath(from.path);
   const pathTo = validateStoragePath(to.path);
-  const suffixes = ["", MDC_FILE_EXTENSION, TRANSCRIPT_FILE_EXTENSION];
+  const suffixes = ["", MARKDOWN_FILE_EXTENSION, TRANSCRIPT_FILE_EXTENSION];
   const sourceName = pathFrom.split("/").at(-1)!;
   const sourceFolder = from.storageSession.getStoragePath(
     pathFrom.split("/").slice(0, -1).join("/"),

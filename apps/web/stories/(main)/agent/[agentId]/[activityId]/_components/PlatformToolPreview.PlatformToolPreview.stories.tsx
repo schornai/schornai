@@ -89,9 +89,8 @@ export const FileRead: Story = {
     result: true,
     input: { repositoryId: "demo", path: "team/Dokument.md" },
     value: {
-      type: "mdc",
+      type: "markdown",
       current: "# Willkommen\n\nDas ist die normale Dateivorschau.",
-      versions: [],
     },
   },
 };

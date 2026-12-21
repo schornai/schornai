@@ -16,7 +16,7 @@ import { CodeInline } from "@schornio/aibox-package-ui/components/code-inline";
 import { ContainerChatMessagePart } from "./ContainerChatMessagePart";
 import Link from "next/link";
 import { StorageFilePreview } from "../../../../../_components/StorageFilePreview";
-import { storageToAppBasePath } from "@/lib/storageToAppBasePath";
+import { storageAppPath } from "@/lib/storageToAppBasePath";
 
 export function ChatMessagePartToolStorageWriteFileIcon() {
   return <FilePenLine />;
@@ -58,7 +58,10 @@ export function ChatMessagePartToolStorageWriteFile({
                 nativeButton={false}
                 render={
                   <Link
-                    href={`${storageToAppBasePath(partOutput.storage)}/${partOutput.storagePath}`}
+                    href={storageAppPath(
+                      partOutput.storage,
+                      partOutput.storagePath,
+                    )}
                   />
                 }
                 size="xs"
@@ -77,8 +80,7 @@ export function ChatMessagePartToolStorageWriteFile({
             <StorageFilePreview
               fileContent={{
                 current: part.input?.content ?? "",
-                type: "mdc",
-                versions: [],
+                type: "markdown",
               }}
               fileObject={{
                 ...partOutput.file,

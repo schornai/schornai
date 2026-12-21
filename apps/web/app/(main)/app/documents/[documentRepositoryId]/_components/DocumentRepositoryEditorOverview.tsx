@@ -16,6 +16,7 @@ import {
   EmptyTitle,
 } from "@schornio/aibox-package-ui/components/empty";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
+import { DocumentRepositoryInfoHtmlPreview } from "./DocumentRepositoryInfoHtmlPreview";
 import { DocumentRepositoryInfoIndexKeyword } from "./DocumentRepositoryInfoIndexKeyword";
 import { DocumentRepositoryInfoIndexEmbedding } from "./DocumentRepositoryInfoIndexEmbedding";
 import { InfoTranscriber } from "../../../../../_components/InfoTranscriber";
@@ -166,6 +167,12 @@ export function DocumentRepositoryEditorOverview({
           icon={Settings2}
           title={tab("tabSettings")}
         >
+          {documentRepository?.htmlPreview && (
+            <DocumentRepositoryInfoHtmlPreview
+              htmlPreview={documentRepository.htmlPreview}
+              editHref="?view=settings#html-preview"
+            />
+          )}
           <InfoWorkspace
             workspace={workspace}
             editDefaultWorkspaceId={defaultDocumentRepository?.workspaceId}

@@ -8,11 +8,17 @@ meta:
   role_scope: "Gesamte Instanz und Box-Host"
   prerequisites: "Zugriff auf die private Betriebskonfiguration und eine gesicherte Wartungssitzung."
   status: "verfügbar"
-  last_verified: "2026-10-24"
+  last_verified: "2026-12-21"
   source_files:
     [
       "apps/web/app/api/auth/access-token/route.ts",
       "apps/web/lib/storageDownloadResponse.ts",
+      "apps/web/lib/htmlPreview.ts",
+      "apps/web/app/_components/StorageHtmlFrame.tsx",
+      "apps/web/app/_components/StorageFilePreview.tsx",
+      "apps/proxy/nginx.conf.template",
+      "packages/realtime/src/platform/tools.ts",
+      "packages/realtime/src/platform/storageTools.ts",
       "packages/realtime/src/server/createRealtimeAuthentication.ts",
       "packages/database/src/user/buildAccessToken.ts",
       "packages/xrag/update/scripts/securitySecrets.ts",
@@ -93,9 +99,18 @@ Administration betroffene Sitzungen widerrufen und Zugangsschlüssel erneuern.
 
 ## Dateien und Netzwerk
 
-HTML- und SVG-Originale werden heruntergeladen. Zum Lesen ihres Textinhalts in
-der App verwende die verarbeitete Vorschau. Öffne heruntergeladene Originale
-nur, wenn du ihrer Quelle vertraust; lokale Programme können enthaltene Skripte
+Die [HTML-Vorschau](../app/documents/files.md#html-seiten-und-startdateien)
+in einer Dokumentenablage führt JavaScript in einem isolierten Rahmen aus.
+Die Seite kann unterstützte Dateien aus ihrem Ordner und seinen Unterordnern
+nachladen. Prüfe vor dem Aktivieren einer Startdatei, wer die Seite und
+ihre Skripte ändern darf. Halte die Vorschauadressen vertraulich und nimm
+sie aus Zugriffsprotokollen aus. Die Erstellung der Vorschau und alle
+zugehörigen Abrufe müssen denselben Webprozess erreichen. Nach dessen Neustart
+oder spätestens nach 15 Minuten erneuert **Neu laden** die Sitzung.
+
+Unter **Quelltext** lässt sich das Original von HTML und SVG prüfen. **Markdown
+für KI** zeigt den extrahierten Text. Öffne heruntergeladene Originale nur,
+wenn du ihrer Quelle vertraust. Lokale Programme können enthaltene Skripte
 ausführen.
 
 Für schreibende Agentenwerkzeuge braucht die Person mindestens die Bearbeiterrolle
@@ -157,3 +172,7 @@ Rechner-Neustart. Er ersetzt nur Dateien des Betriebskontos und pausiert die
 ausgewählten Dienste. Bereits installierte Mac-Apps werden unter
 `~/Applications` aktualisiert. Alte Setup-Pakete sind mit diesem Ablauf nicht
 kompatibel. Siehe [Service und Mac-App](../box-admin/index.md).
+
+## Zugehörige MCP-Werkzeuge
+
+`platform_repositories_list` zeigt ab **Benutzer:in** mit Lesezugriff die HTML-Einstellungen der zugänglichen Ablagen. `platform_repository_update` benötigt **Arbeitsplatzadministrator:in** und Administratorrechte in den betroffenen Arbeitsplätzen. Es ersetzt die vollständige Konfiguration. `platform_file_download` liefert ab **Benutzer:in** mit Dateizugriff einen 60 Sekunden gültigen Link zum Original. Die interaktive HTML-Vorschau läuft nur im Browser. Weitere Grenzen stehen unter [Plattformzugriff](../agent/edit/plattformzugriff.md#voraussetzungen-und-grenzen).

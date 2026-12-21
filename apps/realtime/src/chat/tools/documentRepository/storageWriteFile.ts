@@ -10,6 +10,7 @@ import type { ToolStorageWriteFile } from "@schornio/aibox-database/chat/_types"
 import { agentToStoragePath } from "@schornio/aibox-package-database/storage/_utils/agentToStoragePath";
 import { validateStoragePath } from "@schornio/aibox-database/storage/validatePath";
 import { resolvePath } from "@schornio/aibox-package-utils/resolvePath";
+import { isTextFile } from "@schornio/aibox-package-utils/getFileTypeLabel";
 import { tool } from "ai";
 import { z } from "zod/mini";
 
@@ -36,7 +37,7 @@ export function storageWriteFileTool(
 ) {
   return tool({
     description:
-      "Writes UTF-8 text (up to 1 MiB) under the file lock. Existing text/code originals and their processed text are updated together; new text/code files are created automatically. For other existing formats, only previously extracted text or transcription is edited; the binary original is preserved. Repository indexing is queued from the saved text. If an error says the file was saved but indexing failed, retry the same content.",
+      "Creates or replaces a text or code original with its entire UTF-8 source (up to 1 MiB). For HTML, SVG and CSV supply complete source, since reading returns extracted Markdown. Extracts, binary documents and transcripts are read-only here. Processing and repository indexing are queued after saving. If queuing failed, retry the same content.",
     async execute(
       { content, path: pathInput }: ToolStorageWriteFile["input"],
       { abortSignal },
@@ -89,7 +90,7 @@ export function storageWriteFileTool(
           return {
             ok: false,
             error:
-              "The file was saved, but its search index could not be queued. Retry writing the same content.",
+              "The file was saved, but its processing or search index could not be queued. Retry writing the same content.",
           };
         return {
           ok: true,
@@ -105,7 +106,7 @@ export function storageWriteFileTool(
           UNSUPPORTED_NEW_TEXT_FILE:
             "New files must have a supported text or code extension, such as .txt, .md or .json.",
           FILE_NOT_EDITABLE:
-            "This file has no editable extracted text. Process it before editing its text.",
+            "Only text and code originals can be edited. Extracted Markdown and transcripts are read-only.",
           TEXT_FILE_TOO_LARGE: "The text exceeds the 1 MiB UTF-8 limit.",
           FILE_PROCESSING_IN_PROGRESS:
             "The file is being processed or edited. Wait before retrying.",
@@ -157,6 +158,7 @@ export function storageWriteFileToolApproval(
       path,
     });
 
+    if (storagePath && !isTextFile(storagePath.path)) return "denied";
     switch (storagePath?.permission) {
       case "confirm-write":
         return "user-approval";

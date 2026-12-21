@@ -21,7 +21,11 @@ import { createIndex } from "@schornio/aibox-database/storage/createIndex";
 import { getDocumentRepositoryById } from "@schornio/aibox-database/documentRepositories/getDocumentRepositoryById";
 
 import { saveDocumentContent } from "@schornio/aibox-database/storage/saveDocumentContent";
-import { fileNeedsProcessing } from "@schornio/aibox-package-utils/getFileTypeLabel";
+import {
+  fileNeedsProcessing,
+  isTextFile,
+  textSourceMimeType,
+} from "@schornio/aibox-package-utils/getFileTypeLabel";
 import { aiboxModelEmbedding } from "@schornio/aibox-realtime/_lib/aiboxModelEmbedding";
 
 export async function processFileWorker({
@@ -105,13 +109,22 @@ export async function processFileWorker({
           const savedContent = useSavedContent
             ? await getDocumentContent(fileObject.path, storageSession)
             : undefined;
+          const extract = fileNeedsProcessing(fileObject.path) === "text";
+          // Earlier text uploads could carry text/plain for HTML, CSV or SVG.
+          // Give Tika the actual format so it does not return the source.
+          const source =
+            blob && extract && isTextFile(fileObject.path)
+              ? blob.slice(0, blob.size, textSourceMimeType(fileObject.path))
+              : blob;
           const content = useSavedContent
             ? savedContent?.type === "transcript"
               ? transcriptionToText(savedContent)
               : savedContent?.current
-            : fileNeedsProcessing(fileObject.path)
-              ? await readFileContent(blob!, abortSignal)
-              : await blob!.text();
+            : extract
+              ? await readFileContent(source!, abortSignal)
+              : isTextFile(fileObject.path)
+                ? await source!.text()
+                : undefined;
 
           if (content !== undefined) {
             const previous =
@@ -121,13 +134,13 @@ export async function processFileWorker({
                 ? await getDocumentContent(fileObject.path, storageSession)
                 : undefined;
             const changing =
-              previous?.type === "mdc" && previous.current !== content;
+              previous?.type === "markdown" && previous.current !== content;
             if (changing) await captureVersion(storageSession, fileObject.path);
             const saved =
               useSavedContent ||
               (await saveDocumentContent(
                 fileObject,
-                { current: content, type: "mdc", versions: [] },
+                { current: content, type: "markdown" },
                 storageSession,
               ));
 
@@ -163,8 +176,7 @@ export async function processFileWorker({
               target: fileObject,
               content: savedContent ?? {
                 current: content,
-                type: "mdc",
-                versions: [],
+                type: "markdown",
               },
             });
           } else {

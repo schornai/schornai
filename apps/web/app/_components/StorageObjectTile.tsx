@@ -25,7 +25,8 @@ import { FileLabel } from "./FileLabel";
 import Link from "next/link";
 import type { Storage } from "@schornio/aibox-package-database/storage/_types";
 import type { StorageRealtimeObject } from "@schornio/aibox-realtime/documents/storage/_types";
-import { StorageSession } from "@schornio/aibox-package-database/storage/_utils/StorageSession";
+import { storageFileUrl } from "@/lib/storageFileUrl";
+import { storageAppPath } from "@/lib/storageToAppBasePath";
 import { cn } from "@schornio/aibox-package-ui/lib/utils";
 import { useT } from "next-i18next/client";
 
@@ -123,12 +124,7 @@ function Tile({
           {!attachmentState ||
           attachmentState === "idle" ||
           attachmentState === "processing" ? (
-            <img
-              src={`/api/storage/${StorageSession.getStorageName(storage.type)}/${
-                StorageSession.getStoragePath(storageObject.path, storage)
-                  .storagePath
-              }`}
-            />
+            <img src={storageFileUrl(storage, storageObject.path)} />
           ) : undefined}
           {attachmentState === "uploading" ? (
             <LoaderCircle className="animate-spin" />
@@ -188,7 +184,9 @@ function Tile({
       {basePathApp ? (
         <AttachmentTrigger
           aria-label={storageObject.name}
-          render={<Link href={`${basePathApp}/${storageObject.path}`} />}
+          render={
+            <Link href={storageAppPath(basePathApp, storageObject.path)} />
+          }
         />
       ) : undefined}
     </Attachment>

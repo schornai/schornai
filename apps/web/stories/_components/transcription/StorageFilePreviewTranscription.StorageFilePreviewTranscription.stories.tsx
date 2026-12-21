@@ -7,6 +7,7 @@ const meta = {
   title: "Web/transcription/StorageFilePreviewTranscription",
   component: StorageFilePreviewTranscription,
   args: {
+    canWrite: true,
     fileContent: {
       type: "transcript",
       segments: [

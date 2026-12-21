@@ -214,9 +214,8 @@ beforeEach(() => {
     }));
   storageMocks.run.mockReset().mockResolvedValue(undefined);
   storageMocks.content.mockReset().mockResolvedValue({
-    type: "mdc",
+    type: "markdown",
     current: "Extracted text",
-    versions: [],
   });
 });
 
@@ -298,8 +297,11 @@ describe("web fetch", () => {
       .mockResolvedValueOnce(response("new bytes"));
     const tool = webFetchTool(config, fetchContext, request);
     storageMocks.content
-      .mockResolvedValueOnce({ type: "mdc", current: "Old text" })
-      .mockResolvedValueOnce({ type: "mdc", current: "New text".repeat(5000) });
+      .mockResolvedValueOnce({ type: "markdown", current: "Old text" })
+      .mockResolvedValueOnce({
+        type: "markdown",
+        current: "New text".repeat(5000),
+      });
     const first = await execute(tool, {
       url: "https://example.com/path/to/file",
     });

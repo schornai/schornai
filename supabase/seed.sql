@@ -78,11 +78,33 @@ $columns$[
   {"id":"a1b00000-0000-4000-8000-000000000053","type":"select","name":"Genre","options":["Drama","Komödie","Abenteuer"],"multiple":true},
   {"id":"a1b00000-0000-4000-8000-000000000054","type":"rating","name":"Bewertung","halfStars":true},
   {"id":"a1b00000-0000-4000-8000-000000000061","type":"date","name":"Beginn","timeColumnId":"a1b00000-0000-4000-8000-000000000062"},
-  {"id":"a1b00000-0000-4000-8000-000000000062","type":"time","name":"Uhrzeit"}
+  {"id":"a1b00000-0000-4000-8000-000000000062","type":"time","name":"Uhrzeit"},
+  {"id":"a1b00000-0000-4000-8000-000000000068","type":"checkbox","name":"Watchlist"},
+  {"id":"a1b00000-0000-4000-8000-000000000069","type":"text","name":"Regie"},
+  {"id":"a1b00000-0000-4000-8000-000000000070","type":"text","name":"Darsteller"}
 ]$columns$::jsonb);
 INSERT INTO public.database_rows (id, table_id, values)
 VALUES ('a1b00000-0000-4000-8000-000000000055', 'a1b00000-0000-4000-8000-000000000051',
-$cells${"a1b00000-0000-4000-8000-000000000052":"Ein Sommer in den Bergen","a1b00000-0000-4000-8000-000000000060":2025,"a1b00000-0000-4000-8000-000000000053":["Komödie","Abenteuer"],"a1b00000-0000-4000-8000-000000000054":4.5,"a1b00000-0000-4000-8000-000000000061":"2027-01-15","a1b00000-0000-4000-8000-000000000062":"19:30"}$cells$::jsonb);
+$cells${"a1b00000-0000-4000-8000-000000000052":"Ein Sommer in den Bergen","a1b00000-0000-4000-8000-000000000060":2025,"a1b00000-0000-4000-8000-000000000053":["Komödie","Abenteuer"],"a1b00000-0000-4000-8000-000000000054":4.5,"a1b00000-0000-4000-8000-000000000061":"2027-01-15","a1b00000-0000-4000-8000-000000000062":"19:30","a1b00000-0000-4000-8000-000000000068":true,"a1b00000-0000-4000-8000-000000000069":"Mira Huber","a1b00000-0000-4000-8000-000000000070":"Leni Falk, Tom Müller"}$cells$::jsonb);
+
+-- A small collection with varied years and missing metadata for the dashboard.
+-- The reset script installs the HTML files and paused model chat after Storage starts.
+INSERT INTO public.database_rows (id, table_id, values)
+SELECT id, 'a1b00000-0000-4000-8000-000000000051', jsonb_strip_nulls(jsonb_build_object(
+  'a1b00000-0000-4000-8000-000000000052', title,
+  'a1b00000-0000-4000-8000-000000000060', year,
+  'a1b00000-0000-4000-8000-000000000053', genres,
+  'a1b00000-0000-4000-8000-000000000068', watchlist,
+  'a1b00000-0000-4000-8000-000000000069', director
+))
+FROM jsonb_to_recordset($collection$[
+  {"id":"a1b00000-0000-4000-8000-000000000071","title":"Das letzte Kino","year":1983,"genres":["Drama"],"watchlist":false,"director":"Franz Müller"},
+  {"id":"a1b00000-0000-4000-8000-000000000072","title":"Am anderen Ufer","year":1997,"genres":["Abenteuer"],"watchlist":true},
+  {"id":"a1b00000-0000-4000-8000-000000000073","title":"Nachtzug nach Wien","year":2010,"genres":["Drama"],"watchlist":true},
+  {"id":"a1b00000-0000-4000-8000-000000000074","title":"Hier ist noch frei","year":2024,"genres":["Komödie"],"watchlist":false,"director":"Lea Berger"},
+  {"id":"a1b00000-0000-4000-8000-000000000075","title":"Die halbe Stadt","year":2025,"watchlist":true},
+  {"id":"a1b00000-0000-4000-8000-000000000076","title":"Am Fluss","watchlist":true}
+]$collection$::jsonb) AS film(id uuid, title text, year int, genres jsonb, watchlist boolean, director text);
 
 INSERT INTO public.chatbots (id, name, description, organization_id, visibility, roles, config)
 VALUES ('a1b00000-0000-4000-8000-000000000056', 'Filmabend planen', 'Vorschläge lesen und nach Freigabe bearbeiten', 'a1b00000-0000-4000-8000-000000000010', 'public', '{}',

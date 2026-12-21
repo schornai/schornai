@@ -24,7 +24,7 @@ import { importedArtifactPath } from "./artifactObject.ts";
 import { StorageSession } from "../storage/_utils/StorageSession.ts";
 import { resolvePath } from "@schornio/aibox-package-utils/resolvePath";
 import {
-  MDC_FILE_EXTENSION,
+  MARKDOWN_FILE_EXTENSION,
   TRANSCRIPT_FILE_EXTENSION,
   EMPTY_FOLDER_PLACEHOLDER,
 } from "../storage/_utils/toStorageObjectArray.ts";
@@ -159,7 +159,7 @@ export async function importXRAGTransfer(
             for (const file of manifest) {
               const normalized = resolvePath(file.path);
               const suffix = [
-                MDC_FILE_EXTENSION,
+                MARKDOWN_FILE_EXTENSION,
                 TRANSCRIPT_FILE_EXTENSION,
               ].find((s) => normalized.endsWith(s));
               const base = suffix
@@ -172,7 +172,7 @@ export async function importXRAGTransfer(
               // A replacement must never reuse a previous version's extracted content.
               if (base.split("/").at(-1) !== EMPTY_FOLDER_PLACEHOLDER) {
                 for (const suffix of [
-                  MDC_FILE_EXTENSION,
+                  MARKDOWN_FILE_EXTENSION,
                   TRANSCRIPT_FILE_EXTENSION,
                 ]) {
                   if (!files.some((f) => resolvePath(f.path) === base + suffix))

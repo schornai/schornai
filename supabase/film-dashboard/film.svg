@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="184" viewBox="0 0 360 184" fill="none">
+  <defs>
+    <pattern id="screen" width="5" height="5" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#e1ae77"/>
+    </pattern>
+    <pattern id="strip" width="56" height="47" patternUnits="userSpaceOnUse">
+      <rect width="56" height="47" fill="#171c27"/>
+      <rect x="2" y="8" width="52" height="31" rx="1" fill="#374457"/>
+      <path d="M2 4H56M2 43H56" stroke="#fdd181" stroke-width="3" stroke-dasharray="4 4"/>
+    </pattern>
+    <path id="star" d="M0 -12Q1 -1 10 0Q1 1 0 12Q-1 1 -10 0Q-1 -1 0 -12" fill="#ffeecc"/>
+  </defs>
+  <circle cx="192" cy="132" r="123" fill="url(#screen)" opacity=".46"/>
+  <circle cx="194" cy="134" r="106" fill="#f3a955"/>
+  <path d="M75 186L108 143L152 169L220 112L281 177L329 145V186Z" fill="#e37844"/>
+  <g transform="translate(2 151) rotate(-8)"><rect width="394" height="47" rx="2" fill="url(#strip)"/></g>
+  <g transform="rotate(-17 183 102)">
+    <path d="M126 69L32 32L29 149L126 118Z" fill="#fff2c2" opacity=".8"/>
+    <path d="M126 90L41 124L31 64L126 73Z" fill="#fff6d0"/>
+    <path d="M135 111L99 133V53L135 75Z" fill="#242b37" stroke="#171c27" stroke-width="5"/>
+    <rect x="124" y="66" width="123" height="65" rx="9" fill="#171c27"/>
+    <rect x="129" y="70" width="113" height="51" rx="6" fill="#455067"/>
+    <rect x="135" y="74" width="102" height="43" rx="4" fill="#30394c"/>
+    <circle cx="152" cy="96" r="6" fill="#ef8554"/>
+    <path d="M197 91H225M197 97H225M197 103H225" stroke="#717990" stroke-width="2"/>
+    <g fill="#242b37" stroke="#171c27" stroke-width="4">
+      <circle cx="150" cy="46" r="24"/>
+      <circle cx="212" cy="39" r="34"/>
+    </g>
+    <g fill="#f5ba66">
+      <circle cx="150" cy="35" r="5"/>
+      <circle cx="139" cy="46" r="5"/>
+      <circle cx="161" cy="46" r="5"/>
+      <circle cx="150" cy="57" r="5"/>
+      <circle cx="212" cy="20" r="8"/>
+      <circle cx="194" cy="33" r="8"/>
+      <circle cx="230" cy="33" r="8"/>
+      <circle cx="201" cy="55" r="8"/>
+      <circle cx="223" cy="55" r="8"/>
+      <circle cx="212" cy="39" r="3" fill="#fff1d2"/>
+    </g>
+  </g>
+  <use href="#star" x="83" y="32"/>
+  <use href="#star" x="294" y="74"/>
+  <use href="#star" transform="translate(280 36) scale(.5)"/>
+</svg>

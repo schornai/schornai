@@ -1,5 +1,5 @@
 import {
-  MDC_FILE_EXTENSION,
+  MARKDOWN_FILE_EXTENSION,
   TRANSCRIPT_FILE_EXTENSION,
 } from "./_utils/toStorageObjectArray.ts";
 import type { StorageObject } from "./_types.ts";
@@ -63,8 +63,8 @@ async function moveFile(
     switch (from.target.readableContent) {
       case "text": {
         await from.storageSession.supabaseStorage.move(
-          `${storagePathFrom}${MDC_FILE_EXTENSION}`,
-          `${storagePathTo}${MDC_FILE_EXTENSION}`,
+          `${storagePathFrom}${MARKDOWN_FILE_EXTENSION}`,
+          `${storagePathTo}${MARKDOWN_FILE_EXTENSION}`,
           {
             destinationBucket,
           },

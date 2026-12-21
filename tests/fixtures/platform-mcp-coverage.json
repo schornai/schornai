@@ -190,6 +190,9 @@
       "platform_file_process"
     ]
   },
+  "apps/web/app/_actions/storageHtmlPreview.ts": {
+    "protocol": "Die isolierte Browsersitzung rendert HTML und führt JavaScript im iframe aus. MCP liest Originale über platform_file_download und verwaltet Startdateien über platform_repository_update."
+  },
   "apps/web/app/_actions/storageQueueProcessFiles.ts": {
     "tools": ["platform_file_process", "platform_activity_file_process"]
   },
@@ -300,6 +303,9 @@
   },
   "apps/web/app/_actions/storageHistory.ts": {
     "tools": ["platform_file_history"]
+  },
+  "apps/web/app/_actions/storageCompareVersions.ts": {
+    "tools": ["platform_file_compare"]
   },
   "apps/web/app/_actions/storageRestore.ts": {
     "tools": ["platform_file_restore"]

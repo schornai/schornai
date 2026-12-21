@@ -20,6 +20,7 @@ import { FileUploadDropZone } from "./FileUploadDropZone";
 import { Folder } from "lucide-react";
 import { Fragment } from "react/jsx-runtime";
 import Link from "next/link";
+import { storageAppPath } from "@/lib/storageToAppBasePath";
 import { StorageViewEmpty } from "./StorageViewEmpty";
 import { cn } from "@schornio/aibox-package-ui/lib/utils";
 import { formatFileSize } from "@schornio/aibox-package-utils/formatFileSize";
@@ -139,7 +140,10 @@ export function StorageViewTable() {
                                       "uploading",
                                   },
                                 )}
-                                href={`${basePathApp}/${storageObject.path}`}
+                                href={storageAppPath(
+                                  basePathApp,
+                                  storageObject.path,
+                                )}
                               >
                                 <span className="flex items-center">
                                   {storageObject.file ? (

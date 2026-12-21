@@ -20,7 +20,7 @@ import {
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
 import { Input } from "@schornio/aibox-package-ui/components/input";
-import { getFileCategory } from "@schornio/aibox-package-utils/getFileTypeLabel";
+import { isTextFile } from "@schornio/aibox-package-utils/getFileTypeLabel";
 import { storageToAppBasePath } from "@/lib/storageToAppBasePath";
 import { storageCreateTextFile } from "../_actions/storageCreateTextFile";
 
@@ -74,9 +74,9 @@ export function StorageDialogCreateTextFile({
               router.refresh();
               const file = result.data.file;
               close();
-              if (["plain-text", "code"].includes(getFileCategory(file.path)))
+              if (isTextFile(file.path))
                 router.push(
-                  `${storageToAppBasePath(storage)}/${file.path.split("/").map(encodeURIComponent).join("/")}?view=edit`,
+                  `${storageToAppBasePath(storage)}/${file.path.split("/").map(encodeURIComponent).join("/")}?view=source`,
                 );
             } catch {
               setError(true);

@@ -57,9 +57,8 @@ beforeEach(() => {
     new Response("original", { headers: { "Content-Type": "text/plain" } }),
   );
   state.content.mockResolvedValue({
-    type: "mdc",
+    type: "markdown",
     current: "processed",
-    versions: [],
   });
 });
 it("authorizes original downloads and provides a private attachment response", async () => {

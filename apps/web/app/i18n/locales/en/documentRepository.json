@@ -121,6 +121,20 @@
       "labelIcon": "Icon",
       "labelColor": "Color"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "HTML preview",
+      "labelAutoOpen": "Show the start file when opening a folder",
+      "descriptionAutoOpen": "In the root and every subfolder, anyone with read access sees the first matching file. If no file matches, the file list opens. The page’s JavaScript runs in the preview.",
+      "labelStartFiles": "Start files",
+      "descriptionStartFiles": "Enter one filename per line in order of preference. Match the capitalization of each name in the repository.",
+      "errorStartFiles": "Enter at least one valid .html or .htm filename. Remove paths, duplicate names and blank lines."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "HTML preview",
+      "labelActive": "Open the start file automatically",
+      "labelInactive": "Open the start file manually",
+      "labelEditHtmlPreview": "Configure HTML preview"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Workspace",
       "description": "Select the workspace in which the document repository should be created.",
@@ -128,6 +142,7 @@
       "labelSelectWorkspace": "Select a workspace."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "Preview",
       "tabFiles": "Files",
       "tabSearch": "Full-text search",
       "tabInfo": "Info"

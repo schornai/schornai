@@ -8,11 +8,13 @@ meta:
   role_scope: "Gespräch und Zielressource"
   prerequisites: "Für die Anzeige einer Freigabe: ein Werkzeug mit aktivierter Bestätigung in der Agentenrolle."
   status: "verfügbar"
-  last_verified: "2026-12-19"
+  last_verified: "2026-12-21"
   source_files:
     [
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApproval.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/PlatformToolPreview.tsx",
+      "apps/web/app/_components/StorageFilePreview.tsx",
+      "apps/realtime/src/chat/tools/documentRepository/storageWriteFile.ts",
       "apps/realtime/src/chat/tools/database/tools.ts",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatComposeMessageContext.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatCancelGeneration.tsx",
@@ -29,7 +31,7 @@ Ein Agent kann Werkzeuge einsetzen, um Dateien zu lesen oder zu schreiben, im We
 
 ## Plattformaktionen
 
-Plattformwerkzeuge zeigen statt JSON eine Vorschau: Agenten und Dokumentenablagen mit ihrer Info-Ansicht, Dateien mit den üblichen Dateikacheln und der bestehenden Datei-/Transkriptvorschau sowie andere Daten als beschriftete Felder. Die aufklappbare Ergebniskarte unterscheidet Abschluss, Ablehnung und Fehler und besitzt wie die Storage-Werkzeuge einen Schließen-Button. Mehrere Plattformaufrufe teilen sich in der Schrittübersicht ein Plattform-Symbol. Die Vorschau bildet die angeforderte beziehungsweise ausgeführte Aktion ab; sie ist keine nachgeladene Live-Ansicht.
+Plattformwerkzeuge zeigen statt JSON eine Vorschau: Agenten und Dokumentenablagen mit ihrer Info-Ansicht, Dateien mit den üblichen Dateikacheln und der bestehenden Datei-/Transkriptvorschau sowie andere Daten als beschriftete Felder. Die aufklappbare Ergebniskarte unterscheidet Abschluss, Ablehnung und Fehler und besitzt wie die Storage-Werkzeuge einen Schließen-Button. Mehrere Plattformaufrufe teilen sich in der Schrittübersicht ein Plattform-Symbol. Die Vorschau zeigt eine Momentaufnahme der angeforderten beziehungsweise ausgeführten Aktion. HTML-Skripte werden im Chat nicht ausgeführt. Öffne für die interaktive Ansicht den Link zur [Datei in der Ablage](../../app/documents/files.md#html-seiten-und-startdateien).
 
 Ob eine Rückfrage erscheint, legt die Agentenrolle je Stufe fest: **Automatisch**, **Freigabe erforderlich** oder **Aus**. Richtest du den Plattformzugriff neu ein, laufen Aktionen der Stufen **Benutzer:in** und **Bearbeiter:in** automatisch. Aktionen der Stufe **Arbeitsplatzadministrator:in** erfordern eine Freigabe. Die Stufe **Globale:r Administrator:in** ist zunächst ausgeschaltet. Das gilt auch für lesende Aufrufe. Details und das Verhalten bestehender Agenten stehen unter [Plattformzugriff](../edit/plattformzugriff.md).
 
@@ -52,7 +54,9 @@ Du brauchst mindestens die Rolle **Bearbeiter:in** im Arbeitsplatz der Datenbank
 
 ## Dokument speichern
 
-Bei **Dokument speichern?** kann ein bestehender Inhalt ersetzt werden. Prüfe deshalb nicht nur den Text, sondern auch den Zielpfad. Eine gemeinsame Dokumentenablage ist ein anderer Speicherort als die Dateien dieses Chats. Ein leerer Inhalt kann eine leere Datei erzeugen oder vorhandenen Inhalt ersetzen.
+Beim Schreiben ersetzt der Agent den gesamten Quelltext. Bei HTML, XHTML, CSV und SVG kann der gelesene Text vom Original abweichen. Kontrolliere über **Inhalt anzeigen**, ob der vorgeschlagene Inhalt die vollständige Datei enthält.
+
+Prüfe bei **Dokument speichern?** auch den Zielpfad. Eine gemeinsame Dokumentenablage ist ein anderer Speicherort als die Dateien dieses Chats. Ein leerer Inhalt kann eine leere Datei erzeugen oder vorhandenen Inhalt ersetzen.
 
 ## Dateien kopieren oder verschieben
 
@@ -84,6 +88,7 @@ Die einzelne Freigabe ändert keine Arbeitsplatzrechte. Bei automatisch erlaubte
 
 ## Zugehörige MCP-Werkzeuge
 
+- `platform_file_write` speichert ab **Bearbeiter:in** mit Schreibrechten ein vollständiges Text- oder Codeoriginal bis 1 MiB UTF-8. Für eigene oder freigegebene Aktivitätsdateien gibt es `platform_activity_file_write` ab **Benutzer:in** mit Schreibzugriff. Beachte die [Hinweise zur Konfliktprüfung](../edit/plattformzugriff.md#voraussetzungen-und-grenzen).
 - `platform_chat_tool_approval`: Exakte offene Werkzeuganfrage freigeben oder ablehnen. Mindeststufe: **Benutzer:in**.
 - `platform_chat_read`: Chatnachrichten und Zustand lesen. Mindeststufe: **Benutzer:in**.
 

@@ -22,7 +22,7 @@ export function storageReadFiletTool(
 ) {
   return tool({
     description:
-      "Extracts the raw text content of a document at a specific path. " +
+      "Reads plain text or code, the read-only Markdown extracted from HTML, CSV, SVG, images and documents, or a media transcript. " +
       "Note: For files exceeding 10,000 characters, the output is truncated. Use the 'offset' parameter to paginate through large documents.",
     async execute(
       { offset = 0, path: pathInput }: ToolStorageReadFile["input"],

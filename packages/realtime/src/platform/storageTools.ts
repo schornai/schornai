@@ -1,4 +1,5 @@
 import { listStorageHistory } from "@schornio/aibox-database/storage/listStorageHistory";
+import { compareStorageVersions } from "@schornio/aibox-database/storage/compareStorageVersions";
 import { restoreStorageHistory } from "../documents/storage/restoreStorageHistory.ts";
 import { limitPlatformClaims } from "@schornio/aibox-database/mcp/platformAccess";
 import { getWorkspaces } from "@schornio/aibox-database/workspace/getWorkspaces";
@@ -33,6 +34,21 @@ import { list } from "@schornio/aibox-database/storage/list";
 import { getDocumentContent } from "@schornio/aibox-database/storage/getDocumentContent";
 import { validateStoragePath } from "@schornio/aibox-database/storage/validatePath";
 import { writeStorageFileText } from "../documents/storage/writeStorageFileText.ts";
+
+const comparisonPageSize = 10_000;
+
+// Count Unicode code points so one offset works for both texts without
+// cutting a surrogate pair on either side of the comparison.
+function comparisonPage(text: string, offset: number) {
+  let page = "";
+  let index = 0;
+  for (const point of text) {
+    if (index === offset + comparisonPageSize) return { page, more: true };
+    if (index >= offset) page += point;
+    index++;
+  }
+  return { page, more: false };
+}
 
 export function addStorageTools(
   context: PlatformContext,
@@ -147,6 +163,40 @@ export function addStorageTools(
       }),
   );
   registry.add(
+    "platform_file_compare",
+    "Compare two versions of one repository file by id from platform_file_history. If either version is current, every page requires its exact createdAtISO as currentCreatedAtISO. Omit it for two archived versions. Returns before and after as source text, extracted Markdown or transcript (1 MiB maximum per version). Follow nextOffset as offset with the same arguments and concatenate each side separately (10,000 Unicode characters per side per call). A stale, unavailable or tooLarge result contains no text. On stale, discard prior pages and restart from platform_file_history.",
+    "editor",
+    true,
+    z.object({
+      repositoryId: z.string().min(1),
+      path: z.string().min(1),
+      fromId: z.uuid(),
+      toId: z.uuid(),
+      currentCreatedAtISO: z.iso.datetime({ offset: true }).optional(),
+      offset: z.int().nonnegative().optional(),
+    }),
+    async ({ repositoryId, path, offset = 0, ...selection }) => {
+      const storage = await storageFor({ repositoryId }, true);
+      const comparison = await compareStorageVersions(storage, {
+        ...selection,
+        path: validateStoragePath(path),
+        supabase,
+        createServiceClient: history.createServiceClient,
+        authenticatedClaims: context.claims,
+      });
+      if (!("before" in comparison)) return { kind: comparison.kind };
+      const before = comparisonPage(comparison.before, offset);
+      const after = comparisonPage(comparison.after, offset);
+      return {
+        kind: comparison.kind,
+        before: before.page,
+        after: after.page,
+        nextOffset:
+          before.more || after.more ? offset + comparisonPageSize : undefined,
+      };
+    },
+  );
+  registry.add(
     "platform_file_restore",
     "Restore an archived file version as a new version, or return a trashed file to its original path. Never overwrites an occupied trash destination.",
     "editor",
@@ -186,7 +236,7 @@ export function addStorageTools(
   );
   add(
     "platform_file_read",
-    "Read extracted text, text file history, or transcript segments from authorized repository or activity storage.",
+    "Read text or code, read-only Markdown extracted from HTML, CSV, SVG, images and documents, or transcript segments from authorized repository or activity storage. Use platform_file_download for the original.",
     "user",
     true,
     file,
@@ -239,7 +289,7 @@ export function addStorageTools(
   );
   add(
     "platform_file_write",
-    "Create or update a text file in authorized storage. For updates pass the previous text as expectedText to detect conflicts. Saves history and queues indexing.",
+    "Create or update a text or code original in authorized storage (up to 1 MiB UTF-8). For updates pass the previous source as expectedText to detect conflicts. For HTML, SVG and CSV obtain source with platform_file_download. Extracted Markdown and transcripts are read-only here. Saves history and queues processing and indexing.",
     "editor",
     false,
     file.extend({
@@ -472,6 +522,7 @@ export function addStorageTools(
       const { data, error } = await session.supabaseStorage.createSignedUrl(
         session.getStoragePath(validateStoragePath(path)).storagePath,
         60,
+        { download: true },
       );
       if (error || !data) throw new Error("DOWNLOAD_FAILED");
       return { url: data.signedUrl, expiresIn: 60 };

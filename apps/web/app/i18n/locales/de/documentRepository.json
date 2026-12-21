@@ -121,6 +121,20 @@
       "labelIcon": "Icon",
       "labelColor": "Farbe"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "HTML-Vorschau",
+      "labelAutoOpen": "Startdatei beim Öffnen eines Ordners anzeigen",
+      "descriptionAutoOpen": "Im Hauptverzeichnis und in jedem Unterordner öffnet sich die erste passende Datei für alle Leseberechtigten. Ohne Treffer erscheint die Dateiliste. JavaScript der Seite läuft in der Vorschau.",
+      "labelStartFiles": "Startdateien",
+      "descriptionStartFiles": "Geben Sie einen Dateinamen pro Zeile ein, in der gewünschten Reihenfolge. Die Groß- und Kleinschreibung muss mit dem Namen in der Ablage übereinstimmen.",
+      "errorStartFiles": "Geben Sie mindestens einen gültigen Dateinamen mit der Endung .html oder .htm ein. Vermeiden Sie Pfade, doppelte Namen und Leerzeilen."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "HTML-Vorschau",
+      "labelActive": "Startdatei automatisch öffnen",
+      "labelInactive": "Startdatei nur manuell öffnen",
+      "labelEditHtmlPreview": "HTML-Vorschau konfigurieren"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Arbeitsplatz",
       "description": "Wählen Sie den Arbeitsplatz aus, in dem die Dokumentenablage erstellt werden soll.",
@@ -128,6 +142,7 @@
       "labelSelectWorkspace": "Wählen Sie einen Arbeitsplatz."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "Vorschau",
       "tabFiles": "Dateien",
       "tabSearch": "Volltextsuche",
       "tabInfo": "Info"

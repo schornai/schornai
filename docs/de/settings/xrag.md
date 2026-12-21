@@ -20,7 +20,7 @@ meta:
   role_scope: "Jeweiliger Arbeitsplatz für Ressourcen; gesamte Instanz für Modelle und Plattformupdates."
   prerequisites: "Vertrauenswürdiges XRAG-Paket; Service mit passender Dienstkonfiguration und Freigabetoken."
   status: "verfügbar"
-  last_verified: "2026-12-20"
+  last_verified: "2026-12-21"
   source_files:
     [
       "apps/web/app/(main)/app/xrag/page.tsx",
@@ -75,6 +75,7 @@ meta:
       "packages/database/src/xrag/deletePreparedXRAGTransfer.ts",
       "supabase/migrations/20261115133603_xrag_import_export.sql",
       "packages/realtime/src/platform/processXRAGImportFiles.ts",
+      "packages/realtime/src/platform/storageTools.ts",
       "packages/database/src/xrag/exportXRAG.ts",
       "packages/database/src/xrag/setResourceIdentity.ts",
       "apps/web/app/(settings)/settings/xrag/_components/XRAGUpload.tsx",
@@ -272,8 +273,9 @@ hinzugefügte Dateien entfernt. Konfigurationen bleiben unverändert. Die vorber
 Inhalte werden nach einem fehlgeschlagenen Import ebenfalls gelöscht. Für einen
 erneuten Versuch muss die Datei neu hochgeladen werden.
 
-Nach erfolgreichem Import kannst du den vorherigen Stand einer ersetzten Datei
-über den [Versionsverlauf der Zielablage](../app/documents/files.md) wiederherstellen.
+Nach erfolgreichem Import kannst du im **Versionsverlauf** der Zielablage den
+importierten Stand einer ersetzten Datei [mit der vorherigen Fassung vergleichen](../app/documents/files.md#zwei-dateiversionen-vergleichen)
+und bei Bedarf [die frühere Version wiederherstellen](../app/documents/files.md#eine-frühere-version-wiederherstellen).
 Dafür brauchst du mindestens die Rolle **Bearbeiter:in** im Zielarbeitsplatz.
 Der Verlauf umfasst bis zu 20 frühere Versionen je Datei. Enthält das Paket
 extrahierte Texte oder Transkripte, müssen auch die zugehörigen Originaldateien
@@ -480,7 +482,7 @@ Die Werkzeuge `platform_xrag_preview`, `platform_xrag_import` und `platform_xrag
 `platform_xrag_preview`, `platform_xrag_import` und `platform_xrag_import_admin` akzeptieren `selectedEntries` mit diesen Archiv-IDs. Ohne Angabe wird das gesamte Paket verarbeitet. Für ausgewählte Ressourcen ist `target` erforderlich; bei reinen Modell-/Plattformimporten kann es entfallen. Die bisherigen Zugriffsstufen gelten auch für abgewählte Paketinhalte.
 
 - `platform_xrag_import_status` zeigt den Prüf- und Importstatus einer eigenen Upload-ID. Mindeststufe **Arbeitsplatzadministrator:in**. Bei `platform_xrag_inspect` reiht `background: true` die Prüfung ein. Sobald der Status `ready` lautet, liefert der normale Prüfaufruf die Objektauswahl. Der Status `committed` bestätigt die Übernahme des Imports. Die Geräteinstallation hat einen eigenen Status.
-- `platform_file_history` listet die Versionen einer Datei am angegebenen Pfad in der Zielablage auf. Mit `platform_file_restore` stellst du eine davon über ihre Eintrags-ID wieder her. Beide Werkzeuge erfordern mindestens die Stufe **Bearbeiter:in** und Schreibrechte in der Zielablage. Sie wirken auf einzelne Dateien. Andere importierte Objekte und Einstellungen bleiben unverändert.
+- `platform_file_history` listet die Versionen einer Datei am angegebenen Pfad in der Zielablage auf. `platform_file_compare` liefert die Texte zweier Versionen bis 1 MiB je Stand. Mit `platform_file_restore` stellst du eine Version über ihre Eintrags-ID wieder her. Alle drei Werkzeuge erfordern mindestens die Stufe **Bearbeiter:in** und Schreibrechte in der Zielablage. Andere importierte Objekte und Einstellungen bleiben unverändert.
 - `platform_xrag_transfer_list`: Eigene temporäre XRAG-Dateien aus aktuellen und früheren Besuchen mit Upload-ID und Dateigröße in Byte (oder `null`, wenn unbekannt) auflisten. Mindeststufe: **Arbeitsplatzadministrator:in**, nur eigene Dateien.
 - `platform_xrag_transfer_delete`: Eine eigene temporäre XRAG-Datei löschen. Mindeststufe: **Arbeitsplatzadministrator:in**, genaue Eigentümerprüfung. Solange die Prüfung oder der Import läuft, bleibt der Upload bis zum Abschluss reserviert. Bereits importierte Objekte und veröffentlichte Pakete bleiben erhalten.
 

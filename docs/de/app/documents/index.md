@@ -8,13 +8,15 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-11-21"
+  last_verified: "2026-12-21"
   source_files:
     [
       "apps/web/app/(main)/app/documents/[documentRepositoryId]/_components/DocumentRepositoryInfo.tsx",
       "apps/web/app/(main)/app/documents/page.tsx",
       "apps/web/app/(main)/app/documents/[documentRepositoryId]/page.tsx",
       "apps/web/app/(main)/app/documents/[documentRepositoryId]/_components/TabsDocumentRepository.tsx",
+      "apps/web/app/_models/getRepositoryHtmlPreview.ts",
+      "apps/web/app/(main)/app/documents/[documentRepositoryId]/files/_components/Folder.tsx",
     ]
 ---
 
@@ -26,17 +28,18 @@ Eine **Dokumentenablage** sammelt Dateien eines Arbeitsplatzes. Sie kann von Men
 
 1. Öffne **Apps → Dokumentenablagen**.
 2. Suche nach Name, Beschreibung oder zugeordnetem Transkriptor.
-3. Öffne die gewünschte Ablage. Ihre Einstiegsadresse führt automatisch in den Reiter **Dateien**.
+3. Öffne die gewünschte Ablage. Ist eine passende [HTML-Startdatei](files.md#html-seiten-und-startdateien) eingerichtet, öffnet sich die Datei direkt. Über **Hauptverzeichnis** oder das Ordnersymbol rechts in der Reiterleiste erreichst du die Dateiliste. Ohne Startdatei öffnet sich **Dateien**.
 
 Über die Aktionen an der Karte erreichst du **Infos**, **Als Favorit** und mit entsprechenden Rechten **Bearbeiten**. Unter **Optionen** kannst du die Liste als Kacheln oder Tabelle darstellen, nach Namen sortieren und beispielsweise nach Arbeitsplatz, Favoriten oder Transkriptor gruppieren.
 
-## Die drei Bereiche einer Ablage
+## Bereiche einer Ablage
 
-| Bereich                    | Zweck                                                             |
-| -------------------------- | ----------------------------------------------------------------- |
-| [Dateien](files.md)        | Dateien hochladen, Ordner öffnen und verarbeitete Inhalte ansehen |
-| [Volltextsuche](search.md) | Text innerhalb der Dateien der gesamten Ablage finden             |
-| [Info](info.md)            | Arbeitsplatz, Suchverfahren und Transkriptor prüfen               |
+| Bereich                                           | Zweck                                                                                               |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| [Vorschau](files.md#html-seiten-und-startdateien) | Die erste passende HTML-Startdatei des Ordners öffnen, sofern das automatische Öffnen aktiviert ist |
+| [Dateien](files.md)                               | Dateien hochladen, Ordner öffnen und verarbeitete Inhalte ansehen                                   |
+| [Volltextsuche](search.md)                        | Text innerhalb der Dateien der gesamten Ablage finden                                               |
+| [Info](info.md)                                   | Arbeitsplatz, Suchverfahren, Transkriptor und Startdateien prüfen                                   |
 
 Der Reiter **Volltextsuche** ist verfügbar, wenn mindestens ein Suchindex aktiviert ist.
 
@@ -54,6 +57,7 @@ Unter [XRAG Import und Export](../../settings/xrag.md) findest du die Schritte z
 
 ## Zugehörige MCP-Werkzeuge
 
+- `platform_repositories_list` liefert ab **Benutzer:in** die zugänglichen Ablagen einschließlich ihrer HTML-Einstellungen. `platform_files_list` zeigt den Inhalt eines lesbaren Ordners. Die interaktive [Vorschau](files.md#html-seiten-und-startdateien) benötigt einen Browser.
 - `platform_xrag_export`: Ein Objekt mit `kind: "documentRepository"` exportieren, optional mit Modellarchiven. Mindeststufe: **Arbeitsplatzadministrator:in**; Administratorrechte im Arbeitsplatz des Objekts. Downloadlink zehn Minuten gültig; Die Modelldateien müssen auf dem Core-Host lesbar sein oder als veröffentlichtes Archiv vorliegen.
 - `platform_xrag_related_objects` und `platform_xrag_saved_package_add` ermitteln die verbundenen Ressourcen und übernehmen die gewählte Auswahl in ein eigenes Paket. Mindeststufe **Arbeitsplatzadministrator:in** mit Exportrechten für jedes ausgewählte Objekt.
 - `platform_xrag_identity_get` / `platform_xrag_identity_set`: Globalen Identifier lesen bzw. initialisieren oder mit Prüfung der bisherigen ID ändern. Mindeststufe: **Arbeitsplatzadministrator:in**; Administratorrechte im betroffenen Arbeitsplatz. Bereits exportierte Archive bleiben unverändert.

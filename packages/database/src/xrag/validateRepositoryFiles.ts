@@ -7,7 +7,7 @@ import {
 import { validateStoragePath } from "../storage/validatePath.ts";
 import type { z } from "zod";
 import {
-  MDC_FILE_EXTENSION,
+  MARKDOWN_FILE_EXTENSION,
   TRANSCRIPT_FILE_EXTENSION,
   TEXT_WRITE_FILE_EXTENSION,
   EMPTY_FOLDER_PLACEHOLDER,
@@ -32,7 +32,7 @@ export function validateRepositoryFiles(
     paths.add(path);
     if (path.endsWith(TEXT_WRITE_FILE_EXTENSION))
       throw new Error("XRAG_REPOSITORY_WRITE_PENDING");
-    const suffix = [MDC_FILE_EXTENSION, TRANSCRIPT_FILE_EXTENSION].find(
+    const suffix = [MARKDOWN_FILE_EXTENSION, TRANSCRIPT_FILE_EXTENSION].find(
       (ending) => path.endsWith(ending),
     );
     const base = suffix ? path.slice(0, -suffix.length) : path;

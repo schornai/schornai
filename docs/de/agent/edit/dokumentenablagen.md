@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Bearbeitbarer Agent und zugängliche Dokumentenablage."
   status: "verfügbar"
-  last_verified: "2026-12-20"
+  last_verified: "2026-12-21"
   source_files:
     [
       "apps/web/app/(main)/agent/_components/AgentEditorRoleDocumentRepositoryMounts.tsx",
@@ -16,6 +16,11 @@ meta:
       "packages/database/src/storage/validatePath.ts",
       "packages/utils/src/resolvePath.ts",
       "apps/realtime/src/chat/tools/documentRepository/storageWriteFile.ts",
+      "apps/realtime/src/chat/tools/documentRepository/storageReadFile.ts",
+      "packages/realtime/src/documents/storage/writeStorageFileText.ts",
+      "packages/realtime/src/platform/storageTools.ts",
+      "apps/web/app/_components/StorageHistoryDialog.tsx",
+      "scripts/film-dashboard.mjs",
       "apps/realtime/src/chat/tools/documentRepository/storageTransferFile.ts",
     ]
 ---
@@ -49,11 +54,11 @@ Für das Lesen braucht das Konto der chattenden Person mindestens die Benutzerro
 
 ## Dateien durch den Agenten übertragen
 
-Beim Schreiben von Dateiinhalten erhält der Agent nur nach erfolgreichem Speichern
-eine Erfolgsmeldung. Schlägt das Speichern fehl, meldet das Werkzeug einen Fehler;
-der Agent kann darauf reagieren und den Schreibvorgang erneut versuchen.
+Das Lesewerkzeug liefert den [für die KI verfügbaren Inhalt](../../app/documents/files.md#vorschau-und-dateitypen). Bei HTML, XHTML, CSV und SVG ist das der extrahierte Text. Das Schreibwerkzeug ersetzt dagegen die gesamte Originaldatei und braucht dafür den vollständigen Quelltext. Es akzeptiert Text- und Codedateien bis 1 MiB UTF-8. Extrahierte Inhalte und Transkripte kann es nicht ändern.
 
-Im [Versionsverlauf](../../app/documents/files.md#eine-frühere-version-wiederherstellen) der Ablagedatei stehen bei einer Änderung durch den Agenten die Person, die ihn verwendet hat, und der Agent. Mit Schreibrechten für die Ablage kannst du dort einen früheren Stand wiederherstellen. Das gilt auch bei automatisch freigegebenen Schreibaktionen.
+Beschränke die Schreibfreigabe auf den benötigten Teil der Ablage. Im Beispiel **Filmdashboard** darf der Agent **Filmstatistik** in den Ordner `/data` schreiben. So kann er `statistics.json` aktualisieren, während die Startseite und die Skripte außerhalb seines Schreibbereichs bleiben.
+
+Im **Versionsverlauf** der Ablagedatei siehst du bei Änderungen durch den Agenten dessen Namen und die Person, die ihn verwendet hat. Mit Schreibrechten für die Ablage kannst du [zwei Stände vergleichen](../../app/documents/files.md#zwei-dateiversionen-vergleichen) und bei Bedarf [eine frühere Version wiederherstellen](../../app/documents/files.md#eine-frühere-version-wiederherstellen). Das gilt auch bei automatisch freigegebenen Schreibaktionen.
 
 Mit eingebundenen Ablagen stehen auch die Werkzeuge **Datei kopieren** und **Datei verschieben** zur Verfügung. Der Agent verwendet seine eingebundenen Pfade; Gesprächsdateien liegen unter `this_conversation/`. Quelle und Ziel sind vollständige Dateipfade. Fehlende Zielordner werden automatisch angelegt. Die Dateiendung bleibt gleich; eine vorhandene Zieldatei wird nicht überschrieben.
 
@@ -69,4 +74,6 @@ Wenn der Agent nichts findet, prüfe Pfad, Berechtigungen, abgeschlossene Dateiv
 
 ## Zugehörige MCP-Werkzeuge
 
-Für den [Plattformzugriff](plattformzugriff.md) benötigen `platform_file_history` und `platform_file_restore` mindestens die Stufe **Bearbeiter:in** und Schreibrechte an der Ablage. Das erste Werkzeug listet frühere Versionen oder den Papierkorb auf, das zweite stellt einen Eintrag wieder her. Eine eingebundene Ablage allein aktiviert diese Werkzeuge nicht. Die [Dateianleitung](../../app/documents/files.md#zugehörige-mcp-werkzeuge) beschreibt die Grenzen für Versionen, Fristen und belegte Dateipfade.
+Mit `platform_file_read` liest du ab **Benutzer:in** mit Lesezugriff den verfügbaren Text oder das Transkript. `platform_file_download` liefert mit denselben Rechten einen 60 Sekunden gültigen Link zum Original. `platform_file_write` benötigt mindestens **Bearbeiter:in** und Schreibrechte an der Ablage. Bei Änderungen dient der bisherige Quelltext als `expectedText` zur Konfliktprüfung.
+
+Über den [Plattformzugriff](plattformzugriff.md) listet `platform_file_history` die Dateiversionen oder den Papierkorb auf. `platform_file_compare` liefert die Texte zweier gespeicherter Versionen derselben Datei bis 1 MiB je Stand. `platform_file_restore` stellt einen Eintrag wieder her. Alle drei Werkzeuge benötigen mindestens die Stufe **Bearbeiter:in** und Schreibrechte an der Ablage. Eine eingebundene Ablage allein aktiviert diese Werkzeuge nicht. Die [Dateianleitung](../../app/documents/files.md#zugehörige-mcp-werkzeuge) beschreibt die Grenzen für Versionen, Fristen und belegte Dateipfade.

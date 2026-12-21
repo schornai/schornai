@@ -1,4 +1,5 @@
 import type { StorageRealtimeSession } from "./_types.ts";
+import { textSourceMimeType } from "@schornio/aibox-package-utils/getFileTypeLabel";
 import { createFile } from "./createFile.ts";
 import { inspect } from "./inspect.ts";
 import { validateFileName, validateStoragePath } from "./validatePath.ts";
@@ -20,11 +21,7 @@ export async function createTextFile(
   const path = [folder, filename].filter(Boolean).join("/");
   if (await inspect(path, session)) throw new Error("FILE_ALREADY_EXISTS");
   return createFile(
-    new Blob([content], {
-      type: filename.toLowerCase().endsWith(".md")
-        ? "text/markdown;charset=utf-8"
-        : "text/plain;charset=utf-8",
-    }),
+    new Blob([content], { type: textSourceMimeType(filename) }),
     path,
     session,
     { upsert: false },

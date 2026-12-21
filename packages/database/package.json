@@ -15,7 +15,6 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "@schornio/aibox-package-markdown-changelog": "*",
     "@schornio/aibox-package-utils": "*",
     "ai": "7.1.5",
     "jose": "^6.2.12",

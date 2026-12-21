@@ -232,6 +232,10 @@
     "apps/web/.storybook/server-mocks/data/getDocumentContent.ts"
   ],
   [
+    "packages/database/src/storage/getDocumentBlob.ts",
+    "apps/web/.storybook/server-mocks/data/getDocumentBlob.ts"
+  ],
+  [
     "packages/database/src/agent/getAgentById.ts",
     "apps/web/.storybook/server-mocks/data/getAgentById.ts"
   ],
@@ -504,11 +508,19 @@
     "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/undoDatabaseChange.ts"
   ],
   [
+    "apps/web/app/_actions/storageCompareVersions.ts",
+    "apps/web/.storybook/server-mocks/app/_actions/storageCompareVersions.ts"
+  ],
+  [
     "apps/web/app/_actions/storageHistory.ts",
     "apps/web/.storybook/server-mocks/app/_actions/storageHistory.ts"
   ],
   [
     "apps/web/app/_actions/storageRestore.ts",
     "apps/web/.storybook/server-mocks/app/_actions/storageRestore.ts"
+  ],
+  [
+    "apps/web/app/_actions/storageHtmlPreview.ts",
+    "apps/web/.storybook/server-mocks/app/_actions/storageHtmlPreview.ts"
   ]
 ]

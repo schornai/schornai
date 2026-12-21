@@ -8,13 +8,16 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Für Websuche: Zentrale Staan- oder Brave-Verbindung; für eingeschränkte Abrufe: Liste erlaubter Hosts."
   status: "verfügbar"
-  last_verified: "2026-12-01"
+  last_verified: "2026-12-21"
   source_files:
     [
       "apps/web/app/(main)/agent/_components/AgentEditorRoleWebAccess.tsx",
       "apps/web/app/(main)/agent/_components/AgentConnectionSelect.tsx",
       "packages/database/src/agent/webAccess.ts",
       "apps/realtime/src/chat/tools/web/webFetch.ts",
+      "apps/realtime/src/chat/tools/web/fileName.ts",
+      "packages/database/src/storage/getDocumentContent.ts",
+      "packages/realtime/src/platform/storageTools.ts",
       "apps/realtime/src/chat/tools/web/networkPolicy.ts",
     ]
 ---
@@ -58,7 +61,7 @@ Beim Wechsel wird nur die ausgewählte Verbindungs-ID geändert. Fehlt eine Verb
 
 Ohne abweichendes Ziel legt Fetch Dateien im Gespräch unter `/this_conversation/web/…` ab. Der Agent kann sie danach lesen. Ein beschreibbarer eingebundener Ablagepfad kann ebenfalls als Ziel dienen. Schreibschutz und Bestätigungen dieser Ablage bleiben maßgeblich.
 
-Der Abruf liefert dem Agenten bis zu 10.000 Zeichen des verarbeiteten Textes. Weitere Abschnitte kann er mit `storage-read-file` aus derselben Datei lesen.
+Der Abruf liefert dem Agenten bis zu 10.000 Zeichen des verarbeiteten Textes. Weitere Abschnitte kann er mit `storage-read-file` aus derselben Datei lesen. Bei HTML erhält der Agent den extrahierten Text. Gespeicherte HTML-Dateien im Chat führen keine Skripte aus. Prüfe bei einem Ziel in einer Dokumentenablage, ob die Datei dort als [Startdatei](../../app/documents/files.md#html-seiten-und-startdateien) dienen würde. Eine abgerufene Seite kann dort beim Öffnen JavaScript ausführen. Für die Darstellung benötigte Dateien wie CSS oder Bilder müssen separat in der Ablage vorhanden sein.
 
 Ein erneuter Abruf derselben Adresse kann die dort gespeicherte Datei ersetzen. Dateien mit gleicher Domain und gleichem URL-Pfad können denselben Speicherort verwenden; Query-Parameter unterscheiden diesen Standardpfad nicht. Audio und Video benötigen auch hier einen passenden Transkriptor, damit Text entsteht.
 
@@ -68,4 +71,8 @@ Suchanfragen werden an den gewählten Anbieter übermittelt; beim Abruf wird die
 
 **Werkzeug entfernen** entfernt nach Bestätigung die Web-Konfiguration der Rolle einschließlich Whitelist und Verbindungs-Auswahl; die zentrale Verbindung bleibt bestehen. Speichere danach den Agenten.
 
-Weiter: [Freigaben und Web-Ergebnisse im Chat](../chat/freigaben.md)
+Weitere Hinweise findest du unter [Freigaben und Web-Ergebnisse im Chat](../chat/freigaben.md).
+
+## Zugehörige MCP-Werkzeuge
+
+`platform_file_read` liest ab **Benutzer:in** mit Leserechten den verfügbaren Text einer gespeicherten Datei. `platform_file_download` liefert mit denselben Rechten einen 60 Sekunden gültigen Link zum Original. Die interaktive HTML-Vorschau läuft nur im Browser.

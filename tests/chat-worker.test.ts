@@ -1075,7 +1075,7 @@ describe("attachments still processing at submission", () => {
     queue({ type: "text", text: "", files });
     taskQueue.getArray("tasks").push(files.map((file) => job(file.path)));
     mocks.content.mockImplementation(async (path) => ({
-      type: "mdc",
+      type: "markdown",
       current: "from " + path,
     }));
   });

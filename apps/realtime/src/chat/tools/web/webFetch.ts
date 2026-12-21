@@ -235,7 +235,7 @@ export function webFetchTool(
               );
               const extracted = await getDocumentContent(target.path, session);
               content =
-                extracted?.type === "mdc"
+                extracted?.type === "markdown"
                   ? extracted.current
                   : extracted?.segments
                       ?.map(

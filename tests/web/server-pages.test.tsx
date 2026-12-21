@@ -706,6 +706,21 @@ import chatPage from "../../apps/web/app/(main)/agent/[agentId]/[activityId]/pag
 import themePage from "../../apps/web/app/(settings)/settings/theme/page";
 import { SidebarFavorites } from "../../apps/web/app/(main)/_components/SidebarFavorites";
 describe("server storage views and application composition", () => {
+  it("uses the same first query value as the client when opening a repository folder", async () => {
+    state.inspect.mockResolvedValue({ folder: true, path: "/" });
+    const result = await repoFiles({
+      params: Promise.resolve({ documentRepositoryId: "repo" }),
+      searchParams: Promise.resolve({
+        preview: ["off", "on"],
+        view: ["table", "columns"],
+      }),
+    });
+    expect(component(result, "Folder").props).toMatchObject({
+      filesOnly: true,
+      view: "table",
+    });
+  });
+
   it("loads every ancestor only for column browsing and forwards the URL view", async () => {
     storageMocks.list
       .mockReset()
@@ -790,7 +805,7 @@ describe("server storage views and application composition", () => {
   it.each([RepoFile, ChatFile, TranscriptionFile])(
     "loads content and rejects inaccessible file views in %s",
     async (File) => {
-      const content = { type: "mdc", current: "Content", versions: [] };
+      const content = { type: "markdown", current: "Content" };
       storageMocks.content.mockResolvedValue(content);
       const props = {
         repository: state.entity,

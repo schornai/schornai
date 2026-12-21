@@ -12,3 +12,9 @@ export function storageToAppBasePath(storage?: Storage) {
 
   return undefined;
 }
+
+export function storageAppPath(base: Storage | string, path: string) {
+  const root = typeof base === "string" ? base : storageToAppBasePath(base);
+  const segments = path.split("/").filter(Boolean).map(encodeURIComponent);
+  return [root, ...segments].join("/");
+}

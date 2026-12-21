@@ -5,7 +5,7 @@ import {
 } from "./_utils/repositoryHistory.ts";
 import {
   EMPTY_FOLDER_PLACEHOLDER,
-  MDC_FILE_EXTENSION,
+  MARKDOWN_FILE_EXTENSION,
   TRANSCRIPT_FILE_EXTENSION,
   TEXT_WRITE_FILE_EXTENSION,
 } from "./_utils/toStorageObjectArray.ts";
@@ -54,7 +54,7 @@ async function removeFile(
           });
         const { error } = await storageSession.supabaseStorage.remove([
           storagePath,
-          `${storagePath}${MDC_FILE_EXTENSION}`,
+          `${storagePath}${MARKDOWN_FILE_EXTENSION}`,
           `${storagePath}${TRANSCRIPT_FILE_EXTENSION}`,
           `${storagePath}${TEXT_WRITE_FILE_EXTENSION}`,
         ]);
@@ -87,7 +87,7 @@ async function removeFolder(
     if (storageObject.file) {
       // Sidecars use their original's lock, including orphaned sidecars.
       const suffix = [
-        MDC_FILE_EXTENSION,
+        MARKDOWN_FILE_EXTENSION,
         TRANSCRIPT_FILE_EXTENSION,
         TEXT_WRITE_FILE_EXTENSION,
       ].find((extension) => storageObject.path.endsWith(extension));

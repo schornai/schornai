@@ -9,7 +9,11 @@ import { createFile } from "@schornio/aibox-database/storage/createFile";
 import { updateFileText } from "@schornio/aibox-database/storage/updateFileText";
 import { getCurrentUser } from "@schornio/aibox-database/user/getCurrentUser";
 import { getCurrentUserClaims } from "@schornio/aibox-database/user/getCurrentUserClaims";
-import { getFileCategory } from "@schornio/aibox-package-utils/getFileTypeLabel";
+import {
+  fileNeedsProcessing,
+  isTextFile,
+  textSourceMimeType,
+} from "@schornio/aibox-package-utils/getFileTypeLabel";
 import { ServerRealtimeProvider } from "../../server/ServerRealtimeProvider.ts";
 import type { ServerRealtimeWebsocketProvider } from "../../server/ServerRealtimeWebsocketProvider.ts";
 import { StorageRealtimeSession } from "./StorageRealtimeSession.ts";
@@ -89,14 +93,16 @@ export async function writeStorageFileText(
       if (existing?.folder) throw new Error("TARGET_IS_FOLDER");
       if (!existing && !input.createIfMissing)
         throw new Error("FILE_NOT_FOUND");
+      if (!isTextFile(path))
+        throw new Error(
+          existing ? "FILE_NOT_EDITABLE" : "UNSUPPORTED_NEW_TEXT_FILE",
+        );
       const result = existing
         ? await updateFileText(
             { path, text: input.text, expectedText: input.expectedText },
             { session },
           )
         : await (async () => {
-            if (!["plain-text", "code"].includes(getFileCategory(path)))
-              throw new Error("UNSUPPORTED_NEW_TEXT_FILE");
             const parents = path.split("/").slice(0, -1);
             for (let length = 1; length <= parents.length; length++) {
               if (
@@ -106,7 +112,7 @@ export async function writeStorageFileText(
                 throw new Error("TARGET_FOLDER_IS_FILE");
             }
             const file = await createFile(
-              new Blob([input.text], { type: "text/plain;charset=utf-8" }),
+              new Blob([input.text], { type: textSourceMimeType(path) }),
               path,
               session,
               { upsert: false },
@@ -119,7 +125,8 @@ export async function writeStorageFileText(
   // Release the write lease before publishing work: a fast worker must be able to acquire it.
   if (result.status !== "saved") return result;
   let indexQueued = true;
-  if (input.storage.type === "documentRepository") {
+  const needsExtraction = fileNeedsProcessing(path) === "text";
+  if (input.storage.type === "documentRepository" || needsExtraction) {
     await using session = new StorageRealtimeSession({
       storage: input.storage,
       supabaseStorage: supabase.storage,
@@ -142,7 +149,7 @@ export async function writeStorageFileText(
           storage: input.storage,
           path,
           agentId,
-          useSavedContent: true,
+          useSavedContent: !needsExtraction,
           ...identity,
         },
         { supabase },

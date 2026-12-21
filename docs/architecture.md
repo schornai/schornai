@@ -127,8 +127,22 @@ adds synchronized file-operation logs.
 is the shared routing decision for uploads and downloaded files: it chooses file
 processing or transcription, or returns no task when neither applies.
 
-The [file-processing worker](../apps/realtime/src/processFile/worker.ts) indexes
-extracted text. [Transcription processing](../packages/realtime/src/server/runTranscriptionWorker.ts)
+The [file type rules](../packages/utils/src/getFileTypeLabel.ts) distinguish
+editable originals (`isTextFile`) from files that need extraction or transcription
+(`fileNeedsProcessing`). HTML, XHTML, CSV and SVG are editable and also require
+extraction. The [file-processing worker](../apps/realtime/src/processFile/worker.ts)
+uses [Tika](../apps/realtime/src/processFile/readFileContent.ts) for those formats,
+other images, PDFs and Office documents. It reads plain text and code directly.
+
+[`getDocumentContent`](../packages/database/src/storage/getDocumentContent.ts)
+returns the model-facing text or transcript. For formats that need extraction,
+it returns no content until an extract is available. The [Markdown writer](../packages/database/src/storage/saveDocumentContent.ts)
+stores only the current extraction in a hidden `.__xrag_content.mdc` object.
+The reader strips recognized changelog tails from older objects and preserves
+literal changelog examples in new `text/markdown` content. Repository version
+history remains separate. See [storage tests](../tests/storage.test.ts).
+
+[Transcription processing](../packages/realtime/src/server/runTranscriptionWorker.ts)
 holds the same file lease and publishes transcripts for both the
 [local Whisper worker](../apps/transcriber-mac/src/service/transcribeWorker.ts)
 and the [external transcription worker](../apps/realtime/src/transcription/worker.ts).
@@ -140,17 +154,34 @@ and [`withStorageFileLock`](../packages/database/src/storage/withStorageFileLock
 The [`storage-processing` tests](../tests/storage-processing.test.ts) cover this
 routing and processing behavior.
 
-Text edits from the editor and agent tool share
+The three file routes use [`loadStorageFile`](../apps/web/app/_models/loadStorageFile.ts)
+to supply the editor's original source separately from the model's read-only Markdown.
+[`StorageFilePreview`](../apps/web/app/_components/StorageFilePreview.tsx)
+chooses the preview, source, model text or transcript and repository history tabs.
+Its full-page view stays inside the browser window. The [source editor](../apps/web/app/_components/StorageFileEditor.tsx)
+loads [Monaco and Shiki](../apps/web/lib/fileEditor.ts) locally on demand.
+[`useStorageFileDraft`](../apps/web/app/_components/useStorageFileDraft.ts)
+tracks the original for conflict detection and preserves edits across tabs.
+For repository editors, `?view=history` opens [file versions](../apps/web/app/_components/StorageHistoryDialog.tsx).
+Pending or unsaved edits block restoration. The [media preview](../apps/web/app/_components/StorageMediaPreview.tsx)
+shares [playback controls](../apps/web/app/_components/transcription/MediaPlayer.tsx)
+with the transcript and draws a [frequency spectrum](../apps/web/lib/audioSpectrum.ts)
+during audio playback. See [file views](../tests/web/file-previews.test.tsx),
+[editor tests](../tests/web/storage-file-editor.test.tsx) and [media tests](../tests/web/storage-media-preview.test.tsx).
+
+Text edits from the editor, agent and [platform file tools](../packages/realtime/src/platform/storageTools.ts) share
 [`writeStorageFileText`](../packages/realtime/src/documents/storage/writeStorageFileText.ts)
-for authorization, a file lease, saved-content indexing and partial-result reporting.
+for authorization, a file lease, processing and partial-result reporting.
+The write compares `expectedText` with the original, clears stale search entries,
+and queues extraction where required and repository indexing after releasing the lease.
 Transcript segment corrections use the web app's
 [`withStorageFileOperation`](../apps/web/lib/storageFileOperations.ts) with the same
 lease. [`updateFileText`](../packages/database/src/storage/updateFileText.ts) and
 [`updateTranscriptionSegment`](../packages/database/src/storage/updateTranscriptionSegment.ts)
 read, check conflicts, and write inside that lock, shared with processing workers.
 See [transcript correction tests](../tests/web/transcription-save.test.ts).
-Text edits retain a durable backup until both the original and Markdown history
-are saved. [`getFileTextBackup`](../packages/database/src/storage/getFileTextBackup.ts)
+A durable backup protects both the original and its Markdown sidecar until
+the write commits. [`getFileTextBackup`](../packages/database/src/storage/getFileTextBackup.ts)
 keeps application reads on the previous version while
 [`recoverFileText`](../packages/database/src/storage/recoverFileText.ts) restores
 an interrupted write before the next edit or processing task. See
@@ -158,6 +189,25 @@ an interrupted write before the next edit or processing task. See
 [failure/retry tests](../tests/storage-edit-text.test.ts).
 See [shared write tests](../tests/storage-write-service.test.ts) for permission,
 queue, creation and worker-identity checks.
+
+For HTML inside document repositories, [the folder view](<../apps/web/app/(main)/app/documents/[documentRepositoryId]/files/_components/Folder.tsx>)
+uses [ordered start file lookup](../apps/web/app/_models/getRepositoryHtmlPreview.ts)
+on its direct children. An exact match redirects to the ordinary file route.
+[Explicit folder links](../apps/web/lib/storageViewQuery.ts) use `?preview=off`
+to avoid a redirect loop. Explicit list views also bypass the redirect.
+[The sandboxed frame](../apps/web/app/_components/StorageHtmlFrame.tsx) obtains a
+short-lived folder URL from [the preview action](../apps/web/app/_actions/storageHtmlPreview.ts).
+[Preview delivery](../apps/web/lib/htmlPreview.ts) checks the user's read access for
+each resource and restricts the opaque frame to its own URL subtree. The action
+and resource requests must reach the same web process. Restarting it expires
+the grants. Treat these URLs as private and omit them from access logs.
+Downloads and previews share [original file retrieval](../packages/database/src/storage/getOriginalFileSource.ts)
+including recovery of interrupted writes. See [resource checks](../tests/web/storage-html-resources.test.ts)
+and [navigation tests](../tests/web/storage-html-preview.test.tsx).
+The [local film example](../scripts/film-dashboard.mjs) connects a database row
+trigger to a chat with a read-only table and a writable `/data` mount.
+The [dashboard](../supabase/film-dashboard/dashboard.js) reads the saved JSON
+using a relative URL. See [demo checks](../tests/scripts/film-dashboard.test.ts).
 
 [Repository history](../packages/database/src/storage/_utils/repositoryHistory.ts)
 archives the original and sidecars under the file lease. The

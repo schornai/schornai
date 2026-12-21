@@ -1,14 +1,14 @@
 ---
 title: "Dateien hochladen, öffnen und organisieren"
-description: "Die gemeinsame Dateiansicht in Ablagen, Chats und Transkriptionen bedienen."
+description: "Dateien in Ablagen, Chats und Transkriptionen verwalten und gespeicherte Versionen von Ablagedateien vergleichen oder wiederherstellen."
 lang: de
 meta:
   app_urls: ["/app/documents/[documentRepositoryId]/files/[[...path]]"]
-  required_role: "Benutzer:in (user) zum Lesen; Bearbeiter:in (editor) oder höher zum Ändern gemeinsamer Ablagedateien."
+  required_role: "Benutzer:in (user) zum Lesen. Bearbeiter:in (editor) oder höher für Änderungen an Ablagedateien, Versionsverlauf, Vergleich und Papierkorb."
   role_scope: "Betroffener Arbeitsplatz"
-  prerequisites: "Zugängliche Ablage; für Uploads und Änderungen Schreibrechte."
+  prerequisites: "Zugriff auf die Ablage. Für Uploads, Änderungen, Versionsverlauf und Papierkorb brauchst du Schreibrechte, für den Vergleich zwei gespeicherte Stände derselben Datei."
   status: "verfügbar"
-  last_verified: "2026-12-20"
+  last_verified: "2026-12-21"
   source_files:
     [
       "apps/realtime/src/processFile/readFileContent.ts",
@@ -20,14 +20,42 @@ meta:
       "apps/web/app/_components/StorageFileActions.tsx",
       "apps/web/app/_components/StorageDialogRemove.tsx",
       "apps/web/app/_components/StorageHistoryDialog.tsx",
+      "apps/web/app/_components/StorageVersionDiff.tsx",
+      "apps/web/app/_components/useVersionDiffEditor.ts",
       "apps/web/app/_actions/storageHistory.ts",
+      "apps/web/app/_actions/storageCompareVersions.ts",
       "apps/web/app/_actions/storageRestore.ts",
       "apps/web/app/_components/StorageActionMenu.tsx",
       "apps/web/app/_components/StorageObjectActions.tsx",
       "apps/web/app/_components/StorageFilePreview.tsx",
+      "apps/web/app/_components/useFileViewPreferences.ts",
+      "apps/web/app/_components/StorageHtmlFrame.tsx",
+      "apps/web/app/_actions/storageHtmlPreview.ts",
+      "apps/web/app/api/storage-file/preview/[id]/[...path]/route.ts",
+      "apps/web/lib/htmlPreview.ts",
+      "apps/web/lib/storageOriginalResponse.ts",
+      "packages/database/src/storage/getOriginalFileSource.ts",
+      "apps/web/app/(main)/app/documents/[documentRepositoryId]/files/_components/File.tsx",
+      "apps/web/app/(main)/app/documents/[documentRepositoryId]/files/_components/Folder.tsx",
+      "apps/web/app/(main)/app/documents/[documentRepositoryId]/files/_components/HtmlPreviewRedirect.tsx",
+      "apps/web/app/(main)/app/documents/[documentRepositoryId]/files/[[...path]]/page.tsx",
+      "apps/web/app/(main)/app/documents/[documentRepositoryId]/_components/TabsDocumentRepository.tsx",
+      "apps/web/app/_components/StorageBreadcrumbs.tsx",
+      "apps/web/app/_models/getRepositoryHtmlPreview.ts",
+      "apps/web/app/_models/loadStorageFile.ts",
+      "apps/web/lib/storageViewQuery.ts",
+      "apps/web/lib/fileEditor.ts",
+      "apps/web/app/_components/useStorageFileDraft.ts",
+      "apps/web/app/_components/StorageMediaPreview.tsx",
+      "apps/web/app/_components/transcription/StorageFilePreviewTranscription.tsx",
+      "packages/utils/src/getFileTypeLabel.ts",
+      "packages/database/src/storage/getDocumentContent.ts",
+      "apps/realtime/src/processFile/worker.ts",
+      "scripts/film-dashboard.mjs",
+      "supabase/film-dashboard/dashboard.js",
       "apps/web/app/_components/StorageFileEditor.tsx",
       "apps/web/app/_actions/storageUpdateFileText.ts",
-      "apps/web/app/_components/StorageFilePreviewMDC.tsx",
+      "apps/web/app/_components/StorageFilePreviewMarkdown.tsx",
       "apps/web/lib/storageDownloadResponse.ts",
       "apps/web/lib/authorizeStorageMutation.ts",
       "apps/web/app/_actions/storageQueueProcessFiles.ts",
@@ -39,6 +67,7 @@ meta:
       "packages/realtime/src/documents/storage/transferStorageFile.ts",
       "packages/database/src/storage/remove.ts",
       "packages/database/src/storage/listStorageHistory.ts",
+      "packages/database/src/storage/compareStorageVersions.ts",
       "packages/realtime/src/documents/storage/restoreStorageHistory.ts",
       "packages/realtime/src/platform/storageTools.ts",
       "packages/database/src/storage/updateFileText.ts",
@@ -81,54 +110,107 @@ In einer gemeinsamen Ablage benötigst du für Änderungen mindestens die Bearbe
 
 ![Optionen für Ansicht, Sortierung, Gruppierung, den aktuellen Ordner und den Papierkorb](../../assets/datei-optionen.png)
 
-Unter **Optionen** wählst du Tabelle oder kleine, mittlere beziehungsweise große Kacheln. Sortierung ist nach Name, Größe, Erstellungs- und Änderungsdatum möglich. Gruppieren kannst du unter anderem nach Anfangsbuchstaben, Dateityp oder Datum. **Ansicht speichern** merkt sich deine Auswahl für diese Ansicht.
+Unter **Optionen** wählst du Spalten, Tabelle oder kleine, mittlere beziehungsweise große Kacheln. In der Spaltenansicht wählst du eine Datei aus und klickst auf **Öffnen**. Sortierung ist nach Name, Größe, Erstellungs- und Änderungsdatum möglich. Gruppieren kannst du unter anderem nach Anfangsbuchstaben, Dateityp oder Datum. **Ansicht speichern** merkt sich deine Auswahl für diese Ansicht.
 
 Ein Rechtsklick auf eine freie Fläche der Dateiansicht öffnet dieselben Aktionen wie **Optionen**. Die Ordneraktionen beziehen sich auf den aktuell geöffneten Ordner, auch in der Spaltenansicht.
 
 ## Vorschau und Dateitypen
 
-Die Vorschau zeigt extrahierten Text mit erkannten Tabellen und Listen, Markdown, Quelltext, Bilder oder ein Transkript. Bei DOCX können Aufzählungen als einzelne Absätze mit Listenzeichen erscheinen. Öffne das Original, um Seitenlayout, Hervorhebungen, Listeinrückungen und wichtige Tabellenwerte zu prüfen.
+Die Reiter über der geöffneten Datei richten sich nach dem Dateityp. Rechts in derselben Leiste findest du den Dateipfad, **Vollbild** und je nach Ansicht **Neu laden**. Klicke im Pfad auf einen Ordnernamen, um seine Dateiliste zu öffnen. Bei wenig Platz steht das Ordnersymbol für **Hauptverzeichnis** und die Reiter zeigen nur ihre Symbole. **Vollbild** nutzt die ganze Seite im aktuellen Browser-Tab. Mit **Vollbild beenden** kehrst du zur normalen Ansicht zurück.
 
-Text- und Codedateien sowie verbreitete Dokument-, Tabellen- und Präsentationsformate werden anhand ihres Typs verarbeitet. Audio und Video benötigen einen Transkriptor. Bei **Unbekanntes Dateiformat** exportiere das Original in ein unterstütztes Format, beispielsweise ein Textdokument als UTF-8-Datei, und lade die exportierte Datei hoch.
+Um einen **Reiter zu teilen**, wähle ihn aus und kopiere die Adresse aus dem Browser. Wer den Link öffnet, sieht denselben Reiter, sofern die eigenen Rechte dafür ausreichen. Für den **Versionsverlauf** enthält die Adresse zum Beispiel `?view=history` oder bei aktiver Spaltenansicht `?view=columns&tab=history`. Der Link erteilt keine zusätzlichen Rechte und enthält weder ungespeicherte Änderungen noch die Auswahl der verglichenen Versionen. Ist der Reiter nicht verfügbar, öffnet sich die Standardansicht der Datei. Mit **Zurück** und **Vorwärts** im Browser wechselst du auch zwischen den besuchten Reitern.
 
-Originale mit aktiven Inhalten, etwa HTML- und SVG-Dateien, werden beim direkten Öffnen als Download ausgeliefert. Zum Lesen in der App verwende die verarbeitete Textvorschau.
+Auf breiten Bildschirmen kannst du Texte in zwei Breiten anzeigen. **Lesebreite** zeigt den Text auf einem zentrierten Blatt mit Seitenrändern und abgesetztem Hintergrund. Mit **Volle Breite** nutzt du wieder die gesamte Fläche. Dein Browser merkt sich die letzte Auswahl für alle Dateien in Ablagen, Chats und Transkriptionen. Sie gilt für die formatierte Markdown-Vorschau, **Quelltext** und **Text für KI**, auch im Vollbild. HTML-Seiten, Bilder und Medien behalten ihre volle Fläche.
+
+| Datei                                              | Was du siehst                                                                                                                                                                                                                                                                                          |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Text und Code, etwa `.txt`, `.js` oder `.json`     | **Quelltext** öffnet das Original. **Text für KI** zeigt den Text, den die KI liest.                                                                                                                                                                                                                   |
+| Markdown, etwa `.md`                               | **Vorschau** zeigt den formatierten Text. Unter **Quelltext** siehst du die Markdown-Zeichen.                                                                                                                                                                                                          |
+| HTML in Dokumentenablagen                          | **Vorschau** öffnet die Seite. **Quelltext** enthält das HTML und **Text für KI** den extrahierten Text.                                                                                                                                                                                               |
+| PDF, Office-Dokumente, Tabellen und Präsentationen | **Text für KI** zeigt den extrahierten Text mit den Markdown-Zeichen. Zum Prüfen des Seitenlayouts oder einzelner Tabellenwerte lade das Original herunter. Bei CSV kannst du zusätzlich den **Quelltext** öffnen.                                                                                     |
+| Bilder                                             | **Vorschau** zeigt das Bild, sofern der Browser das Format unterstützt. **Text für KI** zeigt den von Apache Tika erkannten Text, falls vorhanden. Bei SVG gibt es zusätzlich **Quelltext**.                                                                                                           |
+| Audio und Video                                    | **Vorschau** spielt die Aufnahme ab. Bei reinen Audiodateien, auch WebM-Aufnahmen ohne Bild, erscheint während der Wiedergabe ein Frequenzspektrum, sofern der Browser es unterstützt. Unter **Transkription** kannst du [einzelne Abschnitte prüfen und korrigieren](../transcribe/transkription.md). |
+
+**Text für KI** ist schreibgeschützt. Bei HTML, XHTML, CSV, SVG und anderen Formaten mit Textextraktion kann dieser Inhalt vom Original abweichen. Warte gegebenenfalls das Ende der Verarbeitung ab und wähle **Neu laden**. Für eine Transkription brauchst du einen zugeordneten Transkriptor. Bei einem unbekannten Dateiformat kannst du das Original in ein unterstütztes Format wie UTF-8-Text exportieren und erneut hochladen.
+
+### HTML-Seiten und Startdateien
+
+Öffne in der Dokumentenablage eine `.html`- oder `.htm`-Datei. Die **Vorschau** zeigt die Seite in einem isolierten Rahmen und führt ihr JavaScript aus. In Chat- und Transkriptionsdateien kannst du den HTML-Quelltext und den extrahierten Text lesen. Dort wird die Seite nicht ausgeführt.
+
+Bei aktivierter [HTML-Vorschau für Ordner](edit.md#html-vorschau-für-ordner-einrichten) leitet die App direkt zur ersten passenden Startdatei weiter. Die Reihenfolge und die Groß- und Kleinschreibung der Namen zählen. Jeder Ordner einschließlich des Hauptverzeichnisses wird für sich geprüft. Ohne Treffer öffnet sich die Dateiliste.
+
+- **Zur Dateiliste** gelangst du über den Ordnernamen oder **Hauptverzeichnis** rechts in der Reiterleiste. Für einen direkten Link zur Liste hängst du `?preview=off` an die Ordneradresse, etwa `/app/documents/ID/files/Filme?preview=off`. Auch eine ausdrücklich gewählte Ansicht wie `?view=columns` öffnet die Liste.
+- **Zur Startdatei** gelangst du über **Vorschau** links neben **Dateien**. In der Dateiliste führt dieser Reiter zur Startdatei des aktuellen Ordners. Unter **Info** und **Volltextsuche** bezieht er sich auf das Hauptverzeichnis.
+
+![Die Vorschau von index.html zeigt die Filmstatistik mit zwölf Filmen aus fünf Genres.](../../assets/datei-html-vorschau.png)
+
+Lege die benötigten Dateien im Ordner der HTML-Datei oder in dessen Unterordnern ab. Im Beispiel **Filmdashboard** lädt `index.html` die Dateien `./dashboard.css`, `./dashboard.js` und `./film.svg`. Das Skript ruft mit `fetch("./data/statistics.json")` die Zahlen ab. Solange die Seite sichtbar ist, prüft sie die Datei alle 30 Sekunden. **Statistik neu laden** liest den gespeicherten Stand sofort. Ist die [Automation](../automation.md) **Filmdashboard aktualisieren** aktiviert, startet das Anlegen, Ändern oder Löschen einer Filmzeile einen Chat. Der Agent liest die Filmtabelle und schreibt die aktualisierten Zahlen in die JSON-Datei. Der nächste Abruf zeigt den neuen Stand.
+
+Auch verlinkte HTML-Seiten, JavaScript-Module, Bilder, Schriftarten und Medien können relative Pfade verwenden. Die Vorschau blockiert externe Skripte, Stylesheets und Bilder, Zugriffe auf Dateien außerhalb des Startordners, Formularübermittlungen, Pop-ups und die Steuerung der App. Mit **Neu laden** in der Reiterleiste öffnest du die HTML-Datei erneut. Das erneuert auch die Sitzung zum Nachladen von Dateien, die höchstens 15 Minuten gültig ist.
 
 ## Neue Datei und Text bearbeiten
 
-Wähle **Optionen → Neu → Neue Datei** und gib einen Dateinamen ein. Beliebige Dateiendungen sind erlaubt. Die Datei wird zunächst leer angelegt. Erkannte Text- und Codedateien öffnen direkt die Bearbeitungsansicht; bei anderen Dateitypen bleibst du im Ordner. Bestehende Dateinamen, Pfadzeichen und reservierte interne Namen werden abgewiesen.
+Wähle **Optionen → Neu → Neue Datei** und gib einen freien Dateinamen ein. Bei einer erkannten Text- oder Codedatei öffnet die App den Reiter **Quelltext** der leeren Datei. Bei anderen Dateitypen bleibst du im Ordner. Pfadzeichen und reservierte interne Namen sind unzulässig.
 
-Ohne Ansichtsparameter oder mit `?view=preview` öffnet sich die Vorschau; `?view=edit` öffnet die Bearbeitung, sofern die Datei bearbeitbar ist und du Schreibrechte hast.
+1. Öffne eine Datei und wähle **Quelltext**. Über einen Dateilink mit `?view=source` gelangst du direkt dorthin. Ältere Links mit `?view=edit` funktionieren ebenfalls.
+2. Mit Schreibrechten kannst du das Original im Editor ändern. Das gilt auch für HTML, XHTML, CSV und SVG. Mit Leserechten kannst du den Quelltext einsehen. Der Editor Monaco hebt mit Shiki die Syntax unterstützter Sprachen hervor. Falls der Editor nicht lädt, steht ein einfaches Textfeld zur Verfügung.
+3. Wähle **Speichern** in der Leiste über dem Editor oder drücke im Code-Editor `Strg+S` bzw. auf dem Mac `⌘+S`. **Verwerfen** setzt den Entwurf zurück. Der Entwurf bleibt beim Wechsel zwischen den Dateireitern erhalten. Die HTML-Vorschau zeigt die zuletzt gespeicherte Fassung.
 
-In der Dateivorschau findest du **Optionen** rechts oben im Kopfbereich. **Optionen → Bearbeiten** öffnet Textdateien oder bereits verarbeitete Inhalte in einem Textfeld mit Monospace-Schrift. **Speichern** übernimmt den Text, **Abbrechen** verwirft ungespeicherte Eingaben. Speichern ist auf 1 MiB UTF-8-Text begrenzt. Wurde der Text inzwischen geändert, verhindert eine Konfliktmeldung das Überschreiben.
+![Quelltext von index.html mit ungespeicherter Änderung und den Schaltflächen Verwerfen und Speichern](../../assets/datei-quelltexteditor.png)
 
-Bei Text- und Codedateien wird auch die Originaldatei aktualisiert. Bei PDF-, Office- und Mediendateien bleibt das Original unverändert. Eine Bearbeitung des gesamten Transkripts wird als Textkorrektur gespeichert; die ursprünglichen Zeitmarken bleiben intern erhalten. Die Vorschau zeigt dann den korrigierten Gesamttext anstelle der Segmentbearbeitung und bietet keinen SRT-Export dieser Korrektur an.
+Du kannst bis zu 1 MiB UTF-8-Text speichern. Hat jemand das Original inzwischen geändert, verhindert eine Konfliktmeldung das Überschreiben. Kopiere deinen Entwurf vor dem Neuladen und gleiche ihn mit der aktuellen Datei ab. Änderungen an PDF- und Office-Dateien nimmst du im jeweiligen Ursprungsprogramm vor. Ein Transkript bearbeitest du abschnittsweise.
 
 Schlägt das Speichern einer Text- oder Codedatei teilweise fehl, stellt die App den bisherigen Stand wieder her. Kann sie die Wiederherstellung nicht abschließen, bleibt dein Entwurf im Editor erhalten und du erhältst eine entsprechende Meldung. Vorschau und Downloads liefern währenddessen den gesicherten vorherigen Stand. Versuche das Speichern erneut. Auch **Erneut verarbeiten** stellt den vorherigen Stand zuerst wieder her. Kopieren, Verschieben, Umbenennen und andere Überschreibungen bleiben bis dahin gesperrt. In der Ablage gilt das auch für das Verschieben in den Papierkorb.
 
-Anlegen und Speichern starten keine Textextraktion oder Transkription. Nach dem Speichern wird der Suchindex einer gemeinsamen Ablage aus dem gespeicherten Text aktualisiert. Falls das Einreihen zur Indexierung scheitert, bleibt der Text gespeichert und eine Meldung fordert zum erneuten Speichern auf.
+Nach dem Speichern von HTML, XHTML, CSV oder SVG startet die Textextraktion erneut. Bei einfachen Text- und Codedateien kann die App den gespeicherten Text direkt verwenden. Während die App die Suche einer gemeinsamen Ablage im Hintergrund aktualisiert, kann die Datei vorübergehend in den Treffern fehlen. Falls die Verarbeitung oder Indexierung nicht starten konnte, bleibt die Datei gespeichert. Wähle in diesem Fall erneut **Speichern**.
 
 ## Einzelne Dateien verwalten
 
-Das Aktionsmenü einer Datei steht in Tabelle, Kachel- und Spaltenansicht sowie in der Vorschau zur Verfügung. In Kacheln sitzt der **…**-Knopf innerhalb des Attachments, in Tabellen am rechten Zeilenrand. Ein Rechtsklick auf eine Dateikachel, eine Dateizeile der Tabelle oder einen Dateieintrag der Spaltenansicht öffnet dieselben Dateiaktionen. In gemeinsamen Ablagen erfordern Änderungen mindestens `editor`; für Chat- und Transkriptionsdateien brauchst du Zugriff auf die jeweilige Aktivität. Lesende Konten sehen die Downloadaktionen und können eine Datei in eine Ablage mit eigenen Schreibrechten kopieren.
+Das Aktionsmenü einer Datei steht in Tabelle, Kachel- und Spaltenansicht sowie in der geöffneten Datei unter **Optionen** zur Verfügung. In Kacheln sitzt der **…**-Knopf innerhalb des Attachments, in Tabellen am rechten Zeilenrand. Ein Rechtsklick auf eine Dateikachel, eine Dateizeile der Tabelle oder einen Dateieintrag der Spaltenansicht öffnet dieselben Dateiaktionen. In gemeinsamen Ablagen erfordern Änderungen mindestens `editor`; für Chat- und Transkriptionsdateien brauchst du Zugriff auf die jeweilige Aktivität. Lesende Konten sehen die Downloadaktionen und können eine Datei in eine Ablage mit eigenen Schreibrechten kopieren.
 
 - **Original herunterladen** liefert die gespeicherte Originaldatei. **Verarbeiteten Text herunterladen** liefert, falls verfügbar, den extrahierten Text als Markdown oder das Transkript einschließlich manueller Textkorrekturen als Textdatei.
 - **Umbenennen** ändert den Namen innerhalb desselben Ordners. Die Dateiendung bleibt erhalten; Original, verarbeitete Begleitdaten und vorhandene Suchindexeinträge werden gemeinsam angepasst. Namenskollisionen werden abgewiesen. Falls das abschließende Entfernen des alten Namens scheitert, bleibt die vollständige neue Kopie erhalten; kontrolliere beide Einträge vor einem erneuten Versuch.
 - **In den Papierkorb** entfernt die Datei nach Bestätigung aus der Ablage und aus den Suchergebnissen. Du hast 30 Tage Zeit, sie wiederherzustellen. In Chats und Transkriptionsaktivitäten entfernt **Datei löschen** die Datei weiterhin endgültig.
-- **Erneut verarbeiten** fragt nach Bestätigung, behält das Original und erstellt die abgeleiteten Inhalte erneut. Manuelle Änderungen an verarbeiteten Texten und Transkripten werden dadurch überschrieben. Für Audio und Video muss ein Transkriptor konfiguriert sein. Der Status erscheint in der Liste; laufende Verarbeitung wird nicht doppelt gestartet. Währenddessen sind Umbenennen und Löschen gesperrt.
+- **Erneut verarbeiten** fragt nach Bestätigung, behält das Original und erstellt die abgeleiteten Inhalte erneut. Bisherige Extraktionen und manuelle Transkriptkorrekturen werden dadurch ersetzt. Für Audio und Video muss ein Transkriptor konfiguriert sein. Der Status erscheint in der Liste; laufende Verarbeitung wird nicht doppelt gestartet. Währenddessen sind Umbenennen und Löschen gesperrt.
+
+## Zwei Dateiversionen vergleichen
+
+Für den **Versionsverlauf** brauchst du mindestens die Rolle **Bearbeiter:in** und Schreibrechte an der Dokumentenablage. Der Verlauf enthält den aktuellen Stand und bis zu 20 frühere Versionen derselben Datei. Dateien aus Chats, Transkriptionsaktivitäten und dem Papierkorb kannst du hier nicht vergleichen.
+
+![Versionsverlauf mit den Aktionen Vergleichen und Wiederherstellen bei einer früheren Fassung](../../assets/datei-versionen.png)
+
+1. Öffne die Datei und wähle **Versionsverlauf**. Du erreichst den Reiter auch über **… → Versionsverlauf** in der Dateiliste oder über einen Dateilink mit `?view=history`.
+2. Wähle bei einer früheren Version **Vergleichen**. Die App zeigt diese Fassung unter **Vorher** und die aktuell gespeicherte Fassung unter **Nachher**.
+3. Wähle bei Bedarf zwei andere Stände, etwa zwei frühere Versionen. Beide müssen verschieden sein. Mit **Versionen vertauschen** kehrst du die Richtung des Vergleichs um.
+4. Wechsle zwischen **Nebeneinander** und **Untereinander**. Dein Browser merkt sich die Auswahl für alle Dateien unabhängig von der Lesebreite. Auf schmalen Bildschirmen erscheinen die Texte automatisch untereinander. Sobald wieder genug Platz ist, gilt deine gespeicherte Auswahl.
+5. Springe mit den Pfeilen nach oben und unten zur vorherigen oder nächsten Änderung. **+** zeigt die Anzahl hinzugefügter Zeilen, **−** die Anzahl entfernter Zeilen. Zeilennummern und farbige Markierungen helfen dir, auch einzelne geänderte Wörter zu finden.
+6. Über **Versionsverlauf** kehrst du zur Liste zurück.
+
+![Farblich markierte Änderungen im Quelltext zweier Versionen einer HTML-Startdatei](../../assets/datei-vergleich.png)
+
+Der Vergleich ist schreibgeschützt. Ein offener Entwurf bleibt erhalten und fließt nicht in den Vergleich ein. Hat sich der Verlauf inzwischen geändert, wähle **Versionsverlauf neu laden** und danach erneut die beiden Stände.
+
+| Dateityp                                                      | Was du vergleichst                                                                                            |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Text- und Codedateien einschließlich HTML, XHTML, SVG und CSV | Den gespeicherten Originalquelltext.                                                                          |
+| PDF, Office-Dateien, Bilder und andere Binärformate           | Den als Markdown extrahierten Text, sofern er für beide Versionen vorliegt.                                   |
+| Audio und Video                                               | Die gespeicherten Transkripte einschließlich manueller Korrekturen, sofern sie für beide Versionen vorliegen. |
+
+Die Grenze von 1 MiB gilt für jede Fassung einzeln. Bei Quelltext zählt die Größe der UTF-8-Originaldatei, bei Markdown und Transkripten die Größe der gespeicherten Begleitdatei. Die App vergleicht weder Bildpunkte noch Binärdaten. So können zwei unterschiedlich gestaltete PDF-Dateien im Textvergleich gleich aussehen.
 
 ## Eine frühere Version wiederherstellen
 
-1. Öffne in der Dokumentenablage das **…**-Menü einer Datei oder in der Dateivorschau **Optionen**. Beende vorher die Textbearbeitung.
-2. Wähle **Versionsverlauf**. Du siehst Datum, Uhrzeit, Dateigröße und die Person, die den Stand gespeichert hat. Bei Änderungen durch einen Agenten steht neben der Person, die ihn verwendet hat, der Agent mit einem Robotersymbol.
-3. Wähle beim gewünschten Stand **Wiederherstellen** und bestätige. Dieser Stand wird zur aktuellen Version. Auch der zuvor aktuelle Stand bleibt im Verlauf.
+1. Öffne **Versionsverlauf** und prüfe Datum, Uhrzeit, Dateigröße und die Person, die den Stand gespeichert hat. Bei Änderungen durch einen Agenten steht neben der Person, die ihn verwendet hat, der Agent mit einem Robotersymbol. Mit **Vergleichen** kannst du [die Textänderungen prüfen](#zwei-dateiversionen-vergleichen).
+2. Bei ungespeicherten Änderungen ist die Wiederherstellung gesperrt. Speichere oder verwirf den Entwurf unter **Quelltext** oder schließe die Korrektur des Abschnitts unter **Transkription** ab.
+3. Wähle im **Versionsverlauf** beim gewünschten Stand **Wiederherstellen** und bestätige. Dieser Stand wird zur aktuellen Version. Auch der zuvor aktuelle Stand bleibt im Verlauf.
 
-![Versionsverlauf mit aktueller Agentenänderung und einer früheren manuellen Änderung](../../assets/datei-versionen.png)
+Beim Wiederherstellen wird der gesamte Inhalt einschließlich der gespeicherten verarbeiteten Inhalte übernommen. Es lassen sich keine einzelnen Textänderungen herauslösen. Für Dateien aus der Zeit vor der Versionierung beginnt der Verlauf mit der nächsten Änderung. Wenn zur ursprünglichen Fassung kein Name vorliegt, steht dort **Unbekannte Person**.
 
-Der Verlauf umfasst den aktuellen Stand und bis zu 20 frühere Versionen. Beim Wiederherstellen wird der gesamte Inhalt einschließlich der gespeicherten verarbeiteten Inhalte übernommen. Es lassen sich keine einzelnen Textänderungen herauslösen. Für Dateien aus der Zeit vor der Versionierung beginnt der Verlauf mit der nächsten Änderung. Wenn zur ursprünglichen Fassung kein Name vorliegt, steht dort **Unbekannte Person**.
-
-Für den Verlauf und den Papierkorb brauchst du mindestens die Rolle **Bearbeiter:in** im Arbeitsplatz der Ablage. Beide Funktionen gelten nur für Dateien von Dokumentenablagen.
+Die interne Begleitdatei mit der Endung `.mdc` speichert den aktuellen extrahierten Text und bleibt in der Dateiliste verborgen. Sie enthält keinen eigenen Änderungsverlauf. Ältere Extraktionen bleiben lesbar.
 
 ## Dateien aus dem Papierkorb zurückholen
+
+Für den Papierkorb brauchst du mindestens die Rolle **Bearbeiter:in** im Arbeitsplatz der Dokumentenablage.
 
 1. Wähle in einem beliebigen Ordner **Optionen → Papierkorb**. Die Liste enthält die gelöschten Dateien der gesamten Ablage. Bei vielen Einträgen kannst du nach Pfad, Person oder Agent suchen.
 2. Prüfe den ursprünglichen Pfad, den Löschzeitpunkt, die Person und gegebenenfalls den Agenten. Die Angabe **Wiederherstellbar bis** zeigt für jede Datei die Frist von 30 Tagen ab dem Löschen.
@@ -165,10 +247,16 @@ Die hier beschriebenen Dateiaktionen beziehen sich jeweils auf eine einzelne Dat
 - `platform_files_list`: Dateien und Ordner auflisten. Mindeststufe: **Benutzer:in**.
 - `platform_file_upload`: Datei bis 1 MiB als Base64 hochladen und verarbeiten. Mindeststufe: **Bearbeiter:in**.
 - `platform_file_upload_url`: Uploadadresse für größere Dateien erhalten. Mindeststufe: **Bearbeiter:in**.
-- `platform_file_download`: Kurzlebige Downloadadresse für Originaldatei erhalten. Mindeststufe: **Benutzer:in**.
+- `platform_file_download` liefert ab **Benutzer:in** mit Leserechten eine 60 Sekunden gültige Downloadadresse für das Original.
+- `platform_file_read` liefert ab **Benutzer:in** mit Leserechten den aktuellen Text, extrahiertes Markdown oder die Transkriptabschnitte. Wenn die Verarbeitung noch keinen Inhalt geliefert hat, meldet es `content_unavailable`.
+- `platform_file_write` speichert ab **Bearbeiter:in** mit Schreibrechten ein vollständiges Text- oder Codeoriginal bis 1 MiB UTF-8. Zum Anlegen setze `createIfMissing` auf `true`. Übergib bei Änderungen den bisherigen Quelltext als `expectedText` für die Konfliktprüfung. Bei HTML, XHTML, CSV und SVG erhältst du ihn über `platform_file_download`. Extrahiertes Markdown und Transkripte sind hier schreibgeschützt.
+- `platform_file_process` startet ab **Bearbeiter:in** mit Schreibrechten die Verarbeitung erneut. Bei Medien benötigt die Ablage einen Transkriptor. `platform_transcription_segment_update` korrigiert oder prüft mit denselben Rechten einen einzelnen Transkriptabschnitt.
 - `platform_file_delete` verschiebt eine Ablagedatei oder die Dateien eines Ordners für 30 Tage in den Papierkorb und entfernt ihre Suchindexeinträge. Mindeststufe **Bearbeiter:in** mit Schreibrechten für die Ablage. Dateien in Verarbeitung sind gesperrt.
 - `platform_file_history` liefert für eine Ablage mit Dateipfad den Versionsverlauf, ohne Dateipfad den Papierkorb. Mindeststufe **Bearbeiter:in** mit Schreibrechten für die Ablage. Es sind höchstens 20 frühere Versionen je Datei verfügbar.
+- `platform_file_compare` liefert ab **Bearbeiter:in** mit Schreibrechten an der Ablage die Texte zweier gespeicherter Versionen. Übergib `repositoryId`, `path` und zwei verschiedene IDs aus `platform_file_history` als `fromId` und `toId`. Vergleichst du mit dem aktuellen Stand, ist dessen `createdAtISO` als `currentCreatedAtISO` erforderlich. Wie beim [Versionsvergleich](#zwei-dateiversionen-vergleichen) gilt die Grenze von 1 MiB je Stand. Die farbige Darstellung erzeugt die Web-App. Wie du längere Texte in Abschnitten abrufst und den aktuellen Stand prüfst, steht unter [Plattformzugriff](../../agent/edit/plattformzugriff.md#voraussetzungen-und-grenzen).
 - `platform_file_restore` stellt anhand der Ablage, des Dateipfads und der Eintrags-ID eine frühere Version oder eine Datei aus dem Papierkorb wieder her. Mindeststufe **Bearbeiter:in** mit Schreibrechten für die Ablage. Die Wiederherstellung aus dem Papierkorb erfordert einen freien Zielpfad und eine noch laufende Frist.
-- `platform_file_transfer`: Datei kopieren, verschieben oder umbenennen. Mindeststufe: **Bearbeiter:in**.
+- `platform_file_transfer` kopiert, verschiebt oder benennt Dateien ab **Bearbeiter:in** um. Erforderlich sind Leserechte an der Quelle und Schreibrechte am Ziel, beim Verschieben auch Schreibrechte an der Quelle. Vorhandene Ziele werden nicht überschrieben.
+
+Die Startdateien und das automatische Öffnen verwaltest du mit `platform_repository_update` ab **Arbeitsplatzadministrator:in** für die betroffene Ablage. Die Auswahl des Dateireiters, die interaktive HTML-Vorschau, die Darstellung im Editor, der Mediaplayer und das Vollbild laufen im Browser und stehen über MCP nicht zur Verfügung. Auch die Lesebreite und die Anordnung im Versionsvergleich speichert der Browser lokal. MCP hat darauf keinen Zugriff.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).

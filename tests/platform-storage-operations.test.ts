@@ -9,6 +9,7 @@ const io = vi.hoisted(() => ({
   workspaces: vi.fn(),
   list: vi.fn(),
   read: vi.fn(),
+  compare: vi.fn(),
   search: vi.fn(),
   embedding: vi.fn(),
   write: vi.fn(),
@@ -44,6 +45,9 @@ vi.mock("@schornio/aibox-database/workspace/getWorkspaces", () => ({
 vi.mock("@schornio/aibox-database/storage/list", () => ({ list: io.list }));
 vi.mock("@schornio/aibox-database/storage/getDocumentContent", () => ({
   getDocumentContent: io.read,
+}));
+vi.mock("@schornio/aibox-database/storage/compareStorageVersions", () => ({
+  compareStorageVersions: io.compare,
 }));
 vi.mock(
   "@schornio/aibox-database/documentRepositories/searchDocuments",
@@ -177,7 +181,7 @@ beforeEach(() => {
     state: "pending",
     parameters: {},
   });
-  io.read.mockResolvedValue({ type: "mdc", current: "Read" });
+  io.read.mockResolvedValue({ type: "markdown", current: "Read" });
   io.lock.mockImplementation(async (_s, _p, _db, _signal, run) => run());
   io.remove.mockImplementation(async (path, _session, options) =>
     options.beforeRemove(path),
@@ -189,6 +193,155 @@ beforeEach(() => {
   io.upload.mockResolvedValue({
     data: { signedUrl: "https://upload.test", token: "upload-token" },
     error: null,
+  });
+});
+describe("repository version comparison", () => {
+  const tool = "platform_file_compare";
+  const currentCreatedAtISO = "2026-12-19T13:20:30.123456+00:00";
+  const input = {
+    repositoryId: "repo",
+    path: "dashboard/index.html",
+    fromId: "89c64877-594d-40c8-90f7-c3f048e7bf51",
+    toId: "5cd8a99a-15ea-41ea-b53b-58981804ce98",
+  };
+  it("offers a read-only editor tool without an activity variant", () => {
+    for (const level of ["user", "editor"] as const) {
+      const current = context({ level });
+      const registry = platformRegistry(current);
+      addStorageTools(current, registry);
+      const comparisons = registry.tools.filter(({ name }) =>
+        name.endsWith("_file_compare"),
+      );
+      if (level === "user") expect(comparisons).toHaveLength(0);
+      else
+        expect(comparisons).toMatchObject([
+          { name: tool, level: "editor", readOnly: true },
+        ]);
+    }
+  });
+  it("uses the authorized repository, history IDs and exact current version timestamp", async () => {
+    const caller = context({
+      level: "editor",
+      claims: [{ organization_id: "workspace", role: "editor" }],
+    });
+    const result = { kind: "source", before: "<p>1</p>", after: "<p>2</p>" };
+    io.compare.mockResolvedValueOnce(result);
+    expect(
+      await execute(tool, { ...input, currentCreatedAtISO }, caller),
+    ).toEqual(result);
+    expect(io.access).toHaveBeenCalledWith(repository, "write", {
+      supabase,
+      authenticatedClaims: caller.claims,
+    });
+    expect(io.compare).toHaveBeenCalledWith(repository, {
+      path: input.path,
+      fromId: input.fromId,
+      toId: input.toId,
+      currentCreatedAtISO,
+      supabase,
+      createServiceClient: expect.any(Function),
+      authenticatedClaims: caller.claims,
+    });
+    expect(io.compare.mock.lastCall?.[1].createServiceClient()).toBe(
+      caller.supabaseServiceRole,
+    );
+    expect(io.write).not.toHaveBeenCalled();
+    expect(io.processing).not.toHaveBeenCalled();
+  });
+  const full = "A".repeat(9_999) + "🎬";
+  it("passes the exact current timestamp on every page and returns stale without it", async () => {
+    const selection = { ...input, currentCreatedAtISO };
+    const result = { kind: "source", before: "", after: full + "!" };
+    io.compare
+      .mockResolvedValueOnce(result)
+      .mockResolvedValueOnce(result)
+      .mockResolvedValueOnce({ kind: "stale" });
+    const first = (await execute(tool, selection)) as { nextOffset: number };
+    expect(first.nextOffset).toBe(10_000);
+    expect(
+      await execute(tool, { ...selection, offset: first.nextOffset }),
+    ).toEqual({
+      kind: "source",
+      before: "",
+      after: "!",
+    });
+    for (const [, options] of io.compare.mock.calls)
+      expect(options.currentCreatedAtISO).toBe(currentCreatedAtISO);
+    expect(await execute(tool, { ...input, offset: first.nextOffset })).toEqual(
+      { kind: "stale" },
+    );
+    expect(io.compare.mock.lastCall?.[1]).not.toHaveProperty(
+      "currentCreatedAtISO",
+    );
+  });
+  it.each([
+    { kind: "markdown", before: full + "!", after: full },
+    { kind: "transcript", before: "", after: full + "!" },
+  ])(
+    "pages two archived $kind versions without a current timestamp or split Unicode characters",
+    async (result) => {
+      io.compare.mockResolvedValueOnce(result).mockResolvedValueOnce(result);
+      type Page = typeof result & { nextOffset?: number };
+      const first = (await execute(tool, input)) as Page;
+      expect(first.nextOffset).toBe(10_000);
+      expect(first.after).toBe(full);
+      const second = (await execute(tool, {
+        ...input,
+        offset: first.nextOffset,
+      })) as Page;
+      expect(second.nextOffset).toBeUndefined();
+      expect(first.before + second.before).toBe(result.before);
+      expect(first.after + second.after).toBe(result.after);
+      expect(io.access).toHaveBeenCalledTimes(2);
+      for (const [, options] of io.compare.mock.calls)
+        expect(options).not.toHaveProperty("currentCreatedAtISO");
+    },
+  );
+  it.each(["../index.html", "image.png.__xrag_content.mdc"])(
+    "rejects a non-public path %s before reading version content",
+    async (path) => {
+      await expect(execute(tool, { ...input, path })).rejects.toThrow(
+        "INVALID_FILE_PATH",
+      );
+      expect(io.compare).not.toHaveBeenCalled();
+    },
+  );
+  it.each(["unavailable", "tooLarge", "stale"])(
+    "returns no text for %s selections",
+    async (kind) => {
+      io.compare.mockResolvedValueOnce({ kind });
+      expect(await execute(tool, input)).toEqual({ kind });
+    },
+  );
+  it("checks workspace and repository access before comparing", async () => {
+    await expect(
+      execute(
+        tool,
+        input,
+        context({
+          claims: [{ organization_id: "elsewhere", role: "editor" }],
+        }),
+      ),
+    ).rejects.toThrow("NOT_AUTHORIZED");
+    expect(io.access).not.toHaveBeenCalled();
+    io.access.mockRejectedValueOnce(new Error("STORAGE_NOT_AUTHORIZED"));
+    await expect(execute(tool, input)).rejects.toThrow(
+      "STORAGE_NOT_AUTHORIZED",
+    );
+    expect(io.compare).not.toHaveBeenCalled();
+  });
+  it.each([
+    { storage: activity, repositoryId: undefined },
+    { fromId: "invalid" },
+    { toId: "invalid" },
+    { path: "" },
+    { currentCreatedAtISO: "yesterday" },
+    { offset: -1 },
+    { offset: 1.5 },
+  ])("rejects malformed comparison parameters %j", async (invalid) => {
+    await expect(execute(tool, { ...input, ...invalid })).rejects.toThrow();
+    expect(io.repository).not.toHaveBeenCalled();
+    expect(io.compare).not.toHaveBeenCalled();
   });
 });
 describe("platform storage workflows", () => {
@@ -204,7 +357,7 @@ describe("platform storage workflows", () => {
     ).toEqual([{ name: "file.md" }]);
     expect(
       await execute("platform_file_read", { ...location, path: "file.md" }),
-    ).toEqual({ type: "mdc", current: "Read" });
+    ).toEqual({ type: "markdown", current: "Read" });
     expect(io.access).toHaveBeenCalledWith(
       expect.objectContaining({
         type: location.storage?.type ?? "documentRepository",
@@ -422,6 +575,7 @@ describe("platform storage workflows", () => {
     expect(io.signed).toHaveBeenCalledWith(
       expect.stringContaining("file.md"),
       60,
+      { download: true },
     );
     expect(
       await execute("platform_file_upload_url", {

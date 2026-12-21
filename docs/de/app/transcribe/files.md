@@ -12,11 +12,14 @@ meta:
   role_scope: "Transkriptor und zugängliche Aktivität"
   prerequisites: "Verfügbarer Transkriptor mit Modell und eine unterstützte Audio- oder Videodatei."
   status: "verfügbar"
-  last_verified: "2026-10-17"
+  last_verified: "2026-12-21"
   source_files:
     [
       "apps/web/app/(main)/app/transcribe/_components/TranscriberIconGroupActions.tsx",
       "apps/web/app/(main)/app/transcribe/[transcriberId]/[activityId]/files/_components/Folder.tsx",
+      "apps/web/app/(main)/app/transcribe/[transcriberId]/[activityId]/files/_components/File.tsx",
+      "apps/web/app/_components/StorageFilePreview.tsx",
+      "apps/web/app/_components/StorageMediaPreview.tsx",
       "packages/realtime/src/documents/storage/createStorageProcessingTask.ts",
       "packages/realtime/src/documents/storage/transferStorageFile.ts",
     ]
@@ -32,8 +35,10 @@ Verwende diesen Ablauf für eine bereits vorhandene Aufnahme. Für eine neue Bro
 2. Klicke auf **Neue Transkription**. Die App öffnet einen neuen Dateibereich mit eigener Aktivitätskennung.
 3. Wähle **Datei hochladen** oder ziehe die Audio- beziehungsweise Videodateien in die Ansicht.
 4. Warte auf das Ende von Upload und Verarbeitung.
-5. Öffne eine verarbeitete Datei. Ihre Vorschau zeigt das Transkript mit Mediaplayer.
+5. Öffne die Datei. Über **Vorschau** spielst du die Aufnahme ab. Wähle **Transkription**, um die Abschnitte mit Zeitmarken und den zugehörigen Player zu sehen.
 6. [Prüfe und korrigiere das Ergebnis](transkription.md), bevor du es weiterverwendest.
+
+Bei reinen Audioaufnahmen einschließlich WebM ohne Bild zeigt **Vorschau** während der Wiedergabe ein Frequenzspektrum, sofern der Browser es unterstützt. **Vollbild** nutzt die ganze Seite innerhalb des Browser-Tabs.
 
 ## Mehrere Dateien und Wiederfinden
 
@@ -47,7 +52,7 @@ Unter **Info** findest du das verwendete Transkriptionsmodell und den Prompt mit
 
 ## Wenn kein Transkript erscheint
 
-Prüfe den Verarbeitungsstatus und ob ein Transkriptionsmodell verfügbar ist. Bei einer großen Datei oder ausgelasteten Instanz kann die Verarbeitung länger dauern. Wenn Text vorhanden ist, der Browser die Aufnahme aber nicht abspielen kann, lade über **Original herunterladen** die Datei herunter und öffne sie in einem passenden Mediaplayer.
+Prüfe den Verarbeitungsstatus und ob ein Transkriptionsmodell verfügbar ist. Wähle unter **Transkription** nach dem Abschluss **Neu laden**. Bei einer großen Datei oder ausgelasteten Instanz kann die Verarbeitung länger dauern. Wenn Text vorhanden ist, der Browser die Aufnahme aber nicht abspielen kann, lade über **Original herunterladen** die Datei herunter und öffne sie in einem passenden Mediaplayer.
 
 Bei einem dauerhaften Fehler notiere Dateityp, ungefähre Länge und die Meldung für die Administration.
 
@@ -60,6 +65,7 @@ Verwende für eine Zusammenfassung des fertigen Textes anschließend einen geeig
 - `platform_activity_file_upload`: Datei bis 1 MiB als Base64 hochladen und verarbeiten. Mindeststufe: **Benutzer:in**.
 - `platform_activity_file_upload_url`: Uploadadresse für größere Dateien erhalten. Mindeststufe: **Benutzer:in**.
 - `platform_activity_file_process`: Extraktion, Indexierung oder Transkription starten. Mindeststufe: **Benutzer:in**.
-- `platform_file_download`: Kurzlebige Downloadadresse für Originaldatei erhalten. Mindeststufe: **Benutzer:in**.
+- `platform_file_download` liefert ab **Benutzer:in** mit Dateizugriff eine 60 Sekunden gültige Adresse für das Original. Die Wiedergabe und das Frequenzspektrum benötigen einen Browser.
+- `platform_file_read` liest ab **Benutzer:in** mit Dateizugriff die verfügbaren Transkriptabschnitte. Mit `platform_activity_transcription_segment_update` korrigierst oder prüfst du mit derselben Stufe und Schreibzugriff einen einzelnen Abschnitt der Aktivitätsdatei.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).

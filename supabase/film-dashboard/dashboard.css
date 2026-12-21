@@ -1,0 +1,242 @@
+:root {
+  color-scheme: dark;
+  --paper: #fff3da;
+  --gold: #ffc274;
+  --subtle: #b0b8c6;
+  --panel: #202632;
+  --line: #353d4c;
+  background: #161a23;
+  color: var(--paper);
+  font:
+    15px/1.4 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+p,
+dl,
+dd {
+  margin: 0;
+}
+main {
+  max-width: 1160px;
+  margin: auto;
+  padding: clamp(16px, 3vw, 40px);
+}
+header,
+.sync,
+.heading,
+.switch,
+.summary,
+dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+h1 {
+  font-size: clamp(20px, 3vw, 28px);
+  letter-spacing: -0.04em;
+}
+h2 {
+  font-size: 17px;
+  font-weight: 630;
+  letter-spacing: -0.02em;
+}
+.sync,
+.caption {
+  color: var(--subtle);
+  font-size: 13px;
+}
+#status:not(:empty) {
+  margin-top: 16px;
+  color: var(--gold);
+}
+button {
+  background: transparent;
+  color: var(--subtle);
+  border: none;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+button:hover {
+  color: var(--paper);
+}
+button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+#refresh,
+.switch {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#refresh {
+  display: grid;
+  place-items: center;
+  padding: 8px;
+}
+#refresh:disabled {
+  opacity: 0.5;
+}
+.switch {
+  gap: 0;
+  padding: 2px;
+}
+[aria-pressed="true"] {
+  background: var(--line);
+  color: var(--paper);
+}
+section {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: clamp(16px, 2.4vw, 28px);
+  border-radius: 18px;
+}
+.summary {
+  background: linear-gradient(112deg, #393036, #282834 45%, #53403a);
+  padding: 0 clamp(16px, 4vw, 52px);
+  overflow: hidden;
+  margin: 20px 0 16px;
+}
+.summary img {
+  width: min(48%, 400px);
+  height: auto;
+  align-self: end;
+}
+.summary div {
+  padding: 24px 0;
+  min-width: 40%;
+}
+.summary h2 {
+  font-size: clamp(22px, 4vw, 44px);
+  font-weight: 450;
+  line-height: 1;
+}
+.summary strong {
+  font-weight: 550;
+  font-size: 1.75em;
+  letter-spacing: -0.07em;
+}
+.summary p {
+  margin: 16px 0 10px;
+  color: var(--gold);
+  font-weight: 560;
+}
+progress {
+  display: block;
+  appearance: none;
+  border: none;
+  border-radius: 6px;
+  background: #444958;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  color: var(--fill, var(--gold));
+}
+progress::-webkit-progress-bar {
+  background: transparent;
+}
+progress::-webkit-progress-value {
+  background: currentColor;
+  border-radius: 6px;
+}
+progress::-moz-progress-bar {
+  background: currentColor;
+  border-radius: 6px;
+}
+.details {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(220px, 1fr);
+  gap: 16px;
+}
+.details section {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.heading {
+  flex-wrap: wrap;
+}
+#years {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  overflow-x: auto;
+  min-height: 175px;
+  margin: 14px 0;
+  padding-bottom: 6px;
+}
+#years div {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 0 38px;
+  font-size: 12px;
+  color: var(--subtle);
+}
+#years b {
+  font-weight: 600;
+  color: var(--paper);
+  font-size: 14px;
+}
+#years span {
+  background: var(--gold);
+  border-radius: 5px 5px 0 0;
+  width: min(36px, 90%);
+}
+#years div:hover span {
+  background: var(--paper);
+}
+#fields {
+  --fill: #82d8c4;
+  margin: 20px 0;
+  font-size: 14px;
+}
+#fields div {
+  flex-wrap: wrap;
+  gap: 7px;
+}
+#fields div + div {
+  margin-top: 16px;
+}
+#fields dd {
+  color: var(--fill);
+}
+#fields progress {
+  height: 5px;
+}
+@media (max-width: 740px) {
+  .details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .summary div {
+    padding: 20px 0;
+  }
+  .sync {
+    font-size: 11px;
+    gap: 6px;
+  }
+  header {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+@media (max-width: 430px) {
+  .summary img {
+    width: 50%;
+    margin-right: -18px;
+  }
+  .summary p {
+    font-size: 12px;
+  }
+}

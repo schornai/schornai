@@ -111,9 +111,8 @@ beforeEach(() => {
   state.list.mockResolvedValue([file]);
   state.inspect.mockResolvedValue(file);
   state.content.mockResolvedValue({
-    type: "mdc",
+    type: "markdown",
     current: "hello",
-    versions: [],
   });
   state.create.mockResolvedValue(file);
   state.save.mockResolvedValue(true);
@@ -167,7 +166,7 @@ describe("agent filesystem tools", () => {
   });
   it("paginates file content and returns original mount paths with storage metadata", async () => {
     state.content.mockResolvedValue({
-      type: "mdc",
+      type: "markdown",
       current: "x".repeat(20001),
     });
     const tool = storageReadFiletTool(
@@ -326,7 +325,10 @@ describe("agent filesystem tools", () => {
       [{ ...mount, permission }],
       [repo],
     );
-    expect(approval({ path: "/docs/a", content: "" })).toBe(expected);
+    expect(approval({ path: "/docs/a.txt", content: "" })).toBe(expected);
+    expect(approval({ path: "/docs/chart.svg", content: "" })).toBe(expected);
+    expect(approval({ path: "/docs/report.pdf", content: "" })).toBe("denied");
+    expect(approval({ path: "/docs/audio.webm", content: "" })).toBe("denied");
     expect(approval({ path: "/unknown", content: "" })).toBe("not-applicable");
   });
 });
@@ -454,7 +456,7 @@ describe("agent tool sessions", () => {
       ]),
     );
     const approval: any = await session.toolApproval();
-    expect(approval["storage-write-file"]({ path: "/docs/a" })).toBe(
+    expect(approval["storage-write-file"]({ path: "/docs/a.txt" })).toBe(
       "user-approval",
     );
     await session[Symbol.asyncDispose]();

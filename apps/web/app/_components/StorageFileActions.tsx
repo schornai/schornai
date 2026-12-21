@@ -1,10 +1,9 @@
 "use client";
 import { StoragePickerDialog } from "./StoragePickerDialog";
-import { StorageHistoryDialog } from "./StorageHistoryDialog";
 import { storageTransferFile } from "../_actions/storageTransferFile";
 import { type ReactElement, type ReactNode, useId, useState } from "react";
 import { createPortal } from "react-dom";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useT } from "next-i18next/client";
 import {
@@ -14,7 +13,6 @@ import {
   Ellipsis,
   FileDown,
   History,
-  Pencil,
   RotateCw,
   SlidersHorizontal,
   TextCursorInput,
@@ -46,10 +44,10 @@ import {
 } from "@schornio/aibox-package-ui/components/field";
 import { StorageActionMenu } from "./StorageActionMenu";
 import { storageFileAction } from "../_actions/storageFileAction";
-import { storageToAppBasePath } from "@/lib/storageToAppBasePath";
+import { storageAppPath } from "@/lib/storageToAppBasePath";
 import {
   fileNeedsProcessing,
-  getFileCategory,
+  isTextFile,
 } from "@schornio/aibox-package-utils/getFileTypeLabel";
 
 export function StorageFileActions({
@@ -60,7 +58,6 @@ export function StorageFileActions({
   busy = false,
   children,
   options = false,
-  editable = false,
 }: {
   file: StorageFileObject;
   storage: Storage;
@@ -68,15 +65,12 @@ export function StorageFileActions({
   navigateAfterChange?: boolean;
   busy?: boolean;
   options?: boolean;
-  editable?: boolean;
   children?: (actions: ReactNode) => ReactElement;
 }) {
   const { t } = useT("common", { keyPrefix: "_components.StorageFileActions" });
   const id = useId();
   const router = useRouter();
-  const editing = useSearchParams().get("view") === "edit";
   const repository = storage.type === "documentRepository";
-  const [historyOpen, setHistoryOpen] = useState(false);
   const removeLabel = repository ? "labelTrash" : "labelDelete";
   const [transfer, setTransfer] = useState<"copy" | "move">();
   const [action, setAction] = useState<"rename" | "delete" | "process">();
@@ -84,12 +78,16 @@ export function StorageFileActions({
   const [message, setMessage] = useState<string>();
   const [error, setError] = useState(false);
   const { executeAsync, isPending } = useAction(storageFileAction);
+  function openParentFolder() {
+    const folder = file.path.split("/").slice(0, -1).join("/");
+    router.push(
+      `${storageAppPath(storage, folder)}${repository ? "?preview=off" : ""}`,
+    );
+  }
   const downloadableText =
     file.readableContent ||
-    ["plain-text", "code"].includes(getFileCategory(file.path) ?? "");
-  const processable =
-    fileNeedsProcessing(file.path) ||
-    ["plain-text", "code"].includes(getFileCategory(file.path) ?? "");
+    (!fileNeedsProcessing(file.path) && isTextFile(file.path));
+  const processable = fileNeedsProcessing(file.path) || isTextFile(file.path);
   const url = (format: string) =>
     `/api/storage-file/download?${new URLSearchParams({ storage: JSON.stringify(storage), path: file.path, format })}`;
   return (
@@ -146,25 +144,16 @@ export function StorageFileActions({
                 {t("labelMove")}
               </DropdownMenuItem>
             )}
-            {canWrite && editable && (
-              <DropdownMenuItem
-                disabled={busy}
-                onClick={() =>
-                  router.push(
-                    `${storageToAppBasePath(storage)}/${file.path.split("/").map(encodeURIComponent).join("/")}?view=edit`,
-                  )
-                }
-              >
-                <Pencil />
-                {t("labelEdit")}
-              </DropdownMenuItem>
-            )}
             {canWrite && (
               <>
-                {repository && !editing && (
+                {repository && !options && (
                   <DropdownMenuItem
                     disabled={busy}
-                    onClick={() => setHistoryOpen(true)}
+                    onClick={() =>
+                      router.push(
+                        `${storageAppPath(storage, file.path)}?view=history`,
+                      )
+                    }
                   >
                     <History />
                     {t("labelHistory")}
@@ -209,13 +198,6 @@ export function StorageFileActions({
           </DropdownMenuGroup>
         }
       />
-      {repository && canWrite && historyOpen && (
-        <StorageHistoryDialog
-          storage={storage}
-          path={file.path}
-          onClose={() => setHistoryOpen(false)}
-        />
-      )}
       <StoragePickerDialog
         open={Boolean(transfer)}
         onOpenChange={(open) => {
@@ -241,10 +223,7 @@ export function StorageFileActions({
               ? "descriptionTransferProcessingError"
               : "descriptionTransferred",
           );
-          if (transfer === "move" && navigateAfterChange)
-            router.push(
-              `${storageToAppBasePath(storage)}/${file.path.split("/").slice(0, -1).join("/")}`,
-            );
+          if (transfer === "move" && navigateAfterChange) openParentFolder();
           router.refresh();
         }}
       />
@@ -293,15 +272,10 @@ export function StorageFileActions({
                       ? "descriptionUnsupported"
                       : "descriptionQueued",
                   );
-                if (
-                  navigateAfterChange &&
-                  !("processing" in data) &&
-                  (data.file || data.deleted)
-                ) {
-                  const path =
-                    data.file?.path ??
-                    file.path.split("/").slice(0, -1).join("/");
-                  router.push(`${storageToAppBasePath(storage)}/${path}`);
+                if (navigateAfterChange && !("processing" in data)) {
+                  if (data.file)
+                    router.push(storageAppPath(storage, data.file.path));
+                  else if (data.deleted) openParentFolder();
                 }
                 router.refresh();
                 setAction(undefined);

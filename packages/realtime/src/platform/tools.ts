@@ -82,7 +82,7 @@ export function createPlatformTools(context: PlatformContext) {
   );
   add(
     "platform_repositories_list",
-    "List accessible document repositories and their workspace IDs.",
+    "List accessible document repositories, workspace IDs and HTML preview settings. If htmlPreview is absent, folders do not open a preview automatically.",
     "user",
     true,
     empty,
@@ -180,7 +180,7 @@ export function createPlatformTools(context: PlatformContext) {
   );
   add(
     "platform_repository_create",
-    "Create a document repository in an administered workspace.",
+    "Create a document repository in an administered workspace. Optional htmlPreview.autoOpen shows the first matching file in each folder. Supply startFiles in priority order as distinct, case-sensitive .html or .htm filenames without paths.",
     "workspace",
     false,
     z.object({ repository: documentRepositorySchema }),
@@ -191,7 +191,7 @@ export function createPlatformTools(context: PlatformContext) {
   );
   add(
     "platform_repository_update",
-    "Update a document repository; authorize both source and target workspace.",
+    "Replace a document repository configuration in authorized source and target workspaces. Preserve htmlPreview unless changing it. autoOpen shows the first match in startFiles, an ordered list of distinct, case-sensitive .html or .htm filenames without paths.",
     "workspace",
     false,
     z.object({ repository: documentRepositorySchema }),

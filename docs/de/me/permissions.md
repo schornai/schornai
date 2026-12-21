@@ -8,7 +8,7 @@ meta:
   role_scope: "Eigenes Konto und jeweiliger Arbeitsplatz"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-11-19"
+  last_verified: "2026-12-21"
   source_files:
     [
       "apps/web/app/(settings)/_components/Sidebar.tsx",
@@ -16,6 +16,8 @@ meta:
       "apps/web/lib/supabase/getWorkspaceAdminContext.ts",
       "apps/web/app/(settings)/me/permissions/page.tsx",
       "apps/web/lib/hasPermission.ts",
+      "apps/web/app/_components/StorageFilePreview.tsx",
+      "packages/database/src/storage/requireStorageAccess.ts",
       "packages/database/src/database/requireDatabaseAccess.ts",
       "packages/database/src/user/buildAccessToken.ts",
       "apps/web/app/(settings)/settings/workspace/[workspaceId]/page.tsx",
@@ -36,7 +38,7 @@ Unter **Profil → Berechtigungen** findest du deine Rolle je Arbeitsplatz. Eine
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Nicht berechtigt**                                 | Kein Zugriff auf die Inhalte dieses Arbeitsplatzes.                                                                                                                                                                        |
 | **Benutzer:in** (`user`)                             | Agenten verwenden, eigene Chats und Transkriptionen bearbeiten, freigegebene Ablagen durchsuchen und [Datenbanken](../app/databases.md) samt Anhängen lesen.                                                               |
-| **Bearbeiter:in** (`editor`)                         | Zusätzlich Dateien und verarbeitete Inhalte in gemeinsamen Dokumentenablagen bearbeiten sowie Datenbankzeilen anlegen, ändern und löschen.                                                                                 |
+| **Bearbeiter:in** (`editor`)                         | Zusätzlich [Dateien verwalten](../app/documents/files.md), Text- und Codeoriginale bearbeiten, Transkriptabschnitte korrigieren und Dateiversionen wiederherstellen sowie Datenbankzeilen anlegen, ändern und löschen.     |
 | **Arbeitsplatzadministrator:in** (`workspace-admin`) | Zusätzlich Agenten, Dokumentenablagen, Datenbanken und Transkriptoren anlegen, konfigurieren und löschen, Tabellen und Spalten verwalten sowie Name, Beschreibung und Dokumentation des eigenen Arbeitsplatzes bearbeiten. |
 | **Administrator:in** (`admin`)                       | Zugriff auf alle Arbeitsplätze sowie Benutzer- und Mitgliederverwaltung, automatischer Beitritt, SSO-Zuweisungen, Arbeitsplatzverwaltung, Modelle, XRAG sowie Cluster mit Service, Aufgabenstapel und Artefakten.          |
 

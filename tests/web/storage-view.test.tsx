@@ -192,6 +192,25 @@ describe("storage browser", () => {
     expect(screen.queryByRole("link", { name: "labelOpen" })).toBeNull();
     expect(screen.getByText("labelTitle")).toBeTruthy();
   });
+  it.each(["table", "tiles-medium"])(
+    "encodes nested file and folder links in %s",
+    (view) => {
+      mount(view, "no-group", [
+        {
+          ...objects[1],
+          name: "Start #1.html",
+          path: "Filme #2/Start #1.html",
+        },
+        { ...objects[0], name: "Clips #1", path: "Filme #2/Clips #1" },
+      ]);
+      expect(
+        screen.getByRole("link", { name: /Start #1/ }).getAttribute("href"),
+      ).toBe("/files/Filme%20%232/Start%20%231.html");
+      expect(
+        screen.getByRole("link", { name: /Clips #1/ }).getAttribute("href"),
+      ).toBe("/files/Filme%20%232/Clips%20%231");
+    },
+  );
   for (const view of ["table", "tiles-small", "tiles-medium", "tiles-large"]) {
     it.each(["first-letter", "type", "created", "updated", "no-group"])(
       `displays ${view} grouped by %s with navigable files and folders`,
@@ -269,7 +288,7 @@ describe("storage tiles and drop zones", () => {
         {
           target,
           state: "created",
-          content: { type: "mdc", current: "Completed" },
+          content: { type: "markdown", current: "Completed" },
         },
       ]),
     );
@@ -286,7 +305,7 @@ describe("storage tiles and drop zones", () => {
             {
               ...objects[1],
               name: "Photo",
-              path: "photo.png",
+              path: "photo #1.png",
               currentAction: state ? { state, progress: 0.5 } : undefined,
             } as any
           }
@@ -296,7 +315,9 @@ describe("storage tiles and drop zones", () => {
       expect(screen.getByText("Photo")).toBeTruthy();
       const img = document.querySelector("img");
       if (!state || state === "processing")
-        expect(img?.getAttribute("src")).toContain("/api/storage/");
+        expect(img?.getAttribute("src")).toMatch(
+          /^\/api\/storage\/.*\/photo%20%231.png$/,
+        );
       else if (state === "uploading" || state === "error")
         expect(img).toBeNull();
     },

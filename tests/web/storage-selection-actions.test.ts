@@ -117,7 +117,7 @@ beforeEach(() => {
   ]);
   state.list.mockResolvedValue([file]);
   state.inspect.mockResolvedValue(file);
-  state.content.mockResolvedValue({ type: "mdc", current: "text" });
+  state.content.mockResolvedValue({ type: "markdown", current: "text" });
   state.agent.mockResolvedValue({ roles: [] });
   state.transfer.mockImplementation(async ({ to }) => ({
     file: { ...file, path: to.name, name: to.name },

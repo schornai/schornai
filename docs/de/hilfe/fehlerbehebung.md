@@ -8,12 +8,17 @@ meta:
   role_scope: "Jeweilige Ressource"
   prerequisites: "Für eine Fehlermeldung an die Administration: betroffene Adresse, Zeitpunkt und genauer Meldungstext."
   status: "verfügbar"
-  last_verified: "2026-10-18"
+  last_verified: "2026-12-21"
   source_files:
     [
       "apps/web/app/(settings)/settings/workspace/[workspaceId]/_components/WorkspaceEditorPermissions.tsx",
       "apps/web/app/(settings)/settings/user/[userId]/_components/UserResetKey.tsx",
       "apps/web/app/_actions/storageQueueProcessFiles.ts",
+      "apps/web/app/_components/StorageFilePreview.tsx",
+      "apps/web/app/_components/transcription/StorageFilePreviewTranscription.tsx",
+      "apps/web/app/_components/StorageBreadcrumbs.tsx",
+      "apps/web/lib/htmlPreview.ts",
+      "packages/realtime/src/platform/storageTools.ts",
       "apps/web/lib/RealtimeProvider.tsx",
       "apps/web/lib/RealtimeRoom.tsx",
       "apps/web/lib/supabase/use-session-token.ts",
@@ -61,9 +66,17 @@ Prüfe zuerst [Werkzeugfreigaben](../agent/chat/freigaben.md) und den Status im 
 
 Öffne das Original und prüfe, ob es lesbar beziehungsweise abspielbar ist. Kontrolliere bei Audio und Video den zugeordneten Transkriptor. Wähle dann im Aktionsmenü der Datei **Erneut verarbeiten**. Lade vorhandene manuelle Textkorrekturen vorher herunter; sie werden ersetzt. Fehlt die Aktion in einer gemeinsamen Ablage, prüfe deine Bearbeiterrolle. Scheitert die Verarbeitung erneut, gib der Administration Dateipfad, Dateityp und Fehlermeldung.
 
+## Eine HTML-Seite öffnet sich statt der Dateiliste
+
+Klicke im Pfad über der Seite auf den Ordnernamen oder auf **Hauptverzeichnis**. Mit `?preview=off` am Ende der Ordneradresse gelangst du direkt zur Dateiliste. Die [Startdateien](../app/documents/edit.md#html-vorschau-für-ordner-einrichten) legt die Arbeitsplatzadministration fest.
+
+## Bilder oder Daten der HTML-Seite fehlen
+
+Wähle in der Reiterleiste **Neu laden**. Die Sitzung für das Nachladen von Dateien gilt höchstens 15 Minuten. Prüfe danach, ob die Dateien im Ordner der geöffneten Seite oder darunter liegen. Kontrolliere die Schreibweise und die [relativen Pfade](../app/documents/files.md#html-seiten-und-startdateien). Externe Skripte und Bilder sind gesperrt.
+
 ## Die Volltextsuche findet nichts
 
-Öffne die richtige Ablage, probiere einen sicher enthaltenen Begriff und kontrolliere den Text der Datei. Prüfe unter **Info**, ob ein Suchindex aktiv ist. Semantische Suche benötigt ein verfügbares Embedding-Modell. Nach einem Wechsel des Indexmodells verarbeite eine betroffene Datei erneut und wiederhole die Suche. Sichere zuvor manuelle Textkorrekturen.
+Öffne die richtige Ablage und suche nach einem Begriff aus **Text für KI** oder **Transkription**. Nach dem Speichern kann die Datei fehlen, bis die neue Fassung verarbeitet und indexiert ist. Prüfe unter **Info**, ob ein Suchindex aktiv ist. Semantische Suche benötigt ein verfügbares Embedding-Modell. Nach einem Wechsel des Indexmodells verarbeite eine betroffene Datei erneut und wiederhole die Suche. Sichere zuvor manuelle Textkorrekturen.
 
 ## Die Aufnahme startet nicht
 
@@ -75,7 +88,7 @@ Prüfe deine Schreibrechte am Speicherort. Bei einem Konflikt wurde derselbe Abs
 
 ## Der SRT-Download fehlt
 
-Speichere oder verwirf zuerst die aktive Abschnittsbearbeitung und warte auf die abgeschlossene Transkription. Hast du das Transkript über **Optionen → Bearbeiten** als Gesamttext korrigiert, verwende **Verarbeiteten Text herunterladen**: Diese Gesamttextfassung bietet keinen SRT-Export. Für SRT bearbeite stattdessen die einzelnen zeitmarkierten Abschnitte.
+Öffne **Transkription**, warte auf die abgeschlossene Verarbeitung und speichere oder verwirf eine offene Abschnittsbearbeitung. Für den SRT-Export sind Abschnitte mit gültigen Zeitmarken nötig. Bei älteren, als Gesamttext korrigierten Transkripten kannst du die Fassung mit **Verarbeiteten Text herunterladen** sichern. [Erneutes Verarbeiten](../app/transcribe/transkription.md#als-untertitel-exportieren) ersetzt diese Korrekturen und erzeugt neue Abschnitte.
 
 ## Die Websuche oder ein Webseitenabruf scheitert
 
@@ -92,3 +105,7 @@ Die lokale Kontoanlage verschickt keine E-Mail. Du benötigst den einmaligen Sch
 ## Wie melde ich einen ungelösten Fehler?
 
 Öffne [Feedback](../feedback/index.md), beschreibe den Ablauf und wähle die passenden Meldungen aus. Prüfe den vollständigen Text auf vertrauliche Inhalte. Die E-Mail-Aktion öffnet einen Entwurf; das Versenden erfolgt anschließend in deinem E-Mail-Programm.
+
+## Zugehörige MCP-Werkzeuge
+
+Ab **Benutzer:in** mit Leserechten kannst du mit `platform_files_list` die Namen der Dateien im Ordner prüfen und mit `platform_file_read` den verfügbaren Text oder das Transkript lesen. `platform_file_process` startet ab **Bearbeiter:in** mit Schreibrechten die Verarbeitung in der Ablage erneut. Für zugängliche Aktivitätsdateien gibt es `platform_activity_file_process` ab **Benutzer:in** mit Schreibzugriff. Die HTML-Vorschau und der SRT-Export benötigen einen Browser.

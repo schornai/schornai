@@ -229,10 +229,14 @@ const categoryCode = new Set(FILE_CATEGORY_CODE);
 const categoryAudio = new Set(FILE_CATEGORY_AUDIO);
 const categoryVideo = new Set(FILE_CATEGORY_VIDEO);
 
-export function getFileCategory(path: string) {
+export function getFileCategory(path: string, mimeType?: string) {
   const extension = path.split(".").pop()?.toLowerCase();
 
   if (extension) {
+    // Both camera recordings and audio-only browser recordings use WebM.
+    if (extension === "webm" && /^audio\/webm\s*(?:;|$)/i.test(mimeType ?? ""))
+      return "audio" as const;
+
     if (categoryPlainText.has(extension)) {
       return "plain-text" as const;
     }
@@ -267,6 +271,26 @@ export function getFileCategory(path: string) {
   }
 
   return "unknown" as const;
+}
+
+/** Editable originals. HTML, SVG and CSV additionally have a read-only extract. */
+export function isTextFile(path: string) {
+  const category = getFileCategory(path);
+  return (
+    category === "plain-text" ||
+    category === "code" ||
+    /\.(csv|svg)$/i.test(path)
+  );
+}
+
+/** Source MIME used for new text files and to extract older text/plain uploads. */
+export function textSourceMimeType(path: string) {
+  if (/\.(?:md|markdown)$/i.test(path)) return "text/markdown;charset=utf-8";
+  if (/\.html?$/i.test(path)) return "text/html";
+  if (/\.xhtml$/i.test(path)) return "application/xhtml+xml";
+  if (/\.svg$/i.test(path)) return "image/svg+xml";
+  if (/\.csv$/i.test(path)) return "text/csv";
+  return "text/plain;charset=utf-8";
 }
 
 export function fileNeedsProcessing(path: string) {

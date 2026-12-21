@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Filmdashboard</title>
+    <link href="./dashboard.css" rel="stylesheet" />
+    <script src="./dashboard.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Filmsammlung</h1>
+        <div class="sync">
+          <time id="updated"></time>
+          <button
+            id="refresh"
+            title="Statistik neu laden"
+            aria-label="Statistik neu laden"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M21 4v6h-6M3 20v-6h6M21 10A9 9 0 0 0 4 8M3 14a9 9 0 0 0 17 2"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+      <p role="status" id="status">Statistik wird geladen …</p>
+      <section class="summary" aria-label="Übersicht">
+        <div>
+          <h2><strong id="total">–</strong> <span id="noun">Filme</span></h2>
+          <p><span id="watchlist">–</span> auf der Watchlist</p>
+          <progress
+            id="ratio"
+            aria-label="Anteil der Watchlist"
+            max="1"
+            value="0"
+          ></progress>
+        </div>
+        <img src="./film.svg" alt="" width="360" height="184" />
+      </section>
+      <div class="details">
+        <section>
+          <div class="heading">
+            <h2>Erscheinungsjahre</h2>
+            <div class="switch" role="group" aria-label="Gruppierung">
+              <button type="button" aria-pressed="true" id="decade">
+                Jahrzehnte
+              </button>
+              <button type="button" aria-pressed="false" id="year">
+                Jahre
+              </button>
+            </div>
+          </div>
+          <div id="years" aria-live="polite"></div>
+          <p class="caption" id="range"></p>
+        </section>
+        <section>
+          <h2>Filmangaben</h2>
+          <dl id="fields"></dl>
+          <p class="caption">Filme mit ausgefülltem Feld</p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

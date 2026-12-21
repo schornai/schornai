@@ -460,6 +460,40 @@ describe("platform management operations", () => {
       expect(io[remove]).toHaveBeenCalledWith(value.id, { supabase });
     },
   );
+  it("validates HTML start files on repository creation and update", async () => {
+    const configured = {
+      ...repository,
+      htmlPreview: { autoOpen: true, startFiles: ["Home.HTML", "index.htm"] },
+    };
+    for (const [tool, write] of [
+      ["platform_repository_create", io.createDocumentRepository],
+      ["platform_repository_update", io.updateDocumentRepository],
+    ] as const) {
+      for (const startFiles of [
+        [],
+        [""],
+        [".html"],
+        ["index.html", "index.html"],
+        ["index.js"],
+        ["../index.htm"],
+        ["a\\b.html"],
+        ["a／b.html"],
+        ["a%2fb.html"],
+      ]) {
+        await expect(
+          execute(tool, {
+            repository: {
+              ...repository,
+              htmlPreview: { autoOpen: true, startFiles },
+            },
+          }),
+        ).rejects.toThrow();
+      }
+      expect(write).not.toHaveBeenCalled();
+      await execute(tool, { repository: configured });
+      expect(write).toHaveBeenCalledWith(configured, { supabase });
+    }
+  });
   it("creates resources only in administered workspaces", async () => {
     const c = context({
       claims: [{ organization_id: workspaceId, role: "workspace-admin" }],

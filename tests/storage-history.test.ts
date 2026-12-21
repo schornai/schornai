@@ -8,7 +8,7 @@ import { installRepositoryFile } from "../packages/database/src/storage/installR
 import { cleanupStorageHistory } from "../packages/database/src/storage/cleanupStorageHistory";
 import { listStorageHistory } from "../packages/database/src/storage/listStorageHistory";
 import {
-  MDC_FILE_EXTENSION as mdc,
+  MARKDOWN_FILE_EXTENSION as markdown,
   TRANSCRIPT_FILE_EXTENSION as transcript,
   TEXT_WRITE_FILE_EXTENSION as journal,
 } from "../packages/database/src/storage/_utils/toStorageObjectArray";
@@ -26,7 +26,7 @@ const uploadId = crypto.randomUUID();
 const version = {
   id: versionId,
   entry_id: crypto.randomUUID(),
-  parts: ["", mdc],
+  parts: ["", markdown],
   trash_id: null,
   trashed_at: null,
 };
@@ -45,7 +45,7 @@ function setup(record: any = version) {
   ]);
   const archives = new Map([
     [versionId + "/file", "old"],
-    [versionId + "/file" + mdc, "corrected text"],
+    [versionId + "/file" + markdown, "corrected text"],
   ]);
   const staged = new Map([["ws/repo/" + uploadId + "/" + path, "uploaded"]]);
   const bucket = (contents: Map<string, string>) => ({
@@ -160,7 +160,7 @@ describe("repository recovery", () => {
     expect(files).toEqual(
       new Map([
         [original, "old"],
-        [original + mdc, "corrected text"],
+        [original + markdown, "corrected text"],
       ]),
     );
     expect(sources.delete).toHaveBeenCalledOnce();
@@ -246,17 +246,17 @@ describe("repository recovery", () => {
     files.clear();
     live.upload.mockImplementationOnce(async (key, value) => {
       files.set(key, value);
-      files.set(original + mdc, "concurrent");
+      files.set(original + markdown, "concurrent");
       return { error: null };
     });
     await expect(
       installRepositoryFile(session, { path, versionId }),
     ).rejects.toThrow("collision");
-    expect(files).toEqual(new Map([[original + mdc, "concurrent"]]));
+    expect(files).toEqual(new Map([[original + markdown, "concurrent"]]));
     expect(service.rpc).not.toHaveBeenCalled();
     files.clear();
     await installRepositoryFile(session, { path, versionId });
-    expect(files.get(original + mdc)).toBe("corrected text");
+    expect(files.get(original + markdown)).toBe("corrected text");
   });
   it("reads uploads with the user's client and clears obsolete sidecars", async () => {
     const { session, files, uploads } = setup();

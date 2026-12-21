@@ -19,6 +19,7 @@ import { TabsDocumentRepository } from "../_components/TabsDocumentRepository";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
 import { getDocumentRepositoryById } from "@schornio/aibox-package-database/documentRepositories/getDocumentRepositoryById";
 import { getT } from "next-i18next/server";
+import { getRepositoryRootHtmlPreview } from "../../../../../_models/getRepositoryHtmlPreview";
 import { notFound } from "next/navigation";
 import { tryAsync } from "@schornio/aibox-package-utils/tryAsync";
 
@@ -60,6 +61,10 @@ export default async function Page(
 
       <TabsDocumentRepository
         documentRepositoryId={documentRepository.id}
+        preview={await getRepositoryRootHtmlPreview(
+          documentRepository,
+          supabase,
+        )}
         hasFulltextSearch={
           documentRepository.index?.embedding?.active ||
           documentRepository.index?.keyword?.active

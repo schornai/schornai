@@ -82,7 +82,7 @@ export async function loadMessageFiles(
           return {
             agentPath,
             content:
-              content?.type === "mdc"
+              content?.type === "markdown"
                 ? content.current
                 : content?.type === "transcript"
                   ? transcriptionToText(content)

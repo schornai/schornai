@@ -7,6 +7,11 @@ import { inspect } from "@schornio/aibox-package-database/storage/inspect";
 import { notFound } from "next/navigation";
 import { tryAsync } from "@schornio/aibox-package-utils/tryAsync";
 
+// Match URLSearchParams.get() in the client-side redirect guard.
+function firstValue(value?: string | string[]) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
 export default async function Page(params: {
   params: Promise<{
     documentRepositoryId: string;
@@ -58,11 +63,8 @@ export default async function Page(params: {
         <Folder
           path={path}
           repository={documentRepository}
-          view={
-            typeof searchParams?.view === "string"
-              ? searchParams.view
-              : undefined
-          }
+          view={firstValue(searchParams?.view)}
+          filesOnly={firstValue(searchParams?.preview) === "off"}
         />
       ) : undefined}
     </>
