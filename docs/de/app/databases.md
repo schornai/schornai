@@ -26,6 +26,11 @@ meta:
     - "packages/database/src/xrag/resolveDatabaseReferences.ts"
     - "packages/realtime/src/platform/xragTools.ts"
     - "packages/realtime/src/platform/automationTools.ts"
+    - "apps/web/lib/htmlSdk/tables.ts"
+    - "apps/web/lib/htmlSdk/dispatch.ts"
+    - "apps/web/lib/htmlSdk/Subscriptions.tsx"
+    - "apps/web/app/_components/StorageHtmlSdkLog.tsx"
+    - "apps/web/app/_components/StorageHtmlSdkRow.tsx"
     - "supabase/migrations/20261220150000_automation_database_events.sql"
     - "supabase/migrations/20261220151000_xrag_databases.sql"
     - "apps/web/app/(main)/app/databases/_components/DatabaseEditor.tsx"
@@ -173,6 +178,14 @@ Du kannst auch hinzugefügte oder gelöschte Zeilen zurücknehmen. Für Änderun
 
 Der Verlauf erfasst Änderungen an Zeilen und Spalten ab Einführung der Funktion. Gespeicherte Anhänge bleiben für die Wiederherstellung erhalten. **Datenbank bearbeiten → Datenbank löschen** entfernt die gesamte Datenbank samt Tabellen und Verlauf endgültig. Verbundene Agenten verlieren den Zugriff.
 
+## Eine Tabelle im HTML-Dashboard nutzen
+
+Mit dem [schorn.ai SDK](documents/sdk.md) kann eine HTML-Seite in einer Dokumentenablage Tabellenzeilen lesen und Live-Änderungen abonnieren. Verwende die IDs aus dem Tabellenlink `/app/databases/{databaseId}?table={tableId}` in `schornai-manifest.json`. Das Manifest legt für jede Tabelle fest, ob die Seite nur lesen, vor jeder Änderung nachfragen oder nach einmaliger Freigabe automatisch schreiben darf.
+
+Die App prüft bei jedem Aufruf die Rechte der Person, die das Dashboard geöffnet hat. Änderungen benötigen Bearbeitungsrechte, beachten Zeilensperren und können [Automationen](automation.md#zeilenereignisse) auslösen. Eine ausgeblendete Spalte bleibt über die freigegebene Tabelle lesbar.
+
+Gespeicherte Änderungen sind für alle sichtbar, die auf die Tabelle zugreifen können. Im [SDK-Protokoll der offenen Vorschau](documents/sdk.md#eine-tabellenänderung-prüfen) kannst du bei `table.update` die bisherigen und neuen Werte vergleichen. Der [Änderungsverlauf](#eine-änderung-rückgängig-machen) bleibt auch nach dem Schließen des Dashboards verfügbar.
+
 ## Einen Agenten verbinden
 
 Wähle im [Rolleneditor](../agent/edit/rollen.md#datenbank-anbinden) **Werkzeuge → Datenbank anbinden**. Gib entweder **Alle aktuellen und künftigen Tabellen** oder einzelne Tabellen frei. Pro Tabelle ist nur eine Regel zulässig. Wähle **Nur lesen**, **Vor Änderungen nachfragen** oder **Lesen und schreiben**. Die letzte Einstellung erlaubt auch das Löschen von Zeilen ohne Rückfrage. Die Rechte der Person im Chat gelten bei jedem Aufruf.
@@ -231,7 +244,7 @@ Nur für `platform_view_preferences_get` und `platform_view_preferences_update` 
 
 In einer verbundenen Agentenrolle lesen `database-list` und `database-read` ab **Benutzer:in** die freigegebene Struktur und Zeilen. Ab **Bearbeiter:in** können `database-add-row`, `database-update-row` und `database-delete-row` je nach Regel Zeilen anlegen, ändern oder löschen. Bei **Vor Änderungen nachfragen** ist pro Schreibvorgang eine [Freigabe](../agent/chat/freigaben.md#datenbankzeilen) nötig. Diese Werkzeuge übertragen keine Dateien und ändern keine Tabellenstruktur. Die Rollenverbindung gibt nur aktuelle Zeilen frei. Frühere und gelöschte Werte bleiben damit geschützt. Die Änderungen des Agenten kannst du im Verlauf der App zurücknehmen.
 
-Die Zeilensperre gehört zur Bearbeitungssitzung im Browser. Werkzeuge schreiben jeweils in einem Vorgang und können fremde Sperren weder übernehmen noch freigeben. Die Live-Verbindung aktualisiert die App. Externe MCP-Clients können Zeilen erneut abrufen, aber derzeit keine Änderungen abonnieren.
+Die Zeilensperre gehört zur Bearbeitungssitzung im Browser. Werkzeuge schreiben jeweils in einem Vorgang und können fremde Sperren weder übernehmen noch freigeben. Die Live-Verbindung aktualisiert die App. [SDK-Abonnements und Freigabedialoge](documents/sdk.md#zugehörige-mcp-werkzeuge) benötigen eine geöffnete HTML-Vorschau. Externe MCP-Clients können Zeilen erneut abrufen, aber derzeit keine Änderungen abonnieren.
 
 Mit `platform_automation_save` richtest du [Zeilenereignisse](automation.md#plattform-mcp-und-agentenwerkzeuge) ein. Dafür brauchst du die Stufe `editor`, Bearbeitungsrechte im Arbeitsplatz des Agenten und Lesezugriff auf die Tabelle. Wähle `trigger.type: "database"`, `databaseId`, `tableId` und unter `events` die passenden Werte `created`, `updated` und `deleted`. Ein schorn.ai-Agent braucht zum Speichern deine Bestätigung.
 

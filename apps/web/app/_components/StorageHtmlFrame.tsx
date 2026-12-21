@@ -16,24 +16,34 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import type { Storage } from "@schornio/aibox-package-database/storage/_types";
+import { StorageHtmlSdkApproval } from "./StorageHtmlSdkApproval";
+import { StorageHtmlSdkLog } from "./StorageHtmlSdkLog";
+import { Subscriptions } from "@/lib/htmlSdk/Subscriptions";
+import { createPortal } from "react-dom";
 import { previewLinkPath } from "@/lib/htmlPreviewLink";
 import { storageHtmlPreview } from "../_actions/storageHtmlPreview";
 import { useAction } from "next-safe-action/hooks";
+import { useHtmlSdk } from "@/lib/htmlSdk/useHtmlSdk";
 import { useT } from "next-i18next/client";
 
-export function StorageHtmlFrame({
-  storage,
-  path,
-  className,
-}: {
+type FrameProps = {
   storage: Extract<Storage, { type: "documentRepository" }>;
   path: string;
   className?: string;
-}) {
+  toolbar?: HTMLElement | null;
+};
+
+export function StorageHtmlFrame(props: FrameProps) {
+  return <Frame key={JSON.stringify([props.storage, props.path])} {...props} />;
+}
+
+function Frame({ storage, path, className, toolbar }: FrameProps) {
   const { t } = useT("common", { keyPrefix: "_components.StorageHtmlFrame" });
   const { execute, result, hasErrored } = useAction(storageHtmlPreview);
   const started = useRef<string | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
+  const loaded = useRef(false);
+  const sdk = useHtmlSdk(frame, result.data);
   const [destination, setDestination] = useState<string>();
   useEffect(() => {
     function requestLink(event: MessageEvent) {
@@ -79,9 +89,26 @@ export function StorageHtmlFrame({
         sandbox="allow-scripts"
         referrerPolicy="no-referrer"
         src={result.data.url}
+        onLoad={() => {
+          if (loaded.current) sdk.disable();
+          loaded.current = true;
+        }}
       />
+      {toolbar &&
+        (result.data.sdk || sdk.entries.length > 0) &&
+        createPortal(<StorageHtmlSdkLog entries={sdk.entries} />, toolbar)}
+      {sdk.subscriptions.length > 0 && (
+        <Subscriptions subscriptions={sdk.subscriptions} />
+      )}
+      {sdk.pending && (
+        <StorageHtmlSdkApproval
+          {...sdk.pending}
+          path={path}
+          isPending={sdk.isPending}
+        />
+      )}
       <AlertDialog
-        open={!!destination}
+        open={!!destination && !sdk.pending}
         onOpenChange={(open) => {
           if (!open) setDestination(undefined);
         }}

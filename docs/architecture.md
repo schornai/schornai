@@ -198,9 +198,10 @@ to avoid a redirect loop. Explicit list views also bypass the redirect.
 [The sandboxed frame](../apps/web/app/_components/StorageHtmlFrame.tsx) obtains a
 short-lived folder URL from [the preview action](../apps/web/app/_actions/storageHtmlPreview.ts).
 [Preview delivery](../apps/web/lib/htmlPreview.ts) checks the user's read access for
-each resource and restricts the opaque frame to its own URL subtree. The action
-and resource requests must reach the same web process. Restarting it expires
-the grants. Treat these URLs as private and omit them from access logs.
+each resource and restricts the opaque frame to its own URL subtree. The URL for
+relative assets expires after at most 15 minutes. Preview actions, SDK calls and
+resource requests must reach the same web process. Restarting it expires the
+grants. Treat these URLs as private and omit them from access logs.
 For links to documents and tables, [app paths](../packages/utils/src/appPaths.ts)
 supply the web UI, agent tools and platform MCP results (`appUrl`).
 The sandbox may request a link through a message. The parent checks the sending
@@ -211,10 +212,45 @@ cancellation and legacy dashboard links.
 Downloads and previews share [original file retrieval](../packages/database/src/storage/getOriginalFileSource.ts)
 including recovery of interrupted writes. See [resource checks](../tests/web/storage-html-resources.test.ts)
 and [navigation tests](../tests/web/storage-html-preview.test.tsx).
-The [local film example](../scripts/film-dashboard.mjs) connects a database row
-trigger to a chat with a read-only table and a writable `/data` mount.
-The [dashboard](../supabase/film-dashboard/dashboard.js) reads the saved JSON
-using a relative URL. See [demo checks](../tests/scripts/film-dashboard.test.ts).
+The [HTML SDK](de/app/documents/sdk.md) is a [virtual script](../apps/web/lib/htmlSdk/client.ts)
+under that same URL prefix. Each call transfers a reply port to the
+[frame owner](../apps/web/lib/htmlSdk/useHtmlSdk.ts). Only the parent has the
+session key and receives approval challenges. The [action](../apps/web/app/_actions/storageHtmlSdk.ts)
+[checks the viewer and target](../apps/web/lib/htmlSdk/dispatch.ts) against the
+[manifest](../apps/web/lib/htmlSdk/manifest.ts) pinned when the file opened.
+An approval challenge binds the exact pending request. The app asks once per
+preview and resource for automatic writes, cross-workspace reads and selected
+[profile fields](../apps/web/lib/htmlSdk/profile.ts). Ask-mode writes require
+individual approval. The [table](../apps/web/lib/htmlSdk/tables.ts) and
+[file](../apps/web/lib/htmlSdk/files.ts) operations reuse existing permissions,
+leases, history and transcription queues. [Realtime rooms](../apps/web/lib/htmlSdk/Subscriptions.tsx)
+send invalidations through the parent after another authorization check.
+
+The [renewal scheduler](../apps/web/lib/htmlSdk/renewal.ts) refreshes SDK access
+independently of the asset URL. The server verifies the original Supabase user
+and session IDs across token refreshes and checks the HTML version, manifest
+and permissions for active subscriptions. Renewal preserves the iframe and its
+consents and tells subscribers to read again. The server keeps renewal state
+in memory for up to one hour past the SDK deadline so a suspended tab can
+retry when it wakes. A new login or a change to the source HTML or manifest
+requires opening a new preview.
+
+The [in-app log](../apps/web/app/_components/StorageHtmlSdkLog.tsx) and server
+[request summaries](../apps/web/lib/htmlSdk/audit.ts) share request IDs and
+report `session.renew` with the active subscription count. The parent keeps
+the last 100 events for the open preview. It uses [server-resolved table and
+column names](../apps/web/lib/htmlSdk/log.ts) and shares the [row view](../apps/web/app/_components/StorageHtmlSdkRow.tsx)
+with the approval dialog. Write events can show the proposed or saved values,
+including automatic changes. The row snapshot stays out of iframe replies,
+database logs and server summaries. The summaries retain technical IDs.
+Neither log includes row contents from reads, credentials, file contents or
+profile values.
+See [permission tests](../tests/web/html-sdk-dispatch.test.ts),
+[log tests](../tests/web/html-sdk-log.test.tsx),
+[audit tests](../tests/web/html-sdk-audit.test.ts),
+[SDK script tests](../tests/web/html-sdk-client.test.ts),
+[frame tests](../tests/web/html-sdk-bridge.test.tsx) and
+[subscription tests](../tests/web/html-sdk-subscriptions.test.tsx).
 
 [Repository history](../packages/database/src/storage/_utils/repositoryHistory.ts)
 archives the original and sidecars under the file lease. The

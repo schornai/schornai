@@ -28,6 +28,7 @@ meta:
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseCellEditor.tsx"
     - "apps/web/app/(main)/app/automation/_models/getAutomationPageData.ts"
     - "packages/database/src/automation/_schemas.ts"
+    - "apps/web/lib/htmlSdk/tables.ts"
     - "supabase/migrations/20261220150000_automation_database_events.sql"
     - "apps/web/app/(main)/app/automation/_components/AutomationEditorAppearance.tsx"
     - "apps/web/app/_models/currentUserConfigFavorites.ts"
@@ -103,7 +104,7 @@ Im Dialog **Neue Zeile** kannst du zuerst alle Angaben eintragen. Erst **Erstell
 
 Der Chat erhält zusätzlich zur Nachricht die Ereignisart, den Zeitpunkt und die IDs von Datenbank, Tabelle, Zeile und Änderung. Die Automation überträgt keine Zellwerte und erteilt dem Agenten keine Rechte. Für aktuelle Werte gelten die Werkzeuge und Freigaben der jeweiligen Agentenrolle. Die Zeile kann sich bis zum Lesen schon wieder geändert haben. Nach einer Löschung kannst du den Vorgang im [Änderungsverlauf](databases.md#eine-änderung-rückgängig-machen) nachvollziehen, wenn du mindestens Bearbeitungsrechte hast.
 
-Das Rückgängigmachen einer Zeilenänderung zählt als neues Ereignis. Ein unverändert gespeicherter Wert, eine Zeilensperre, Änderungen an Spalten und XRAG-Importe lösen keine Automation aus. Auch Änderungen durch Agenten und externe MCP-Clients können die Automation auslösen. Eine Ausnahme verhindert Schleifen. Hat ein Zeilenereignis einen Chat gestartet, lösen Änderungen des Agenten in diesem Chat keine weiteren Zeilenautomationen aus.
+Das Rückgängigmachen einer Zeilenänderung zählt als neues Ereignis. Ein unverändert gespeicherter Wert, eine Zeilensperre, Änderungen an Spalten und XRAG-Importe lösen keine Automation aus. Auch Änderungen durch Agenten, externe MCP-Clients und HTML-Seiten über das [schorn.ai SDK](documents/sdk.md) können die Automation auslösen. Hat ein Zeilenereignis einen Chat gestartet, lösen Änderungen des Agenten in diesem Chat keine weiteren Zeilenautomationen aus. Das verhindert Schleifen.
 
 Beim Speichern und vor jedem Start wird der Tabellenzugriff geprüft. Verlierst du den Zugriff, bleiben die betreffenden Zeilenereignisse auch im Ausführungsverlauf verborgen.
 

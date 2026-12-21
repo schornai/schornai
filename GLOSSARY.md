@@ -24,6 +24,11 @@ _Avoid_: Agent role for a person's permissions.
 to agents. Conversation files instead belong to an individual chat.
 _Avoid_: Database or unqualified repository when referring to this resource.
 
+**Preview manifest**: The folders, tables and profile fields an HTML preview
+may use on behalf of its viewer. Folder and table entries limit access to
+reading, writing with individual approval, or automatic writing within the
+viewer’s own permissions. The viewer must consent to sharing profile fields.
+
 **File version**: A saved state of a document repository file, including its
 edited text or transcript. Restoring one creates a new current version.
 _Avoid_: Table change for a file version.

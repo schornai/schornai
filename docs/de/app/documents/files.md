@@ -30,6 +30,15 @@ meta:
       "apps/web/app/_components/StorageFilePreview.tsx",
       "apps/web/app/_components/useFileViewPreferences.ts",
       "apps/web/app/_components/StorageHtmlFrame.tsx",
+      "apps/web/app/_components/StorageHtmlSdkApproval.tsx",
+      "apps/web/app/_components/StorageHtmlSdkLog.tsx",
+      "apps/web/app/_components/StorageHtmlSdkRow.tsx",
+      "apps/web/lib/htmlSdk/log.ts",
+      "apps/web/lib/htmlSdk/profile.ts",
+      "apps/web/lib/htmlSdk/dispatch.ts",
+      "apps/web/lib/htmlSdk/manifest.ts",
+      "apps/web/lib/htmlSdk/renewal.ts",
+      "apps/web/lib/htmlSdk/useHtmlSdk.ts",
       "apps/web/app/_actions/storageHtmlPreview.ts",
       "apps/web/app/api/storage-file/preview/[id]/[...path]/route.ts",
       "apps/web/lib/htmlPreview.ts",
@@ -54,8 +63,6 @@ meta:
       "packages/utils/src/getFileTypeLabel.ts",
       "packages/database/src/storage/getDocumentContent.ts",
       "apps/realtime/src/processFile/worker.ts",
-      "scripts/film-dashboard.mjs",
-      "supabase/film-dashboard/dashboard.js",
       "apps/web/app/_components/StorageFileEditor.tsx",
       "apps/web/app/_actions/storageUpdateFileText.ts",
       "apps/web/app/_components/StorageFilePreviewMarkdown.tsx",
@@ -142,14 +149,24 @@ Auf breiten Bildschirmen kannst du Texte in zwei Breiten anzeigen. **Lesebreite*
 
 Bei aktivierter [HTML-Vorschau für Ordner](edit.md#html-vorschau-für-ordner-einrichten) leitet die App direkt zur ersten passenden Startdatei weiter. Die Reihenfolge und die Groß- und Kleinschreibung der Namen zählen. Jeder Ordner einschließlich des Hauptverzeichnisses wird für sich geprüft. Ohne Treffer öffnet sich die Dateiliste.
 
-- **Zur Dateiliste** gelangst du über den Ordnernamen oder **Hauptverzeichnis** rechts in der Reiterleiste. Für einen direkten Link zur Liste hängst du `?preview=off` an die Ordneradresse, etwa `/app/documents/ID/files/Filme?preview=off`. Auch eine ausdrücklich gewählte Ansicht wie `?view=columns` öffnet die Liste.
+- **Zur Dateiliste** gelangst du über den Ordnernamen oder **Hauptverzeichnis** rechts in der Reiterleiste. Für einen direkten Link zur Liste hängst du `?preview=off` an die Ordneradresse, etwa `/app/documents/ID/files/Berichte?preview=off`. Auch eine ausdrücklich gewählte Ansicht wie `?view=columns` öffnet die Liste.
 - **Zur Startdatei** gelangst du über **Vorschau** links neben **Dateien**. In der Dateiliste führt dieser Reiter zur Startdatei des aktuellen Ordners. Unter **Info** und **Volltextsuche** bezieht er sich auf das Hauptverzeichnis.
 
-![Die Vorschau von index.html zeigt die Filmstatistik mit zwölf Filmen aus fünf Genres.](../../assets/datei-html-vorschau.png)
+![Die Vorschau von index.html zeigt eine Aufgabenübersicht mit zwölf Aufgaben, davon fünf erledigt.](../../assets/datei-html-vorschau.png)
 
-Lege die benötigten Dateien im Ordner der HTML-Datei oder in dessen Unterordnern ab. Im Beispiel **Filmdashboard** lädt `index.html` die Dateien `./dashboard.css`, `./dashboard.js` und `./film.svg`. Das Skript ruft mit `fetch("./data/statistics.json")` die Zahlen ab. Solange die Seite sichtbar ist, prüft sie die Datei alle 30 Sekunden. **Statistik neu laden** liest den gespeicherten Stand sofort. Ist die [Automation](../automation.md) **Filmdashboard aktualisieren** aktiviert, startet das Anlegen, Ändern oder Löschen einer Filmzeile einen Chat. Der Agent liest die Filmtabelle und schreibt die aktualisierten Zahlen in die JSON-Datei. Der nächste Abruf zeigt den neuen Stand.
+Lege die benötigten Dateien im Ordner der HTML-Datei oder in dessen Unterordnern ab. Verwende relative Pfade für verlinkte HTML-Seiten, Skripte, Stylesheets, Bilder, Schriftarten und Medien. So kann `index.html` etwa `./style.css` und `./scripts/app.js` laden. Die Vorschau blockiert externe Skripte, Stylesheets und Bilder, direkte Dateiabrufe außerhalb des Startordners, Formularübermittlungen, Pop-ups und die Steuerung der App.
 
-Auch verlinkte HTML-Seiten, JavaScript-Module, Bilder, Schriftarten und Medien können relative Pfade verwenden. Die Vorschau blockiert externe Skripte, Stylesheets und Bilder, Zugriffe auf Dateien außerhalb des Startordners, Formularübermittlungen, Pop-ups und die Steuerung der App. Mit **Neu laden** in der Reiterleiste öffnest du die HTML-Datei erneut. Das erneuert auch die Sitzung zum Nachladen von Dateien, die höchstens 15 Minuten gültig ist.
+Solange du angemeldet bleibst, [erneuert die App den SDK-Zugriff automatisch](sdk.md#automatische-sitzungserneuerung). Die Seite bleibt geöffnet und die Live-Abonnements laufen weiter. Die Adresse zum Nachladen von Dateien über relative Pfade gilt höchstens 15 Minuten. Kann die Seite etwa ein Bild nicht mehr nachladen oder hast du die HTML-Datei oder das Manifest geändert, öffne die Vorschau über **Neu laden** in der Reiterleiste erneut.
+
+### Daten für eine HTML-Seite freigeben
+
+Über das [schorn.ai SDK](sdk.md) kann eine Seite Dateien aus ausgewählten Ordnern und Zeilen aus ausgewählten Tabellen lesen und bearbeiten, Live-Änderungen abonnieren und Transkriptionen starten oder lesen. Die App liefert das Skript `./schornai-sdk.js` selbst aus. In `schornai-manifest.json` neben der HTML-Datei legst du für jedes Ziel fest, ob die Seite nur lesen, vor jeder Änderung fragen oder nach einmaliger Freigabe automatisch schreiben darf. Die [Anleitung für eine eigene Seite](sdk.md#eine-eigene-seite-anlegen) enthält HTML und Manifest zum Kopieren.
+
+Die Seite arbeitet mit deinen aktuellen Rechten. Prüfe bei einer Rückfrage das Ziel und die Änderung im Dialog über der Vorschau. **Einmal erlauben** gilt für den gezeigten Vorgang. **Automatisches Schreiben erlauben?** umfasst nach der Freigabe auch weitere Änderungen und Löschungen am selben Ziel, bis du die Vorschau schließt oder neu lädst. Mit **Ablehnen** verhinderst du die angefragte Aktion.
+
+Eine Seite kann dich außerdem um die Freigabe [einzelner Profilfelder](sdk.md#eigenes-profil-lesen) bitten.
+
+Öffne das [SDK-Protokoll](sdk.md#sdk-protokoll-öffnen) neben **Neu laden**, um die letzten 100 Ereignisse der aktuellen Vorschau zu prüfen. Bei Tabellen siehst du die Namen von Datenbank, Tabelle und betroffenen Spalten. Klappe einen Eintrag für `table.update` auf, um die bisherigen und neuen Werte der Zeile zu vergleichen. Auch automatische Änderungen erscheinen hier. Der Status **Erfolgreich** bestätigt, dass die App die Änderung gespeichert hat.
 
 ### Links aus einem Dashboard öffnen
 
@@ -268,6 +285,6 @@ Bei Ablagedateien liefern etwa `platform_files_list`, `platform_file_read`, `pla
 - `platform_file_restore` stellt anhand der Ablage, des Dateipfads und der Eintrags-ID eine frühere Version oder eine Datei aus dem Papierkorb wieder her. Mindeststufe **Bearbeiter:in** mit Schreibrechten für die Ablage. Die Wiederherstellung aus dem Papierkorb erfordert einen freien Zielpfad und eine noch laufende Frist.
 - `platform_file_transfer` kopiert, verschiebt oder benennt Dateien ab **Bearbeiter:in** um. Erforderlich sind Leserechte an der Quelle und Schreibrechte am Ziel, beim Verschieben auch Schreibrechte an der Quelle. Vorhandene Ziele werden nicht überschrieben.
 
-Die Startdateien und das automatische Öffnen verwaltest du mit `platform_repository_update` ab **Arbeitsplatzadministrator:in** für die betroffene Ablage. Die Auswahl des Dateireiters, die interaktive HTML-Vorschau, die Darstellung im Editor, der Mediaplayer und das Vollbild laufen im Browser und stehen über MCP nicht zur Verfügung. Auch die Lesebreite und die Anordnung im Versionsvergleich speichert der Browser lokal. MCP hat darauf keinen Zugriff.
+Die Startdateien und das automatische Öffnen verwaltest du mit `platform_repository_update` ab **Arbeitsplatzadministrator:in** für die betroffene Ablage. Die HTML-Datei und `schornai-manifest.json` kannst du mit `platform_file_write` ab **Bearbeiter:in** speichern. Die [SDK-Dialoge und Live-Abonnements](sdk.md#zugehörige-mcp-werkzeuge) benötigen die persönliche Vorschau im Browser. Die Auswahl des Dateireiters, die interaktive HTML-Vorschau, die Darstellung im Editor, der Mediaplayer und das Vollbild laufen im Browser und stehen über MCP nicht zur Verfügung. Auch die Lesebreite und die Anordnung im Versionsvergleich speichert der Browser lokal. MCP hat darauf keinen Zugriff.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).

@@ -24,7 +24,6 @@ meta:
       "packages/realtime/src/documents/storage/writeStorageFileText.ts",
       "packages/realtime/src/platform/storageTools.ts",
       "apps/web/app/_components/StorageHistoryDialog.tsx",
-      "scripts/film-dashboard.mjs",
       "apps/realtime/src/chat/tools/documentRepository/storageTransferFile.ts",
     ]
 ---
@@ -62,7 +61,7 @@ Beim Auflisten, Suchen, Lesen und Speichern von Ablagedateien erhält der Agent 
 
 Das Lesewerkzeug liefert den [für die KI verfügbaren Inhalt](../../app/documents/files.md#vorschau-und-dateitypen). Bei HTML, XHTML, CSV und SVG ist das der extrahierte Text. Das Schreibwerkzeug ersetzt dagegen die gesamte Originaldatei und braucht dafür den vollständigen Quelltext. Es akzeptiert Text- und Codedateien bis 1 MiB UTF-8. Extrahierte Inhalte und Transkripte kann es nicht ändern.
 
-Beschränke die Schreibfreigabe auf den benötigten Teil der Ablage. Im Beispiel **Filmdashboard** darf der Agent **Filmstatistik** in den Ordner `/data` schreiben. So kann er `statistics.json` aktualisieren, während die Startseite und die Skripte außerhalb seines Schreibbereichs bleiben.
+Beschränke die Schreibfreigabe auf die Ordner, in denen der Agent Dateien anlegen oder ändern soll. Bewahre HTML-Startseiten und Skripte außerhalb dieser Ordner auf.
 
 Im **Versionsverlauf** der Ablagedatei siehst du bei Änderungen durch den Agenten dessen Namen und die Person, die ihn verwendet hat. Mit Schreibrechten für die Ablage kannst du [zwei Stände vergleichen](../../app/documents/files.md#zwei-dateiversionen-vergleichen) und bei Bedarf [eine frühere Version wiederherstellen](../../app/documents/files.md#eine-frühere-version-wiederherstellen). Das gilt auch bei automatisch freigegebenen Schreibaktionen.
 

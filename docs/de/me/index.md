@@ -8,7 +8,7 @@ meta:
   role_scope: "Eigenes Konto"
   prerequisites: "Für Passwortänderungen: ein lokales Konto; SSO-Passwörter verwaltet der Identitätsanbieter."
   status: "verfügbar"
-  last_verified: "2026-12-01"
+  last_verified: "2026-12-21"
   source_files:
     [
       "apps/web/app/(settings)/me/(main)/page.tsx",
@@ -22,6 +22,8 @@ meta:
       "apps/web/app/_components/LanguageProvider.tsx",
       "apps/web/app/_components/SidebarPanel.tsx",
       "packages/realtime/src/platform/profileTools.ts",
+      "apps/web/lib/htmlSdk/profile.ts",
+      "apps/web/app/_components/StorageHtmlSdkApproval.tsx",
       "packages/database/src/user/replaceProfileAvatar.ts",
     ]
 ---
@@ -41,6 +43,10 @@ meta:
 ## Profilbild ändern
 
 Wähle **Bild hochladen** und eine passende Bilddatei. Das hochgeladene eigene Bild wird als Avatar verwendet. Über **Bild entfernen** und die anschließende Bestätigung entfernst du dieses Bild. Bei einem SSO-Konto kann anschließend wieder das vom Anbieter bereitgestellte Bild erscheinen; ohne Bild verwendet die App eine Ersatzdarstellung.
+
+## Profildaten in einer HTML-Vorschau freigeben
+
+Eine HTML-Seite in einer Dokumentenablage kann über das [schorn.ai SDK](../app/documents/sdk.md#eigenes-profil-lesen) einzelne Felder deines Profils anfordern. Prüfe im Dialog, welche Felder die Seite lesen möchte. Du kannst den Zugriff ablehnen oder für die aktuelle Vorschau erlauben. Die Seite kann dein Profil über das SDK nur lesen. Die Aufrufe siehst du im [SDK-Protokoll](../app/documents/sdk.md#sdk-protokoll-öffnen).
 
 ## Sprache und Hell-/Dunkelmodus
 

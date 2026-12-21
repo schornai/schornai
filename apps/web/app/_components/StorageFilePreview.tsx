@@ -240,6 +240,7 @@ function FileTabs({
   const [fullscreen, setFullscreen] = useState(false);
   const [contained, setContained] = useFileViewPreference("readingWidth");
   const [revision, setRevision] = useState(0);
+  const [sdkToolbar, setSdkToolbar] = useState<HTMLSpanElement | null>(null);
   const draft = useStorageFileDraft(
     storage,
     file.path,
@@ -406,6 +407,9 @@ function FileTabs({
               {contained ? <UnfoldHorizontal /> : <FoldHorizontal />}
             </Button>
           )}
+          {tab === "preview" && html && (
+            <span className="contents" ref={setSdkToolbar} />
+          )}
           {((tab === "preview" && html) || tab === "model") && (
             <Button
               variant="ghost"
@@ -443,6 +447,7 @@ function FileTabs({
                 <StorageHtmlFrame
                   storage={storage}
                   path={file.path}
+                  toolbar={sdkToolbar}
                   className="h-full w-full border-0 bg-white"
                 />
               ) : media ? (

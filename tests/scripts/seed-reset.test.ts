@@ -95,10 +95,10 @@ describe("seed matches application schemas", () => {
   const configs = [...sql.matchAll(/'(\{[^']*\})'/g)].map((match) =>
     JSON.parse(match[1]),
   );
+  const columns = databaseColumnSchema
+    .array()
+    .parse(JSON.parse(sql.split("$columns$")[1]!));
   it("links a valid example table and row to a role requiring write approval", () => {
-    const columns = databaseColumnSchema
-      .array()
-      .parse(JSON.parse(sql.match(/\$columns\$([\s\S]*?)\$columns\$/)![1]));
     columns.forEach(validateColumn);
     validateColumnSet(columns);
     const values = JSON.parse(sql.match(/\$cells\$([\s\S]*?)\$cells\$/)![1]);
@@ -134,6 +134,21 @@ describe("seed matches application schemas", () => {
     expect(sql).toMatch(
       /'a1b00000-0000-4000-8000-000000000056','Filmvorschläge prüfen','[^']+',false,\n\$row_trigger\$/,
     );
+  });
+  it("validates the six additional suggestions against the seeded columns", () => {
+    const columnId = (name: string) => columns.find((c) => c.name === name)!.id;
+    const suggestions = JSON.parse(sql.split("$collection$")[1]!);
+    expect(suggestions).toHaveLength(6);
+    for (const { title, year, genres, watchlist, director } of suggestions) {
+      const values = {
+        [columnId("Titel")]: title,
+        [columnId("Watchlist")]: watchlist,
+        ...(year != null && { [columnId("Jahr")]: year }),
+        ...(genres != null && { [columnId("Genre")]: genres }),
+        ...(director != null && { [columnId("Regie")]: director }),
+      };
+      expect(validateCells(columns, values)).toEqual(values);
+    }
   });
   it("has a valid paused automation example", () => {
     const trigger = automationTriggerSchema.parse(

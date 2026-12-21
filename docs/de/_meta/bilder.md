@@ -15,10 +15,11 @@ meta:
       "tests/visual/playwright.config.mjs",
       "apps/web/.storybook/context-fixtures.ts",
       "apps/web/.storybook/storage-html-preview-fixtures.ts",
-      "apps/web/.storybook/public/film-statistics.html",
       "apps/web/stories/(main)/app/documents/[documentRepositoryId]/_components/DocumentRepositoryEditorSettingsHtmlPreview.DocumentRepositoryEditorSettingsHtmlPreview.stories.tsx",
       "apps/web/stories/(main)/app/documents/[documentRepositoryId]/files/_components/File.File.stories.tsx",
       "apps/web/stories/_components/StorageHistoryDialog.StorageFileHistory.stories.tsx",
+      "apps/web/stories/_components/StorageHtmlSdkApproval.StorageHtmlSdkApproval.stories.tsx",
+      "apps/web/stories/_components/StorageHtmlSdkLog.StorageHtmlSdkLog.stories.tsx",
       "apps/web/stories/_components/StorageVersionDiff.StorageVersionDiff.stories.tsx",
     ]
 ---
@@ -27,7 +28,9 @@ meta:
 
 Die Abbildungen zeigen die deutsche Oberfläche im hellen Modus mit Beispieldaten aus dem lokalen Storybook. Die Bildausschnitte zeigen die beschriebenen Bedienelemente mit einem kleinen Rand.
 
-Die Datenbankabbildungen einschließlich Zeilenereignissen und XRAG-Ersetzung entstanden am 19. und 20. Dezember 2026 in Chromium unter Linux ARM64. Im selben System entstanden die Aufnahmen der Einstellungen für die HTML-Vorschau, der Dateioptionen und des Papierkorbs am 20. Dezember sowie der HTML-Datei und ihres Quelltexts am 21. Dezember 2026, jeweils mit zweifacher Pixeldichte. Die Abbildungen zum Versionsverlauf und Versionsvergleich stammen vom 21. Dezember 2026 aus demselben System. Die übrigen schorn.ai-Abbildungen stammen vom 15. Dezember 2026 aus Chromium auf macOS mit zweifacher Pixeldichte.
+Die Datenbankabbildungen einschließlich Zeilenereignissen und XRAG-Ersetzung entstanden am 19. und 20. Dezember 2026 in Chromium unter Linux ARM64. Im selben System entstanden die Aufnahmen der Einstellungen für die HTML-Vorschau, der Dateioptionen und des Papierkorbs am 20. Dezember sowie der HTML-Datei, ihres Quelltexts, der SDK-Freigabe und des SDK-Protokolls am 21. Dezember 2026, jeweils mit zweifacher Pixeldichte. Die Abbildungen zum Versionsverlauf und Versionsvergleich stammen vom 21. Dezember 2026 aus demselben System. Die übrigen schorn.ai-Abbildungen stammen vom 15. Dezember 2026 aus Chromium auf macOS mit zweifacher Pixeldichte.
+
+Die Aufnahmen der HTML-Vorschau, des Quelltexteditors, des Versionsvergleichs und der SDK-Dialoge verwenden eine Aufgabenliste als Beispieldaten. Die beiden Freigabedialoge zeigen dieselbe Story mit unterschiedlichen Anfragen.
 
 Namen wie „Beispiel“, unbekannte Modelle und Uploadstände stammen aus den Testdaten. Verwende bei der Einrichtung die URLs, Modelle und Arbeitsplätze deiner eigenen Instanz.
 
@@ -57,10 +60,13 @@ Namen wie „Beispiel“, unbekannte Modelle und Uploadstände stammen aus den T
 | [chat-sprachnachricht.png](../assets/chat-sprachnachricht.png)         | `web-chat-voicemessageplayer--transcript`                                                          | Sprachnachricht mit geöffnetem Transkript.                           |
 | [chat-stapel.png](../assets/chat-stapel.png)                           | `web-main-agent-agentid-activityid-chatcomposemessagebatch--default`                               | Stapel mit einer Nachricht.                                          |
 | [chat-websuche.png](../assets/chat-websuche.png)                       | `web-main-agent-agentid-activityid-chatmessageparttoolwebsearch--search`                           | Abgeschlossene Suche mit eingeblendeter Quelle.                      |
-| [datei-html-vorschau.png](../assets/datei-html-vorschau.png)           | `web-main-app-documents-documentrepositoryid-files-file--html`                                     | Vorschau der Datei Filme/index.html mit der Filmstatistik.           |
+| [datei-html-vorschau.png](../assets/datei-html-vorschau.png)           | `web-main-app-documents-documentrepositoryid-files-file--html`                                     | Vorschau von Aufgaben/index.html mit der Aufgabenübersicht.          |
 | [datei-optionen.png](../assets/datei-optionen.png)                     | `web-storageviewoptionsdropdown--repository-menu-opened`                                           | Optionsmenü der Ablage mit Papierkorb.                               |
 | [datei-papierkorb.png](../assets/datei-papierkorb.png)                 | `web-storagehistorydialog--trash`                                                                  | Papierkorb mit Pfad und Frist zur Wiederherstellung.                 |
-| [datei-quelltexteditor.png](../assets/datei-quelltexteditor.png)       | `web-main-app-documents-documentrepositoryid-files-file--source`                                   | Ungespeicherte Änderung in index.html von 12 auf 13 Filme.           |
+| [datei-quelltexteditor.png](../assets/datei-quelltexteditor.png)       | `web-main-app-documents-documentrepositoryid-files-file--source`                                   | Ungespeicherte Änderung in index.html von 12 auf 13 Aufgaben.        |
+| [datei-sdk-freigabe.png](../assets/datei-sdk-freigabe.png)             | `web-storagehtmlsdkapproval--default`                                                              | Rückfrage vor dem Anlegen einer Datei über das SDK.                  |
+| [datei-sdk-zeile.png](../assets/datei-sdk-zeile.png)                   | `web-storagehtmlsdkapproval--default`                                                              | Vorschau vor dem Abhaken einer Aufgabe.                              |
+| [datei-sdk-protokoll.png](../assets/datei-sdk-protokoll.png)           | `web-storagehtmlsdklog--details`                                                                   | Gespeicherte Änderung des Feldes „Erledigt“ im SDK-Protokoll.        |
 | [datei-vergleich.png](../assets/datei-vergleich.png)                   | `web-storageversiondiff--default`                                                                  | Quelltextvergleich zweier Versionen einer HTML-Startdatei.           |
 | [datei-versionen.png](../assets/datei-versionen.png)                   | `web-storagefilehistory--default`                                                                  | Versionsverlauf mit Vergleichen und Wiederherstellen.                |
 | [dateien.png](../assets/dateien.png)                                   | `web-storageview--success`                                                                         | Hauptverzeichnis während eines Uploads.                              |

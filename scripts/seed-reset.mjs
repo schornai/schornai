@@ -126,7 +126,7 @@ export async function main() {
     ),
   );
   console.log(
-    "Die neuen Beispieldaten umfassen Admin demo@aibox.test, den Arbeitsplatz „Lokale Entwicklung“, Qwen3, Nomic Embed, Whisper Tiny, Testagent, Dokumentenablage, Transkriptor und das Filmdashboard mit pausierter Automation.",
+    "Die neuen Beispieldaten umfassen Admin demo@aibox.test, den Arbeitsplatz „Lokale Entwicklung“, Qwen3, Nomic Embed, Whisper Tiny, Testagent, Dokumentenablage, Transkriptor und die Datenbank „Filmabend“ mit Agent und pausierter Automation.",
   );
   console.log(
     "Alle Daten der lokalen Datenbank einschließlich Benutzer, Einstellungen, Chats und Datei-Metadaten werden gelöscht. Migrationen und Seed werden neu eingespielt. Kein Backup wird erstellt.",
@@ -164,16 +164,6 @@ export async function main() {
         ),
     });
     if (completed) {
-      // Storage objects must be uploaded through the API after the SQL reset.
-      // No running web app, worker or model is required for the initial snapshot.
-      const { filmDashboard } = await import("./film-dashboard.mjs");
-      try {
-        await filmDashboard(status, "seed");
-      } catch {
-        throw new Error(
-          "Der Reset wurde ausgeführt. Die Einrichtung des Filmdashboards ist fehlgeschlagen. Prüfe den lokalen Storage-Dienst.",
-        );
-      }
       console.log(
         run(
           "docker",

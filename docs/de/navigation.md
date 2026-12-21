@@ -56,6 +56,7 @@ meta:
 - [Eine Dokumentenablage erstellen](app/documents/new.md)
 - [Eine Dokumentenablage konfigurieren](app/documents/edit.md)
 - [Dateien hochladen, öffnen und organisieren](app/documents/files.md)
+- [schorn.ai SDK für HTML-Seiten](app/documents/sdk.md)
 - [In Dokumenten suchen](app/documents/search.md)
 - [Informationen zu einer Dokumentenablage](app/documents/info.md)
 - [Datenbanken](app/databases.md)

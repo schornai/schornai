@@ -117,40 +117,4 @@ Under `/app/databases`, **Filmabend** contains seven fictional film suggestions.
 Enable the paused **Filmvorschläge prüfen** automation under `/app/automation` to start a chat with that agent whenever someone creates, edits or deletes a suggestion. To prevent loops, edits made in chats started by row events do not trigger further row automations.
 A personal XRAG package contains the demo agent, document repository and transcriber, plus **Filmabend**, its connected agent and the paused row automation. Download it under `/app/xrag/export` and import those three resources together to try the table links in a second workspace. The package excludes model archives.
 
-### Film dashboard
-
-After the confirmed local `npm run seed:reset`, open **Filmdashboard** under
-`/app/documents`. The repository redirects to [`index.html`](supabase/film-dashboard/index.html).
-Its [script](supabase/film-dashboard/dashboard.js) reads `data/statistics.json`
-on load, on refresh and every 30 seconds while visible. The seed includes an
-initial snapshot, so the charts work before the first model run. The dashboard
-shows totals, watchlist size, release years and how many records have a genre,
-director or cast.
-
-Select **Hauptverzeichnis** in the file toolbar to see the files, or append
-`?preview=off` to the folder URL ending in `/files`. **Vorschau** reopens the
-start file. If requests stop working after the preview session expires
-(up to 15 minutes), use **Neu laden** in the file toolbar. See the
-[German file guide](docs/de/app/documents/files.md#html-seiten-und-startdateien).
-
-Configure a tool-capable model for **Filmstatistik**, then enable
-**Filmdashboard aktualisieren** under `/app/automation`. Each creation, edit
-or deletion in **Filmabend → Vorschläge** starts a model chat. The agent
-reads the entire table and writes new totals and a timestamp to
-`data/statistics.json`. Its repository write access is limited to `data/`.
-An external model provider receives the table data and may charge for each
-run. A queued chat still needs to finish writing the file. Check the chat
-and compare the totals with the table if the statistics look stale. The
-dashboard refresh button only reads the last saved snapshot.
-
-On an existing local demo instance, `node scripts/film-dashboard.mjs` installs
-missing dashboard resources without resetting data. It uses the demo workspace
-and the local connection in `apps/realtime/.env`. If **Filmtagebuch** is
-present it uses **Film** and the model configured for **Filmchronist**.
-Otherwise it uses **Filmabend** and the model of **Filmabend planen**.
-This installation enables a newly created automation. Use
-`node scripts/film-dashboard.mjs --run` to queue a model chat for the first
-snapshot and `node scripts/film-dashboard.mjs --status` to compare its totals
-with current rows locally.
-
 See [development setup](docs/development.md) for the local-only seed reset workflow.

@@ -522,5 +522,9 @@
   [
     "apps/web/app/_actions/storageHtmlPreview.ts",
     "apps/web/.storybook/server-mocks/app/_actions/storageHtmlPreview.ts"
+  ],
+  [
+    "apps/web/app/_actions/storageHtmlSdk.ts",
+    "apps/web/.storybook/server-mocks/app/_actions/storageHtmlSdk.ts"
   ]
 ]

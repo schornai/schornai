@@ -14,7 +14,14 @@ meta:
       "apps/web/app/api/auth/access-token/route.ts",
       "apps/web/lib/storageDownloadResponse.ts",
       "apps/web/lib/htmlPreview.ts",
+      "apps/web/lib/htmlSdk/audit.ts",
+      "apps/web/lib/htmlSdk/dispatch.ts",
+      "apps/web/lib/htmlSdk/log.ts",
+      "apps/web/lib/htmlSdk/renewal.ts",
+      "apps/web/lib/htmlSdk/useHtmlSdk.ts",
       "apps/web/app/_components/StorageHtmlFrame.tsx",
+      "apps/web/app/_components/StorageHtmlSdkLog.tsx",
+      "apps/web/app/_components/StorageHtmlSdkRow.tsx",
       "apps/web/app/_components/StorageFilePreview.tsx",
       "apps/proxy/nginx.conf.template",
       "packages/realtime/src/platform/tools.ts",
@@ -104,9 +111,28 @@ in einer Dokumentenablage führt JavaScript in einem isolierten Rahmen aus.
 Die Seite kann unterstützte Dateien aus ihrem Ordner und seinen Unterordnern
 nachladen. Prüfe vor dem Aktivieren einer Startdatei, wer die Seite und
 ihre Skripte ändern darf. Halte die Vorschauadressen vertraulich und nimm
-sie aus Zugriffsprotokollen aus. Die Erstellung der Vorschau und alle
-zugehörigen Abrufe müssen denselben Webprozess erreichen. Nach dessen Neustart
-oder spätestens nach 15 Minuten erneuert **Neu laden** die Sitzung.
+sie aus Zugriffsprotokollen aus. Die Erstellung der Vorschau, alle zugehörigen
+Abrufe und die [Erneuerung der SDK-Sitzung](../app/documents/sdk.md#automatische-sitzungserneuerung)
+müssen denselben Webprozess erreichen. Nach dessen Neustart öffnest du die
+Vorschau mit **Neu laden** erneut.
+
+Die Adresse zum Nachladen von Dateien über relative Pfade gilt höchstens 15 Minuten.
+Die Web-App erneuert den SDK-Zugriff für die laufende Anmeldung automatisch.
+Dabei prüft sie die HTML-Datei, das Manifest und die Rechte für aktive
+Abonnements. Für pausierte Tabs hält der Webprozess die Angaben zur
+Erneuerung bis zu einer Stunde nach Ablauf der SDK-Sitzung im Arbeitsspeicher.
+In der Serverkonsole zeigt `schornai-sdk` unter `session.renew` den Status
+und die Anzahl der aktiven Abonnements. Über die Anfrage-ID ordnest du einen
+Aufruf der offenen Vorschau zu. Die Konsole enthält technische IDs, aber
+keine Zellwerte, Dateiinhalte, Profilwerte oder Anmeldedaten.
+
+Das [SDK-Protokoll der Vorschau](../app/documents/sdk.md#sdk-protokoll-öffnen)
+zeigt die letzten 100 Ereignisse im Browser. Bei Schreibzugriffen auf Tabellen
+kannst du die betroffene Zeile samt bisherigen und neuen Werten sehen, auch
+bei abgelehnten Anfragen und automatischen Änderungen. Prüfe deshalb vor
+dem Teilen eines Bildschirmfotos, welche Daten sichtbar sind. Die Zeilenvorschau
+bleibt im Browser. Die App gibt sie weder an den iframe weiter noch legt
+sie dafür einen Protokolleintrag in der Datenbank an.
 
 Unter **Quelltext** lässt sich das Original von HTML und SVG prüfen. **Markdown
 für KI** zeigt den extrahierten Text. Öffne heruntergeladene Originale nur,
@@ -175,4 +201,4 @@ kompatibel. Siehe [Service und Mac-App](../box-admin/index.md).
 
 ## Zugehörige MCP-Werkzeuge
 
-`platform_repositories_list` zeigt ab **Benutzer:in** mit Lesezugriff die HTML-Einstellungen der zugänglichen Ablagen. `platform_repository_update` benötigt **Arbeitsplatzadministrator:in** und Administratorrechte in den betroffenen Arbeitsplätzen. Es ersetzt die vollständige Konfiguration. `platform_file_download` liefert ab **Benutzer:in** mit Dateizugriff einen 60 Sekunden gültigen Link zum Original. Die interaktive HTML-Vorschau läuft nur im Browser. Weitere Grenzen stehen unter [Plattformzugriff](../agent/edit/plattformzugriff.md#voraussetzungen-und-grenzen).
+`platform_repositories_list` zeigt ab **Benutzer:in** mit Lesezugriff die HTML-Einstellungen der zugänglichen Ablagen. `platform_repository_update` benötigt **Arbeitsplatzadministrator:in** und Administratorrechte in den betroffenen Arbeitsplätzen. Es ersetzt die vollständige Konfiguration. `platform_file_download` liefert ab **Benutzer:in** mit Dateizugriff einen 60 Sekunden gültigen Link zum Original. Die interaktive HTML-Vorschau und die [Erneuerung ihrer SDK-Sitzung](../app/documents/sdk.md#zugehörige-mcp-werkzeuge) sind an die persönliche Browsersitzung gebunden. Weitere Grenzen stehen unter [Plattformzugriff](../agent/edit/plattformzugriff.md#voraussetzungen-und-grenzen).

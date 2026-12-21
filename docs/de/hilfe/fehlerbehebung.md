@@ -18,6 +18,9 @@ meta:
       "apps/web/app/_components/transcription/StorageFilePreviewTranscription.tsx",
       "apps/web/app/_components/StorageBreadcrumbs.tsx",
       "apps/web/lib/htmlPreview.ts",
+      "apps/web/lib/htmlSdk/renewal.ts",
+      "apps/web/lib/htmlSdk/useHtmlSdk.ts",
+      "apps/web/app/_components/StorageHtmlSdkLog.tsx",
       "packages/realtime/src/platform/storageTools.ts",
       "apps/web/lib/RealtimeProvider.tsx",
       "apps/web/lib/RealtimeRoom.tsx",
@@ -72,7 +75,9 @@ Klicke im Pfad über der Seite auf den Ordnernamen oder auf **Hauptverzeichnis**
 
 ## Bilder oder Daten der HTML-Seite fehlen
 
-Wähle in der Reiterleiste **Neu laden**. Die Sitzung für das Nachladen von Dateien gilt höchstens 15 Minuten. Prüfe danach, ob die Dateien im Ordner der geöffneten Seite oder darunter liegen. Kontrolliere die Schreibweise und die [relativen Pfade](../app/documents/files.md#html-seiten-und-startdateien). Externe Skripte und Bilder sind gesperrt.
+**Bilder oder Skripte fehlen.** Wähle in der Reiterleiste **Neu laden**. Die Adresse zum Nachladen von Dateien gilt höchstens 15 Minuten. Prüfe danach, ob die Dateien im Ordner der geöffneten Seite oder darunter liegen. Kontrolliere die Schreibweise und die [relativen Pfade](../app/documents/files.md#html-seiten-und-startdateien). Externe Skripte und Bilder sind gesperrt.
+
+**Ein Dashboard zeigt veraltete Daten.** Bring den Tab in den Vordergrund und prüfe die Verbindung. Die App [erneuert die SDK-Sitzung automatisch](../app/documents/sdk.md#automatische-sitzungserneuerung). Öffne das [SDK-Protokoll](../app/documents/sdk.md#sdk-protokoll-öffnen) und prüfe bei `session.renew` den Status und die Anzahl der Abonnements. Steht dort **Abgelaufen**, prüfe deine Anmeldung und wähle **Neu laden**. Steht bei einem Datenabruf **Abgelehnt**, prüfe die Freigabe und deine Rechte am Ziel.
 
 ## Die Volltextsuche findet nichts
 
@@ -108,4 +113,4 @@ Die lokale Kontoanlage verschickt keine E-Mail. Du benötigst den einmaligen Sch
 
 ## Zugehörige MCP-Werkzeuge
 
-Ab **Benutzer:in** mit Leserechten kannst du mit `platform_files_list` die Namen der Dateien im Ordner prüfen und mit `platform_file_read` den verfügbaren Text oder das Transkript lesen. `platform_file_process` startet ab **Bearbeiter:in** mit Schreibrechten die Verarbeitung in der Ablage erneut. Für zugängliche Aktivitätsdateien gibt es `platform_activity_file_process` ab **Benutzer:in** mit Schreibzugriff. Die HTML-Vorschau und der SRT-Export benötigen einen Browser.
+Ab **Benutzer:in** mit Leserechten kannst du mit `platform_files_list` die Namen der Dateien im Ordner prüfen und mit `platform_file_read` den verfügbaren Text oder das Transkript lesen. `platform_file_process` startet ab **Bearbeiter:in** mit Schreibrechten die Verarbeitung in der Ablage erneut. Für zugängliche Aktivitätsdateien gibt es `platform_activity_file_process` ab **Benutzer:in** mit Schreibzugriff. Die HTML-Vorschau und der SRT-Export benötigen einen Browser. Nur die geöffnete [Vorschau](../app/documents/sdk.md#zugehörige-mcp-werkzeuge) kann ihre SDK-Sitzung erneuern und ihr Protokoll anzeigen.
