@@ -32,6 +32,10 @@ const config: KnipConfig = {
       ignoreDependencies: ["@schornio/aibox-package-service"],
     },
     "apps/transcriber-mac": { ignoreBinaries: ["python3.13"] },
+    // Both internal packages export ./* for direct imports. Check which
+    // subpaths the workspaces use instead of treating all of src as entries.
+    "packages/database": { includeSubpathExports: true },
+    "packages/realtime": { includeSubpathExports: true },
     "packages/xrag": {
       // Standalone tools and the generated installer are invoked outside the import graph.
       entry: [

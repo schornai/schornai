@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "../_shared/_types";
+import type { SupabaseClient } from "../_shared/_types.ts";
 
 export async function isAdmin({ supabase }: { supabase: SupabaseClient }) {
   const { data: claims } = await supabase.auth.getClaims();

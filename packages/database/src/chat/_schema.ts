@@ -18,7 +18,7 @@ import type {
 import { validateUIMessages } from "ai";
 import { z } from "zod/v4";
 
-export const chatRoleDataSchema = z.union([
+const chatRoleDataSchema = z.union([
   z.object({
     currentTry: z.number(),
     state: z.literal("pending"),

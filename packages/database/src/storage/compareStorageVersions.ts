@@ -41,7 +41,7 @@ async function downloadText(
     .asStream();
   if (!data || error) return "unavailable" as const;
   const reader = data.getReader();
-  const chunks: BlobPart[] = [];
+  const chunks: Uint8Array<ArrayBuffer>[] = [];
   let bytes = 0;
   try {
     while (true) {

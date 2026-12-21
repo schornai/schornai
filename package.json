@@ -23,6 +23,7 @@
     "build:app:transcriberMac": "rollup --config apps/transcriber-mac/rollup.config.js && npm run build --workspace apps/transcriber-mac",
     "xrag:bundle": "node ./packages/xrag/update/bundleUpdate.mts",
     "knip": "knip",
+    "typecheck:packages": "npm run typecheck --workspace packages/database --workspace packages/realtime",
     "test:watch": "vitest",
     "test:coverage": "node scripts/test-all.mjs --coverage",
     "test:scope": "node scripts/test-scope.mjs",

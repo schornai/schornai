@@ -12,7 +12,10 @@ it("bounds, deduplicates and validates remote model names without requiring a ke
   const fetcher = vi.fn().mockResolvedValue(
     Response.json({
       data: [
+        null,
         { id: "" },
+        { id: "   " },
+        { id: "invalid\nidentifier" },
         { id: 123 },
         { id: "x".repeat(501) },
         { id: "z", displayName: "Zed" },
@@ -35,15 +38,41 @@ it("bounds, deduplicates and validates remote model names without requiring a ke
   expect(fetcher).toHaveBeenCalledOnce();
 });
 
-it.each([{}, { data: null }, { data: [], has_more: true, last_id: 12 }])(
-  "sanitizes malformed provider catalogs or cursors",
-  async (body) => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(body)));
-    await expect(
-      listExternalModels({ ...input, provider: "antropic" }),
-    ).rejects.toThrow(/^MODEL_DISCOVERY_FAILED$/);
+it.each([
+  ["antropic", {}],
+  ["antropic", { data: null }],
+  ["antropic", { data: [], has_more: true, last_id: 12 }],
+  ["antropic", { data: [], has_more: true }],
+  ["antropic", { data: [], has_more: "false", last_id: "private" }],
+  ["google", { models: {}, nextPageToken: "private" }],
+  ["google", { models: [], nextPageToken: { token: "private" } }],
+  ["openai-compatible", { data: "private" }],
+] as const)(
+  "sanitizes malformed %s catalogs or cursors before sending another request",
+  async (provider, body) => {
+    const fetcher = vi.fn().mockResolvedValue(Response.json(body));
+    vi.stubGlobal("fetch", fetcher);
+    await expect(listExternalModels({ ...input, provider })).rejects.toThrow(
+      /^MODEL_DISCOVERY_FAILED$/,
+    );
+    expect(fetcher).toHaveBeenCalledOnce();
   },
 );
+
+it("ignores unrelated provider metadata on compatible catalogs", async () => {
+  const fetcher = vi.fn().mockResolvedValue(
+    Response.json({
+      data: [{ id: "chat", max_input_tokens: 123, max_context_length: 456 }],
+      has_more: "unknown",
+      last_id: 12,
+    }),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  expect((await listExternalModels(input)).models).toEqual([
+    { id: "chat", name: "chat" },
+  ]);
+  expect(fetcher).toHaveBeenCalledOnce();
+});
 
 it("stops repeated page cursors and drops Google rows without a usable generation ID", async () => {
   const fetcher = vi.fn().mockImplementation(async () =>
@@ -51,6 +80,12 @@ it("stops repeated page cursors and drops Google rows without a usable generatio
       models: [
         { name: "models/no-generation" },
         { supportedGenerationMethods: ["generateContent"] },
+        { name: 123, supportedGenerationMethods: ["generateContent"] },
+        { name: "models/", supportedGenerationMethods: ["generateContent"] },
+        {
+          name: "models/invalid",
+          supportedGenerationMethods: "generateContent",
+        },
         {
           name: "models/chat",
           displayName: "Chat",
@@ -65,6 +100,25 @@ it("stops repeated page cursors and drops Google rows without a usable generatio
     (await listExternalModels({ ...input, provider: "google" })).models,
   ).toEqual([{ id: "chat", name: "Chat" }]);
   expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+it("keeps Google transcription models without generation capabilities", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(
+      Response.json({
+        models: [
+          { name: "models/audio", displayName: 42, inputTokenLimit: "bad" },
+        ],
+      }),
+    ),
+  );
+  const result = await listExternalModels({
+    ...input,
+    provider: "google",
+    modelType: "external_transcription_v1",
+  });
+  expect(result.models).toEqual([{ id: "audio", name: "audio" }]);
 });
 
 it.each([undefined, "invalid-region"])(
@@ -137,6 +191,80 @@ it("filters unusable Bedrock profiles, follows cursors and preserves model displ
   ]);
   expect(fetcher.mock.calls[2][0]).toContain("nextToken=next%2Fprofile");
   expect(fetcher).toHaveBeenCalledTimes(3);
+});
+
+it("keeps valid Bedrock entries and falls back to IDs for malformed display names", async () => {
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({
+        modelSummaries: [
+          null,
+          { modelId: "x".repeat(501), inferenceTypesSupported: ["ON_DEMAND"] },
+          { modelId: "invalid", inferenceTypesSupported: "ON_DEMAND" },
+          {
+            modelId: "model",
+            modelName: 123,
+            inferenceTypesSupported: ["ON_DEMAND"],
+          },
+        ],
+      }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({
+        inferenceProfileSummaries: [
+          null,
+          {
+            status: "ACTIVE",
+            inferenceProfileId: "invalid\nprofile",
+            models: [{ modelArn: "anthropic.chat" }],
+          },
+          {
+            status: "ACTIVE",
+            inferenceProfileId: "wrong-arn",
+            models: [{ modelArn: 123 }],
+          },
+          { status: "ACTIVE", inferenceProfileId: "wrong-models", models: {} },
+          {
+            status: "ACTIVE",
+            inferenceProfileId: "profile",
+            inferenceProfileName: {},
+            models: [{ modelArn: "anthropic.chat" }],
+          },
+        ],
+      }),
+    );
+  vi.stubGlobal("fetch", fetcher);
+  const result = await listExternalModels({
+    ...input,
+    provider: "antropic-aws",
+    region: "eu-west-1",
+  });
+  expect(result.models).toEqual([
+    { id: "model", name: "model" },
+    { id: "profile", name: "profile" },
+  ]);
+});
+
+it("rejects malformed Bedrock cursors before making a subsequent request", async () => {
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ modelSummaries: [] }))
+    .mockResolvedValueOnce(
+      Response.json({
+        inferenceProfileSummaries: [],
+        nextToken: { token: "private" },
+      }),
+    );
+  vi.stubGlobal("fetch", fetcher);
+  await expect(
+    listExternalModels({
+      ...input,
+      provider: "antropic-aws",
+      region: "eu-west-1",
+    }),
+  ).rejects.toThrow(/^MODEL_DISCOVERY_FAILED$/);
+  expect(fetcher).toHaveBeenCalledTimes(2);
 });
 
 it.each(["http-error", "malformed-foundations", "malformed-profiles"])(
@@ -283,6 +411,18 @@ it("does not leak transport error credentials", async () => {
     /^MODEL_DISCOVERY_FAILED$/,
   );
 });
+it.each([200, 403])(
+  "does not leak non-JSON responses with status %i",
+  async (status) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response("private", { status })),
+    );
+    await expect(listExternalModels(input)).rejects.toThrow(
+      /^MODEL_DISCOVERY_FAILED$/,
+    );
+  },
+);
 it.each(externalModelProviders)(
   "constructs a native adapter for %s",
   (provider) => {

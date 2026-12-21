@@ -9,7 +9,7 @@ meta:
   role_scope: "Gesamte Instanz"
   prerequisites: "Registrierte lokale Modelle oder Zugangsdaten für einen unterstützten externen Anbieter."
   status: "verfügbar"
-  last_verified: "2026-12-10"
+  last_verified: "2026-12-21"
   source_files:
     - "apps/web/app/(settings)/_components/Sidebar.tsx"
     - "apps/web/app/_components/SidebarFooter.tsx"
@@ -25,6 +25,8 @@ meta:
     - "apps/web/app/(settings)/models/_components/AddExternalModel.tsx"
     - "apps/web/app/(settings)/models/_actions/addExternalModel.ts"
     - "apps/web/app/(settings)/models/_actions/discoverModels.ts"
+    - "packages/realtime/src/models/listExternalModels.ts"
+    - "packages/realtime/src/platform/settingsTools.ts"
     - "apps/web/app/(settings)/models/new/page.tsx"
     - "apps/web/app/(settings)/models/new/[provider]/page.tsx"
     - "apps/web/app/(settings)/models/_components/ExternalModelForm.tsx"
@@ -78,7 +80,9 @@ Für OpenAI, Azure OpenAI, Mistral, Google und OpenAI-kompatible Endpunkte wähl
 - **Externes Embedding-Modell**. Wähle die vom Modell unterstützte Vektordimension (384, 768, 1024 oder 1536). Diese Größe gilt für Indexierung und Suche und wird beim Anlegen festgelegt. In der [Dokumentenablage](../app/documents/edit.md) kannst du das Modell für die semantische Suche auswählen. Der Anbieter erhält beim Indexieren Textabschnitte und bei einer semantischen Suche den Suchtext.
 - **Externes Transkriptionsmodell**. Wähle es in den [Transkriptor-Einstellungen](../app/transcribe/edit.md). Der Realtime-Server extrahiert die Tonspur und sendet sie mit den konfigurierten Erkennungshinweisen an den Anbieter. Dies funktioniert auch für Sprachnachrichten und ohne lokalen Whisper-Worker. Es gelten die Datei- und Laufzeitgrenzen des Anbieters.
 
-Gib auf der Einrichtungsseite einen Anzeigenamen und die Zugangsdaten ein. Unter dem API-Schlüssel steht die Modellkennung. Nach Eingabe des Schlüssels wird die Modellliste automatisch geladen; **Modelle laden** startet einen erneuten Abruf. Im Suchfeld kannst du die geladenen Modelle filtern und auswählen. Für eine eigene Kennung wählst du den Eintrag **„… verwenden“**. Du kannst jederzeit eine Kennung manuell eingeben, auch wenn der Anbieter keinen Katalog bereitstellt oder der Abruf fehlschlägt.
+Gib auf der Einrichtungsseite einen Anzeigenamen und die Zugangsdaten ein. Unter dem API-Schlüssel steht die Modellkennung. Nach Eingabe des Schlüssels lädt die App die Modellliste automatisch. **Modelle laden** startet einen erneuten Abruf. Im Suchfeld kannst du die geladenen Modelle filtern und auswählen.
+
+Einträge ohne gültige Kennung überspringt die App. Fehlt ein gültiger Anzeigename, siehst du die Modellkennung. Liefert der Anbieter eine fehlerhafte Katalogseite, schlägt der Abruf fehl. Du kannst die Kennung auch manuell eingeben und **„… verwenden“** wählen.
 
 - **OpenAI-kompatibel:** HTTPS-Basis-URL inklusive Versionspfad, zum Beispiel `https://api.example.com/v1`. Ein API-Schlüssel ist optional, wenn der Endpunkt keine Authentifizierung verlangt.
 - **Azure OpenAI:** Basis-URL `https://RESOURCE.openai.azure.com/openai/v1`, API-Schlüssel und der Name deiner Bereitstellung. Der allgemeine Modellkatalog liefert keine Liste der eigenen Bereitstellungen; deshalb wird der Name manuell eingegeben.
@@ -120,7 +124,7 @@ Als globale Administrator:in kannst du auf der Detailseite jedes Modells den **A
 - `platform_models_list` liefert ab Stufe **Benutzer:in** die lesbaren Modellmetadaten einschließlich der Modell-ID. `includeConnectionDetails: true` ergänzt die Verbindungseinstellungen externer Modelle und erfordert globale Administratorrechte und die Stufe **Globale:r Administrator:in**. Direkte MCP-Clients mit dieser Freigabe erhalten die Verbindungsdetails standardmäßig. API-Schlüssel und HTTP-Header bleiben privat.
 - `platform_xrag_export` liefert für `kind: "model"` und die Modell-ID einen zehn Minuten gültigen Downloadlink. `platform_xrag_saved_package_add` nimmt dieselbe Auswahl in ein eigenes Paket auf. Beide Werkzeuge erfordern mindestens **Arbeitsplatzadministrator:in** und Zugriff auf das lokale Modell. Der Export nutzt installierte Modelldateien auf dem Core-Host oder ein veröffentlichtes Modellarchiv.
 - `platform_xrag_saved_package_export` startet ab Stufe **Arbeitsplatzadministrator:in** einen Hintergrundauftrag für das eigene Paket. Mit `platform_xrag_export_jobs` prüfst du den Fortschritt, mit `platform_xrag_export_download` erhältst du einen Link zum fertigen Gesamtarchiv. Der Download setzt weiterhin Zugriff auf die enthaltenen Ressourcen voraus.
-- `platform_models_discover`: Verfügbare Modelle eines Providers ermitteln. Mindeststufe: **Globale:r Administrator:in**.
+- `platform_models_discover` ermittelt die verfügbaren Modelle eines Anbieters. Es gelten dieselben Prüfungen für Katalogseiten und Modelle wie in der App. Du brauchst die Stufe **Globale:r Administrator:in** und globale Administratorrechte.
 - `platform_model_create`: Externes Modell registrieren. Mindeststufe: **Globale:r Administrator:in**.
 - `platform_model_connection_update`: Modellverbindung ändern. Mindeststufe: **Globale:r Administrator:in**.
 - `platform_model_metadata_update`: Modellname und Beschreibung ändern. Mindeststufe: **Globale:r Administrator:in**.

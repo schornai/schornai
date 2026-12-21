@@ -29,7 +29,8 @@
     "guarded-fetch": "0.3.0",
     "mathjs": "15.3.0",
     "xrag": "*",
-    "yjs": "^13.6.33"
+    "yjs": "^13.6.33",
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
     "@supabase/supabase-js": "2.120.1"
@@ -41,6 +42,7 @@
     "directory": "packages/realtime"
   },
   "scripts": {
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit --incremental false"
   }
 }

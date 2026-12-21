@@ -45,9 +45,7 @@ export const taskCoordinatorRequestSchema = z.intersection(
     }),
   ]),
 );
-export type TaskCoordinatorRequest = z.infer<
-  typeof taskCoordinatorRequestSchema
->;
+type TaskCoordinatorRequest = z.infer<typeof taskCoordinatorRequestSchema>;
 type WithoutEnvelope<T> = T extends unknown
   ? Omit<T, "requestId" | "protocol">
   : never;

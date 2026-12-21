@@ -465,6 +465,8 @@ excluded. Follow that policy before assuming a live document survives a restart.
   defines discovery and test aliases. The [test CI workflow](../.github/workflows/test.yml)
   adds coverage gates and production builds. Use the [testing guide](testing.md)
   when reproducing a failing validation layer locally.
+- [`npm run typecheck:packages`](testing.md#package-type-checks) checks the entire
+  database and realtime packages, including files the app builds never import.
 - [`npm run knip`](../knip.ts) checks unused code and dependency declarations in
   a separate CI job. Read the [testing guide](testing.md#unused-code-and-dependencies)
   when maintaining dynamic entry points or reviewing findings.

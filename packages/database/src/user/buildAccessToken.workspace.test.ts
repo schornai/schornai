@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildAccessToken } from "./buildAccessToken";
-import { database } from "../../../../tests/helpers/supabase";
-import type { AccessTokenWebhookBody } from "./_types";
-import type { SupabaseClient } from "../_shared/_types";
+import type { AccessTokenWebhookBody } from "./_types.ts";
+import type { SupabaseClient } from "../_shared/_types.ts";
+import { buildAccessToken } from "./buildAccessToken.ts";
+import { database } from "../../../../tests/helpers/supabase.ts";
 
 const payload = {
   user_id: "u1",
