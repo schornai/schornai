@@ -83,7 +83,7 @@ function setup(
 ) {
   const reader = database({
     workspace_databases: { data: { organization_id: "workspace", revision } },
-    database_tables: { data: { columns } },
+    database_tables: { data: { columns, own_rows_only: false } },
     database_rows: { data: [{ id: rowId, values }] },
   });
   const admin = database({ database_changes: { data: entries } });
@@ -105,6 +105,36 @@ function setup(
 }
 
 describe("database change history", () => {
+  it.each([true, false])(
+    "keeps history visible but prevents editors from undoing protected rows (own rows %s)",
+    async (ownRowsOnly) => {
+      const { options, tables, history, rpc } = setup();
+      tables.database_tables.maybeSingle.mockResolvedValue({
+        data: {
+          columns: [title],
+          own_rows_only: ownRowsOnly,
+          editors_read_only: true,
+        },
+      });
+      const editor = {
+        ...options,
+        claims: [{ organization_id: "workspace", role: "editor" as const }],
+      };
+      await expect(undoDatabaseChange(request, editor)).rejects.toThrow(
+        "NOT_AUTHORIZED",
+      );
+      expect(history.select).not.toHaveBeenCalled();
+      expect(rpc).not.toHaveBeenCalled();
+      expect(
+        await getDatabaseChanges({ ...target, scope: "rows" }, editor),
+      ).toHaveLength(1);
+      if (ownRowsOnly)
+        expect(history.eq).toHaveBeenCalledWith("row_owner_id", userId);
+      else expect(history.eq).not.toHaveBeenCalledWith("row_owner_id", userId);
+      await undoDatabaseChange(request, options);
+      expect(rpc.mock.lastCall![1]).toMatchObject({ p_workspace_admin: true });
+    },
+  );
   it("limits history to authorized editors and the requested table before using service access", async () => {
     const { options, tables } = setup();
     await expect(
@@ -171,6 +201,85 @@ describe("database change history", () => {
     expect(history.range).toHaveBeenCalledWith(0, 49);
   });
 
+  it("uses row ownership for restricted history, including changes by administrators and deleted rows", async () => {
+    const { options, history, tables, rpc } = setup([
+      {
+        ...entry,
+        operation: "delete",
+        user_id: crypto.randomUUID(),
+        user_name: "Administrator",
+      },
+    ]);
+    options.claims = [
+      { organization_id: "other", role: "workspace-admin" },
+      { organization_id: "workspace", role: "editor" },
+    ];
+    tables.database_tables.maybeSingle.mockResolvedValue({
+      data: { columns: [title], own_rows_only: true },
+    });
+    const result = await getDatabaseChanges(
+      { ...target, scope: "rows", offset: 10, limit: 5 },
+      options,
+    );
+    expect(result[0]).toMatchObject({
+      operation: "delete",
+      userName: "Administrator",
+    });
+    expect(history.select.mock.calls[0][0]).toContain(
+      "database_tables!inner(database_id,own_rows_only)",
+    );
+    expect(history.eq).toHaveBeenCalledWith(
+      "database_tables.database_id",
+      target.databaseId,
+    );
+    expect(history.eq).toHaveBeenCalledWith(
+      "database_tables.own_rows_only",
+      true,
+    );
+    expect(history.eq).toHaveBeenCalledWith("row_owner_id", userId);
+    expect(history.eq).not.toHaveBeenCalledWith("user_id", userId);
+    expect(history.range).toHaveBeenCalledWith(10, 14);
+    expect(tables.database_rows.select).not.toHaveBeenCalled();
+    history.eq.mockClear();
+    await undoDatabaseChange(request, options);
+    expect(history.eq).toHaveBeenCalledWith("row_owner_id", userId);
+    expect(rpc.mock.lastCall![1]).toMatchObject({
+      p_workspace_admin: false,
+      p_user_id: userId,
+    });
+    await getDatabaseChanges(target, options);
+    expect(history.or).toHaveBeenCalledWith(
+      `operation.eq.columns,row_owner_id.eq.${userId}`,
+    );
+    history.eq.mockClear();
+    history.or.mockClear();
+    await getDatabaseChanges({ ...target, scope: "columns" }, options);
+    expect(history.eq).toHaveBeenCalledWith("operation", "columns");
+    expect(history.eq).not.toHaveBeenCalledWith("row_owner_id", userId);
+    expect(history.or).not.toHaveBeenCalled();
+  });
+  it("requires the shared setting to still hold for unfiltered editor history and leaves admins unrestricted", async () => {
+    const { options, tables, history } = setup();
+    const editor = {
+      ...options,
+      claims: [{ organization_id: "workspace", role: "editor" as const }],
+    };
+    await getDatabaseChanges({ ...target, scope: "rows" }, editor);
+    expect(history.eq).toHaveBeenCalledWith(
+      "database_tables.own_rows_only",
+      false,
+    );
+    expect(history.eq).not.toHaveBeenCalledWith("row_owner_id", userId);
+    tables.database_tables.maybeSingle.mockResolvedValue({
+      data: { columns: [title], own_rows_only: true },
+    });
+    for (const claims of [options.claims, "admin" as const]) {
+      await getDatabaseChanges(target, { ...options, claims });
+    }
+    expect(history.or).not.toHaveBeenCalled();
+    expect(history.eq).not.toHaveBeenCalledWith("row_owner_id", userId);
+  });
+
   it("allows writes and undo from older chats with non-UUID activity IDs", async () => {
     const { options, rpc } = setup();
     options.activityId = "legacyChatId";
@@ -216,6 +325,7 @@ describe("database change history", () => {
       p_row_id: rowId,
       p_undo_of: changeId,
       p_operation: "undo",
+      p_workspace_admin: true,
       p_columns: [title],
     });
     rpc.mockResolvedValue({ error: { message: "DATABASE_ROW_LOCKED" } });

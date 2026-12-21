@@ -11,6 +11,7 @@ import { getResourceIdentity } from "./getResourceIdentity.ts";
 import { serializeResource } from "./resource.ts";
 import {
   maxTableBytes,
+  serializeTables,
   snapshotTables,
   tableFile,
   validateSnapshot,
@@ -42,7 +43,7 @@ export async function getDatabaseExport(
       return { tableId, path, file };
     },
   );
-  const bytes = Buffer.from(JSON.stringify(snapshot.tables));
+  const bytes = serializeTables(snapshot.tables);
   if (bytes.length > maxTableBytes) throw new Error("XRAG_ARCHIVE_LIMIT");
   const origin = await getResourceIdentity(
     "database",

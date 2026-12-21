@@ -144,6 +144,7 @@ function columnDisplay(
   tables: DatabaseTable[],
   locale: string,
   checkboxLabels: [string, string],
+  unavailable = "—",
 ): (value: CellValue | undefined) => string {
   const formatNumber = isNumeric(column.type)
     ? numberFormatter(column, locale)
@@ -189,7 +190,7 @@ function columnDisplay(
             : `${value}T00:00:00Z`,
         ),
       );
-    return links?.get(value) ?? value;
+    return links ? (links.get(value) ?? unavailable) : value;
   };
 }
 
@@ -204,6 +205,7 @@ export function tableDisplay(
   locale: string,
   checkboxLabels: [string, string],
   layout = columnLayout(table.columns),
+  unavailable?: string,
 ) {
   const { byId, dateByTime, merged, items } = displayedLayout(
     table.columns,
@@ -224,7 +226,7 @@ export function tableDisplay(
   const formatters = new Map(
     table.columns.map((column) => [
       column.id,
-      columnDisplay(column, tables, locale, checkboxLabels),
+      columnDisplay(column, tables, locale, checkboxLabels, unavailable),
     ]),
   );
   const collator = new Intl.Collator(locale, { numeric: true });

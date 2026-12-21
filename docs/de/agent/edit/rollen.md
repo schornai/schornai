@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Eine Aufgabenbeschreibung und bei abweichender Modellauswahl ein verfügbares Sprachmodell."
   status: "verfügbar"
-  last_verified: "2026-12-20"
+  last_verified: "2026-12-21"
   source_files:
     [
       "apps/web/app/(main)/agent/_components/AgentEditorRole.tsx",
@@ -17,6 +17,8 @@ meta:
       "apps/web/app/(main)/agent/_components/AgentEditorRoleDatabaseMounts.tsx",
       "apps/web/app/(main)/agent/_components/AgentInfoRoleDatabases.tsx",
       "apps/realtime/src/chat/tools/database/tools.ts",
+      "supabase/migrations/20261221172441_database_row_ownership.sql",
+      "supabase/migrations/20261221175316_database_editor_write_protection.sql",
       "packages/database/src/agent/requireDatabaseMounts.ts",
       "packages/database/src/xrag/resource.ts",
       "packages/database/src/xrag/resolveDatabaseReferences.ts",
@@ -78,7 +80,7 @@ Die Reiter und die Rollenübersicht zeigen Chat Support, Taschenrechner und Plat
 
 Für ein Filmtagebuch kannst du etwa **Film** zum Nachschlagen mit **Nur lesen** verbinden und für **Kritik** die Einstellung **Vor Änderungen nachfragen** wählen. Bitte den Agenten im Prompt, den Film zuerst zu suchen, bei mehrdeutigen Treffern nachzufragen und die Kritik über die gefundene Zeilen-ID mit dem Film zu verknüpfen.
 
-Maßgeblich sind immer auch deine Rechte im Arbeitsplatz der Datenbank. Als **Benutzer:in** kannst du lesen, ab **Bearbeiter:in** auch schreiben. Gesperrte Zeilen kann der Agent weder ändern noch löschen. Das Ändern der Tabellenstruktur und das Übertragen von Dateien gehören nicht zu diesen Rollenwerkzeugen. Bei Anhängen sieht der Agent die gespeicherten Dateiangaben.
+Maßgeblich sind immer auch deine Rechte im Arbeitsplatz der Datenbank. Als **Benutzer:in** kannst du lesen, ab **Bearbeiter:in** ohne Schreibschutz auch schreiben. Bei **Schreibschutz für Bearbeiter:innen** kann der Agent nur im Auftrag einer Person mit Administrationsrechten schreiben. Auch eine bestätigte Rückfrage lässt den Schreibschutz bestehen. Bei [Nur eigene Zeilen](../../app/databases.md#den-zeilenzugriff-festlegen) sieht der Agent für Benutzer:innen und Bearbeiter:innen nur deren eigene Zeilen. Auch **Alle aktuellen und künftigen Tabellen** erweitert den Zeilenzugriff nicht. Neu angelegte Zeilen gehören der Person im Chat. Gesperrte Zeilen kann der Agent weder ändern noch löschen. Das Ändern der Tabellenstruktur und das Übertragen von Dateien gehören nicht zu diesen Rollenwerkzeugen. Bei Anhängen sieht der Agent die gespeicherten Dateiangaben.
 
 Sobald eine Verbindung besteht, ersetzen diese Regeln für die Rolle die Datenbankwerkzeuge des [Plattformzugriffs](plattformzugriff.md). Bevor die Rolle über den Plattformzugriff eine Nachricht sendet oder einen fehlgeschlagenen Chat fortsetzt, fragt sie nach. Der beauftragte Agent kann andere Tabellenrechte haben. **Verbindung entfernen** löscht nach Bestätigung und Speichern nur die Verbindung. Entfernst du die letzte, können die allgemeinen Plattformrechte der Rolle wieder Zugriff auf weitere Datenbanken erlauben.
 
@@ -114,7 +116,7 @@ Eine gute Kontrolle ist ein neuer Chat mit einer passenden und einer unpassenden
 
 `platform_agent_create` und `platform_agent_update` speichern Datenbankverbindungen ab Stufe **Arbeitsplatzadministrator:in** mit Administrationsrechten im betroffenen Arbeitsplatz und Lesezugriff auf die gewählten Datenbanken und Tabellen. Jeder Eintrag unter `roles[].databaseMounts` enthält eine eindeutige `id`, die `databaseId` und eine `permission` mit dem Wert `read-only`, `confirm-write` oder `write`. Eine optionale `tableId` begrenzt den Zugriff auf eine Tabelle. Ohne sie gilt die Regel für die ganze Datenbank.
 
-Die rolleninternen Werkzeuge `database-list` und `database-read` lesen die freigegebene Struktur und Zeilen ab **Benutzer:in**. `database-add-row`, `database-update-row` und `database-delete-row` legen ab **Bearbeiter:in** je eine Zeile an, ändern oder löschen sie. Die Rollenregel kann dies weiter einschränken. Externe MCP-Clients verwenden dafür die [Plattformwerkzeuge für Datenbanken](../../app/databases.md) mit ihrer eigenen OAuth-Zustimmung.
+Ab **Benutzer:in** zeigt `database-list` die freigegebene Tabellenstruktur mit `ownRowsOnly` und `editorsReadOnly`. `database-read` liest die zugänglichen Zeilen. `database-add-row`, `database-update-row` und `database-delete-row` legen ab **Bearbeiter:in** je eine Zeile an, ändern oder löschen sie. Die Rollenregel kann dies weiter einschränken. Externe MCP-Clients verwenden dafür die [Plattformwerkzeuge für Datenbanken](../../app/databases.md) mit ihrer eigenen OAuth-Zustimmung.
 
 `platform_agent_get` liest die zugängliche Agentenkonfiguration ab Stufe **Benutzer:in**. `platform_agent_update` speichert Rollen einschließlich `toolCalculator` und `toolChatAwareness` ab Stufe **Arbeitsplatzadministrator:in**; erforderlich sind Administratorrechte im bisherigen und im Zielarbeitsplatz.
 

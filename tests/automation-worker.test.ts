@@ -103,6 +103,14 @@ beforeEach(() => {
   io.client.mockResolvedValue({});
 });
 const execute = () => runAutomation(job, new AbortController().signal, options);
+function eventClient(visible: boolean) {
+  const query = {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    maybeSingle: vi.fn(async () => ({ data: visible ? { id } : null })),
+  };
+  return { from: vi.fn(() => query), query };
+}
 const target = { databaseId: id, tableId: crypto.randomUUID() };
 const databaseTrigger = {
   ...target,
@@ -117,7 +125,7 @@ const change = {
 it.each(databaseTrigger.events)(
   "submits only trusted row identifiers for a %s event",
   async (type) => {
-    const userClient = { id: "owner" };
+    const userClient = eventClient(true);
     io.client.mockResolvedValue(userClient);
     io.definition.mockResolvedValue({
       ...definition,
@@ -129,6 +137,8 @@ it.each(databaseTrigger.events)(
       event: { ...event, cells: ["secret"], path: "malicious" },
     });
     await execute();
+    expect(userClient.from).toHaveBeenCalledWith("automation_runs");
+    expect(userClient.query.eq).toHaveBeenCalledWith("id", id);
     expect(io.columns).toHaveBeenCalledWith(databaseTrigger, {
       supabase: userClient,
     });
@@ -141,6 +151,19 @@ it.each(databaseTrigger.events)(
     expect(io.finish).toHaveBeenCalledWith(id, "queued", options);
   },
 );
+it("does not submit a queued event when its row became private", async () => {
+  const client = eventClient(false);
+  io.client.mockResolvedValue(client);
+  io.definition.mockResolvedValue({ ...definition, trigger: databaseTrigger });
+  io.begin.mockResolvedValue({
+    ...run,
+    event: { type: "deleted", ...target, ...change },
+  });
+  await execute();
+  expect(client.query.eq).toHaveBeenCalledWith("id", id);
+  expect(io.send).not.toHaveBeenCalled();
+  expect(io.finish).toHaveBeenCalledWith(id, "failed", options);
+});
 it.each([
   { databaseId: crypto.randomUUID() },
   { tableId: crypto.randomUUID() },
@@ -148,6 +171,7 @@ it.each([
   { type: "manual" },
   { rowId: "not-an-id" },
 ])("rejects out-of-scope database event %j", async (overrides) => {
+  io.client.mockResolvedValue(eventClient(true));
   io.definition.mockResolvedValue({
     ...definition,
     trigger: { ...databaseTrigger, events: ["created"] },

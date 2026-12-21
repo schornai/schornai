@@ -49,6 +49,7 @@ export type DatabaseChange = {
 };
 export type DatabaseRow = {
   id: string;
+  owner?: { userId: string; name: string };
   values: Record<string, CellValue>;
   lock?: {
     userId: string;
@@ -60,10 +61,12 @@ export type DatabaseRow = {
 export type DatabaseTable = {
   id: string;
   name: string;
+  editorsReadOnly?: boolean;
+  ownRowsOnly?: boolean;
   columns: DatabaseColumn[];
   rows: DatabaseRow[];
 };
 export type WorkspaceDatabase = DatabaseSummary & { tables: DatabaseTable[] };
 export type DatabaseCatalog = (DatabaseSummary & {
-  tables: Pick<DatabaseTable, "id" | "name">[];
+  tables: Pick<DatabaseTable, "id" | "name" | "editorsReadOnly">[];
 })[];

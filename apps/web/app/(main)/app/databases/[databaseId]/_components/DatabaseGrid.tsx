@@ -40,6 +40,7 @@ import {
   StarHalf,
   Timer,
   Type,
+  UserRound,
   X,
 } from "lucide-react";
 import type {
@@ -48,6 +49,7 @@ import type {
   DatabaseTable,
   WorkspaceDatabase,
 } from "@schornio/aibox-package-database/database/_types";
+import { DatabaseCellEditor, DatabaseNewRow } from "./DatabaseCellEditor";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -87,9 +89,9 @@ import { ButtonAction } from "@schornio/aibox-package-ui/components/button-actio
 import type { ColumnLayout } from "@schornio/aibox-package-database/config/viewPreferences";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
 import { ContainerTable } from "@schornio/aibox-package-ui/components/container-table";
-import { DatabaseCellEditor, DatabaseNewRow } from "./DatabaseCellEditor";
 import { DatabaseColumnEditor } from "./DatabaseColumnEditor";
 import { DatabaseColumnView } from "./DatabaseColumnView";
+import { DatabaseRowAccess } from "./DatabaseRowAccess";
 import { MarkdownProse } from "@schornio/aibox-package-ui/components/markdown-prose";
 import type { Preferences } from "@/lib/groupSortView/types";
 import { cn } from "@schornio/aibox-package-ui/lib/utils";
@@ -310,7 +312,7 @@ const defaultView = { group: "none", sort: "none:asc" };
 export function DatabaseGrid({
   database,
   table,
-  canWrite,
+  canWrite: canEditWorkspace,
   canConfigure,
   preferences,
 }: {
@@ -321,6 +323,7 @@ export function DatabaseGrid({
   preferences?: Preferences;
 }) {
   const { t, i18n } = useT("databaseTable");
+  const canWrite = canConfigure || (canEditWorkspace && !table.editorsReadOnly);
   const [draft, setDraft] = useState<ColumnLayout>();
   const saved = columnLayout(table.columns, preferences?.columns);
   const layout = draft ? columnLayout(table.columns, draft) : saved;
@@ -338,6 +341,7 @@ export function DatabaseGrid({
     i18n.language,
     [t("labelNo"), t("labelYes")],
     layout,
+    t("labelUnavailable"),
   );
   const allHidden = !columns.length && table.columns.length > 0;
   const list = useGroupSortView(
@@ -400,7 +404,7 @@ export function DatabaseGrid({
       });
   });
   useEffect(() => () => cancel(), []);
-  const width = columns.length + 2;
+  const width = columns.length + (table.ownRowsOnly ? 3 : 2);
   const attachmentsUrl = `/api/databases/${database.id}/${table.id}/attachments`;
   const rowNumbers = new Map(
     table.rows.map(({ id }, index) => [id, index + 1]),
@@ -413,6 +417,16 @@ export function DatabaseGrid({
           layout={layout}
           onApply={setDraft}
         />
+        <DatabaseRowAccess
+          databaseId={database.id}
+          table={table}
+          canConfigure={canConfigure}
+        />
+        {canConfigure && table.ownRowsOnly && (
+          <span className="text-muted-foreground text-sm">
+            {t("descriptionAdminRowAccess")}
+          </span>
+        )}
         {(!list.isUserPreferences || layoutChanged) && (
           <>
             <ButtonAction
@@ -451,6 +465,17 @@ export function DatabaseGrid({
           <TableHeader>
             <TableRow className="bg-muted/50">
               <TableHead className="w-14 text-center">#</TableHead>
+              {table.ownRowsOnly && (
+                <TableHead
+                  className="border-s px-3"
+                  title={t("descriptionOwner")}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <UserRound className="size-4" aria-hidden />
+                    {t("labelOwner")}
+                  </span>
+                </TableHead>
+              )}
               {columns.map(({ column: item }) => (
                 <ColumnHeader
                   key={item.id}
@@ -532,6 +557,20 @@ export function DatabaseGrid({
                         rowNumbers.get(row.id)
                       )}
                     </TableCell>
+                    {table.ownRowsOnly && (
+                      <TableCell className="max-w-56 border-s px-3 py-2.5 wrap-anywhere whitespace-normal">
+                        {row.owner?.name &&
+                        row.owner.name !== row.owner.userId ? (
+                          <bdi>{row.owner.name}</bdi>
+                        ) : (
+                          <span className="text-muted-foreground">
+                            {t(
+                              row.owner ? "labelUnknownOwner" : "labelNoOwner",
+                            )}
+                          </span>
+                        )}
+                      </TableCell>
+                    )}
                     {columns.map(({ column: item, editor }) => {
                       const text = preview(item.id, row);
                       const active =
@@ -621,7 +660,7 @@ export function DatabaseGrid({
           )}
         </Table>
       </ContainerTable>
-      {newRow && (
+      {canWrite && newRow && (
         <DatabaseNewRow
           database={database}
           tableId={table.id}
@@ -629,7 +668,7 @@ export function DatabaseGrid({
           onClose={() => setNewRow(undefined)}
         />
       )}
-      {column && (
+      {canConfigure && column && (
         <DatabaseColumnEditor
           database={database}
           table={table}
@@ -643,7 +682,7 @@ export function DatabaseGrid({
           }}
         />
       )}
-      {edit && (
+      {canWrite && edit && (
         <DatabaseCellEditor
           {...edit}
           database={database}
@@ -659,7 +698,7 @@ export function DatabaseGrid({
           }}
         />
       )}
-      {removal && (
+      {canWrite && removal && (
         <AlertDialog
           open
           onOpenChange={(open) => {

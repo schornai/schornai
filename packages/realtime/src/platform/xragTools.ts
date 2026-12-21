@@ -70,7 +70,7 @@ export function addXRAGTools(
       })
     : packageObjectSchema;
   const databaseImport =
-    "Database references in agent roles and automation triggers require the matching database and tables in this import or the target workspace. Confirming a database replacement discards all destination tables, rows, attachments and change history.";
+    "Database references in agent roles and automation triggers require the matching database and tables in this import or the target workspace. Confirming a database replacement discards all destination tables, rows, attachments and change history. Tables keep their ownRowsOnly and editorsReadOnly settings. Imported rows have no owner and are visible only to administrators in private tables.";
   function download<T extends { url: string }>(file: T) {
     return { ...file, url: context.xragDownloadUrl?.(file.url) ?? file.url };
   }
@@ -148,7 +148,7 @@ export function addXRAGTools(
   );
   add(
     "platform_xrag_export",
-    "Export an authorized resource or local model. Document repositories include files. Databases include all current tables, rows, links and attachments. Use the local database ID from platform_databases_list. Roles with table grants cannot export individual databases. Linked resources are references only. Use a saved package for connected objects. Activity-bound triggers cannot be transferred. Optionally include directly referenced local models. External models remain provider/model ID references. Download links expire after ten minutes.",
+    "Export an authorized resource or local model. Document repositories include files. Databases include all current tables, rows, links and attachments, including private rows. Row ownership is omitted. Use the local database ID from platform_databases_list. Roles with table grants cannot export individual databases. Linked resources are references only. Use a saved package for connected objects. Activity-bound triggers cannot be transferred. Optionally include directly referenced local models. External models remain provider/model ID references. Download links expire after ten minutes.",
     "workspace",
     false,
     xragSelectionSchema.extend({ kind: selection.shape.kind }),

@@ -35,6 +35,12 @@ meta:
     - "packages/database/src/database/_validation.ts"
     - "packages/database/src/database/getDatabaseColumns.ts"
     - "packages/database/src/database/getDatabaseRowPage.ts"
+    - "packages/database/src/database/getDatabaseTableDefinition.ts"
+    - "packages/database/src/database/getDatabaseRowAccess.ts"
+    - "packages/database/src/database/setTableRowAccess.ts"
+    - "supabase/migrations/20261221172441_database_row_ownership.sql"
+    - "supabase/migrations/20261221175316_database_editor_write_protection.sql"
+    - "supabase/migrations/20261221172442_database_admin_access.sql"
     - "packages/realtime/src/platform/storageTools.ts"
     - "packages/realtime/src/platform/databaseTools.ts"
     - "packages/realtime/src/platform/profileTools.ts"
@@ -44,13 +50,15 @@ meta:
 
 Mit `window.schornai` kann eine HTML-Seite in der [Vorschau einer Dokumentenablage](files.md#html-seiten-und-startdateien) Daten aus einer Tabelle, einem Ordner oder deinem Profil verwenden. Die Seite läuft im isolierten iframe. **Jeder Aufruf verwendet die Rechte der Person, die die Vorschau geöffnet hat.** Das Manifest beschränkt die Auswahl zusätzlich. Du brauchst weder einen API-Schlüssel noch ein Passwort im HTML.
 
-[Beispiel](#eine-eigene-seite-anlegen) · [Freigaben](#freigaben-festlegen) · [Tabellen](#tabellenzeilen-lesen-und-ändern) · [Dateien](#dateien-und-ordner-verwenden) · [Transkription](#transkription-starten-und-lesen) · [Live-Änderungen](#live-änderungen-abonnieren) · [Sitzung](#automatische-sitzungserneuerung) · [Profil](#eigenes-profil-lesen) · [Protokoll](#sdk-protokoll-öffnen)
+[Beispiel](#eine-eigene-seite-anlegen) · [Freigaben](#freigaben-festlegen) · [Tabellen](#tabellenzeilen-lesen-und-ändern) · [Zeilenzugriff](#zeilenzugriff-und-schreibschutz) · [Dateien](#dateien-und-ordner-verwenden) · [Transkription](#transkription-starten-und-lesen) · [Live-Änderungen](#live-änderungen-abonnieren) · [Sitzung](#automatische-sitzungserneuerung) · [Profil](#eigenes-profil-lesen) · [Protokoll](#sdk-protokoll-öffnen)
 
 ## Eine eigene Seite anlegen
 
 Die folgende Seite zählt die Zeilen einer Tabelle und aktualisiert die Anzahl bei Änderungen. Das Beispiel verwendet eine Aufgabenliste. Du kannst jede Tabelle verwenden, die du lesen darfst.
 
 Lege in einer Dokumentenablage einen eigenen Ordner für die Seite an. Erstelle darin über [Optionen → Neu → Neue Datei](files.md#neue-datei-und-text-bearbeiten) die beiden folgenden Dateien. Dafür brauchst du Bearbeitungsrechte in der Ablage.
+
+Die isolierte Vorschau blockiert das Absenden von HTML-Formularen. Verwende zum Speichern einen Button mit `type="button"` und rufe im Klick-Handler das SDK auf. Mit `form.reportValidity()` kannst du vorher die Eingaben prüfen.
 
 ### 1. schornai-manifest.json
 
@@ -144,7 +152,7 @@ Jeder Eintrag in `resources` benennt eine Tabelle, einen Ordner einschließlich 
 | `"ask"`  | Erlaubt              | Du prüfst und bestätigst jeden Vorgang im Dialog über der HTML-Seite.                                                                                 |
 | `"auto"` | Erlaubt              | Du gibst das automatische Schreiben beim ersten Schreibversuch für diese Ressource frei. Weitere Änderungen laufen in dieser Vorschau ohne Rückfrage. |
 
-Du brauchst mindestens **Benutzer:in** im Arbeitsplatz der Seite und Leserechte am Ziel. Für Änderungen brauchst du zusätzlich mindestens **Bearbeiter:in** im Arbeitsplatz des Ziels. Auch mit `"auto"` kannst du keine fehlenden Rechte ersetzen. Liegt das Ziel in einem anderen Arbeitsplatz, fragt die App beim ersten Lesen oder Abonnieren dieser Ressource gesondert nach. Diese Lesefreigabe gilt für die laufende Vorschau und ist von den Schreibfreigaben unabhängig.
+Du brauchst mindestens **Benutzer:in** im Arbeitsplatz der Seite und Leserechte am Ziel. Für Änderungen brauchst du zusätzlich mindestens **Bearbeiter:in** im Arbeitsplatz des Ziels. Bei [Schreibschutz für Bearbeiter:innen](#zeilenzugriff-und-schreibschutz) sind für Änderungen an Tabellenzeilen Administrationsrechte erforderlich. Auch mit `"auto"` kannst du keine fehlenden Rechte ersetzen. Liegt das Ziel in einem anderen Arbeitsplatz, fragt die App beim ersten Lesen oder Abonnieren dieser Ressource gesondert nach. Diese Lesefreigabe gilt für die laufende Vorschau und ist von den Schreibfreigaben unabhängig.
 
 Prüfe im Dialog die HTML-Datei, das Ziel und die geplante Änderung. **Einmal erlauben** bestätigt nur den angezeigten Vorgang. **Erlauben** im Dialog **Automatisches Schreiben erlauben?** umfasst auch spätere Änderungen und Löschungen am selben Ziel, bis die Vorschau endet. Mit **Ablehnen** verhinderst du die angefragte Aktion.
 
@@ -191,9 +199,26 @@ async function markAsDone(rowId) {
 }
 ```
 
-Mit **Ablehnen** kannst du den Dialog testen, ohne die Zeile zu ändern. **Einmal erlauben** speichert die Änderung für alle, die die Tabelle sehen können. Das kann [Automationen](../automation.md#zeilenereignisse) auslösen. Im [SDK-Protokoll](#sdk-protokoll-öffnen) siehst du, wie die Anfrage ausgegangen ist.
+Mit **Ablehnen** kannst du den Dialog testen, ohne die Zeile zu ändern. **Einmal erlauben** speichert die Änderung. Wer die Zeile lesen darf, sieht den neuen Wert. Das kann [Automationen](../automation.md#zeilenereignisse) auslösen. Im [SDK-Protokoll](#sdk-protokoll-öffnen) siehst du, wie die Anfrage ausgegangen ist.
 
 [Spaltenregeln und Zeilensperren](../databases.md#gemeinsam-arbeiten) gelten auch im SDK. Das SDK kann Tabellenzeilen bearbeiten, aber keine Datenbanken, Tabellen oder Spalten anlegen oder löschen. Anhänge einer Tabellenzeile kannst du über die Datenbankansicht hoch- oder herunterladen. Eine Verknüpfung zu einer anderen Tabelle erteilt keine Leserechte auf deren Zeilen.
+
+### Zeilenzugriff und Schreibschutz
+
+In den [Tabelleneinstellungen](../databases.md#den-zeilenzugriff-festlegen) kannst du den Leseumfang und den Schreibschutz unabhängig voneinander festlegen. Sobald mindestens eine der beiden Einschränkungen aktiv ist, liefert `tasks.list()` zusätzlich vier Felder mit den Werten `true` oder `false`. Sind beide aus, fehlen diese Felder.
+
+| Feld              | Bedeutung                                                                                                                                    |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ownRowsOnly`     | Bei `true` sehen Benutzer:innen und Bearbeiter:innen nur eigene Zeilen.                                                                      |
+| `editorsReadOnly` | Bei `true` dürfen nur Arbeitsplatzadministrator:innen und globale Administrator:innen Zeilen anlegen, ändern oder löschen.                   |
+| `canViewAll`      | Das angemeldete Konto darf alle Zeilen lesen. Bei geteilten Tabellen gilt das für alle mit Tabellenzugriff.                                  |
+| `canEdit`         | Das angemeldete Konto darf gemäß Rolle und Schreibschutz Zeilen bearbeiten. Das Manifest und die erforderlichen Freigaben gelten zusätzlich. |
+
+Bei einer geteilten, schreibgeschützten Tabelle erhält eine Bearbeiterin zum Beispiel `canViewAll: true` und `canEdit: false`. Blende in diesem Fall die Bearbeitungsfunktionen aus. Auch `"auto"` im Manifest hebt den Schreibschutz nicht auf. Umgekehrt darf die Seite bei `"read"` selbst mit `canEdit: true` nur lesen.
+
+Nur bei `ownRowsOnly: true` enthalten die Zeilen in `rows` und das Ergebnis von `tasks.get(rowId)` zusätzlich `isMine`. Der Wert ist `true`, wenn die Zeile dem angemeldeten Konto gehört. Ohne Administrationsrechte erhältst du nur solche Zeilen. Bei einer nicht sichtbaren Zeile liefert `get` wie bei einer fehlenden Zeile `null`.
+
+Nur Administrator:innen erhalten bei fremden Zeilen zusätzlich `ownerName`, sofern der Name verfügbar ist. Für nicht zugeordnete Zeilen gilt `isMine: false`. Die Tabellenabfrage gibt keine Eigentümer-ID zurück. `tasks.create(values)` ordnet die neue Zeile automatisch dem angemeldeten Konto zu. Du kannst diese Zuordnung weder in `values` noch im Manifest setzen.
 
 ## Dateien und Ordner verwenden
 
@@ -283,7 +308,7 @@ window.addEventListener("pagehide", stop, { once: true });
 
 Bei einer Änderung ruft das SDK die Funktion **ohne Argumente** auf. Lies den aktuellen Stand erneut. Lade die Daten auch beim ersten Öffnen, damit die Seite ohne Live-Verbindung funktioniert.
 
-- Bei Tabellen kann jede Änderung in derselben Datenbank eine Benachrichtigung auslösen. Das erneute Lesen bleibt auf die freigegebene Tabelle begrenzt.
+- Bei Tabellen kann jede Änderung in derselben Datenbank eine Benachrichtigung auslösen. Das erneute Lesen bleibt auf die freigegebene Tabelle und die aktuell sichtbaren Zeilen begrenzt.
 - Bei Ordnern betrifft die Benachrichtigung den ausgewählten Ordner und seine Unterordner. Eine Datei kann mehrere Meldungen auslösen, etwa beim Anlegen und nach der Verarbeitung.
 - Auch beim Verbinden, beim Wiederverbinden und nach der automatischen Sitzungserneuerung kann die Funktion laufen. Plane daher wiederholte Abrufe ein. Rufe `stop()` auf, sobald die Seite die Daten nicht mehr benötigt.
 - Endet ein laufendes Abonnement wegen eines Fehlers oder weil die SDK-Sitzung abgelaufen ist, erhält die Funktion ein letztes Mal ein `Error`-Objekt mit `code`.
@@ -389,7 +414,8 @@ Fange abgelehnte Promises mit `try` und `catch` ab. Lies den Fehlercode aus `err
 | --------------------------------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `platform_profile_get`                                                                              | `user`       | Eigenes Profil und Anmeldemethode lesen. Der Aufruf bezieht sich auf das Konto des MCP-Clients oder der Person im Chat.                                                                    |
 | `platform_databases_list`, `platform_database_read`, `platform_database_rows`                       | `user`       | Datenbank-, Tabellen- und Spalten-IDs ermitteln und mit Leserechten bis zu 100 Zeilen pro Seite lesen.                                                                                     |
-| `platform_database_row_add`, `platform_database_row_update`, `platform_database_row_delete`         | `editor`     | Mit Bearbeitungsrechten einzelne Zeilen anlegen, ändern oder löschen. Sperren und Verknüpfungen gelten auch hier.                                                                          |
+| `platform_database_row_add`, `platform_database_row_update`, `platform_database_row_delete`         | `editor`     | Mit Bearbeitungsrechten eigene oder freigegebene Zeilen anlegen, ändern oder löschen. Sperren und Verknüpfungen gelten auch hier.                                                          |
+| `platform_database_table_row_access`                                                                | `workspace`  | Mit Administrationsrechten im Arbeitsplatz der Datenbank `ownRowsOnly`, `editorsReadOnly` oder beides ändern. Das HTML-SDK kann diese Regeln nur lesen.                                    |
 | `platform_repositories_list`, `platform_files_list`, `platform_file_download`, `platform_file_read` | `user`       | Zugängliche Ablagen, Arbeitsplatz-IDs und Dateien auflisten, Original über einen kurzlebigen Link laden, Text oder Transkript lesen.                                                       |
 | `platform_folder_create`, `platform_file_write`, `platform_file_upload`, `platform_file_delete`     | `editor`     | Mit Schreibrechten Ordner anlegen, HTML, Manifest und andere Texte speichern, neue Dateien hochladen oder Einträge löschen. Beachte die [Dateigrenzen](files.md#zugehörige-mcp-werkzeuge). |
 | `platform_file_process`, `platform_transcription_segment_update`                                    | `editor`     | Mit Schreibrechten eine Verarbeitung starten oder einen Abschnitt mit Konfliktprüfung korrigieren. Für die Transkription muss die Ablage einen Transkriptor verwenden.                     |

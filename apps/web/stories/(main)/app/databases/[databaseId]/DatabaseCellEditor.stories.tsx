@@ -34,6 +34,15 @@ export const WholeStars: Story = {
 export const Link: Story = {
   args: { column: reviews.columns[0]!, value: "first", tableId: reviews.id },
 };
+export const UnavailableLink: Story = {
+  args: { ...Link.args, value: "unavailable-row" },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(await body.findByRole("combobox")).toHaveTextContent(
+      "Nicht verfügbar",
+    );
+  },
+};
 const screening = {
   tableId: reviews.id,
   rowId: reviews.rows[0]!.id,

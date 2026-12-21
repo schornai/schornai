@@ -1,4 +1,5 @@
 import type { DatabaseOptions } from "./_types.ts";
+import { getDatabaseRowAccess } from "./getDatabaseRowAccess.ts";
 import { requirePlatformAccess } from "../mcp/platformAccess.ts";
 
 export async function requireDatabaseAccess(
@@ -18,5 +19,9 @@ export async function requireDatabaseAccess(
     level,
     data.organization_id,
   );
-  return data;
+  const { workspaceAdmin } = getDatabaseRowAccess(
+    data.organization_id,
+    options.claims,
+  );
+  return { ...data, workspaceAdmin };
 }

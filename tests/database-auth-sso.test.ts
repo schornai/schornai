@@ -21,6 +21,7 @@ describe("scoped Supabase tokens", () => {
     vi.stubEnv("SUPABASE_JWT_SECRET", "secret-for-local-tests-only");
     state.createClient.mockReturnValue({ id: "client" });
     const claims = { workspace: "editor" } as any;
+    const issued = Math.floor(Date.now() / 1000);
     expect(await createClientWithClaims("user", claims)).toEqual({
       id: "client",
     });
@@ -39,6 +40,8 @@ describe("scoped Supabase tokens", () => {
       organization_roles: claims,
     });
     expect(payload.exp).toBeGreaterThan(Math.floor(Date.now() / 1000) + 3500);
+    expect(payload.iat).toBeGreaterThanOrEqual(issued);
+    expect(payload.iat).toBeLessThanOrEqual(Math.floor(Date.now() / 1000));
   });
   it("supports custom environment keys and rejects missing secrets", async () => {
     const keys = {

@@ -2,6 +2,8 @@ begin;
 insert into public.organizations(id,name,description) values
   ('db-import','Import',''), ('db-other','Other','');
 insert into auth.users(id) values ('cafa0000-0000-4000-8000-000000000001');
+insert into public.user_roles(user_id,role,organization_id)
+  values ('cafa0000-0000-4000-8000-000000000001','workspace-admin','db-import');
 set local role service_role;
 set local request.jwt.claims = '{"role":"service_role"}';
 
@@ -25,8 +27,9 @@ declare
       'columns',photo_columns,'rows',jsonb_build_array(jsonb_build_object(
         'id',photo,'originId','cafa0000-0000-4000-8000-000000000011',
         'values',jsonb_build_object(attachment,jsonb_build_array(file),link,place)))),
-    jsonb_build_object('id',places,'originId',places,'name','Places','columns','[]'::jsonb,
-      'rows',jsonb_build_array(jsonb_build_object('id',place,'originId',place,'values','{}'::jsonb))));
+    jsonb_build_object('id',places,'originId',places,'name','Places','ownRowsOnly',true,'editorsReadOnly',true,'columns','[]'::jsonb,
+      'rows',jsonb_build_array(jsonb_build_object('id',place,'originId',place,'values','{}'::jsonb,
+        'owner',jsonb_build_object('userId',owner_id,'name','Forged owner'),'owner_id',owner_id,'owner_name','Forged owner'))));
   entry jsonb := jsonb_build_object('kind','database','localId',db,'originId','trip','name','Trip',
     'config',jsonb_build_object('tables',tables,'color','{"type":"color-oklch-hue","oklchHue":20}'::jsonb));
   agent jsonb := jsonb_build_object('kind','agent','localId','db-import-agent','originId','db-agent','name','Agent',
@@ -70,6 +73,11 @@ begin
     raise exception 'User draft consumed';
   exception when raise_exception then assert sqlerrm = 'DATABASE_ATTACHMENT_INVALID'; end;
   update public.database_attachments set user_id = null where path = object_path;
+  invalid := jsonb_set(entry,'{config,tables,1,editorsReadOnly}','"false"'::jsonb);
+  begin
+    perform public.import_xrag_resources('db-import',jsonb_build_array(invalid));
+    raise exception 'Malformed write protection accepted';
+  exception when raise_exception then assert sqlerrm = 'XRAG_INVALID_RESOURCE'; end;
   invalid := jsonb_set(entry,array['config','tables','0','rows','0','values',link::text],to_jsonb(gen_random_uuid()));
   begin
     perform public.import_xrag_resources('db-import',jsonb_build_array(invalid));
@@ -96,6 +104,11 @@ begin
   assert (select row_id = photo and history_table_id = photos and pending_import_id is null
     from public.database_attachments where path = object_path);
   assert (select values->>link::text = place::text from public.database_rows where id = photo);
+  assert (select not own_rows_only from public.database_tables where id = photos), 'Legacy tables stay shared';
+  assert (select not editors_read_only from public.database_tables where id = photos);
+  assert (select own_rows_only and editors_read_only from public.database_tables where id = places);
+  assert (select r.owner_id is null and r.owner_name is null from public.database_rows r where r.id = place),
+    'Imported row owners must never be assigned to local accounts';
   assert (select config#>>'{roles,0,databaseMounts,0,permission}' = 'confirm-write'
             from public.chatbots where id = 'db-import-agent');
   assert (select trigger = automation#>'{config,trigger}' and storage_bucket is null
@@ -193,6 +206,10 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"cafa0000-0000-4000-8000-000000000001","organization_roles":[{"organization_id":"db-import","role":"editor"},{"organization_id":"db-other","role":"workspace-admin"}]}';
 do $$ begin
   assert public.xrag_database_snapshot('cafa0000-0000-4000-8000-000000000002') is null;
+  assert not exists (
+    select from public.database_rows r join public.database_tables t on t.id = r.table_id
+      where t.database_id = 'cafa0000-0000-4000-8000-000000000002' and t.name = 'Places'
+  ), 'A matching user UUID grants no access to imported private rows';
   assert not has_function_privilege('anon','public.xrag_database_snapshot(uuid)','execute');
   assert not has_schema_privilege('authenticated','xrag_import','usage');
 end $$;
@@ -211,6 +228,12 @@ begin
   assert snapshot#>>'{tables,0,rows,0,originId}' = 'cafa0000-0000-4000-8000-000000000011';
   assert snapshot#>>'{tables,0,rows,0,id}' = 'cafa0000-0000-4000-8000-000000000004';
   assert snapshot#>>'{tables,1,name}' = 'Places';
+  assert snapshot#>'{tables,0,ownRowsOnly}' = 'false'::jsonb;
+  assert snapshot#>'{tables,1,ownRowsOnly}' = 'true'::jsonb;
+  assert snapshot#>'{tables,0,editorsReadOnly}' = 'false'::jsonb;
+  assert snapshot#>'{tables,1,editorsReadOnly}' = 'true'::jsonb;
+  assert jsonb_array_length(snapshot#>'{tables,1,rows}') = 1;
+  assert not ((snapshot#>'{tables,1,rows,0}') ?| array['owner','owner_id','owner_name']);
   assert snapshot::text not like '%lock%' and snapshot::text not like '%cafa0000-0000-4000-8000-000000000001%';
 end $$;
 
@@ -232,8 +255,16 @@ begin
   perform public.change_database_row(db,photos,owner_id,'release',photo,
     (select lock_token from public.database_rows where id = photo));
   deleted := (public.change_database_row(db,photos,owner_id,'delete',photo)->>'changeId')::uuid;
+  -- Restoring this shared photo also recreates its link into the private
+  -- Places table. An editor cannot restore the link to an unowned row.
+  begin
+    perform public.change_database_row(db,photos,owner_id,'undo',photo,null,'{}',
+      (select columns from public.database_tables where id = photos),null,deleted);
+    raise exception 'An editor restored a private link';
+  exception when raise_exception then assert sqlerrm = 'DATABASE_INVALID_LINK'; end;
+  assert not exists (select from public.database_rows where id = photo);
   perform public.change_database_row(db,photos,owner_id,'undo',photo,null,'{}',
-    (select columns from public.database_tables where id = photos),null,deleted);
+    (select columns from public.database_tables where id = photos),null,deleted,p_workspace_admin => true);
   assert (select xrag_origin_id = 'cafa0000-0000-4000-8000-000000000011'
             from public.database_rows where id = photo);
   assert (select count(*) = 2 from public.database_changes where table_id = photos);

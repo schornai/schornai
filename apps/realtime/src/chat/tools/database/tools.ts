@@ -14,8 +14,9 @@ import { addRow } from "@schornio/aibox-database/database/addRow";
 import { databaseAppPath } from "@schornio/aibox-package-utils/appPaths";
 import { deleteRow } from "@schornio/aibox-database/database/deleteRow";
 import { getDatabase } from "@schornio/aibox-database/database/getDatabase";
+import { getDatabaseCatalog } from "@schornio/aibox-database/database/getDatabaseCatalog";
 import { getDatabaseColumns } from "@schornio/aibox-database/database/getDatabaseColumns";
-import { getDatabases } from "@schornio/aibox-database/database/getDatabases";
+import { getDatabaseRowAccess } from "@schornio/aibox-database/database/getDatabaseRowAccess";
 import { requirePlatformAccess } from "@schornio/aibox-database/mcp/platformAccess";
 import { databaseTableSchema as tableSchema } from "@schornio/aibox-database/database/_schema";
 import { updateRow } from "@schornio/aibox-database/database/updateRow";
@@ -104,7 +105,7 @@ export async function databaseTools(
   const empty = { approvals: {}, tools: {} };
   if (!mounts?.length) return empty;
   const ids = [...new Set(mounts.map(({ databaseId }) => databaseId))];
-  const databases = await getDatabases(options, ids);
+  const databases = await getDatabaseCatalog(options, ids);
   const accessible: DatabaseMount[] = [];
   for (const mount of mounts) {
     const database = databases.find(({ id }) => id === mount.databaseId);
@@ -116,9 +117,31 @@ export async function databaseTools(
         "editor",
         database.workspaceId,
       );
-      accessible.push(mount);
     } catch {
       accessible.push({ ...mount, permission: "read-only" });
+      continue;
+    }
+    // Only expand a database-wide grant when permissions differ per table.
+    // A protected table cannot prompt an editor to approve a forbidden write.
+    const { workspaceAdmin } = getDatabaseRowAccess(
+      database.workspaceId,
+      options.claims,
+    );
+    if (
+      workspaceAdmin ||
+      mount.permission === "read-only" ||
+      !database.tables.some((table) => table.editorsReadOnly)
+    ) {
+      accessible.push(mount);
+      continue;
+    }
+    for (const table of database.tables) {
+      if (mount.tableId && mount.tableId !== table.id) continue;
+      accessible.push({
+        ...mount,
+        permission: table.editorsReadOnly ? "read-only" : mount.permission,
+        tableId: table.id,
+      });
     }
   }
   if (!accessible.length) return empty;
@@ -170,7 +193,7 @@ export async function databaseTools(
   const tools: ToolSet = {
     "database-list": tool({
       description:
-        "Start here. List connected databases, allowed tables, columns, data types and permissions for this role. Use the returned databaseId and tableId for every call. For links, use the database or table appUrl unchanged.",
+        "Start here. List connected databases, allowed tables, columns, data types and permissions for this role. ownRowsOnly restricts non-admin users to rows they created. Independently, editorsReadOnly allows writes only by workspace administrators. Use the returned databaseId and tableId for every call. For links, use the database or table appUrl unchanged.",
       async execute() {
         try {
           return await Promise.all(
@@ -192,7 +215,13 @@ export async function databaseTools(
                   databaseId,
                   name,
                   tables: schema.tables.flatMap(
-                    ({ id: tableId, name, columns }) => {
+                    ({
+                      id: tableId,
+                      name,
+                      columns,
+                      editorsReadOnly,
+                      ownRowsOnly,
+                    }) => {
                       const grant = permission(accessible, {
                         databaseId,
                         tableId,
@@ -202,7 +231,9 @@ export async function databaseTools(
                             {
                               appUrl: databaseAppPath(databaseId, tableId),
                               columns,
+                              editorsReadOnly,
                               name,
+                              ownRowsOnly,
                               permission: grant,
                               tableId,
                             },

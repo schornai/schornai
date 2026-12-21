@@ -472,6 +472,10 @@
     "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/addTable.ts"
   ],
   [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/setTableRowAccess.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/setTableRowAccess.ts"
+  ],
+  [
     "apps/web/app/(main)/app/databases/[databaseId]/_actions/saveColumn.ts",
     "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/saveColumn.ts"
   ],

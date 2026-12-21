@@ -6,10 +6,9 @@ import {
   validateColumnSet,
 } from "./_validation.ts";
 import { databaseError } from "./_errors.ts";
-import { getDatabaseColumns } from "./getDatabaseColumns.ts";
 import { getDatabaseRows } from "./getDatabaseRows.ts";
 import { isDeepStrictEqual } from "node:util";
-import { requireDatabaseAccess } from "./requireDatabaseAccess.ts";
+import { requireDatabaseTableAccess } from "./requireDatabaseTableAccess.ts";
 import type { z } from "zod";
 
 export async function replaceDatabaseColumns(
@@ -17,12 +16,11 @@ export async function replaceDatabaseColumns(
   options: DatabaseOptions,
 ) {
   const { databaseId, tableId, expectedColumn } = change;
-  const { revision } = await requireDatabaseAccess(
-    databaseId,
-    "workspace",
+  const { columns, revision } = await requireDatabaseTableAccess(
+    change,
+    "column-write",
     options,
   );
-  const columns = await getDatabaseColumns({ databaseId, tableId }, options);
   const existingId = "column" in change ? change.column.id : change.columnId;
   const id = existingId ?? crypto.randomUUID();
   const index = columns.findIndex((c) => c.id === id);

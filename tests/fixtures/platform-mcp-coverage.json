@@ -8,6 +8,9 @@
   "apps/web/app/(main)/app/databases/[databaseId]/_actions/addTable.ts": {
     "tools": ["platform_database_table_add"]
   },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/setTableRowAccess.ts": {
+    "tools": ["platform_database_table_row_access"]
+  },
   "apps/web/app/(main)/app/databases/[databaseId]/_actions/saveColumn.ts": {
     "tools": ["platform_database_column_save"]
   },

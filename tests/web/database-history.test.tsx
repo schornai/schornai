@@ -50,12 +50,12 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-async function start(canConfigure = false) {
+async function start(canConfigure = false, editorsReadOnly = false) {
   const user = userEvent.setup();
   render(
     <DatabaseHistory
       databaseId={journal.id}
-      table={films}
+      table={{ ...films, editorsReadOnly }}
       canConfigure={canConfigure}
     />,
   );
@@ -63,6 +63,18 @@ async function start(canConfigure = false) {
   await user.click(screen.getByRole("button", { name: "labelHistory" }));
   return user;
 }
+
+it("lets read-only editors inspect the history without offering undo", async () => {
+  await start(false, true);
+  expect(await screen.findByText("Kinoassistent")).toBeTruthy();
+  expect(screen.getByText("descriptionHistoryReadOnly")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "labelUndo" })).toBeNull();
+  expect(io.history).toHaveBeenCalledExactlyOnceWith(
+    { ...target, offset: 0, limit: 21 },
+    actor,
+  );
+  expect(io.undo).not.toHaveBeenCalled();
+});
 
 it("only shows editor actions for active row changes and reloads the history after a confirmed undo", async () => {
   const user = await start();
@@ -95,8 +107,8 @@ it("only shows editor actions for active row changes and reloads the history aft
   );
 });
 
-it("checks workspace permissions for column edits and keeps conflicts open without disclosing internal errors", async () => {
-  const user = await start(true);
+it("allows workspace admins to undo on a protected table and keeps conflicts open without disclosing internal errors", async () => {
+  const user = await start(true, true);
   await screen.findByText("labelHalfStars");
   const buttons = screen.getAllByRole("button", { name: "labelUndo" });
   expect(buttons).toHaveLength(3);

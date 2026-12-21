@@ -22,16 +22,21 @@ export async function getDatabase(
   if (tableIds?.length === 0) return { ...database, tables: [] };
   const query = options.supabase
     .from("database_tables")
-    .select("id,name,columns")
+    .select("id,name,columns,own_rows_only,editors_read_only")
     .eq("database_id", id)
     .order("created_at")
     .order("id");
   if (tableIds) query.in("id", z.array(z.uuid()).parse(tableIds));
   const { data } = await query.throwOnError();
-  const definitions = data.map((table) => ({
-    ...table,
-    columns: z.array(databaseColumnSchema).parse(table.columns),
-  }));
+  const definitions = data.map(
+    ({ id, name, columns, own_rows_only, editors_read_only }) => ({
+      columns: z.array(databaseColumnSchema).parse(columns),
+      editorsReadOnly: editors_read_only,
+      id,
+      name,
+      ownRowsOnly: own_rows_only,
+    }),
+  );
   // Tabs and the column editor need all definitions. Only the active grid
   // and its direct link choices need records. Never widen a table allowlist.
   const active =
@@ -46,7 +51,9 @@ export async function getDatabase(
       rows:
         schemaOnly || (view && !visible.has(table.id))
           ? []
-          : await getDatabaseRows(table.id, options),
+          : await getDatabaseRows(table.id, options, {
+              includeOwner: table.ownRowsOnly,
+            }),
     })),
   );
   return { ...database, tables };

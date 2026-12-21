@@ -58,3 +58,22 @@ export const Empty: Story = {
     ).toBeVisible();
   },
 };
+
+export const ReadOnlyEditor: Story = {
+  args: { table: { ...films, editorsReadOnly: true } },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Änderungsverlauf" }),
+    );
+    const dialog = within(
+      await within(canvasElement.ownerDocument.body).findByRole("dialog"),
+    );
+    await expect(await dialog.findByText("mit Kinoassistent")).toBeVisible();
+    await expect(
+      dialog.getByText(/Schreibschutz für Bearbeiter:innen/),
+    ).toBeVisible();
+    await expect(
+      dialog.queryByRole("button", { name: "Rückgängig" }),
+    ).toBeNull();
+  },
+};

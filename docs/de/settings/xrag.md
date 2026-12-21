@@ -41,6 +41,8 @@ meta:
       "apps/web/app/api/xrag/upload/[...path]/route.ts",
       "apps/web/app/api/storage/upload/resumable/[[...path]]/route.ts",
       "apps/web/lib/xrag/downloadUrl.ts",
+      "apps/web/lib/xrag/getXRAGContext.ts",
+      "packages/database/src/xrag/getXRAGExportDownload.ts",
       "apps/web/lib/resumeUpload.ts",
       "packages/database/src/xrag/getModelExportSource.ts",
       "packages/database/src/xrag/installedModelArchive.ts",
@@ -56,6 +58,9 @@ meta:
       "packages/database/src/xrag/prepareResourceImport.ts",
       "supabase/migrations/20261220151000_xrag_databases.sql",
       "supabase/migrations/20261221100000_xrag_database_limits_and_drafts.sql",
+      "supabase/migrations/20261221172441_database_row_ownership.sql",
+      "supabase/migrations/20261221175316_database_editor_write_protection.sql",
+      "supabase/migrations/20261221172442_database_admin_access.sql",
       "packages/database/src/xrag/resource.ts",
       "packages/xrag/src/resourceArchive.ts",
       "apps/web/app/_components/xrag/XRAGObjectActions.tsx",
@@ -159,6 +164,12 @@ ID.
 ## Datenbanken mit Agenten und Automationen übertragen
 
 Der Einzelexport einer Datenbank enthält alle aktuellen Tabellen, Spalten, Zeilen, Verknüpfungen zwischen Datensätzen und gespeicherten Anhänge. Auch wenn ein verbundener Agent nur eine Tabelle lesen darf, enthält ein Export der Datenbank **alle Tabellen**. Änderungsverlauf, Bearbeitungssperren und persönliche Ansichten bleiben auf der Quellinstanz.
+
+**Ein Datenbankexport enthält auch private Zeilen und ihre Anhänge.** Gib das Archiv und den Downloadlink nur an Personen weiter, die diese Daten sehen dürfen. Für einen neuen Downloadlink zu einem Paket mit Datenbanken brauchst du weiterhin Administrationsrechte in den jeweiligen Arbeitsplätzen.
+
+Beim Import bleiben die Einstellungen [Nur eigene Zeilen und Schreibschutz für Bearbeiter:innen](../app/databases.md#den-zeilenzugriff-festlegen) für jede Tabelle erhalten. XRAG überträgt keine Kontozuordnungen. Auch bei identischen Kontokennungen am Ziel erscheinen importierte Zeilen in privaten Tabellen als **Nicht zugeordnet**. Nur Administrator:innen sehen und bearbeiten sie. Wenn du **Nur eigene Zeilen** ausschaltest, werden auch diese Daten für alle mit Tabellenzugriff sichtbar. Ein aktiver Schreibschutz bleibt dabei erhalten.
+
+Beim Ersetzen gelten die Einstellungen aus dem Archiv. Fehlt in einem älteren Archiv eine der beiden Einschränkungen, bleibt sie nach dem Import ausgeschaltet. Aktualisiere das Ziel vor dem Import, wenn die Installation die im Archiv verwendeten Einschränkungen noch nicht unterstützt. Ältere Versionen lehnen solche Tabellendaten ab.
 
 Für Import und Export dürfen die Tabellendaten einschließlich Struktur als JSON **insgesamt 64 MiB pro XRAG-Paket** belegen. Das gilt auch für den Einzelexport. Enthält ein Paket mehrere Datenbanken, zählen ihre Tabellendaten zusammen. Teile zu große Pakete vor dem Export auf und importiere die Datenbanken vor den darauf verweisenden Agenten und Automationen. Die Dateiinhalte der Anhänge zählen separat zum Archivlimit. Während eines laufenden Imports bleiben die vorbereiteten Anhänge auch über eine Stunde hinaus reserviert.
 
@@ -460,7 +471,7 @@ Agentenrollen mit direkter Tabellenfreigabe können über diese Werkzeuge keine 
 - `platform_xrag_preview`: Gesamtes Paket und Ziel prüfen; liefert Prüfsumme und Revisionen bestehender Objekte. Mindeststufe: **Arbeitsplatzadministrator:in**; neue Arbeitsplätze und Plattforminhalte erfordern globale Rechte und entsprechende Zugriffsstufe.
 - `platform_xrag_import`: Ressourcen in einen administrierten bestehenden Arbeitsplatz importieren. Mindeststufe: **Arbeitsplatzadministrator:in**. Modelle und Plattforminhalte werden vollständig abgewiesen, auch bei globalen Administrator:innen.
 - `platform_xrag_import_admin`: Auch Modell-/Plattforminhalte importieren und optional einen Arbeitsplatz anlegen. Mindeststufe: **Globale:r Administrator:in**. Schorn.ai-Agenten benötigen für beide Importwerkzeuge eine Bestätigung, da Pakete aktive Automationen enthalten können. Beide Importwerkzeuge benötigen die Prüfsumme der Vorschau und ausdrücklich bestätigte Revisionen für Ersetzungen; Dateien werden vor dem gemeinsamen Abschluss mit dauerhafter Wiederherstellung übernommen; die Dokumentverarbeitung bleibt asynchron. Der Rückgabewert `documentFileCount` kennzeichnet importierte Dokumentdateien. Die Bereinigung entfernt abgewählte Inhalte. Erfolgreich importierte Modell- und Plattformpakete bleiben am bisherigen Speicherort als Artefakte erhalten.
-- `platform_xrag_export` exportiert ein Objekt. Mit `includeModels: true` enthält der Download auch direkt verwendete lokale Modellarchive. Externe Modelle bleiben Verweise auf Anbieter und Modellkennung. Mindeststufe **Arbeitsplatzadministrator:in** mit Administratorrechten im Arbeitsplatz des Objekts. Für lokale Modelle genügen die installierten Dateien auf dem Core-Host. Alternativ kann der Export ein veröffentlichtes Archiv verwenden.
+- `platform_xrag_export` exportiert ein Objekt. Bei [Datenbanken](#datenbanken-mit-agenten-und-automationen-übertragen) enthält der Export auch private Zeilen und Anhänge. Die Kontozuordnung der Zeilen bleibt auf der Quellinstanz. Mit `includeModels: true` enthält der Download auch direkt verwendete lokale Modellarchive. Externe Modelle bleiben Verweise auf Anbieter und Modellkennung. Mindeststufe **Arbeitsplatzadministrator:in** mit Administratorrechten im Arbeitsplatz des Objekts. Für lokale Modelle genügen die installierten Dateien auf dem Core-Host. Alternativ kann der Export ein veröffentlichtes Archiv verwenden.
 - `platform_xrag_identity_get` / `platform_xrag_identity_set` lesen bzw. initialisieren die globale Ressourcen-ID oder ändern sie nach Prüfung der bisherigen ID. Mindeststufe **Arbeitsplatzadministrator:in** mit Administratorrechten im Arbeitsplatz des Objekts. Gilt für Agenten, Transkriptoren, Datenbanken, Dokumentenablagen und eigene Automatisierungen.
 
 - `platform_asset_upload`: Profilbild, Logo oder XRAG-Paket bis 10 MiB hochladen. Mindeststufe: **Benutzer:in**.

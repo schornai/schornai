@@ -156,10 +156,10 @@ do $$ begin
   assert not exists(select from pg_publication_tables where pubname='supabase_realtime'
                         and tablename in ('workspace_databases','database_tables','database_rows'));
   assert not has_column_privilege('authenticated','public.database_rows','lock_token','SELECT');
-  assert not has_function_privilege('authenticated','public.renew_database_row_lock(uuid,uuid,uuid,uuid,uuid)','EXECUTE');
+  assert not has_function_privilege('authenticated','public.renew_database_row_lock(uuid,uuid,uuid,uuid,uuid,boolean)','EXECUTE');
   assert not has_column_privilege('authenticated','public.database_rows','values','UPDATE');
   assert to_regprocedure('public.change_database_row(uuid,uuid,uuid,text,uuid,uuid,jsonb,jsonb,text,uuid)') is null;
-  assert not has_function_privilege('authenticated','public.change_database_row(uuid,uuid,uuid,text,uuid,uuid,jsonb,jsonb,text,uuid,uuid)','EXECUTE');
+  assert not has_function_privilege('authenticated','public.change_database_row(uuid,uuid,uuid,text,uuid,uuid,jsonb,jsonb,text,uuid,uuid,boolean)','EXECUTE');
   assert not has_function_privilege('authenticated','public.replace_database_columns(uuid,uuid,uuid,jsonb,uuid,uuid,text,uuid)','EXECUTE');
 end $$;
 select set_config('request.jwt.claims','{"sub":"eca00000-0000-4000-8000-000000000002","organization_roles":[{"organization_id":"other","role":"workspace-admin"}]}',true);

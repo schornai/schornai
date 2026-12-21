@@ -36,6 +36,10 @@ export async function executeTable(
 ) {
   const target = { databaseId, tableId };
   if (request.op === "table.list" || request.op === "table.get") {
+    const { claims, supabase, userId } = await getDatabaseContext(
+      { databaseId },
+      "user",
+    );
     const page = await readDatabaseRows(
       {
         ...target,
@@ -43,11 +47,16 @@ export async function executeTable(
           ? { limit: 1, rowId: request.rowId }
           : { limit: request.limit ?? 100, offset: request.offset }),
       },
-      await getDatabaseContext({ databaseId }, "user"),
+      { rowViewer: { claims, userId }, supabase },
     );
-    const rows = page.rows.map(({ rowId, values }) => ({ id: rowId, values }));
+    const rows = page.rows.map(({ rowId, values, ownership }) => ({
+      id: rowId,
+      ...ownership,
+      values,
+    }));
     if (request.op === "table.get") return rows[0] ?? null;
     return {
+      ...page.rowAccess,
       columns: page.columns.map((column) => {
         const definition = { ...column };
         delete definition.targetTableId;

@@ -10,8 +10,9 @@ import { createHash } from "node:crypto";
 import { createSupabaseServerClient } from "../supabase/createSupabaseServerClient";
 import { getAuthorizationUser } from "../platformMcp/getAuthorizationUser";
 import { getDatabaseCatalog } from "@schornio/aibox-package-database/database/getDatabaseCatalog";
-import { getDatabaseColumns } from "@schornio/aibox-package-database/database/getDatabaseColumns";
+import { getDatabaseRowAccess } from "@schornio/aibox-package-database/database/getDatabaseRowAccess";
 import { getDatabaseRowPage } from "@schornio/aibox-package-database/database/getDatabaseRowPage";
+import { getDatabaseTableDefinition } from "@schornio/aibox-package-database/database/getDatabaseTableDefinition";
 import { getDocumentRepositoryById } from "@schornio/aibox-package-database/documentRepositories/getDocumentRepositoryById";
 import { readProfile } from "./profile";
 import { requirePlatformAccess } from "@schornio/aibox-package-database/mcp/platformAccess";
@@ -107,11 +108,13 @@ async function authorize(
       write ? "editor" : "user",
       db.workspaceId,
     );
+    const { workspaceAdmin } = getDatabaseRowAccess(db.workspaceId, claims);
     return {
       external: source !== db.workspaceId,
       table: { database: db.name, name: table.name },
       target: db.name + " / " + table.name,
       user,
+      workspaceAdmin,
     };
   }
   const { workspaceId, documentRepositoryId, path } = resource;
@@ -158,8 +161,14 @@ async function previewRow(
     { op: "table.create" | "table.update" | "table.delete" }
   >,
   supabase: SupabaseClient,
+  userId: string,
+  workspaceAdmin = false,
 ) {
-  const columns = await getDatabaseColumns(resource, { supabase });
+  const { columns, editorsReadOnly, ownRowsOnly } =
+    await getDatabaseTableDefinition(resource, {
+      supabase,
+    });
+  if (editorsReadOnly && !workspaceAdmin) return;
   let proposed: Record<string, CellValue> = {};
   if ("values" in request) {
     try {
@@ -179,7 +188,13 @@ async function previewRow(
   if ("rowId" in request) {
     const [row] = await getDatabaseRowPage(
       resource.tableId,
-      { limit: 1, offset: 0, rowId: request.rowId },
+      {
+        limit: 1,
+        offset: 0,
+        // The signed session may predate a workspace role change.
+        ownerId: ownRowsOnly && !workspaceAdmin ? userId : undefined,
+        rowId: request.rowId,
+      },
       { supabase },
     );
     if (!row) return;
@@ -323,7 +338,13 @@ async function dispatch(
       request.op === "table.update" ||
       request.op === "table.delete")
   ) {
-    const row = await previewRow(resource, request, supabase);
+    const row = await previewRow(
+      resource,
+      request,
+      supabase,
+      user.id,
+      authorized.workspaceAdmin,
+    );
     if (!row || !table) return denied;
     table.row = row;
     table.columns = row

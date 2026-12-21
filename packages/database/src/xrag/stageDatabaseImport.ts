@@ -6,7 +6,7 @@ import { stageDatabaseAttachment } from "../database/stageDatabaseAttachment.ts"
 import type { XRAGOptions } from "./authentication.ts";
 import {
   type databaseManifest,
-  snapshotTables,
+  parseTables,
   tableIdentity,
   validateSnapshot,
 } from "./_databaseSnapshot.ts";
@@ -44,7 +44,7 @@ export async function stageDatabaseImport(
   options: XRAGOptions & { importId: string },
 ) {
   const config = destination.parse(entry.config);
-  const tables = snapshotTables.parse(
+  const tables = parseTables(
     JSON.parse((await bytes(payload, options)).toString("utf8")),
   );
   const attachments = validateSnapshot(tables);

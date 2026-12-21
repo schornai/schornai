@@ -1,11 +1,13 @@
 import type {
   CellValue,
+  DatabaseOptions,
   DatabaseReader,
   DatabaseRow,
 } from "@schornio/aibox-database/database/_types";
 import { databaseAppPath } from "@schornio/aibox-package-utils/appPaths";
 import { databaseTableSchema } from "@schornio/aibox-database/database/_schema";
 import { getDatabase } from "@schornio/aibox-database/database/getDatabase";
+import { getDatabaseRowAccess } from "@schornio/aibox-database/database/getDatabaseRowAccess";
 import { getDatabaseRowPage } from "@schornio/aibox-database/database/getDatabaseRowPage";
 import { z } from "zod";
 
@@ -29,8 +31,8 @@ function matches(value: CellValue, needle: string) {
   return value !== null && String(value).toLowerCase().includes(needle);
 }
 
-/** Both tool surfaces return a page from just the requested table. Neither
- * needs editor identities, avatar URLs or lock details from the live grid. */
+/** Only the HTML SDK opts into owner information, from a trusted server
+ * context. Tool input can never request identities, avatars or lock details. */
 export async function readDatabaseRows(
   {
     databaseId,
@@ -40,7 +42,9 @@ export async function readDatabaseRows(
     offset = 0,
     limit = 25,
   }: z.infer<typeof readDatabaseRowsSchema>,
-  options: DatabaseReader,
+  options: DatabaseReader & {
+    rowViewer?: Pick<DatabaseOptions, "claims" | "userId">;
+  },
 ) {
   const database = await getDatabase(databaseId, options, {
     schemaOnly: true,
@@ -48,6 +52,11 @@ export async function readDatabaseRows(
   });
   const table = database.tables.find((candidate) => candidate.id === tableId);
   if (!table) throw new Error("TABLE_UNAVAILABLE");
+  const { ownRowsOnly = false, editorsReadOnly = false } = table;
+  const viewer = ownRowsOnly || editorsReadOnly ? options.rowViewer : undefined;
+  const access = viewer
+    ? getDatabaseRowAccess(database.workspaceId, viewer.claims, table)
+    : undefined;
   const needle = search?.toLowerCase();
   const rows: DatabaseRow[] = [];
   let nextOffset: number | undefined;
@@ -57,7 +66,13 @@ export async function readDatabaseRows(
   for (let cursor = offset; ; cursor += pageSize) {
     const page = await getDatabaseRowPage(
       tableId,
-      { limit: pageSize, offset: cursor, rowId },
+      {
+        includeOwner: ownRowsOnly && access?.canViewAll,
+        limit: pageSize,
+        offset: cursor,
+        ownerId: access?.canViewAll ? undefined : viewer?.userId,
+        rowId,
+      },
       options,
     );
     for (const [index, row] of page.entries()) {
@@ -74,13 +89,29 @@ export async function readDatabaseRows(
     }
     if (nextOffset !== undefined || page.length < pageSize) break;
   }
+  function ownership(owner: DatabaseRow["owner"]) {
+    if (!viewer || !access) return;
+    // Non-admin queries are restricted by both RLS and the caller's ID.
+    const isMine = !access.canViewAll || owner?.userId === viewer.userId;
+    if (isMine || !owner?.name) return { isMine };
+    return { isMine, ownerName: owner.name };
+  }
   return {
+    ...(access && {
+      rowAccess: {
+        canEdit: access.canEdit,
+        canViewAll: access.canViewAll,
+        editorsReadOnly,
+        ownRowsOnly,
+      },
+    }),
     appUrl: databaseAppPath(databaseId, tableId),
     columns: table.columns,
     databaseId,
     nextOffset,
-    rows: rows.map(({ id, values, lock }) => ({
+    rows: rows.map(({ id, values, lock, owner }) => ({
       locked: !!lock,
+      ...(access && ownRowsOnly && { ownership: ownership(owner) }),
       rowId: id,
       values,
     })),

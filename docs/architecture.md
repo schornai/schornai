@@ -344,6 +344,27 @@ before consuming each message. The XRAG export worker shares this check.
 
 The [grid loader](../packages/database/src/database/getDatabase.ts) fetches
 definitions for all tabs and rows for the selected table and its direct link targets.
+The [row access dialog](../apps/web/app/%28main%29/app/databases/%5BdatabaseId%5D/_components/DatabaseRowAccess.tsx)
+and `platform_database_table_row_access` share [setTableRowAccess](../packages/database/src/database/setTableRowAccess.ts).
+The [table access fields](../apps/web/app/%28main%29/app/databases/%5BdatabaseId%5D/_components/DatabaseTableAccessFields.tsx)
+configure two independent settings. `ownRowsOnly` limits row visibility and
+`editorsReadOnly` reserves writes for administrators. Both default to false.
+Updates preserve omitted settings. The [write protection migration](../supabase/migrations/20261221175316_database_editor_write_protection.sql)
+checks writes and lease renewals, including when a restriction changes during an edit.
+See the [write protection tests](../supabase/tests/database_editor_write_protection.sql)
+when changing those checks.
+
+The [ownership migration](../supabase/migrations/20261221172441_database_row_ownership.sql)
+records the creator even on shared tables. For restricted tables, RLS filters reads
+and SQL checks the actor and workspace role for mutations, leases and link targets.
+[Current administrator checks](../supabase/migrations/20261221172442_database_admin_access.sql)
+also account for revoked roles and changes to SSO identities or workspace mappings.
+[History](../packages/database/src/database/_history.ts) uses the original owner
+even after deletion. Check [ownership tests](../supabase/tests/database_row_ownership.sql)
+when changing these rules. Only the HTML SDK requests the optional
+[ownership summary](../packages/realtime/src/tools/readDatabaseRows.ts) for its
+[table responses](../apps/web/lib/htmlSdk/tables.ts).
+
 The [row dialog](../apps/web/app/%28main%29/app/databases/%5BdatabaseId%5D/_components/DatabaseCellEditor.tsx)
 submits one creation event with all entered cells.
 [Column writes](../packages/database/src/database/replaceDatabaseColumns.ts)
@@ -388,7 +409,10 @@ queues the run in the same transaction as the table change. See [SQL checks](../
 and [worker tests](../tests/automation-worker.test.ts) for filtering and authorization.
 [runAutomation](../apps/realtime/src/scheduler/runAutomation.ts) resolves current
 roles and invokes [sendChatMessage](../packages/realtime/src/platform/sendChatMessage.ts),
-also used by platform chat submission. Read the [submission decision](adr/0007-automation-chat-submission.md)
+also used by platform chat submission. Before forwarding a row event the worker
+[checks the run](../packages/database/src/automation/requireAutomationRunAccess.ts)
+through the automation owner's RLS client, including for deleted rows.
+Read the [submission decision](adr/0007-automation-chat-submission.md)
 when changing retries or durability. Behavior checks cover
 [calendar rules](../tests/automation.test.ts) and
 [ownership/outbox/fencing](../supabase/tests/automations.sql).
@@ -436,6 +460,14 @@ references, repeated imports or target workspace identity.
 
 For workspace databases, [export](../packages/database/src/xrag/getDatabaseExport.ts)
 reads a consistent snapshot and streams each referenced attachment.
+[Web exports](../apps/web/lib/xrag/getXRAGContext.ts) and new
+[package download links](../packages/database/src/xrag/getXRAGExportDownload.ts)
+recheck current database administrator roles. The [tables.json format](../packages/database/src/xrag/_databaseSnapshot.ts)
+uses an array for unrestricted databases, version 2 for row visibility restrictions
+alone and version 3 whenever a table has write protection. Version 3 requires both
+settings on every table. This ensures older importers reject unsupported restrictions.
+[Replacement SQL](../supabase/migrations/20261221175316_database_editor_write_protection.sql)
+preserves each table's settings and leaves imported rows unowned.
 [Table identity resolution](../packages/database/src/xrag/resolveDatabaseReferences.ts)
 is shared by agent grants and automation triggers. Read the [snapshot decision](adr/0011-xrag-database-snapshots.md)
 before changing [import staging](../packages/database/src/xrag/stageDatabaseImport.ts)

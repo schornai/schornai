@@ -17,10 +17,23 @@ export const rowAutomationActivityIdSchema = z
   .uuid()
   .optional()
   .catch(undefined);
-export const addTableSchema = deleteDatabaseSchema.extend({ name });
+const rowAccess = {
+  editorsReadOnly: z.boolean().optional(),
+  ownRowsOnly: z.boolean().optional(),
+};
+export const addTableSchema = deleteDatabaseSchema.extend({
+  ...rowAccess,
+  name,
+});
 export const databaseTableSchema = deleteDatabaseSchema.extend({
   tableId: z.uuid(),
 });
+export const setTableRowAccessSchema = databaseTableSchema
+  .extend(rowAccess)
+  .refine(
+    ({ editorsReadOnly, ownRowsOnly }) =>
+      editorsReadOnly !== undefined || ownRowsOnly !== undefined,
+  );
 const changeScope = z.enum(["rows", "columns"]);
 export const getDatabaseChangesSchema = databaseTableSchema.extend({
   offset: z.number().int().min(0).optional(),

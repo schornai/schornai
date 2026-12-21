@@ -9,6 +9,7 @@ import {
   getDatabaseChangesSchema,
   saveColumnSchema,
   saveDatabaseSchema,
+  setTableRowAccessSchema,
   undoDatabaseChangeSchema,
   updateRowSchema,
 } from "@schornio/aibox-database/database/_schema";
@@ -29,6 +30,7 @@ import { getDatabaseChanges } from "@schornio/aibox-database/database/getDatabas
 import { getDatabases } from "@schornio/aibox-database/database/getDatabases";
 import { saveColumn } from "@schornio/aibox-database/database/saveColumn";
 import { saveDatabase } from "@schornio/aibox-database/database/saveDatabase";
+import { setTableRowAccess } from "@schornio/aibox-database/database/setTableRowAccess";
 import { undoDatabaseChange } from "@schornio/aibox-database/database/undoDatabaseChange";
 import { updateRow } from "@schornio/aibox-database/database/updateRow";
 import { uploadDatabaseAttachment } from "@schornio/aibox-database/database/uploadDatabaseAttachment";
@@ -36,6 +38,11 @@ import { z } from "zod";
 
 const cellFormat =
   "Values are keyed by column UUID. Use numbers for percentages (25 for 25%), duration in seconds and ratings. Use booleans for checkboxes, YYYY-MM-DD for dates, HH:mm or HH:mm:ss for times, option text or an array of option texts for select, target row UUID for links, uploaded attachment arrays for files, and null to clear. A date with timeColumnId uses two separate cells. To change both, send both values in one operation.";
+
+const rowAccess =
+  "ownRowsOnly restricts non-admins to their own rows. The creator is assigned automatically. Independently, editorsReadOnly reserves writes, attachment uploads and undo for workspace and global administrators. Reading rows, attachments and history keeps the existing visibility rules.";
+const writeAccess =
+  "When editorsReadOnly is enabled in platform_database_read, only workspace and global administrators can write.";
 
 async function rowResult(
   { databaseId, tableId }: z.infer<typeof databaseTableSchema>,
@@ -63,7 +70,7 @@ export function addDatabaseTools(
   );
   add(
     "platform_database_read",
-    "Get table IDs, column IDs and definitions for a database. Use platform_database_rows for contents. For links, use the database or table appUrl unchanged.",
+    `Get table IDs, row access settings, column IDs and definitions for a database. Use platform_database_rows for contents. For links, use the database or table appUrl unchanged. ${rowAccess}`,
     "user",
     true,
     deleteDatabaseSchema,
@@ -101,7 +108,7 @@ export function addDatabaseTools(
   const undo = undoDatabaseChangeSchema.omit({ scope: true });
   add(
     "platform_database_row_undo",
-    "Undo one row change from platform_database_changes. Unrelated later edits remain. Conflicting edits and locks prevent undo.",
+    `Undo one row change from platform_database_changes. Unrelated later edits remain. Conflicting edits and locks prevent undo. ${writeAccess}`,
     "editor",
     false,
     undo,
@@ -120,7 +127,7 @@ export function addDatabaseTools(
   // are atomic and must never take over, renew or release that session.
   add(
     "platform_database_row_add",
-    `Insert one row. Omitted columns use their defaults. ${tableLinkHint} ${cellFormat}`,
+    `Insert one row. Omitted columns use their defaults. ${writeAccess} ${tableLinkHint} ${cellFormat}`,
     "editor",
     false,
     addRowSchema,
@@ -128,7 +135,7 @@ export function addDatabaseTools(
   );
   add(
     "platform_database_row_update",
-    `Patch only specified cells of an unlocked row. ${tableLinkHint} ${cellFormat}`,
+    `Patch only specified cells of an unlocked row. ${writeAccess} ${tableLinkHint} ${cellFormat}`,
     "editor",
     false,
     updateRowSchema.omit({ lockToken: true }),
@@ -136,7 +143,7 @@ export function addDatabaseTools(
   );
   add(
     "platform_database_row_delete",
-    `Remove one unlocked row. Its change remains in the table history. ${tableLinkHint}`,
+    `Remove one unlocked row. Its change remains in the table history. ${writeAccess} ${tableLinkHint}`,
     "editor",
     false,
     deleteRowSchema,
@@ -164,7 +171,7 @@ export function addDatabaseTools(
   );
   add(
     "platform_database_table_add",
-    `Create an empty table within a database. ${tableLinkHint}`,
+    `Create an empty table within a database. Both access settings default to false. ${rowAccess} ${tableLinkHint}`,
     "workspace",
     false,
     addTableSchema,
@@ -172,6 +179,14 @@ export function addDatabaseTools(
       const { id } = await addTable(input, context);
       return { appUrl: databaseAppPath(input.databaseId, id), id };
     },
+  );
+  add(
+    "platform_database_table_row_access",
+    `Change one or both table access settings. Omitted settings are unchanged. Disabling ownRowsOnly shares existing rows with the workspace. ${rowAccess} ${tableLinkHint}`,
+    "workspace",
+    false,
+    setTableRowAccessSchema,
+    (input) => rowResult(input, setTableRowAccess(input, context)),
   );
   add(
     "platform_database_column_save",
@@ -202,7 +217,7 @@ export function addDatabaseTools(
 
   add(
     "platform_database_attachment_upload",
-    "Upload up to 1 MiB to an attachment column. Save the returned metadata in the cell's array with a row operation.",
+    `Upload up to 1 MiB to an attachment column. Save the returned metadata in the cell's array with a row operation. ${writeAccess}`,
     "editor",
     false,
     databaseTableSchema.extend({

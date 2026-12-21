@@ -53,15 +53,52 @@ export function databaseManifest<T extends { path: string; size: number }>(
 
 const uuid = z.uuid().lowercase();
 export const tableIdentity = z.object({ id: uuid, originId: uuid });
+const snapshotTable = tableIdentity.extend({
+  columns: z.array(databaseColumnSchema),
+  editorsReadOnly: z.boolean(),
+  name: addTableSchema.shape.name,
+  ownRowsOnly: z.boolean(),
+  // Only row and origin IDs are portable. Never transfer local account IDs,
+  // owner names, or locks, even if an archive supplies them.
+  rows: z.array(tableIdentity.extend({ values: addRowSchema.shape.values })),
+});
 export const snapshotTables = z.array(
-  tableIdentity.extend({
-    name: addTableSchema.shape.name,
-    columns: z.array(databaseColumnSchema),
-    rows: z.array(tableIdentity.extend({ values: addRowSchema.shape.values })),
+  snapshotTable.extend({
+    editorsReadOnly: snapshotTable.shape.editorsReadOnly.default(false),
+    ownRowsOnly: snapshotTable.shape.ownRowsOnly.default(false),
   }),
 );
 
 type Tables = z.infer<typeof snapshotTables>;
+
+// Older importers discard unknown properties. Require a format they reject
+// whenever they cannot enforce one of the exported access settings.
+const versionedTables = z.discriminatedUnion("version", [
+  z.strictObject({
+    tables: z.array(
+      snapshotTable.extend({
+        editorsReadOnly: z.literal(false).default(false),
+      }),
+    ),
+    version: z.literal(2),
+  }),
+  z.strictObject({ tables: z.array(snapshotTable), version: z.literal(3) }),
+]);
+
+export function serializeTables(tables: Tables) {
+  if (tables.some((table) => table.editorsReadOnly))
+    return Buffer.from(JSON.stringify({ tables, version: 3 }));
+  if (tables.some((table) => table.ownRowsOnly))
+    return Buffer.from(JSON.stringify({ tables, version: 2 }));
+  return Buffer.from(JSON.stringify(tables));
+}
+
+export function parseTables(payload: unknown): Tables {
+  return Array.isArray(payload)
+    ? snapshotTables.parse(payload)
+    : versionedTables.parse(payload).tables;
+}
+
 type Attachment = {
   tableId: string;
   columnId: string;

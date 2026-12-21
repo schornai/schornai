@@ -647,6 +647,7 @@ export type Database = {
           row_created_at: string | null;
           row_id: string | null;
           row_label: string | null;
+          row_owner_id: string | null;
           row_xrag_origin_id: string | null;
           table_id: string;
           undo_of: string | null;
@@ -671,6 +672,7 @@ export type Database = {
           row_created_at?: string | null;
           row_id?: string | null;
           row_label?: string | null;
+          row_owner_id?: string | null;
           row_xrag_origin_id?: string | null;
           table_id: string;
           undo_of?: string | null;
@@ -694,6 +696,7 @@ export type Database = {
           row_created_at?: string | null;
           row_id?: string | null;
           row_label?: string | null;
+          row_owner_id?: string | null;
           row_xrag_origin_id?: string | null;
           table_id?: string;
           undo_of?: string | null;
@@ -774,6 +777,8 @@ export type Database = {
           lock_name: string | null;
           lock_token: string | null;
           lock_user_id: string | null;
+          owner_id: string | null;
+          owner_name: string | null;
           table_id: string;
           values: NonNullable<Json>;
           xrag_origin_id: string | null;
@@ -787,6 +792,8 @@ export type Database = {
           lock_name?: string | null;
           lock_token?: string | null;
           lock_user_id?: string | null;
+          owner_id?: string | null;
+          owner_name?: string | null;
           table_id: string;
           values?: NonNullable<Json>;
           xrag_origin_id?: string | null;
@@ -799,6 +806,8 @@ export type Database = {
           lock_name?: string | null;
           lock_token?: string | null;
           lock_user_id?: string | null;
+          owner_id?: string | null;
+          owner_name?: string | null;
           table_id?: string;
           values?: NonNullable<Json>;
           xrag_origin_id?: string | null;
@@ -818,8 +827,10 @@ export type Database = {
           columns: NonNullable<Json>;
           created_at: string;
           database_id: string;
+          editors_read_only: boolean;
           id: string;
           name: string;
+          own_rows_only: boolean;
           xrag_origin_id: string | null;
         };
         ComputedFields: never;
@@ -827,16 +838,20 @@ export type Database = {
           columns?: NonNullable<Json>;
           created_at?: string;
           database_id: string;
+          editors_read_only?: boolean;
           id?: string;
           name: string;
+          own_rows_only?: boolean;
           xrag_origin_id?: string | null;
         };
         Update: {
           columns?: NonNullable<Json>;
           created_at?: string;
           database_id?: string;
+          editors_read_only?: boolean;
           id?: string;
           name?: string;
+          own_rows_only?: boolean;
           xrag_origin_id?: string | null;
         };
         Relationships: [
@@ -2374,6 +2389,7 @@ export type Database = {
           p_undo_of?: string;
           p_user_id: string;
           p_values?: Json;
+          p_workspace_admin?: boolean;
         };
         Returns: Json;
       };
@@ -2810,6 +2826,7 @@ export type Database = {
           p_table_id: string;
           p_token: string;
           p_user_id: string;
+          p_workspace_admin?: boolean;
         };
         Returns: Json;
       };

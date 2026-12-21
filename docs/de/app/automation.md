@@ -30,6 +30,9 @@ meta:
     - "packages/database/src/automation/_schemas.ts"
     - "apps/web/lib/htmlSdk/tables.ts"
     - "supabase/migrations/20261220150000_automation_database_events.sql"
+    - "supabase/migrations/20261221172441_database_row_ownership.sql"
+    - "supabase/migrations/20261221175316_database_editor_write_protection.sql"
+    - "supabase/migrations/20261221172442_database_admin_access.sql"
     - "apps/web/app/(main)/app/automation/_components/AutomationEditorAppearance.tsx"
     - "apps/web/app/_models/currentUserConfigFavorites.ts"
     - "apps/web/app/(main)/app/automation/_components/AutomationListOptionsDropdown.tsx"
@@ -46,6 +49,7 @@ meta:
     - "packages/realtime/src/platform/automationTools.ts"
     - "packages/realtime/src/platform/registry.ts"
     - "packages/database/src/automation/getAutomationOwner.ts"
+    - "packages/database/src/automation/requireAutomationRunAccess.ts"
     - "packages/database/src/automation/validateAutomationFilePath.ts"
     - "supabase/migrations/20261115091351_automation_scheduler_hardening.sql"
 ---
@@ -98,7 +102,9 @@ Du möchtest beim Hinzufügen eines Films einen neuen Chat mit einer Zusammenfas
 1. Wähle **Auslöser → Datenbank** und unter **Datenbank und Tabelle** die Tabelle mit den Filmvorschlägen. Du brauchst Lesezugriff auf diese Tabelle und mindestens Editor-Rechte im Arbeitsplatz des Agenten.
 2. Aktiviere **Zeile erstellt**. Wenn dich auch spätere Änderungen oder Löschungen interessieren, aktiviere zusätzlich **Zeile geändert** oder **Zeile gelöscht**. Wähle mindestens ein Ereignis aus.
 3. Wähle unter **Chat starten** einen Agenten mit [Zugriff auf die Tabelle](databases.md#einen-agenten-verbinden). Bitte ihn beispielsweise, den aktuellen Vorschlag anhand der Zeilen-ID zu lesen und bei einer Löschung nur Zeitpunkt und Zeilen-ID zu nennen.
-4. Aktiviere die Automation in der **Übersicht** und speichere sie. Jede passende Zeilenänderung startet einen eigenen persönlichen Chat, auch wenn eine andere Person die Zeile bearbeitet.
+4. Aktiviere die Automation in der **Übersicht** und speichere sie. Jede passende Änderung einer für dich sichtbaren Zeile startet einen eigenen persönlichen Chat.
+
+Bei [Nur eigene Zeilen](databases.md#den-zeilenzugriff-festlegen) zählt, wem die Zeile gehört. Deine Automation kann zum Beispiel starten, wenn eine Administratorin eine deiner Zeilen bearbeitet. Für fremde oder nicht zugeordnete Zeilen brauchst du Administrationsrechte im Arbeitsplatz der Datenbank. Bei einer Löschung gilt die bisherige Zuordnung. Der **Schreibschutz für Bearbeiter:innen** lässt die Auslöser unverändert. Ein Agent im Auftrag einer Bearbeiterin kann dann zum Beispiel eine Änderung zusammenfassen, aber keine Zeilen dieser Tabelle bearbeiten. Vor dem Start prüft schorn.ai die Rechte des Kontos, dem die Automation gehört, erneut.
 
 Im Dialog **Neue Zeile** kannst du zuerst alle Angaben eintragen. Erst **Erstellen** speichert sie zusammen und löst **Zeile erstellt** einmal aus. Beim Abbrechen entsteht kein Ereignis.
 
@@ -159,7 +165,7 @@ Für schorn.ai-Agenten verlangen `platform_automation_save` und `platform_automa
 | `platform_automations_list`  | Eigene Automationen auflisten.                                                                                                                                                                      |
 | `platform_automation_save`   | Anlegen oder über `id` aktualisieren. Erfordert Editor-Rechte im Arbeitsplatz des Agenten und Lesezugriff auf die gewählte Ablage oder Tabelle. Wochentage reichen von 0 (Sonntag) bis 6 (Samstag). |
 | `platform_automation_delete` | Eigene Automation löschen; gestartete Chats bleiben bestehen.                                                                                                                                       |
-| `platform_automation_runs`   | Die letzten 50 sichtbaren Ausführungen einer eigenen Automation lesen. Zeilenereignisse erfordern weiterhin Tabellenzugriff.                                                                        |
+| `platform_automation_runs`   | Die letzten 50 sichtbaren Ausführungen einer eigenen Automation lesen. Zeilenereignisse erfordern Zugriff auf die betroffene Zeile. Bei gelöschten Zeilen gilt die bisherige Zuordnung.             |
 
 `platform_automation_run` startet eine eigene gespeicherte Automation sofort (Mindeststufe **editor**). Erforderlich sind Editor-Rechte beim Agenten und gegebenenfalls Lesezugriff auf die Testdatei oder Tabelle. `requestId` ist eine UUID und muss bei Wiederholungen desselben Aufrufs unverändert bleiben; so wird kein zweiter Lauf angelegt. Bei Dateitriggern mit Anhang ist `path` innerhalb des konfigurierten Bereichs erforderlich. Pausierte Automationen sind testbar, Zeitpläne bleiben unverändert. Das Werkzeug meldet die Ausführungs-ID, nicht eine fertige Chatantwort.
 

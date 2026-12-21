@@ -3,6 +3,7 @@ import { Doc } from "yjs";
 import { database, query } from "./helpers/supabase";
 import { addRow } from "../packages/database/src/database/addRow";
 import { addTable } from "../packages/database/src/database/addTable";
+import { setTableRowAccess } from "../packages/database/src/database/setTableRowAccess";
 import { saveColumn } from "../packages/database/src/database/saveColumn";
 import { deleteColumn } from "../packages/database/src/database/deleteColumn";
 import { saveDatabase } from "../packages/database/src/database/saveDatabase";
@@ -54,7 +55,13 @@ function setup(
   columns: DatabaseColumn[] = [title],
   values: Record<string, CellValue> = {},
 ) {
-  const table = { id: tableId, name: "Film", columns };
+  const table = {
+    id: tableId,
+    name: "Film",
+    columns,
+    own_rows_only: false,
+    editors_read_only: false,
+  };
   const db = database({
     workspace_databases: {
       data: [{ ...summary, database_tables: [{ id: tableId, name: "Film" }] }],
@@ -80,12 +87,12 @@ function setup(
   tables.database_tables.maybeSingle.mockReturnValue(query({ data: table }));
   tables.database_rows.contains = vi.fn(() => tables.database_rows);
   tables.database_rows.maybeSingle.mockReturnValue(
-    query({ data: { id: rowId } }),
+    query({ data: { id: rowId, owner_id: userId, database_tables: table } }),
   );
   const admin = database({
     workspace_databases: { data: { id: databaseId } },
     database_tables: { data: { id: tableId } },
-    database_attachments: { data: { user_id: userId, row_id: null } },
+    database_attachments: { data: { path: "own staged file" } },
   });
   const rpc = vi
     .fn()
@@ -188,8 +195,122 @@ describe("workspace database access", () => {
       [0, 499],
       [500, 999],
     ]);
+    expect(tables.database_rows.select.mock.calls[0][0]).not.toMatch(
+      /lock_token|owner_id|owner_name/,
+    );
+  });
+  it("requests owner metadata only for restricted tables and leaves legacy rows unattributed", async () => {
+    const { options, tables } = setup();
+    tables.database_tables.throwOnError.mockResolvedValue({
+      data: [
+        {
+          id: tableId,
+          name: "Times",
+          columns: [title],
+          own_rows_only: true,
+          editors_read_only: true,
+        },
+      ],
+    });
+    tables.database_rows.range.mockReturnValueOnce(
+      query({
+        data: [
+          { id: rowId, values: {}, owner_id: userId, owner_name: "  Ada  " },
+          {
+            id: crypto.randomUUID(),
+            values: {},
+            owner_id: null,
+            owner_name: null,
+          },
+          {
+            id: crypto.randomUUID(),
+            values: {},
+            owner_id: userId,
+            owner_name: null,
+          },
+        ],
+      }),
+    );
+    const [table] = (await getDatabase(databaseId, options)).tables;
+    expect(table!.ownRowsOnly).toBe(true);
+    expect(table!.editorsReadOnly).toBe(true);
+    expect(table).not.toHaveProperty("own_rows_only");
+    expect(table).not.toHaveProperty("editors_read_only");
+    expect(table!.rows[0]!.owner).toEqual({ userId, name: "Ada" });
+    expect(table!.rows[1]!.owner).toBeUndefined();
+    expect(table!.rows[2]!.owner).toEqual({ userId, name: "" });
+    expect(tables.database_rows.select.mock.calls[0][0]).toContain(
+      "owner_id,owner_name",
+    );
     expect(tables.database_rows.select.mock.calls[0][0]).not.toContain(
       "lock_token",
+    );
+  });
+  it("enforces workspace authority for table privacy, matching both database and table", async () => {
+    const { options, admin } = setup();
+    const change = { ...target, ownRowsOnly: true };
+    for (const denied of [
+      { ...options, level: "editor" as const },
+      {
+        ...options,
+        claims: [
+          { organization_id: "other", role: "workspace-admin" as const },
+          { organization_id: workspaceId, role: "editor" as const },
+        ],
+      },
+    ]) {
+      await expect(setTableRowAccess(change, denied)).rejects.toThrow(
+        "NOT_AUTHORIZED",
+      );
+      await expect(
+        addTable({ databaseId, name: "Private", ownRowsOnly: true }, denied),
+      ).rejects.toThrow("NOT_AUTHORIZED");
+    }
+    await expect(
+      setTableRowAccess({ ...target, ownRowsOnly: "false" } as never, options),
+    ).rejects.toThrow();
+    await expect(setTableRowAccess(target, options)).rejects.toThrow();
+    await expect(
+      setTableRowAccess({ ...target, editorsReadOnly: 1 } as never, options),
+    ).rejects.toThrow();
+    expect(options.supabaseServiceRole.from).not.toHaveBeenCalled();
+    await addTable({ databaseId, name: "Private", ownRowsOnly: true }, options);
+    expect(admin.database_tables.insert).toHaveBeenCalledWith({
+      database_id: databaseId,
+      editors_read_only: false,
+      name: "Private",
+      own_rows_only: true,
+    });
+    expect(await setTableRowAccess(change, options)).toEqual({ id: tableId });
+    expect(admin.database_tables.update).toHaveBeenCalledWith({
+      own_rows_only: true,
+    });
+    expect(admin.database_tables.eq.mock.calls).toEqual([
+      ["database_id", databaseId],
+      ["id", tableId],
+    ]);
+    await setTableRowAccess(
+      { ...change, ownRowsOnly: false },
+      { ...options, claims: "admin" },
+    );
+    expect(admin.database_tables.update).toHaveBeenLastCalledWith({
+      own_rows_only: false,
+    });
+    await setTableRowAccess({ ...target, editorsReadOnly: true }, options);
+    expect(admin.database_tables.update).toHaveBeenLastCalledWith({
+      editors_read_only: true,
+    });
+    await setTableRowAccess(
+      { ...target, editorsReadOnly: false, ownRowsOnly: true },
+      options,
+    );
+    expect(admin.database_tables.update).toHaveBeenLastCalledWith({
+      editors_read_only: false,
+      own_rows_only: true,
+    });
+    admin.database_tables.single.mockResolvedValueOnce({ error: bad });
+    await expect(setTableRowAccess(change, options)).rejects.toThrow(
+      "DATABASE_SAVE_FAILED",
     );
   });
   it("fences both resource membership and consent before using service credentials", async () => {
@@ -254,7 +375,9 @@ describe("workspace database access", () => {
     });
     expect(admin.database_tables.insert).toHaveBeenCalledWith({
       database_id: databaseId,
+      editors_read_only: false,
       name: "Movies",
+      own_rows_only: false,
     });
     expect(await deleteDatabase({ databaseId }, options)).toEqual({
       id: databaseId,
@@ -336,6 +459,36 @@ describe("typed records", () => {
     await expect(
       deleteColumn({ ...target, columnId, expectedColumn: title }, options),
     ).rejects.toThrow("DATABASE_SAVE_FAILED");
+  });
+  it("uses only the authenticated editor and target workspace role for mutations and lock renewal", async () => {
+    const { options, rpc } = setup();
+    options.claims = [
+      { organization_id: "other", role: "workspace-admin" },
+      { organization_id: workspaceId, role: "editor" },
+    ];
+    const forged = {
+      ...row,
+      ownerId: crypto.randomUUID(),
+      workspaceAdmin: true,
+      p_workspace_admin: true,
+      values: {},
+    };
+    await addRow(forged, options);
+    await updateRow(forged, options);
+    await deleteRow(forged, options);
+    await lockRow(forged, options);
+    await lockRow({ ...forged, lockToken }, options);
+    await releaseRow({ ...forged, lockToken }, options);
+    expect(rpc).toHaveBeenCalledTimes(6);
+    for (const [, args] of rpc.mock.calls) {
+      expect(args).toMatchObject({
+        p_user_id: userId,
+        p_workspace_admin: false,
+      });
+      expect(args).not.toHaveProperty("ownerId");
+    }
+    await deleteRow(row, { ...options, claims: "admin" });
+    expect(rpc.mock.lastCall![1]).toMatchObject({ p_workspace_admin: true });
   });
   it("rejects stale column edits and deletions but keeps concurrent changes to other columns", async () => {
     const renamed = { ...title, name: "Renamed" };
@@ -438,6 +591,7 @@ describe("typed records", () => {
       p_row_id: rowId,
       p_user_id: userId,
       p_token: lockToken,
+      p_workspace_admin: true,
     });
     await updateRow(
       { ...row, lockToken, values: { [columnId]: null } },
@@ -609,6 +763,77 @@ describe("private cell attachments", () => {
   const fileColumn: DatabaseColumn = { ...title, type: "attachment" };
   const raw = new File(["data"], "name.txt");
   const attach = { ...target, columnId, file: raw };
+  it.each([true, false])(
+    "denies every editor write before privileged calls, retaining reads (own rows %s)",
+    async (ownRowsOnly) => {
+      const { options, tables, rpc, upload, download } = setup([fileColumn]);
+      tables.database_tables.maybeSingle.mockResolvedValue({
+        data: {
+          columns: [fileColumn],
+          own_rows_only: ownRowsOnly,
+          editors_read_only: true,
+        },
+      });
+      const editor = {
+        ...options,
+        claims: [
+          { organization_id: workspaceId, role: "editor" as const },
+          { organization_id: "other", role: "workspace-admin" as const },
+        ],
+      };
+      const forged = { ...row, values: {}, editorsReadOnly: false };
+      for (const operation of [
+        () => addRow(forged, editor),
+        () => lockRow(forged, editor),
+        () => lockRow({ ...forged, lockToken }, editor),
+        () => releaseRow({ ...forged, lockToken }, editor),
+        () => updateRow(forged, editor),
+        () => deleteRow(forged, editor),
+        () => uploadDatabaseAttachment(attach, editor),
+      ])
+        await expect(operation()).rejects.toThrow("NOT_AUTHORIZED");
+      expect(rpc).not.toHaveBeenCalled();
+      expect(upload).not.toHaveBeenCalled();
+      expect(options.supabaseServiceRole.from).not.toHaveBeenCalled();
+      const file = await uploadDatabaseAttachment(attach, options);
+      await downloadDatabaseAttachment({ ...target, path: file.path }, editor);
+      expect(download).toHaveBeenCalledTimes(1);
+      await deleteRow(row, options);
+      await deleteRow(row, { ...options, claims: "admin" });
+      expect(rpc).toHaveBeenCalledTimes(2);
+    },
+  );
+  it("checks current row access before downloading or retaining an attachment, even with an older session", async () => {
+    const { options, admin, tables, rpc, download } = setup([fileColumn]);
+    const file = await uploadDatabaseAttachment(attach, options);
+    const request = { ...target, path: file.path };
+    const values = { [columnId]: [file] };
+    admin.database_attachments.maybeSingle.mockResolvedValue({ data: null });
+    const privateRow = {
+      id: rowId,
+      database_tables: { database_id: databaseId, own_rows_only: true },
+      owner_id: crypto.randomUUID(),
+    };
+    tables.database_rows.maybeSingle.mockResolvedValue({ data: privateRow });
+    const editor = {
+      ...options,
+      claims: [{ organization_id: workspaceId, role: "editor" as const }],
+    };
+    await expect(downloadDatabaseAttachment(request, editor)).rejects.toThrow(
+      "DATABASE_ATTACHMENT_DOWNLOAD_FAILED",
+    );
+    await expect(updateRow({ ...row, values }, editor)).rejects.toThrow(
+      "DATABASE_ATTACHMENT_INVALID",
+    );
+    expect(download).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+    await downloadDatabaseAttachment(request, options);
+    tables.database_rows.maybeSingle.mockResolvedValueOnce({
+      data: { ...privateRow, owner_id: userId },
+    });
+    await downloadDatabaseAttachment(request, editor);
+    expect(download).toHaveBeenCalledTimes(2);
+  });
   it("stages immutable metadata, enforces ownership and downloads only referenced paths", async () => {
     const { options, admin, tables, download } = setup([fileColumn]);
     const file = await uploadDatabaseAttachment(attach, options);
@@ -621,15 +846,27 @@ describe("private cell attachments", () => {
     });
     const values = { [columnId]: [file] };
     await addRow({ ...target, values }, options);
-    admin.database_attachments.maybeSingle.mockResolvedValue({
-      data: { row_id: rowId, user_id: "another" },
-    });
+    expect(admin.database_attachments.eq).toHaveBeenCalledWith(
+      "user_id",
+      userId,
+    );
+    expect(admin.database_attachments.is).toHaveBeenCalledWith("row_id", null);
+    expect(admin.database_attachments.is).toHaveBeenCalledWith(
+      "history_table_id",
+      null,
+    );
+    admin.database_attachments.maybeSingle.mockResolvedValue({ data: null });
     await updateRow({ ...row, values }, options);
     await expect(addRow({ ...target, values }, options)).rejects.toThrow(
       "DATABASE_ATTACHMENT_INVALID",
     );
-    admin.database_attachments.maybeSingle.mockResolvedValue({
-      data: { row_id: null, user_id: "another" },
+    // RLS hides private and detached cells even if their path is known.
+    tables.database_rows.maybeSingle.mockResolvedValueOnce({ data: null });
+    await expect(updateRow({ ...row, values }, options)).rejects.toThrow(
+      "DATABASE_ATTACHMENT_INVALID",
+    );
+    admin.database_attachments.maybeSingle.mockResolvedValueOnce({
+      error: bad,
     });
     await expect(updateRow({ ...row, values }, options)).rejects.toThrow(
       "DATABASE_ATTACHMENT_INVALID",

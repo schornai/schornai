@@ -18,15 +18,18 @@ export function mapDatabase({
   });
 }
 
+type Row = Tables["database_rows"]["Row"];
+type OwnerFields = "owner_id" | "owner_name";
+
 export function mapRow(
-  row: Omit<
-    Tables["database_rows"]["Row"],
-    "lock_token" | "created_at" | "xrag_origin_id"
-  >,
+  row: Omit<Row, "lock_token" | "created_at" | "xrag_origin_id" | OwnerFields> &
+    Partial<Pick<Row, OwnerFields>>,
 ): DatabaseRow {
   const {
     id,
     values,
+    owner_id,
+    owner_name,
     lock_user_id,
     lock_expires_at,
     lock_name,
@@ -45,6 +48,9 @@ export function mapRow(
             userId: lock_user_id,
           }
         : undefined,
+    owner: owner_id
+      ? { name: owner_name?.trim() ?? "", userId: owner_id }
+      : undefined,
     values: addRowSchema.shape.values.parse(values),
   };
 }

@@ -24,12 +24,16 @@ export async function createClientWithClaims(
   const supabaseUrl = getEnvSafe(config.environmentKeys.supabaseUrl);
 
   const secret = new TextEncoder().encode(supabaseJWTSecret);
+  // Refreshing a worker credential does not revalidate the supplied roles.
+  // Preserve their original issue time across signatures for the RLS checks.
+  const issuedAt = Math.floor(Date.now() / 1000);
   const sign = () =>
     new SignJWT({
       organization_roles: claims,
       role: "authenticated",
     })
       .setProtectedHeader({ alg: "HS256" })
+      .setIssuedAt(issuedAt)
       .setExpirationTime("1h")
       .setSubject(userId)
       .sign(secret);

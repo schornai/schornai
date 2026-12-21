@@ -5,13 +5,14 @@ import { getDatabaseRowPage } from "./getDatabaseRowPage.ts";
 export async function getDatabaseRows(
   tableId: string,
   options: DatabaseReader,
+  { includeOwner = false } = {},
 ) {
   const rows: DatabaseRow[] = [];
   const limit = 500;
   while (true) {
     const page = await getDatabaseRowPage(
       tableId,
-      { limit, offset: rows.length },
+      { includeOwner, limit, offset: rows.length },
       options,
     );
     rows.push(...page);

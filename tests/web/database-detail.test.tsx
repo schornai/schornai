@@ -31,6 +31,7 @@ import { DatabaseCellEditor } from "../../apps/web/app/(main)/app/databases/[dat
 import { deleteColumn } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteColumn";
 import { deleteRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteRow";
 import { addTable } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/addTable";
+import { setTableRowAccess } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/setTableRowAccess";
 import { addRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/addRow";
 import { lockRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/lockRow";
 import { updateRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/updateRow";
@@ -39,6 +40,7 @@ import {
   reviews,
   showings,
   journal,
+  personalNotes,
   editor,
 } from "../../apps/web/stories/(main)/app/databases/[databaseId]/fixtures";
 
@@ -425,6 +427,8 @@ it("refreshes on revisions and reconnection, and navigates to the new table afte
   expect(client.execute).toHaveBeenCalledWith({
     databaseId: journal.id,
     name: "Second",
+    editorsReadOnly: false,
+    ownRowsOnly: false,
   });
   act(() =>
     client.actionOptionsByAction
@@ -434,6 +438,304 @@ it("refreshes on revisions and reconnection, and navigates to the new table afte
   expect(client.push).toHaveBeenCalledWith(
     "/app/databases/" + journal.id + "?table=next",
   );
+});
+
+it("creates a restricted table and preserves the draft after an error", async () => {
+  const user = userEvent.setup();
+  const result = render(<DatabaseView {...grid} />, {
+    wrapper: SidebarProvider,
+  });
+  await user.click(screen.getByLabelText("labelNewTable"));
+  const dialog = within(await screen.findByRole("dialog"));
+  const toggle = dialog.getByRole("switch", { name: "labelOwnRowsOnly" });
+  const readOnly = dialog.getByRole("switch", { name: "labelEditorsReadOnly" });
+  const name = dialog.getByLabelText("labelName");
+  expect(toggle.getAttribute("aria-checked")).toBe("false");
+  expect(readOnly.getAttribute("aria-checked")).toBe("false");
+  await user.type(name, "Personal notes");
+  await user.click(readOnly);
+  await user.click(toggle);
+  await user.click(dialog.getByText("labelCreate"));
+  expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+    databaseId: journal.id,
+    name: "Personal notes",
+    editorsReadOnly: true,
+    ownRowsOnly: true,
+  });
+  client.actionErrored = true;
+  result.rerender(<DatabaseView {...grid} />);
+  expect(dialog.getByText("errorTable")).toBeTruthy();
+  expect((name as HTMLInputElement).value).toBe("Personal notes");
+  expect(toggle.getAttribute("aria-checked")).toBe("true");
+  expect(readOnly.getAttribute("aria-checked")).toBe("true");
+  expect(client.push).not.toHaveBeenCalled();
+});
+
+it("shows the read-only owner field with names and never exposes owner IDs", () => {
+  const hiddenId = "d8ff3b9f-eb1a-476b-ad33-7c019692ec08";
+  const table = {
+    ...personalNotes,
+    rows: [
+      ...personalNotes.rows,
+      {
+        id: "missing",
+        values: {},
+        owner: { name: hiddenId, userId: hiddenId },
+      },
+    ],
+  };
+  const result = render(<DatabaseGrid {...grid} table={table} />);
+  expect(screen.getByText("descriptionAdminRowAccess")).toBeTruthy();
+  const header = screen.getByRole("columnheader", { name: "labelOwner" });
+  expect(header.querySelector("button")).toBeNull();
+  const owner = screen.getByText("Max Meier").closest("td")!;
+  expect(owner.querySelector("button")).toBeNull();
+  expect(screen.getByText("labelNoOwner")).toBeTruthy();
+  expect(screen.getByText("labelUnknownOwner")).toBeTruthy();
+  expect(result.container.innerHTML).not.toContain(hiddenId);
+  expect(screen.getByText("labelNewRow").closest("td")?.colSpan).toBe(
+    table.columns.length + 3,
+  );
+  result.rerender(
+    <DatabaseGrid {...grid} table={{ ...table, ownRowsOnly: false }} />,
+  );
+  expect(screen.queryByText("labelOwner")).toBeNull();
+  expect(screen.queryByText("Max Meier")).toBeNull();
+});
+
+it.each([true, false])(
+  "shows the restriction without table settings to non-admin viewers (canWrite %s)",
+  (canWrite) => {
+    const table = { ...personalNotes, rows: personalNotes.rows.slice(0, 1) };
+    render(
+      <DatabaseGrid
+        {...grid}
+        table={table}
+        canWrite={canWrite}
+        canConfigure={false}
+      />,
+    );
+    expect(screen.getByText("labelOwnRowsOnly")).toBeTruthy();
+    expect(screen.queryByText("descriptionAdminRowAccess")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "labelOwnRowsOnly" }),
+    ).toBeNull();
+    expect(screen.queryByText("labelRowAccess")).toBeNull();
+    expect(screen.getByText("Max Meier")).toBeTruthy();
+    expect(Boolean(screen.queryByText("labelNewRow"))).toBe(canWrite);
+    expect(Boolean(screen.queryByLabelText("labelDeleteRow"))).toBe(canWrite);
+    expect(Boolean(screen.queryAllByLabelText("labelEditCell").length)).toBe(
+      canWrite,
+    );
+  },
+);
+
+it.each([false, true])(
+  "protects editor writes and uploads with ownRowsOnly %s while preserving downloads, history and admin writes",
+  async (ownRowsOnly) => {
+    const table: DatabaseTable = {
+      ...personalNotes,
+      editorsReadOnly: true,
+      ownRowsOnly,
+      columns: [{ id: "document", type: "attachment", name: "Document" }],
+      rows: [
+        {
+          id: "one",
+          values: {
+            document: [
+              {
+                name: "Notes.pdf",
+                type: "application/pdf",
+                size: 15,
+                path: "notes",
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const props = {
+      database: { ...journal, tables: [table] },
+      canWrite: true,
+      canConfigure: false,
+    };
+    const result = render(<DatabaseView {...props} />, {
+      wrapper: SidebarProvider,
+    });
+    expect(screen.getByText("labelEditorsReadOnly")).toBeTruthy();
+    expect(Boolean(screen.queryByText("labelOwnRowsOnly"))).toBe(ownRowsOnly);
+    expect(screen.getByLabelText("labelHistory")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Notes.pdf" })).toBeTruthy();
+    expect(screen.queryByText("labelNewRow")).toBeNull();
+    expect(screen.queryByLabelText("labelEditCell")).toBeNull();
+    expect(screen.queryByLabelText("labelDeleteRow")).toBeNull();
+    expect(screen.queryByText("labelRowAccess")).toBeNull();
+    expect(document.querySelector('input[type="file"]')).toBeNull();
+    result.rerender(<DatabaseView {...props} canWrite={false} />);
+    expect(screen.getByText("labelEditorsReadOnly")).toBeTruthy();
+    expect(screen.queryByLabelText("labelHistory")).toBeNull();
+    result.rerender(<DatabaseView {...props} canConfigure />);
+    expect(screen.getByText("labelNewRow")).toBeTruthy();
+    expect(screen.getByLabelText("labelEditCell")).toBeTruthy();
+    expect(screen.getByLabelText("labelDeleteRow")).toBeTruthy();
+    expect(screen.getByText("labelRowAccess")).toBeTruthy();
+    fireEvent.click(screen.getByText("labelNewRow"));
+    expect(document.querySelector('input[type="file"]')).toBeTruthy();
+  },
+);
+
+it("drops an open row editor when the table becomes read-only", async () => {
+  const props = { ...grid, canConfigure: false };
+  const result = render(<DatabaseView {...props} />, {
+    wrapper: SidebarProvider,
+  });
+  fireEvent.click(screen.getByText("labelNewRow"));
+  expect(await screen.findByRole("dialog")).toBeTruthy();
+  result.rerender(
+    <DatabaseView
+      {...props}
+      database={{ ...journal, tables: [{ ...films, editorsReadOnly: true }] }}
+    />,
+  );
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByText("labelNewRow")).toBeNull();
+  expect(screen.getByText("labelEditorsReadOnly")).toBeTruthy();
+  expect(client.execute).not.toHaveBeenCalled();
+});
+
+it.each([false, true])(
+  "changes only editor write access without changing visibility (ownRowsOnly %s)",
+  async (ownRowsOnly) => {
+    const user = userEvent.setup();
+    const table = { ...personalNotes, ownRowsOnly };
+    render(<DatabaseGrid {...grid} table={table} />);
+    await user.click(screen.getByText("labelRowAccess"));
+    const dialog = within(await screen.findByRole("dialog"));
+    const save = dialog.getByRole("button", { name: "labelSave" });
+    await user.click(save);
+    expect(client.execute).not.toHaveBeenCalled();
+    await user.click(
+      dialog.getByRole("switch", { name: "labelEditorsReadOnly" }),
+    );
+    expect(dialog.queryByRole("checkbox")).toBeNull();
+    expect(dialog.getByText("descriptionEditorsReadOnly")).toBeTruthy();
+    await user.click(save);
+    expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+      databaseId: journal.id,
+      tableId: table.id,
+      editorsReadOnly: true,
+    });
+  },
+);
+
+it("requires both confirmations when granting editors write access and opening others' rows", async () => {
+  const user = userEvent.setup();
+  render(
+    <DatabaseGrid
+      {...grid}
+      table={{ ...personalNotes, editorsReadOnly: true }}
+    />,
+  );
+  await user.click(screen.getByText("labelRowAccess"));
+  const dialog = within(await screen.findByRole("dialog"));
+  const save = dialog.getByRole("button", { name: "labelSave" });
+  await user.click(
+    dialog.getByRole("switch", { name: "labelEditorsReadOnly" }),
+  );
+  const confirmWrites = dialog.getByRole("checkbox", {
+    name: "labelConfirmWrites",
+  });
+  await user.click(save);
+  expect(client.execute).not.toHaveBeenCalled();
+  await user.click(confirmWrites);
+  expect((save as HTMLButtonElement).disabled).toBe(false);
+  await user.click(dialog.getByRole("switch", { name: "labelOwnRowsOnly" }));
+  expect(confirmWrites.getAttribute("aria-checked")).toBe("false");
+  await user.click(
+    dialog.getByRole("checkbox", { name: "labelConfirmVisibility" }),
+  );
+  await user.click(save);
+  expect(client.execute).not.toHaveBeenCalled();
+  await user.click(confirmWrites);
+  await user.click(save);
+  expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+    databaseId: journal.id,
+    tableId: personalNotes.id,
+    editorsReadOnly: false,
+    ownRowsOnly: false,
+  });
+});
+
+it("requires a fresh confirmation for sharing and never sends the owner field", async () => {
+  const user = userEvent.setup();
+  const props = { ...grid, table: personalNotes };
+  const result = render(<DatabaseGrid {...props} />);
+  const open = async () => {
+    await user.click(screen.getByRole("button", { name: "labelRowAccess" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.click(dialog.getByRole("switch", { name: "labelOwnRowsOnly" }));
+    return dialog;
+  };
+  const first = await open();
+  await user.click(first.getByRole("checkbox"));
+  await user.click(first.getByText("labelCancel"));
+  const dialog = await open();
+  const share = dialog.getByRole("button", { name: "labelSave" });
+  await user.click(share);
+  expect(client.execute).not.toHaveBeenCalled();
+  await user.click(
+    dialog.getByRole("checkbox", { name: "labelConfirmVisibility" }),
+  );
+  await user.click(share);
+  expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+    databaseId: journal.id,
+    tableId: personalNotes.id,
+    ownRowsOnly: false,
+  });
+  client.pending = true;
+  result.rerender(<DatabaseGrid {...props} />);
+  await user.click(share);
+  await user.click(dialog.getByText("labelCancel"));
+  expect(client.execute).toHaveBeenCalledTimes(1);
+  client.pending = false;
+  client.actionErrored = true;
+  result.rerender(<DatabaseGrid {...props} />);
+  expect(dialog.getByText("errorRowAccess")).toBeTruthy();
+  expect(dialog.getByRole("checkbox").getAttribute("aria-checked")).toBe(
+    "true",
+  );
+  act(() => client.actionOptionsByAction.get(setTableRowAccess).onSuccess());
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+it("confirms the restriction for the selected table and closes stale prompts after a live change", async () => {
+  const user = userEvent.setup();
+  const props = { ...grid, tableId: reviews.id };
+  const result = render(<DatabaseView {...props} />, {
+    wrapper: SidebarProvider,
+  });
+  await user.click(screen.getByText("labelRowAccess"));
+  const dialog = within(await screen.findByRole("dialog"));
+  await user.click(dialog.getByRole("switch", { name: "labelOwnRowsOnly" }));
+  expect(dialog.getByText("descriptionExistingRows")).toBeTruthy();
+  expect(client.execute).not.toHaveBeenCalled();
+  await user.click(dialog.getByText("labelSave"));
+  expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+    databaseId: journal.id,
+    tableId: reviews.id,
+    ownRowsOnly: true,
+  });
+  result.rerender(
+    <DatabaseView
+      {...props}
+      database={{
+        ...journal,
+        tables: [films, { ...reviews, ownRowsOnly: true }],
+      }}
+    />,
+  );
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByText("labelOwnRowsOnly")).toBeTruthy();
 });
 
 it("offers the first table only to administrators", () => {
@@ -955,6 +1257,33 @@ it.each([
   fireEvent.click(screen.getByText("labelSave"));
   expect(client.execute).toHaveBeenCalledWith(
     expect.objectContaining({ values: { test: expected } }),
+  );
+});
+it("conceals the ID of an inaccessible linked row in the grid, grouping and editor", async () => {
+  const user = userEvent.setup();
+  const hiddenId = "05954fc7-8eba-45ea-9fd8-23380faaebc2";
+  render(
+    <DatabaseGrid
+      {...grid}
+      preferences={{ group: "film" }}
+      table={{
+        ...reviews,
+        rows: [{ id: "review", values: { film: hiddenId } }],
+      }}
+    />,
+  );
+  expect(screen.getAllByText("labelUnavailable")).toHaveLength(2);
+  expect(document.body.textContent).not.toContain(hiddenId);
+  cleanup();
+  openCell("link", hiddenId, { targetTableId: films.id });
+  const select = screen.getByRole("combobox");
+  expect(within(select).getByText("labelUnavailable")).toBeTruthy();
+  await user.click(select);
+  expect(document.body.textContent).not.toContain(hiddenId);
+  await user.click(await screen.findByRole("option", { name: "Metropolis" }));
+  await user.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenCalledWith(
+    expect.objectContaining({ values: { test: "second" } }),
   );
 });
 it("edits choices, checkboxes and linked records", async () => {

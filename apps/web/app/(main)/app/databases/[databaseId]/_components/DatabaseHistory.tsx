@@ -198,12 +198,13 @@ export function DatabaseHistory({
   canConfigure,
 }: {
   databaseId: string;
-  table: Pick<DatabaseTable, "id" | "name">;
+  table: Pick<DatabaseTable, "id" | "name" | "editorsReadOnly">;
   canConfigure: boolean;
 }) {
   const { t } = useT("databaseTable");
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<DatabaseChange>();
+  const canUndo = canConfigure || !table.editorsReadOnly;
   const target = { databaseId, tableId: table.id };
   const history = useAction(getDatabaseChanges);
   const load = (offset = 0) => history.execute({ ...target, offset });
@@ -241,7 +242,9 @@ export function DatabaseHistory({
             <DialogTitle className="wrap-anywhere">
               {t("labelTableHistory", { name: table.name })}
             </DialogTitle>
-            <DialogDescription>{t("descriptionHistory")}</DialogDescription>
+            <DialogDescription>
+              {t(canUndo ? "descriptionHistory" : "descriptionHistoryReadOnly")}
+            </DialogDescription>
           </DialogHeader>
           {undo.hasSucceeded && <p role="status">{t("labelUndoSuccess")}</p>}
           {history.isPending && (
@@ -279,7 +282,8 @@ export function DatabaseHistory({
                       className="flex flex-col items-start justify-between gap-2 py-4 first:pt-1 last:pb-1 sm:flex-row"
                     >
                       <ChangeSummary change={change} />
-                      {!change.undoneBy &&
+                      {canUndo &&
+                        !change.undoneBy &&
                         (canConfigure || change.operation !== "columns") && (
                           <Button
                             variant="outline"
@@ -323,7 +327,7 @@ export function DatabaseHistory({
           )}
         </DialogContent>
       </Dialog>
-      {selected && (
+      {canUndo && selected && (
         <AlertDialog
           open
           onOpenChange={(next) => {

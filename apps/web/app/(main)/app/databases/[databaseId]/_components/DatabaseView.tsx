@@ -1,10 +1,21 @@
 "use client";
 
-import { Database, Info, Pencil, Plus, Table2 } from "lucide-react";
+import {
+  Database,
+  Info,
+  LockKeyhole,
+  Pencil,
+  Plus,
+  Table2,
+} from "lucide-react";
 import type {
   DatabaseTable,
   WorkspaceDatabase,
 } from "@schornio/aibox-package-database/database/_types";
+import {
+  DatabaseTableAccessFields,
+  type TableAccess,
+} from "./DatabaseTableAccessFields";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +33,7 @@ import {
 import {
   Field,
   FieldError,
+  FieldGroup,
   FieldLabel,
 } from "@schornio/aibox-package-ui/components/field";
 import {
@@ -93,6 +105,10 @@ function NewTable({
 }) {
   const { t } = useT("databaseTable");
   const id = useId();
+  const [access, setAccess] = useState<TableAccess>({
+    editorsReadOnly: false,
+    ownRowsOnly: false,
+  });
   const router = useRouter();
   const create = useAction(addTable, {
     onSuccess: ({ data }) => {
@@ -107,7 +123,7 @@ function NewTable({
         if (!open && !create.isPending) onClose();
       }}
     >
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t("labelNewTable")}</DialogTitle>
         </DialogHeader>
@@ -117,21 +133,29 @@ function NewTable({
             event.preventDefault();
             const name = new FormData(event.currentTarget).get("name");
             if (typeof name === "string" && !create.isPending)
-              create.execute({ databaseId, name });
+              create.execute({ databaseId, name, ...access });
           }}
         >
-          <Field data-invalid={create.hasErrored}>
-            <FieldLabel htmlFor={id}>{t("labelName")}</FieldLabel>
-            <Input
-              id={id}
-              autoFocus
-              name="name"
-              required
-              maxLength={200}
-              aria-invalid={create.hasErrored}
+          <FieldGroup>
+            <Field data-invalid={create.hasErrored}>
+              <FieldLabel htmlFor={id}>{t("labelName")}</FieldLabel>
+              <Input
+                id={id}
+                autoFocus
+                name="name"
+                required
+                disabled={create.isPending}
+                maxLength={200}
+                aria-invalid={create.hasErrored}
+              />
+              {create.hasErrored && <FieldError>{t("errorTable")}</FieldError>}
+            </Field>
+            <DatabaseTableAccessFields
+              value={access}
+              onChange={setAccess}
+              disabled={create.isPending}
             />
-            {create.hasErrored && <FieldError>{t("errorTable")}</FieldError>}
-          </Field>
+          </FieldGroup>
           <DialogFooter>
             <Button
               type="button"
@@ -173,6 +197,16 @@ export function DatabaseView({
   const [creating, setCreating] = useState(false);
   const table =
     database.tables.find(({ id }) => id === tableId) ?? database.tables[0];
+  // Discard cached history and open editors when a refresh changes access.
+  const viewKey =
+    table &&
+    [
+      table.id,
+      !!table.ownRowsOnly,
+      !!table.editorsReadOnly,
+      canWrite,
+      canConfigure,
+    ].join(":");
   const path = databaseAppPath(database.id);
   return (
     <>
@@ -184,7 +218,7 @@ export function DatabaseView({
         <HeaderMainAsideContent>
           {table && canWrite && (
             <DatabaseHistory
-              key={table.id}
+              key={viewKey}
               databaseId={database.id}
               table={table}
               canConfigure={canConfigure}
@@ -223,7 +257,11 @@ export function DatabaseView({
               nativeButton={false}
               render={<Link href={databaseAppPath(database.id, item.id)} />}
             >
-              <Table2 />
+              {item.ownRowsOnly ? (
+                <LockKeyhole aria-label={t("labelOwnRowsOnly")} />
+              ) : (
+                <Table2 />
+              )}
               {item.name}
             </TabsMainTriggerBase>
           ))}
@@ -243,7 +281,7 @@ export function DatabaseView({
       </RealtimeRoom>
       {table ? (
         <DatabaseGrid
-          key={table.id}
+          key={viewKey}
           database={database}
           table={table}
           canWrite={canWrite}
@@ -269,7 +307,7 @@ export function DatabaseView({
           )}
         </Empty>
       )}
-      {creating && (
+      {canConfigure && creating && (
         <NewTable databaseId={database.id} onClose={() => setCreating(false)} />
       )}
     </>

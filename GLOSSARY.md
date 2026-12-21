@@ -42,6 +42,16 @@ Each table defines columns and stores one record per row. Links can refer to
 another record within the same database.
 _Avoid_: Document repository for structured data.
 
+**Row owner**: The person who created a row, including when a tool acted on
+their behalf. In a table restricted to each person's own rows, only the owner
+and workspace or global administrators can see that row. Rows without a known
+owner in such a table are visible only to those administrators.
+_Avoid_: Last editor or current lock holder for the row owner.
+
+**Write protection for editors** reserves row changes in a table for workspace
+and global administrators. Editors retain their existing read access to rows,
+attachments and history. Row ownership can independently limit which rows they see.
+
 **Table change**: An individual edit to a row or the columns of a table.
 Reversing one preserves unrelated later edits.
 _Avoid_: Table snapshot for an individual change.

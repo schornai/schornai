@@ -56,20 +56,37 @@ const mount: DatabaseMount = {
 function setup(
   claims: PlatformContext["claims"] = "admin",
   level: PlatformContext["level"] = "admin",
+  editorsReadOnly = false,
 ) {
   const tables = [
-    { id: tableId, name: "Filme", columns },
-    { id: other, name: "Private", columns: [] },
+    {
+      id: tableId,
+      name: "Filme",
+      columns,
+      own_rows_only: true,
+      editors_read_only: editorsReadOnly,
+    },
+    {
+      id: other,
+      name: "Private",
+      columns: [],
+      own_rows_only: false,
+      editors_read_only: false,
+    },
   ];
   const rows: (DatabaseRow & {
     lock_user_id?: string;
     lock_expires_at?: string;
+    owner_id?: string;
+    owner_name?: string;
   })[] = [
     {
       id: rowId,
       values: { [title]: "M", [rating]: 4.5 },
       lock_user_id: "private-user",
       lock_expires_at: new Date(Date.now() + 60_000).toISOString(),
+      owner_id: "private-owner",
+      owner_name: "private name",
     },
     { id: crypto.randomUUID(), values: { [title]: "Metropolis" } },
   ];
@@ -79,12 +96,21 @@ function setup(
   const createSignedUrl = vi.fn().mockResolvedValue({
     data: { signedUrl: "https://storage.test/private?token=server-only" },
   });
-  const liveCell = vi.fn().mockResolvedValue({ data: { id: rowId } });
+  const liveCell = vi.fn().mockResolvedValue({
+    data: { id: rowId, owner_id: "another-user", database_tables: tables[0] },
+  });
   const supabase = {
     from: vi.fn((table: string) => {
       switch (table) {
         case "workspace_databases": {
-          const q = query({ data: [db] });
+          const q = query({
+            data: [
+              {
+                ...db,
+                database_tables: editorsReadOnly ? tables : db.database_tables,
+              },
+            ],
+          });
           q.maybeSingle.mockReturnValue(query({ data: db }));
           return q;
         }
@@ -225,6 +251,8 @@ describe("connected agent databases", () => {
             appUrl: tableUrl,
             tableId,
             name: "Filme",
+            editorsReadOnly: false,
+            ownRowsOnly: true,
             columns,
             permission: "confirm-write",
           },
@@ -246,6 +274,68 @@ describe("connected agent databases", () => {
       execute(tools, "delete-row", { ...target, rowId, databaseId: other }),
     ).rejects.toThrow("outside");
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("limits an editor's approval prompts to writable tables on a whole-database mount", async () => {
+    const { session, rpc } = setup(
+      [{ organization_id: "cinema", role: "editor" }],
+      "editor",
+      true,
+    );
+    await using restricted = session([mount]);
+    expect(Object.keys(await restricted.tools())).toEqual([
+      "database-list",
+      "database-read",
+    ]);
+    await using mixed = session([{ ...mount, tableId: undefined }]);
+    const tools = await mixed.tools();
+    expect((await execute(tools, "list"))[0].tables).toMatchObject([
+      {
+        tableId,
+        editorsReadOnly: true,
+        ownRowsOnly: true,
+        permission: "read-only",
+      },
+      { tableId: other, editorsReadOnly: false, permission: "confirm-write" },
+    ]);
+    const approvals: any = await mixed.toolApproval();
+    expect(approvals["database-add-row"](target)).toBe("denied");
+    expect(approvals["database-add-row"]({ ...target, tableId: other })).toBe(
+      "user-approval",
+    );
+    await expect(
+      execute(tools, "delete-row", { ...target, rowId }),
+    ).rejects.toThrow("outside");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("keeps administrator writes subject to their own agent grant on protected tables", async () => {
+    const admin = setup(
+      [{ organization_id: "cinema", role: "workspace-admin" }],
+      "workspace",
+      true,
+    );
+    await using chat = admin.session([mount]);
+    const tools = await chat.tools();
+    const approvals: any = await chat.toolApproval();
+    expect(approvals["database-delete-row"](target)).toBe("user-approval");
+    await execute(tools, "delete-row", { ...target, rowId });
+    expect(admin.rpc).toHaveBeenCalledWith(
+      "change_database_row",
+      expect.objectContaining({ p_workspace_admin: true }),
+    );
+    const editor = setup(
+      [{ organization_id: "cinema", role: "editor" }],
+      "editor",
+      true,
+    );
+    await using readOnly = editor.session([
+      { ...mount, permission: "read-only" },
+    ]);
+    expect(Object.keys(await readOnly.tools())).toEqual([
+      "database-list",
+      "database-read",
+    ]);
   });
 
   it("honors table-specific writes, string conversions, partial cells and row IDs", async () => {
@@ -337,8 +427,13 @@ describe("connected agent databases", () => {
       { tableId, permission: "read-only" },
       { tableId: other, permission: "read-only" },
     ]);
-    const result = await execute(tools, "read", { ...target, limit: 1 });
+    const result = await execute(tools, "read", {
+      ...target,
+      limit: 1,
+      rowViewer: { claims: "admin", userId: "forged" },
+    });
     expect(result.appUrl).toBe(tableUrl);
+    expect(result).not.toHaveProperty("rowAccess");
     expect(result.nextOffset).toBe(1);
     expect(result.rows).toEqual([
       { rowId, values: { [title]: "M", [rating]: 4.5 }, locked: true },
@@ -568,8 +663,13 @@ describe("platform database operations", () => {
     expect(await call("platform_database_read", { databaseId })).toMatchObject({
       appUrl: databaseUrl,
       tables: [
-        { id: tableId, appUrl: tableUrl, rows: [] },
-        { id: other, appUrl: `${databaseUrl}?table=${other}`, rows: [] },
+        { id: tableId, appUrl: tableUrl, rows: [], ownRowsOnly: true },
+        {
+          id: other,
+          appUrl: `${databaseUrl}?table=${other}`,
+          rows: [],
+          ownRowsOnly: false,
+        },
       ],
     });
     expect(
@@ -578,6 +678,18 @@ describe("platform database operations", () => {
       appUrl: tableUrl,
       rows: [{ values: { [title]: "Metropolis" } }],
     });
+    const page = await call("platform_database_rows", {
+      ...target,
+      rowId,
+      rowViewer: { claims: "admin", userId: "forged" },
+    });
+    expect(page).not.toHaveProperty("rowAccess");
+    expect(page).toMatchObject({
+      rows: [{ rowId, values: { [title]: "M", [rating]: 4.5 }, locked: true }],
+    });
+    expect(JSON.stringify(page)).not.toMatch(
+      /private-owner|private name|ownerName|isMine/,
+    );
     await expect(
       call("platform_database_rows", {
         ...target,
@@ -687,6 +799,104 @@ describe("platform database operations", () => {
     await call("platform_database_delete", { databaseId });
     expect(rpc).toHaveBeenCalledTimes(2);
     expect(privileged).toHaveBeenCalledTimes(3);
+  });
+  it("limits the table access setting to workspace admins with sufficient consent", async () => {
+    const name = "platform_database_table_row_access";
+    for (const { platform } of [
+      setup("admin", "editor"),
+      setup([{ organization_id: "cinema", role: "editor" }]),
+    ])
+      expect(platform.map((t) => t.name)).not.toContain(name);
+    const foreign = setup([
+      { organization_id: "elsewhere", role: "workspace-admin" },
+      { organization_id: "cinema", role: "editor" },
+    ]);
+    await expect(
+      foreign.call(name, { ...target, ownRowsOnly: false }),
+    ).rejects.toThrow("NOT_AUTHORIZED");
+    expect(foreign.privileged).not.toHaveBeenCalled();
+    const { call, platform, privileged } = setup(
+      [{ organization_id: "cinema", role: "workspace-admin" }],
+      "workspace",
+    );
+    expect(platform.find((t) => t.name === name)).toMatchObject({
+      level: "workspace",
+      readOnly: false,
+    });
+    await expect(call(name, target)).rejects.toThrow();
+    const q = query({ data: { id: tableId } });
+    privileged.mockReturnValue(q);
+    await call("platform_database_table_add", {
+      databaseId,
+      name: "Times",
+      editorsReadOnly: true,
+      ownRowsOnly: true,
+    });
+    expect(q.insert).toHaveBeenCalledWith({
+      database_id: databaseId,
+      editors_read_only: true,
+      name: "Times",
+      own_rows_only: true,
+    });
+    expect(await call(name, { ...target, ownRowsOnly: false })).toEqual({
+      id: tableId,
+      appUrl: tableUrl,
+    });
+    expect(q.update).toHaveBeenCalledExactlyOnceWith({ own_rows_only: false });
+    expect(q.eq.mock.calls).toEqual([
+      ["database_id", databaseId],
+      ["id", tableId],
+    ]);
+    await call(name, { ...target, editorsReadOnly: false });
+    expect(q.update).toHaveBeenLastCalledWith({ editors_read_only: false });
+    await call(name, { ...target, editorsReadOnly: true, ownRowsOnly: false });
+    expect(q.update).toHaveBeenLastCalledWith({
+      editors_read_only: true,
+      own_rows_only: false,
+    });
+  });
+  it("honors table write protection on MCP operations, independently of visibility", async () => {
+    const { call, rpc, upload } = setup(
+      [{ organization_id: "cinema", role: "editor" }],
+      "editor",
+      true,
+    );
+    expect(await call("platform_database_read", { databaseId })).toMatchObject({
+      tables: [
+        { id: tableId, editorsReadOnly: true, ownRowsOnly: true },
+        { id: other, editorsReadOnly: false, ownRowsOnly: false },
+      ],
+    });
+    expect(await call("platform_database_rows", target)).toMatchObject({
+      rows: expect.any(Array),
+    });
+    for (const action of ["add", "update", "delete"]) {
+      await expect(
+        call("platform_database_row_" + action, {
+          ...target,
+          rowId,
+          values: { [title]: "M" },
+        }),
+      ).rejects.toThrow("NOT_AUTHORIZED");
+    }
+    await expect(
+      call("platform_database_attachment_upload", {
+        ...target,
+        columnId: poster,
+        mimeType: "image/jpeg",
+        fileName: "photo.jpg",
+        base64: "/9j/",
+      }),
+    ).rejects.toThrow("NOT_AUTHORIZED");
+    expect(rpc).not.toHaveBeenCalled();
+    expect(upload).not.toHaveBeenCalled();
+    const admin = setup(
+      [{ organization_id: "cinema", role: "workspace-admin" }],
+      "workspace",
+      true,
+    );
+    await admin.call("platform_database_row_delete", { ...target, rowId });
+    expect(admin.rpc).toHaveBeenCalledTimes(1);
   });
   it("requires the unmodified column definition for MCP updates and deletion", async () => {
     const { call, rpc } = setup("admin", "workspace");

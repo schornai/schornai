@@ -5,8 +5,7 @@ import {
 } from "./_schema.ts";
 import type { DatabaseOptions } from "./_types.ts";
 import { databaseError } from "./_errors.ts";
-import { getDatabaseColumns } from "./getDatabaseColumns.ts";
-import { requireDatabaseAccess } from "./requireDatabaseAccess.ts";
+import { requireDatabaseTableAccess } from "./requireDatabaseTableAccess.ts";
 import { validateCells } from "./_validation.ts";
 import { verifyAttachment } from "./_attachments.ts";
 import type { z } from "zod";
@@ -17,12 +16,14 @@ export async function changeDatabaseRow(
   options: DatabaseOptions,
 ) {
   const { databaseId, tableId, rowId, lockToken } = input;
-  await requireDatabaseAccess(databaseId, "editor", options);
+  const { workspaceAdmin, columns: definitions } =
+    await requireDatabaseTableAccess(input, "row-write", options);
   const target = {
     p_database_id: databaseId,
     p_row_id: rowId,
     p_table_id: tableId,
     p_user_id: options.userId,
+    p_workspace_admin: workspaceAdmin,
   };
   if (operation === "lock" && lockToken) {
     const { data, error } = await options.supabaseServiceRole.rpc(
@@ -32,8 +33,7 @@ export async function changeDatabaseRow(
     if (error) throw databaseError(error);
     return { data, id: rowId };
   }
-  const columns =
-    "values" in input ? await getDatabaseColumns(input, options) : undefined;
+  const columns = "values" in input ? definitions : undefined;
   const values =
     columns && "values" in input
       ? validateCells(columns, input.values, operation === "add")
@@ -42,7 +42,10 @@ export async function changeDatabaseRow(
     if (Array.isArray(value))
       for (const file of value) {
         if (typeof file !== "string")
-          await verifyAttachment(file, databaseId, tableId, id, rowId, options);
+          await verifyAttachment(file, databaseId, tableId, id, rowId, {
+            ...options,
+            workspaceAdmin,
+          });
       }
   }
   const { data, error } = await options.supabaseServiceRole.rpc(

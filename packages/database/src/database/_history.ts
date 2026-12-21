@@ -10,9 +10,8 @@ import {
   type getDatabaseChangesSchema,
   type undoDatabaseChangeSchema,
 } from "./_schema.ts";
-import { getDatabaseColumns } from "./getDatabaseColumns.ts";
 import { isDeepStrictEqual } from "node:util";
-import { requireDatabaseAccess } from "./requireDatabaseAccess.ts";
+import { requireDatabaseTableAccess } from "./requireDatabaseTableAccess.ts";
 import { z } from "zod";
 
 const historyEntry = z.object({
@@ -53,16 +52,34 @@ export async function readHistory(
   options: DatabaseOptions,
 ) {
   const { databaseId, tableId, scope } = input;
-  const level =
-    "changeId" in input && scope === "columns" ? "workspace" : "editor";
-  const { revision } = await requireDatabaseAccess(databaseId, level, options);
-  const columns = await getDatabaseColumns(input, options);
+  const operation =
+    "changeId" in input
+      ? scope === "columns"
+        ? "column-write"
+        : "row-write"
+      : "history";
+  const { columns, ownRowsOnly, revision, workspaceAdmin } =
+    await requireDatabaseTableAccess(input, operation, options);
   const query = options.supabaseServiceRole
     .from("database_changes")
     .select(
-      "id,operation,row_id,row_label,created_at,user_id,user_name,agent_id,agent_name,cells,columns_before,columns_after,undo_of,undone_by",
+      "id,operation,row_id,row_label,created_at,user_id,user_name,agent_id,agent_name,cells,columns_before,columns_after,undo_of,undone_by,database_tables!inner(database_id,own_rows_only)",
     )
-    .eq("table_id", tableId);
+    .eq("table_id", tableId)
+    .eq("database_tables.database_id", databaseId);
+  if (!workspaceAdmin) {
+    // Match the access setting in the history query itself. A concurrent
+    // switch to private rows must not expose an unfiltered history page.
+    query.eq("database_tables.own_rows_only", ownRowsOnly);
+    if (ownRowsOnly && scope !== "columns") {
+      // The owner survives deletion and need not be the last editor.
+      if (scope === "rows") query.eq("row_owner_id", options.userId);
+      else
+        query.or(
+          `operation.eq.columns,row_owner_id.eq.${z.uuid().parse(options.userId)}`,
+        );
+    }
+  }
   if (scope === "rows") query.neq("operation", "columns");
   if (scope === "columns") query.eq("operation", "columns");
   if ("changeId" in input) {
@@ -75,7 +92,12 @@ export async function readHistory(
   }
   const { data, error } = await query;
   if (error || !data) throw new Error("DATABASE_HISTORY_FAILED");
-  return { entries: historyEntry.array().parse(data), revision, columns };
+  return {
+    columns,
+    entries: historyEntry.array().parse(data),
+    revision,
+    workspaceAdmin,
+  };
 }
 
 export function changedColumns(

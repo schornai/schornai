@@ -1,6 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { DatabaseGrid } from "../../../../../app/(main)/app/databases/[databaseId]/_components/DatabaseGrid";
-import { journal, films, serviceFixtures, showings } from "./fixtures";
+import {
+  journal,
+  films,
+  personalNotes,
+  serviceFixtures,
+  showings,
+} from "./fixtures";
 import { expect, within, userEvent } from "storybook/test";
 const meta = {
   title: "Web/(main)/app/databases/[databaseId]/DatabaseGrid",
@@ -16,6 +22,21 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Editor: Story = {};
+export const OwnRows: Story = {
+  args: {
+    table: { ...personalNotes, rows: personalNotes.rows.slice(0, 1) },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Nur eigene Zeilen")).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Nur eigene Zeilen" }),
+    ).toBeNull();
+    await expect(canvas.getByText("Max Meier")).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Neue Zeile" }),
+    ).toBeVisible();
+  },
+};
 export const LinkedDate: Story = {
   args: { table: showings, preferences: { sort: "day:asc" } },
   play: async ({ canvas }) => {

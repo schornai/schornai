@@ -15,7 +15,7 @@ const io = vi.hoisted(() => ({
   session: vi.fn(),
   claims: vi.fn(),
   catalog: vi.fn(),
-  columns: vi.fn(),
+  definition: vi.fn(),
   rows: vi.fn(),
   table: vi.fn(),
   files: vi.fn(),
@@ -30,9 +30,12 @@ vi.mock("@/lib/platformMcp/getAuthorizationUser", () => ({
 vi.mock("@schornio/aibox-package-database/database/getDatabaseCatalog", () => ({
   getDatabaseCatalog: io.catalog,
 }));
-vi.mock("@schornio/aibox-package-database/database/getDatabaseColumns", () => ({
-  getDatabaseColumns: io.columns,
-}));
+vi.mock(
+  "@schornio/aibox-package-database/database/getDatabaseTableDefinition",
+  () => ({
+    getDatabaseTableDefinition: io.definition,
+  }),
+);
 vi.mock("@schornio/aibox-package-database/database/getDatabaseRowPage", () => ({
   getDatabaseRowPage: io.rows,
 }));
@@ -159,7 +162,7 @@ beforeEach(() => {
     },
   ]);
   io.repository.mockResolvedValue({ name: "Documents" });
-  io.columns.mockResolvedValue([]);
+  io.definition.mockResolvedValue({ columns: [], ownRowsOnly: false });
   io.rows.mockResolvedValue([]);
   io.table.mockResolvedValue({ rows: [] });
   io.files.mockResolvedValue({ path: "a.txt" });
@@ -532,12 +535,14 @@ it("shares the validated write preview with the parent log while excluding it fr
   const watch = crypto.randomUUID();
   const note = crypto.randomUUID();
   const empty = crypto.randomUUID();
-  io.columns.mockResolvedValue([
-    { id: title, name: "Titel", type: "text" },
-    { id: empty, name: "Tags", type: "select", multiple: true },
-    { id: watch, name: "Watchlist", type: "checkbox" },
-    { id: note, name: "Notiz", type: "text" },
-  ]);
+  io.definition.mockResolvedValue({
+    columns: [
+      { id: title, name: "Titel", type: "text" },
+      { id: empty, name: "Tags", type: "select", multiple: true },
+      { id: watch, name: "Watchlist", type: "checkbox" },
+      { id: note, name: "Notiz", type: "text" },
+    ],
+  });
   io.rows.mockResolvedValue([
     {
       id: rowId,
@@ -558,7 +563,7 @@ it("shares the validated write preview with the parent log while excluding it fr
   };
   const reply = await call(update);
   if (reply.kind !== "approval") throw Error("expected approval");
-  expect(io.columns).toHaveBeenCalledExactlyOnceWith(films, {
+  expect(io.definition).toHaveBeenCalledExactlyOnceWith(films, {
     supabase: client,
   });
   expect(io.rows).toHaveBeenCalledExactlyOnceWith(
@@ -583,7 +588,7 @@ it("shares the validated write preview with the parent log while excluding it fr
   if (result.kind !== "result") throw Error("expected saved row");
   expect(result.value).toEqual({ id: rowId });
   expect(result.table).toEqual(reply.table);
-  expect(io.columns).toHaveBeenCalledTimes(2);
+  expect(io.definition).toHaveBeenCalledTimes(2);
   expect(io.rows).toHaveBeenCalledTimes(2);
   expect(io.table).toHaveBeenCalledExactlyOnceWith(update, films);
   const audit = JSON.stringify([result.details, reply.details, log.mock.calls]);
@@ -606,7 +611,7 @@ it("previews defaults on create and refuses stale row or column previews on conf
     type: "number",
     defaultValue: 3,
   };
-  io.columns.mockResolvedValue([column]);
+  io.definition.mockResolvedValue({ columns: [column] });
   const creation = await call(row);
   if (creation.kind !== "approval") throw Error("expected approval");
   expect(creation.row).toEqual([
@@ -618,7 +623,9 @@ it("previews defaults on create and refuses stale row or column previews on conf
     row: creation.row,
   });
   expect(io.rows).not.toHaveBeenCalled();
-  io.columns.mockResolvedValueOnce([{ ...column, name: "Preis" }]);
+  io.definition.mockResolvedValueOnce({
+    columns: [{ ...column, name: "Preis" }],
+  });
   const staleColumn = await call(row, creation.confirmation);
   expect(staleColumn).toMatchObject({ error: "DENIED" });
   expect(staleColumn.table).toBeUndefined();
@@ -649,7 +656,9 @@ it("does not reissue row data on a rejected or invalid confirmation", async () =
     films: { ...table, access: "ask" },
   });
   const title = crypto.randomUUID();
-  io.columns.mockResolvedValue([{ id: title, name: "Titel", type: "text" }]);
+  io.definition.mockResolvedValue({
+    columns: [{ id: title, name: "Titel", type: "text" }],
+  });
   io.rows.mockResolvedValue([{ values: { [title]: "Private title" } }]);
   const remove = {
     resource: "films",
@@ -689,7 +698,7 @@ it("rejects missing rows or unknown columns and never reads row previews without
     claims: [{ organization_id: "demo", role: "user" }],
   });
   await expect(call(remove)).rejects.toThrow("NOT_AUTHORIZED");
-  expect(io.columns).not.toHaveBeenCalled();
+  expect(io.definition).not.toHaveBeenCalled();
   expect(io.rows).not.toHaveBeenCalled();
   expect(
     await call({ ...row, values: { [crypto.randomUUID()]: "secret" } }),
@@ -697,6 +706,73 @@ it("rejects missing rows or unknown columns and never reads row previews without
   const missing = await call(remove);
   expect(missing).toMatchObject({ error: "DENIED" });
   expect(missing.table).toBeUndefined();
+  expect(io.table).not.toHaveBeenCalled();
+});
+
+it.each(["ask", "auto"])(
+  "blocks protected table writes before %s consent and checks again on confirmation",
+  async (access) => {
+    const { call } = await connect({ films: { ...table, access } });
+    const rowId = crypto.randomUUID();
+    const deletion = { resource: "films", op: "table.delete", rowId };
+    const protectedTable = {
+      columns: [],
+      editorsReadOnly: true,
+      ownRowsOnly: false,
+    };
+    io.definition.mockResolvedValue(protectedTable);
+    for (const input of [
+      row,
+      { ...row, op: "table.update", rowId },
+      deletion,
+    ]) {
+      const reply = await call(input);
+      expect(reply).toMatchObject({ kind: "error", error: "DENIED" });
+      expect(reply.table).toBeUndefined();
+    }
+    expect(io.rows).not.toHaveBeenCalled();
+    expect(io.table).not.toHaveBeenCalled();
+    io.definition.mockResolvedValueOnce({
+      ...protectedTable,
+      editorsReadOnly: false,
+    });
+    io.rows.mockResolvedValue([{ values: {} }]);
+    const first = await call(deletion);
+    if (first.kind !== "approval") throw Error("expected approval");
+    expect(await call(deletion, first.confirmation)).toMatchObject({
+      error: "DENIED",
+    });
+    expect(io.rows).toHaveBeenCalledTimes(1);
+    expect(io.table).not.toHaveBeenCalled();
+    io.auth.mockResolvedValue({
+      user: viewer,
+      claims: [{ organization_id: "demo", role: "workspace-admin" }],
+    });
+    const admin = await call(deletion);
+    if (admin.kind !== "approval") throw Error("expected approval");
+    expect((await call(deletion, admin.confirmation)).kind).toBe("result");
+    expect(io.table).toHaveBeenCalledTimes(1);
+  },
+);
+
+it("rechecks the current private-row owner filter on approval after an administrator loses access", async () => {
+  const { call } = await connect({ films: { ...table, access: "ask" } });
+  const rowId = crypto.randomUUID();
+  const deletion = { resource: "films", op: "table.delete", rowId };
+  io.definition.mockResolvedValue({ columns: [], ownRowsOnly: true });
+  io.auth.mockResolvedValueOnce({ claims: "admin", user: viewer });
+  io.rows.mockResolvedValueOnce([{ values: {} }]);
+  const first = await call(deletion);
+  if (first.kind !== "approval") throw Error("expected approval");
+  expect(io.rows.mock.calls[0][1].ownerId).toBeUndefined();
+  const result = await call(deletion, first.confirmation);
+  expect(io.rows).toHaveBeenLastCalledWith(
+    table.tableId,
+    { limit: 1, offset: 0, ownerId: viewer.id, rowId },
+    { supabase: client },
+  );
+  expect(result).toMatchObject({ error: "DENIED" });
+  expect(result.table).toBeUndefined();
   expect(io.table).not.toHaveBeenCalled();
 });
 
@@ -716,9 +792,9 @@ it("allows automatic writes only after a per-target grant and rechecks access un
   expect((await renew()).kind).toBe("renewed");
   const rowId = crypto.randomUUID();
   const watch = crypto.randomUUID();
-  io.columns.mockResolvedValue([
-    { id: watch, name: "Watchlist", type: "checkbox" },
-  ]);
+  io.definition.mockResolvedValue({
+    columns: [{ id: watch, name: "Watchlist", type: "checkbox" }],
+  });
   io.rows.mockResolvedValue([{ values: { [watch]: true } }]);
   const updated = await call({
     resource: "films",
@@ -871,7 +947,7 @@ it("uses the authorized table name for single-row reads without storing their re
   expect(get).toMatchObject({ kind: "result", value: result });
   expect(get.table).toEqual(tableNames);
   expect(io.rows).not.toHaveBeenCalled();
-  expect(io.columns).not.toHaveBeenCalled();
+  expect(io.definition).not.toHaveBeenCalled();
 });
 
 it("uses only column names from the authorized page in the parent log and keeps IDs and counts in the server audit", async () => {
@@ -901,7 +977,7 @@ it("uses only column names from the authorized page in the parent log and keeps 
     columns: ["Titel", "Watchlist"],
   });
   expect(io.rows).not.toHaveBeenCalled();
-  expect(io.columns).not.toHaveBeenCalled();
+  expect(io.definition).not.toHaveBeenCalled();
   expect(reply.details).toMatchObject({
     databaseId: table.databaseId,
     tableId: table.tableId,

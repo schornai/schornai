@@ -10,6 +10,7 @@ import { beginAutomationRun } from "@schornio/aibox-database/automation/beginAut
 import { finishAutomationRun } from "@schornio/aibox-database/automation/finishAutomationRun";
 import { getAutomationForRun } from "@schornio/aibox-database/automation/getAutomationForRun";
 import { getAutomationOwner } from "@schornio/aibox-database/automation/getAutomationOwner";
+import { requireAutomationRunAccess } from "@schornio/aibox-database/automation/requireAutomationRunAccess";
 import { validateAutomationFilePath } from "@schornio/aibox-database/automation/validateAutomationFilePath";
 import { createClientWithClaims } from "@schornio/aibox-database/auth/createClientWithClaims";
 import { requirePlatformAccess } from "@schornio/aibox-database/mcp/platformAccess";
@@ -88,6 +89,7 @@ export async function runAutomation(
         const trigger = automation.trigger;
         await getDatabaseColumns(trigger, { supabase });
         if (!manual) {
+          await requireAutomationRunAccess(run.id, { supabase });
           const event = automationDatabaseEventSchema.parse(run.event);
           if (
             event.databaseId !== trigger.databaseId ||

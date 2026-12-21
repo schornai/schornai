@@ -10,12 +10,16 @@ export async function getDatabaseCatalog(
   if (ids?.length === 0) return [];
   const query = supabase
     .from("workspace_databases")
-    .select("*,database_tables(id,name)")
+    .select("*,database_tables(id,name,editors_read_only)")
     .order("name");
   if (ids) query.in("id", z.array(z.uuid()).parse(ids));
   const { data } = await query.throwOnError();
   return data.map((row) => ({
     ...mapDatabase(row),
-    tables: row.database_tables,
+    tables: row.database_tables.map(({ id, name, editors_read_only }) => ({
+      editorsReadOnly: editors_read_only,
+      id,
+      name,
+    })),
   }));
 }

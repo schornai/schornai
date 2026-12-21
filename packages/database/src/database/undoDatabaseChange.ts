@@ -77,6 +77,7 @@ export async function undoDatabaseChange(
     entries: [entry],
     revision,
     columns,
+    workspaceAdmin,
   } = await readHistory(request, options);
   if (!entry || (scope === "columns") !== (entry.operation === "columns"))
     throw new Error("DATABASE_CHANGED");
@@ -125,6 +126,7 @@ export async function undoDatabaseChange(
       p_columns: columns,
       p_row_id: entry.row_id!,
       p_operation: "undo",
+      p_workspace_admin: workspaceAdmin,
     },
   );
   if (error) throw databaseError(error);

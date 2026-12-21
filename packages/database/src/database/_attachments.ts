@@ -7,6 +7,7 @@ export const bucket = "database_attachments";
 export type AttachmentTarget = z.infer<typeof databaseTableSchema> & {
   path: string;
 };
+type AttachmentAccess = DatabaseOptions & { workspaceAdmin: boolean };
 
 export function checkAttachmentPath(
   path: string,
@@ -27,6 +28,29 @@ export function checkAttachmentPath(
   return column!;
 }
 
+async function liveAttachmentRow(
+  { databaseId, tableId, path }: AttachmentTarget,
+  columnId: string,
+  options: AttachmentAccess,
+) {
+  const { data, error } = await options.supabase
+    .from("database_rows")
+    .select("id,owner_id,database_tables!inner(database_id,own_rows_only)")
+    .eq("table_id", tableId)
+    .eq("database_tables.database_id", databaseId)
+    .contains("values", { [columnId]: [{ path }] })
+    .maybeSingle();
+  if (error || !data) return;
+  // Current roles may already be narrower than the session used by RLS.
+  if (
+    data.database_tables.own_rows_only &&
+    !options.workspaceAdmin &&
+    data.owner_id !== options.userId
+  )
+    return;
+  return data.id;
+}
+
 /** Recheck the live cell through RLS for every full or partial read. An
  * attachment path alone never grants access to the private bucket. */
 export async function requireLiveAttachment(
@@ -35,17 +59,17 @@ export async function requireLiveAttachment(
 ) {
   const { databaseId, tableId } = databaseTableSchema.parse(input);
   const columnId = checkAttachmentPath(input.path, databaseId, tableId);
-  await requireDatabaseAccess(databaseId, "user", options);
-  const cell = await options.supabase
-    .from("database_rows")
-    .select("id,database_tables!inner(database_id)")
-    .eq("table_id", tableId)
-    .eq("database_tables.database_id", databaseId)
-    .contains("values", { [columnId]: [{ path: input.path }] })
-    .maybeSingle();
-  if (cell.error || !cell.data)
-    throw new Error("DATABASE_ATTACHMENT_DOWNLOAD_FAILED");
-  return cell.data.id;
+  const { workspaceAdmin } = await requireDatabaseAccess(
+    databaseId,
+    "user",
+    options,
+  );
+  const id = await liveAttachmentRow(input, columnId, {
+    ...options,
+    workspaceAdmin,
+  });
+  if (!id) throw new Error("DATABASE_ATTACHMENT_DOWNLOAD_FAILED");
+  return id;
 }
 
 /** A staged file is private to the uploader. A committed file may only be
@@ -56,20 +80,25 @@ export async function verifyAttachment(
   tableId: string,
   columnId: string,
   rowId: string,
-  options: DatabaseOptions,
+  options: AttachmentAccess,
 ) {
   checkAttachmentPath(file.path, databaseId, tableId, columnId);
   const { data, error } = await options.supabaseServiceRole
     .from("database_attachments")
-    .select("row_id,user_id")
+    .select("path")
     .eq("path", file.path)
+    .eq("user_id", options.userId)
+    .is("row_id", null)
+    .is("history_table_id", null)
     .maybeSingle();
-  if (
-    error ||
-    !data ||
-    (data.row_id ? data.row_id !== rowId : data.user_id !== options.userId)
-  )
-    throw new Error("DATABASE_ATTACHMENT_INVALID");
+  if (error) throw new Error("DATABASE_ATTACHMENT_INVALID");
+  if (data) return;
+  const bound = await liveAttachmentRow(
+    { databaseId, path: file.path, tableId },
+    columnId,
+    options,
+  );
+  if (bound !== rowId) throw new Error("DATABASE_ATTACHMENT_INVALID");
 }
 
 export async function isImage(file: File) {

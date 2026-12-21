@@ -134,6 +134,31 @@ export const journal: WorkspaceDatabase = {
     },
   ],
 };
+export const personalNotes: DatabaseTable = {
+  id: "66666666-6666-4666-8666-666666666666",
+  name: "Persönliche Notizen",
+  ownRowsOnly: true,
+  columns: [
+    { id: "topic", name: "Thema", type: "text" },
+    { id: "note", name: "Notiz", type: "text" },
+  ],
+  rows: [
+    {
+      id: "materials",
+      owner: { userId: "max", name: "Max Meier" },
+      values: { topic: "Material", note: "Katalog bestellen" },
+    },
+    {
+      id: "plan",
+      owner: { userId: "frida", name: "Frida Wegner" },
+      values: { topic: "Planung", note: "Termin für Freitag klären" },
+    },
+    {
+      id: "archive",
+      values: { topic: "Archiv", note: "Ältere Unterlagen sichten" },
+    },
+  ],
+};
 export const editor = {
   database: journal,
   tableId: films.id,

@@ -105,6 +105,22 @@ FROM jsonb_to_recordset($collection$[
   {"id":"a1b00000-0000-4000-8000-000000000076","title":"Am Fluss","watchlist":true}
 ]$collection$::jsonb) AS film(id uuid, title text, year int, genres jsonb, watchlist boolean, director text);
 
+-- A separate table demonstrates personal rows without changing the shared suggestions.
+INSERT INTO public.database_tables (id, database_id, name, own_rows_only, columns)
+VALUES ('a1b00000-0000-4000-8000-000000000080', 'a1b00000-0000-4000-8000-000000000050', 'Eigene Notizen', true,
+$note_columns$[{"id":"a1b00000-0000-4000-8000-000000000081","type":"text","name":"Notiz"}]$note_columns$::jsonb);
+INSERT INTO public.database_rows (id, table_id, owner_id, owner_name, values)
+VALUES ('a1b00000-0000-4000-8000-000000000082', 'a1b00000-0000-4000-8000-000000000080', 'a1b00000-0000-4000-8000-000000000001', 'Demo Admin',
+$note_cells${"a1b00000-0000-4000-8000-000000000081":"Kinokarten abholen"}$note_cells$::jsonb);
+
+-- Everyone can read the programme. Only administrators can change it.
+INSERT INTO public.database_tables (id, database_id, name, editors_read_only, columns)
+VALUES ('a1b00000-0000-4000-8000-000000000083', 'a1b00000-0000-4000-8000-000000000050', 'Programm', true,
+$programme_columns$[{"id":"a1b00000-0000-4000-8000-000000000084","type":"text","name":"Programmpunkt"}]$programme_columns$::jsonb);
+INSERT INTO public.database_rows (id, table_id, owner_id, owner_name, values)
+VALUES ('a1b00000-0000-4000-8000-000000000085', 'a1b00000-0000-4000-8000-000000000083', 'a1b00000-0000-4000-8000-000000000001', 'Demo Admin',
+$programme_cells${"a1b00000-0000-4000-8000-000000000084":"Begrüßung und Filmvorstellung"}$programme_cells$::jsonb);
+
 INSERT INTO public.chatbots (id, name, description, organization_id, visibility, roles, config)
 VALUES ('a1b00000-0000-4000-8000-000000000056', 'Filmabend planen', 'Vorschläge lesen und nach Freigabe bearbeiten', 'a1b00000-0000-4000-8000-000000000010', 'public', '{}',
 $film${

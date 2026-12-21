@@ -13,6 +13,7 @@ import {
   POST,
 } from "../../apps/web/app/api/databases/[databaseId]/[tableId]/attachments/route";
 import { addTable } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/addTable";
+import { setTableRowAccess } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/setTableRowAccess";
 import { saveColumn } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/saveColumn";
 import { deleteColumn } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteColumn";
 import { addRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/addRow";
@@ -22,6 +23,7 @@ import { lockRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_a
 import { releaseRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/releaseRow";
 const io = vi.hoisted(() => ({
   addTable: vi.fn(),
+  setTableRowAccess: vi.fn(),
   saveColumn: vi.fn(),
   deleteColumn: vi.fn(),
   addRow: vi.fn(),
@@ -38,6 +40,9 @@ const io = vi.hoisted(() => ({
 }));
 vi.mock("@schornio/aibox-package-database/database/addTable", () => ({
   addTable: io.addTable,
+}));
+vi.mock("@schornio/aibox-package-database/database/setTableRowAccess", () => ({
+  setTableRowAccess: io.setTableRowAccess,
 }));
 vi.mock("@schornio/aibox-package-database/database/saveColumn", () => ({
   saveColumn: io.saveColumn,
@@ -134,7 +139,18 @@ it("authorizes structure changes separately from row operations and refreshes th
     [
       "addTable",
       addTable,
-      { databaseId: journal.id, name: "New" },
+      {
+        databaseId: journal.id,
+        name: "New",
+        ownRowsOnly: true,
+        editorsReadOnly: true,
+      },
+      "workspace",
+    ],
+    [
+      "setTableRowAccess",
+      setTableRowAccess,
+      { ...table, ownRowsOnly: false },
       "workspace",
     ],
     [
@@ -181,6 +197,40 @@ it("authorizes structure changes separately from row operations and refreshes th
   io.context.mockRejectedValueOnce(new Error("secret"));
   expect((await deleteRow(row))?.serverError).toBe("INTERNAL_SERVER_ERROR");
   expect(io.deleteRow).toHaveBeenCalledTimes(1);
+});
+it("passes just the requested access changes, including explicit false", async () => {
+  for (const patch of [
+    { editorsReadOnly: true },
+    { editorsReadOnly: false, ownRowsOnly: true },
+  ]) {
+    const request = { ...table, ...patch };
+    const result = await setTableRowAccess(request);
+    expect(result?.serverError).toBeUndefined();
+    expect(io.context).toHaveBeenLastCalledWith(
+      { databaseId: journal.id },
+      "workspace",
+    );
+    expect(io.setTableRowAccess).toHaveBeenLastCalledWith(request, auth);
+    expect(revalidatePath).toHaveBeenCalledWith(`/app/databases/${journal.id}`);
+  }
+});
+it("rejects malformed or unauthorized row access changes without touching the table", async () => {
+  const invalid = await setTableRowAccess({
+    ...table,
+    ownRowsOnly: "false",
+  } as never);
+  expect(invalid?.validationErrors).toBeTruthy();
+  expect((await setTableRowAccess(table))?.validationErrors).toBeTruthy();
+  expect(
+    (await setTableRowAccess({ ...table, editorsReadOnly: 0 } as never))
+      ?.validationErrors,
+  ).toBeTruthy();
+  expect(io.context).not.toHaveBeenCalled();
+  io.context.mockRejectedValueOnce(new Error("private"));
+  const denied = await setTableRowAccess({ ...table, ownRowsOnly: false });
+  expect(denied?.serverError).toBe("INTERNAL_SERVER_ERROR");
+  expect(io.setTableRowAccess).not.toHaveBeenCalled();
+  expect(revalidatePath).not.toHaveBeenCalled();
 });
 it("renews an existing lease without revalidating the whole page", async () => {
   vi.mocked(revalidatePath).mockClear();

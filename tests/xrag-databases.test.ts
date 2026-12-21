@@ -20,6 +20,9 @@ import { stageDatabaseImport } from "../packages/database/src/xrag/stageDatabase
 import {
   databaseManifest,
   maxTableBytes,
+  parseTables,
+  serializeTables,
+  snapshotTables,
 } from "../packages/database/src/xrag/_databaseSnapshot.ts";
 import type { XRAGOptions } from "../packages/database/src/xrag/authentication.ts";
 vi.mock("../packages/database/src/xrag/createImportStorageClient.ts", () => ({
@@ -141,10 +144,17 @@ const automation = () =>
       { kind: "database", id: "films", identifier: databaseId },
     ],
   );
-function exporter() {
+function exporter({ ownRowsOnly = false, editorsReadOnly = false } = {}) {
   const data = snapshot();
+  Object.assign(data.tables[0]!, { ownRowsOnly, editorsReadOnly });
   const single = query({ data: db });
-  const cell = query({ data: { id: rowId } });
+  const cell = query({
+    data: {
+      id: rowId,
+      owner_id: userId,
+      database_tables: { database_id: databaseId, own_rows_only: ownRowsOnly },
+    },
+  });
   cell.contains = vi.fn(() => cell);
   const read = vi.fn().mockResolvedValue({ data: new Blob([content]) });
   const rpc = vi.fn().mockResolvedValue({ data });
@@ -201,12 +211,23 @@ function destination() {
   return { backend, options };
 }
 
-it.each([false, true])(
-  "round-trips an XRAG database through the real archive, preview and import coordinator (collection=%s)",
-  async (collection) => {
+it.each([
+  { collection: false, ownRowsOnly: false, editorsReadOnly: false },
+  { collection: false, ownRowsOnly: true, editorsReadOnly: false },
+  { collection: true, ownRowsOnly: true, editorsReadOnly: false },
+  { collection: false, ownRowsOnly: false, editorsReadOnly: true },
+  { collection: true, ownRowsOnly: true, editorsReadOnly: true },
+])(
+  "round-trips an XRAG database through the real archive, preview and import coordinator (%j)",
+  async ({ collection, ownRowsOnly, editorsReadOnly }) => {
     const root = await mkdtemp(join(tmpdir(), "xrag-database-"));
     roots.push(root);
-    const source = exporter();
+    const source = exporter({ ownRowsOnly, editorsReadOnly });
+    Object.assign(source.data.tables[0]!.rows[0]!, {
+      owner: { userId, name: "Original user" },
+      owner_id: userId,
+      owner_name: "Original user",
+    });
     const { resource, files } = await getResourceExport(
       "database",
       databaseId,
@@ -220,6 +241,9 @@ it.each([false, true])(
     expect(source.read).not.toHaveBeenCalled();
     const archive = join(root, "db.tar");
     await createResourceArchive(resource, files, archive);
+    const bytes = await readFile(archive);
+    expect(bytes.includes(userId)).toBe(false);
+    expect(bytes.includes("Original user")).toBe(false);
     expect(source.cell.contains).toHaveBeenCalledWith("values", {
       [fileId]: [{ path }],
     });
@@ -269,6 +293,11 @@ it.each([false, true])(
     const local = importedResourceId("copy", "database", "films");
     expect(dbEntry.localId).toBe(local);
     const [films, shows] = dbEntry.config.tables;
+    expect(films.ownRowsOnly).toBe(ownRowsOnly);
+    expect(films.editorsReadOnly).toBe(editorsReadOnly);
+    expect(shows.ownRowsOnly).toBe(false);
+    expect(shows.editorsReadOnly).toBe(false);
+    expect(films.rows[0]).not.toHaveProperty("owner");
     expect(films.id).toBe(importedDatabaseId(local, "table", original));
     expect(films.rows[0]).not.toHaveProperty("lock");
     expect(films.rows[0].values[text]).toBe("Arrival");
@@ -317,6 +346,50 @@ it.each([false, true])(
     }
   },
 );
+
+it("keeps legacy public snapshots readable and makes private tables incompatible with old array-only importers", () => {
+  const legacy = snapshot().tables;
+  const tables = parseTables(legacy);
+  expect(
+    tables.every((table) => !table.ownRowsOnly && !table.editorsReadOnly),
+  ).toBe(true);
+  expect(Array.isArray(JSON.parse(serializeTables(tables).toString()))).toBe(
+    true,
+  );
+
+  tables[0]!.ownRowsOnly = true;
+  const payload = JSON.parse(serializeTables(tables).toString());
+  expect(snapshotTables.safeParse(payload).success).toBe(false);
+  expect(payload.version).toBe(2);
+  for (const table of payload.tables) delete table.editorsReadOnly;
+  const row = payload.tables[0].rows[0];
+  row.owner = { userId, name: "Target account" };
+  row.owner_id = userId;
+  row.owner_name = "Target account";
+  expect(parseTables(payload)).toEqual(tables);
+  expect(() => parseTables({ ...payload, version: 3 })).toThrow();
+  for (const invalid of ["false", null, undefined]) {
+    payload.tables[0].ownRowsOnly = invalid;
+    expect(() => parseTables(payload)).toThrow();
+  }
+});
+
+it("requires a newer format for write protection even on shared tables and validates both settings for each table", () => {
+  const tables = parseTables(snapshot().tables);
+  tables[1]!.editorsReadOnly = true;
+  const payload = JSON.parse(serializeTables(tables).toString());
+  expect(payload.version).toBe(3);
+  expect(parseTables(payload)).toEqual(tables);
+  expect(() => parseTables({ ...payload, version: 2 })).toThrow();
+  expect(() => parseTables({ ...payload, version: 4 })).toThrow();
+  for (const field of ["ownRowsOnly", "editorsReadOnly"]) {
+    for (const invalid of ["false", null, undefined]) {
+      const bad = structuredClone(payload);
+      bad.tables[0][field] = invalid;
+      expect(() => parseTables(bad)).toThrow();
+    }
+  }
+});
 
 it("resolves an earlier table import and refuses to widen a missing table grant", async () => {
   const { options } = destination();

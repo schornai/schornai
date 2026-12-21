@@ -135,6 +135,36 @@ describe("seed matches application schemas", () => {
       /'a1b00000-0000-4000-8000-000000000056','Filmvorschläge prüfen','[^']+',false,\n\$row_trigger\$/,
     );
   });
+  it("assigns the restricted example note to the local demo account", () => {
+    const noteColumns = databaseColumnSchema
+      .array()
+      .parse(JSON.parse(sql.split("$note_columns$")[1]!));
+    validateColumnSet(noteColumns);
+    const note = JSON.parse(sql.split("$note_cells$")[1]!);
+    expect(validateCells(noteColumns, note)).toEqual(note);
+    expect(sql).toContain("name, own_rows_only, columns)");
+    expect(sql).toContain(
+      "'a1b00000-0000-4000-8000-000000000080', 'a1b00000-0000-4000-8000-000000000050', 'Eigene Notizen', true,",
+    );
+    expect(sql).toContain(
+      "'a1b00000-0000-4000-8000-000000000080', 'a1b00000-0000-4000-8000-000000000001', 'Demo Admin',",
+    );
+  });
+  it("provides a shared programme that editors can only read", () => {
+    const programme = databaseColumnSchema
+      .array()
+      .parse(JSON.parse(sql.split("$programme_columns$")[1]!));
+    validateColumnSet(programme);
+    const values = JSON.parse(sql.split("$programme_cells$")[1]!);
+    expect(validateCells(programme, values)).toEqual(values);
+    expect(sql).toContain("name, editors_read_only, columns)");
+    expect(sql).toContain(
+      "'a1b00000-0000-4000-8000-000000000083', 'a1b00000-0000-4000-8000-000000000050', 'Programm', true,",
+    );
+    expect(sql).toContain(
+      "'a1b00000-0000-4000-8000-000000000083', 'a1b00000-0000-4000-8000-000000000001', 'Demo Admin',",
+    );
+  });
   it("validates the six additional suggestions against the seeded columns", () => {
     const columnId = (name: string) => columns.find((c) => c.name === name)!.id;
     const suggestions = JSON.parse(sql.split("$collection$")[1]!);

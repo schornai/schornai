@@ -4,7 +4,14 @@ import { listXRAGExportJobs } from "../packages/database/src/xrag/listXRAGExport
 import { deleteXRAGExport } from "../packages/database/src/xrag/deleteXRAGExport.ts";
 import { cancelXRAGExport } from "../packages/database/src/xrag/cancelXRAGExport.ts";
 import { getXRAGExportDownload } from "../packages/database/src/xrag/getXRAGExportDownload.ts";
-const auth = vi.hoisted(() => ({ resource: vi.fn(), model: vi.fn() }));
+const auth = vi.hoisted(() => ({
+  resource: vi.fn(),
+  model: vi.fn(),
+  current: vi.fn(),
+}));
+vi.mock("../packages/database/src/auth/getWorkerClaims.ts", () => ({
+  getWorkerClaims: auth.current,
+}));
 vi.mock("../packages/database/src/xrag/getAuthorizedResource.ts", () => ({
   getAuthorizedResource: auth.resource,
 }));
@@ -144,6 +151,36 @@ it("does not expose a finished export after source permission is revoked", async
     "NOT_AUTHORIZED",
   );
   expect(f.signed).not.toHaveBeenCalled();
+});
+
+it("rechecks every database workspace before signing a stored export after a role change", async () => {
+  const f = fixture({
+    name: "archive.tar",
+    object_path: "owner/attempt/archive.tar",
+    updated_at: new Date().toISOString(),
+    selections: [
+      { kind: "database", id: "films" },
+      { kind: "database", id: "reviews" },
+    ],
+  });
+  auth.resource.mockImplementation(async (_kind, id) => ({ workspaceId: id }));
+  auth.current.mockResolvedValueOnce([
+    { organization_id: "films", role: "workspace-admin" },
+    { organization_id: "reviews", role: "editor" },
+  ]);
+  await expect(getXRAGExportDownload({ jobId }, f.options)).rejects.toThrow(
+    "NOT_AUTHORIZED",
+  );
+  expect(auth.current).toHaveBeenCalledExactlyOnceWith(
+    "owner",
+    "admin",
+    f.options,
+  );
+  expect(f.signed).not.toHaveBeenCalled();
+  auth.current.mockResolvedValueOnce("admin");
+  expect(await getXRAGExportDownload({ jobId }, f.options)).toMatchObject({
+    url: "https://storage.test/download",
+  });
 });
 
 it("surfaces signing failures instead of returning an unusable link", async () => {
