@@ -40,13 +40,14 @@ import {
 } from "lucide-react";
 import { isNumeric, linkOptions } from "./tableDisplay";
 import {
-  startTransition,
+  type RefObject,
   useActionState,
   useEffect,
   useEffectEvent,
   useId,
   useRef,
   useState,
+  useTransition,
 } from "react";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
@@ -54,6 +55,7 @@ import { Checkbox } from "@schornio/aibox-package-ui/components/checkbox";
 import { DatabaseChoice } from "./DatabaseChoice";
 import { Input } from "@schornio/aibox-package-ui/components/input";
 import { Textarea } from "@schornio/aibox-package-ui/components/textarea";
+import { addRow } from "../_actions/addRow";
 import { attachmentSchema } from "@schornio/aibox-package-database/database/_schema";
 import { cn } from "@schornio/aibox-package-ui/lib/utils";
 import { lockRow } from "../_actions/lockRow";
@@ -151,55 +153,48 @@ function RatingField({
   );
 }
 
-export function DatabaseCellEditor({
+function CellField({
   database,
   tableId,
-  rowId,
   column,
-  lockToken,
   value,
-  timeValue,
-  focusTime = false,
-  onClose,
+  draft,
+  setDraft,
+  time,
+  setTime,
+  busy,
+  startUpload,
+  label,
+  autoFocus,
+  focusTime,
+  timeInput,
 }: {
   database: WorkspaceDatabase;
   tableId: string;
-  rowId: string;
   column: DatabaseColumn;
-  lockToken: string;
-  value: CellValue;
-  timeValue?: CellValue;
+  value?: CellValue;
+  draft: CellValue;
+  setDraft: (value: CellValue) => void;
+  time: string | null;
+  setTime: (value: string | null) => void;
+  busy: boolean;
+  startUpload: ReturnType<typeof useTransition>[1];
+  label?: string;
+  autoFocus?: boolean;
   focusTime?: boolean;
-  onClose: (saved: boolean) => void;
+  timeInput?: RefObject<HTMLInputElement | null>;
 }) {
   const { t, i18n } = useT("databaseTable");
   const id = useId();
-  const [draft, setDraft] = useState(value);
   const timeColumnId = column.type === "date" ? column.timeColumnId : undefined;
-  const timeInput = useRef<HTMLInputElement>(null);
-  // null hides the time field. An empty string keeps it open while typing.
-  const [time, setTime] = useState(
-    typeof timeValue === "string" ? timeValue : focusTime ? "" : null,
-  );
   const timeOnly = Boolean(timeColumnId && time && !draft);
-  const lease = { databaseId: database.id, lockToken, rowId, tableId };
-  const save = useAction(updateRow, { onSuccess: () => onClose(true) });
-  const renew = useAction(lockRow);
-  const heartbeat = useEffectEvent(() => {
-    if (!renew.isPending && !save.isPending && !renew.hasErrored)
-      renew.execute({ ...lease, columnId: column.id });
-  });
-  useEffect(() => {
-    const timer = setInterval(heartbeat, 20000);
-    return () => clearInterval(timer);
-  }, []);
   const url = `/api/databases/${database.id}/${tableId}/attachments`;
   const attachments = Array.isArray(draft)
     ? draft.filter(
         (file): file is DatabaseAttachment => typeof file !== "string",
       )
     : [];
-  const [failedUpload, upload, uploading] = useActionState(
+  const [failedUpload, upload] = useActionState(
     async (_: boolean, files: File[]) => {
       const next = column.multiple ? [...attachments] : [];
       if (next.length + files.length > (column.multiple ? 10 : 1)) return true;
@@ -229,7 +224,6 @@ export function DatabaseCellEditor({
     },
     false,
   );
-  const busy = save.isPending || uploading;
   const type = column.type;
   const numeric = isNumeric(type) || type === "duration";
   const options = column.options ?? [];
@@ -244,11 +238,11 @@ export function DatabaseCellEditor({
       return (
         <FieldGroup className="gap-3 sm:flex-row sm:items-end">
           <Field data-disabled={busy} className="min-w-0 sm:flex-1">
-            <FieldLabel htmlFor={id}>{t("types.date")}</FieldLabel>
+            <FieldLabel htmlFor={id}>{label ?? t("types.date")}</FieldLabel>
             <Input
               id={id}
               type="date"
-              autoFocus={!focusTime}
+              autoFocus={autoFocus && !focusTime}
               disabled={busy}
               defaultValue={scalar}
               aria-describedby={timeOnly ? id + "-hint" : undefined}
@@ -300,7 +294,7 @@ export function DatabaseCellEditor({
     if (type === "attachment")
       return (
         <Field>
-          <FieldLabel htmlFor={id}>{t("labelAttachments")}</FieldLabel>
+          <FieldLabel htmlFor={id}>{label ?? t("labelAttachments")}</FieldLabel>
           {attachments.map((file) => (
             <div key={file.path} className="flex items-center gap-2">
               <Paperclip className="size-4 shrink-0" />
@@ -348,7 +342,7 @@ export function DatabaseCellEditor({
             onChange={(event) => {
               const files = Array.from(event.currentTarget.files ?? []);
               event.currentTarget.value = "";
-              if (files.length) startTransition(() => upload(files));
+              if (files.length) startUpload(() => upload(files));
             }}
           />
           <FieldDescription>
@@ -365,7 +359,7 @@ export function DatabaseCellEditor({
     if (type === "select" && column.multiple)
       return (
         <FieldSet>
-          <FieldLegend>{t("labelChoices")}</FieldLegend>
+          <FieldLegend>{label ?? t("labelChoices")}</FieldLegend>
           {options.map((choice, index) => (
             <Field key={choice} orientation="horizontal">
               <Checkbox
@@ -399,7 +393,8 @@ export function DatabaseCellEditor({
         <DatabaseChoice
           value={String(scalar)}
           onChange={(next) => setDraft(next || null)}
-          label={t(type === "select" ? "labelChoice" : "labelRecord")}
+          disabled={busy}
+          label={label ?? t(type === "select" ? "labelChoice" : "labelRecord")}
           options={[{ label: t("labelEmpty"), value: "" }, ...choices]}
         />
       );
@@ -416,13 +411,14 @@ export function DatabaseCellEditor({
     return (
       <Field orientation={check ? "horizontal" : "vertical"}>
         <FieldLabel htmlFor={id}>
-          {t(
-            type === "duration"
-              ? "labelSeconds"
-              : check
-                ? "labelChecked"
-                : "labelValue",
-          )}
+          {label ??
+            t(
+              type === "duration"
+                ? "labelSeconds"
+                : check
+                  ? "labelChecked"
+                  : "labelValue",
+            )}
         </FieldLabel>
         {check ? (
           <Checkbox
@@ -433,7 +429,7 @@ export function DatabaseCellEditor({
         ) : type === "markdown" ? (
           <Textarea
             id={id}
-            autoFocus
+            autoFocus={autoFocus}
             rows={8}
             maxLength={100000}
             className="min-h-40"
@@ -444,7 +440,7 @@ export function DatabaseCellEditor({
         ) : (
           <Input
             id={id}
-            autoFocus
+            autoFocus={autoFocus}
             type={inputType}
             step={
               type === "duration" || type === "time"
@@ -468,6 +464,9 @@ export function DatabaseCellEditor({
             }
           />
         )}
+        {label && type === "duration" && (
+          <FieldDescription>{t("labelSeconds")}</FieldDescription>
+        )}
         {type === "percent" && (
           <FieldDescription>{t("descriptionPercent")}</FieldDescription>
         )}
@@ -480,6 +479,61 @@ export function DatabaseCellEditor({
       </Field>
     );
   };
+  return (
+    <>
+      {field()}
+      {timeOnly && (
+        <FieldDescription role="status" id={id + "-hint"}>
+          {t("descriptionTimeOnly")}
+        </FieldDescription>
+      )}
+    </>
+  );
+}
+
+export function DatabaseCellEditor({
+  database,
+  tableId,
+  rowId,
+  column,
+  lockToken,
+  value,
+  timeValue,
+  focusTime = false,
+  onClose,
+}: {
+  database: WorkspaceDatabase;
+  tableId: string;
+  rowId: string;
+  column: DatabaseColumn;
+  lockToken: string;
+  value: CellValue;
+  timeValue?: CellValue;
+  focusTime?: boolean;
+  onClose: (saved: boolean) => void;
+}) {
+  const { t } = useT("databaseTable");
+  const [uploading, startUpload] = useTransition();
+  const [draft, setDraft] = useState(value);
+  const timeColumnId = column.type === "date" ? column.timeColumnId : undefined;
+  const timeInput = useRef<HTMLInputElement>(null);
+  // null hides the time field. An empty string keeps it open while typing.
+  const [time, setTime] = useState(
+    typeof timeValue === "string" ? timeValue : focusTime ? "" : null,
+  );
+
+  const lease = { databaseId: database.id, lockToken, rowId, tableId };
+  const save = useAction(updateRow, { onSuccess: () => onClose(true) });
+  const renew = useAction(lockRow);
+  const heartbeat = useEffectEvent(() => {
+    if (!renew.isPending && !save.isPending && !renew.hasErrored)
+      renew.execute({ ...lease, columnId: column.id });
+  });
+  useEffect(() => {
+    const timer = setInterval(heartbeat, 20000);
+    return () => clearInterval(timer);
+  }, []);
+  const busy = save.isPending || uploading;
   return (
     <Dialog
       open
@@ -495,7 +549,7 @@ export function DatabaseCellEditor({
           <DialogTitle>{column.name}</DialogTitle>
           <DialogDescription className="whitespace-pre-wrap">
             {column.description ||
-              t(timeColumnId ? "descriptionAllDay" : `types.${type}`)}
+              t(timeColumnId ? "descriptionAllDay" : `types.${column.type}`)}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -508,12 +562,21 @@ export function DatabaseCellEditor({
           }}
           className="flex flex-col gap-5"
         >
-          {field()}
-          {timeOnly && (
-            <FieldDescription role="status" id={id + "-hint"}>
-              {t("descriptionTimeOnly")}
-            </FieldDescription>
-          )}
+          <CellField
+            database={database}
+            tableId={tableId}
+            column={column}
+            value={value}
+            draft={draft}
+            setDraft={setDraft}
+            time={time}
+            setTime={setTime}
+            timeInput={timeInput}
+            focusTime={focusTime}
+            autoFocus
+            busy={busy}
+            startUpload={startUpload}
+          />
           {renew.hasErrored && <FieldError>{t("errorLease")}</FieldError>}
           {save.hasErrored && <FieldError>{t("errorCell")}</FieldError>}
           <DialogFooter>
@@ -533,6 +596,124 @@ export function DatabaseCellEditor({
             >
               <Save />
               {t("labelSave")}
+            </ButtonAction>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** A local draft has no row ID, lease or creation event until it is submitted. */
+export function DatabaseNewRow({
+  database,
+  tableId,
+  columns,
+  onClose,
+}: {
+  database: WorkspaceDatabase;
+  tableId: string;
+  columns: DatabaseColumn[];
+  onClose: () => void;
+}) {
+  const { t } = useT("databaseTable");
+  const [values, setValues] = useState<Record<string, CellValue>>(() =>
+    Object.fromEntries(
+      columns.flatMap((column) =>
+        column.defaultValue === undefined
+          ? []
+          : [[column.id, column.defaultValue]],
+      ),
+    ),
+  );
+  const [uploading, startUpload] = useTransition();
+  const create = useAction(addRow, { onSuccess: onClose });
+  const busy = uploading || create.isPending;
+  const canCreate = Object.values(values).some((value) =>
+    typeof value === "string"
+      ? value.trim().length > 0
+      : Array.isArray(value)
+        ? value.length > 0
+        : value !== null,
+  );
+  function change(id: string, next: CellValue) {
+    setValues((current) => ({ ...current, [id]: next }));
+  }
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !busy) onClose();
+      }}
+    >
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{t("labelNewRow")}</DialogTitle>
+          <DialogDescription>{t("descriptionNewRow")}</DialogDescription>
+        </DialogHeader>
+        <form
+          className="flex flex-col gap-5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (busy || !canCreate) return;
+            const cells = { ...values };
+            for (const { timeColumnId } of columns) {
+              if (timeColumnId && cells[timeColumnId] === "")
+                cells[timeColumnId] = null;
+            }
+            create.execute({ databaseId: database.id, tableId, values: cells });
+          }}
+        >
+          <FieldGroup>
+            {columns.map((column, index) => {
+              const timeId = column.timeColumnId;
+              const time = timeId && values[timeId];
+              const rating = column.type === "rating";
+              return (
+                <FieldSet key={column.id} disabled={busy} className="gap-2">
+                  {rating && (
+                    <FieldLegend variant="label">{column.name}</FieldLegend>
+                  )}
+                  <CellField
+                    database={database}
+                    tableId={tableId}
+                    column={column}
+                    label={column.name}
+                    draft={values[column.id] ?? null}
+                    setDraft={(value) => change(column.id, value)}
+                    time={typeof time === "string" ? time : null}
+                    setTime={(value) => {
+                      if (timeId) change(timeId, value);
+                    }}
+                    busy={busy}
+                    autoFocus={index === 0}
+                    startUpload={startUpload}
+                  />
+                  {column.description && (
+                    <FieldDescription>{column.description}</FieldDescription>
+                  )}
+                </FieldSet>
+              );
+            })}
+          </FieldGroup>
+          {create.hasErrored && <FieldError>{t("errorRow")}</FieldError>}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={onClose}
+            >
+              {t("labelCancel")}
+            </Button>
+            <ButtonAction
+              type="submit"
+              isPending={busy}
+              disabled={!canCreate || busy}
+              hasErrored={create.hasErrored}
+            >
+              <Plus />
+              {t("labelCreate")}
             </ButtonAction>
           </DialogFooter>
         </form>

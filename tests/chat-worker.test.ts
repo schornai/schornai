@@ -1,4 +1,5 @@
 import { TranscriberConfigurationError } from "../packages/database/src/transcriber/requireTranscriber";
+import type { UserClaims } from "../packages/database/src/auth/_types";
 import { Doc } from "yjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { chatWorker } from "../apps/realtime/src/chat/worker";
@@ -27,6 +28,11 @@ const mocks = vi.hoisted(() => ({
   sync: vi.fn(),
   repositories: vi.fn(),
   storageAccess: vi.fn(),
+  getUserById: vi.fn(),
+  allowedUsers: vi.fn(),
+  claims: vi.fn(),
+  client: vi.fn(),
+  session: vi.fn(),
   roles: [] as any[],
 }));
 vi.mock(
@@ -76,15 +82,19 @@ vi.mock("@schornio/aibox-realtime/server/ServerRealtimeProvider", () => ({
   },
 }));
 vi.mock("@schornio/aibox-database/auth/createClientWithClaims", () => ({
-  createClientWithClaims: async () => ({ storage: { from: () => ({}) } }),
+  createClientWithClaims: mocks.client,
+}));
+vi.mock("@schornio/aibox-database/user/buildAccessToken", () => ({
+  buildAccessToken: mocks.claims,
 }));
 vi.mock(
   "@schornio/aibox-realtime/_lib/getAllowedUserIdsByDocumentName",
-  () => ({ getAllowedUserIdsByDocumentName: async () => ["user"] }),
+  () => ({ getAllowedUserIdsByDocumentName: mocks.allowedUsers }),
 );
 vi.mock("@schornio/aibox-database/agent/getAgentById", () => ({
   getAgentById: async () => ({
     id: "agent",
+    workspaceId: "chat",
     roles: mocks.roles,
     modelIdentifier: "default",
     modelThinking: "optional-on",
@@ -108,6 +118,9 @@ vi.mock("@schornio/aibox-realtime/models/getChatModel", () => ({
 }));
 vi.mock("../apps/realtime/src/chat/AgentToolSession", () => ({
   AgentToolSession: class {
+    constructor(...args: unknown[]) {
+      mocks.session(...args);
+    }
     tools = mocks.tools;
     toolApproval = mocks.approval;
     [Symbol.asyncDispose]() {
@@ -150,6 +163,8 @@ vi.mock("ai", async (importOriginal) => {
   };
 });
 let chat: Doc, current: Doc, activities: Doc, taskQueue: Doc;
+const chatRole = { organization_id: "chat", role: "user" } as const;
+const tableRole = { organization_id: "table", role: "editor" } as const;
 const task = {
   id: "generation",
   claimedAtISO: "2026-01-01",
@@ -157,7 +172,7 @@ const task = {
     activityId: "activity",
     agentId: "agent",
     userId: "user",
-    userClaims: [],
+    userClaims: [chatRole, tableRole] as UserClaims,
     retry: false,
   },
 };
@@ -171,7 +186,9 @@ function run(
   parameters = task.parameters,
 ) {
   chatWorker({
-    supabaseServiceRole: {} as any,
+    supabaseServiceRole: {
+      auth: { admin: { getUserById: mocks.getUserById } },
+    } as any,
     token: "token",
     workerIdentifier: "worker",
   });
@@ -206,6 +223,15 @@ beforeEach(() => {
   mocks.realUIStream = false;
   mocks.realProviderStream = false;
   mocks.sync.mockResolvedValue(undefined);
+  mocks.allowedUsers.mockResolvedValue(["user"]);
+  mocks.getUserById.mockResolvedValue({
+    data: { user: { id: "user", app_metadata: {} } },
+    error: null,
+  });
+  mocks.claims.mockResolvedValue("admin");
+  mocks.client.mockImplementation(async () => ({
+    storage: { from: () => ({}) },
+  }));
   mocks.roles = [
     {
       id: "role",
@@ -234,6 +260,55 @@ beforeEach(() => {
   });
 });
 describe("chat worker orchestration", () => {
+  it("uses the lesser of queued and current roles for RLS and tools throughout a batch", async () => {
+    const readOnly = { ...tableRole, role: "user" };
+    mocks.claims
+      .mockResolvedValueOnce([
+        { ...chatRole, role: "workspace-admin" },
+        readOnly,
+        { organization_id: "new", role: "editor" },
+      ])
+      .mockResolvedValueOnce([chatRole]);
+    queue({ type: "text", text: "First" });
+    queue({ type: "text", text: "Second" });
+    await run();
+    expect(mocks.client.mock.calls).toEqual([
+      ["user", [chatRole, readOnly]],
+      ["user", [chatRole]],
+    ]);
+    expect(mocks.session.mock.calls.map((call) => call[3].userClaims)).toEqual([
+      [chatRole, readOnly],
+      [chatRole],
+    ]);
+  });
+  it.each([
+    "removed membership",
+    "banned account",
+    "removed participant",
+    "role lookup failed",
+  ])(
+    "rejects a queued request before consuming its draft for %s",
+    async (reason) => {
+      if (reason === "removed membership")
+        mocks.claims.mockResolvedValue([tableRole]);
+      if (reason === "banned account")
+        mocks.getUserById.mockResolvedValue({
+          data: { user: { id: "user", banned_until: "2099-01-01T00:00:00Z" } },
+        });
+      if (reason === "removed participant")
+        mocks.allowedUsers.mockResolvedValue(["other"]);
+      if (reason === "role lookup failed")
+        mocks.claims.mockRejectedValue(new Error("internal auth detail"));
+      chat.getMap("state").set("generationId", task.id);
+      chat.getMap("state").set("type", "queued");
+      queue({ type: "text", text: "Unprocessed" });
+      await expect(run()).rejects.toThrow("NOT_AUTHORIZED");
+      expect(chat.getMap("state").get("error")).toBe("NOT_AUTHORIZED");
+      expect(getChatCurrentMessageBatch(current).length).toBe(1);
+      expect(mocks.session).not.toHaveBeenCalled();
+      expect(mocks.stream).not.toHaveBeenCalled();
+    },
+  );
   it("does not let a stale retry overwrite a newer generation", async () => {
     task.parameters.retry = true;
     chat.getMap("state").set("generationId", "newer-generation");
@@ -964,6 +1039,18 @@ describe("background voice messages", () => {
       textOverride: "My question",
       segments: [],
     });
+  });
+  it("limits the transcription task and rechecks permissions after transcription", async () => {
+    const readOnly = { ...tableRole, role: "user" };
+    mocks.claims
+      .mockResolvedValueOnce([chatRole, readOnly])
+      .mockResolvedValueOnce([chatRole]);
+    await send();
+    expect(mocks.processingTask).toHaveBeenCalledWith(
+      expect.objectContaining({ userClaims: [chatRole, readOnly] }),
+      expect.anything(),
+    );
+    expect(mocks.session.mock.calls[0][3].userClaims).toEqual([chatRole]);
   });
   it("publishes a playable recording before transcription, then sends its text without consuming another draft", async () => {
     const deferred = Promise.withResolvers<void>();

@@ -23,6 +23,8 @@ meta:
     - "apps/web/app/oauth/authorize/_actions/authorizePlatformMcp.ts"
     - "packages/database/src/mcp/platformAccess.ts"
     - "packages/database/src/mcp/platformAgentPolicy.ts"
+    - "packages/database/src/auth/getWorkerClaims.ts"
+    - "apps/realtime/src/chat/worker.ts"
     - "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/PlatformToolPreview.tsx"
     - "packages/realtime/src/platform/tools.ts"
     - "packages/realtime/src/platform/storageTools.ts"
@@ -75,7 +77,9 @@ Bestehende Agenten ohne diese Regeln behalten ihre bisherige Zugriffsgrenze; die
 
 Mit aktiviertem Plattformzugriff können Agenten je nach Stufe auch [Datenbanken](../../app/databases.md) lesen und ändern. Wenn du einer Rolle nur einzelne Datenbanken oder Tabellen erlauben willst, [verbinde sie direkt](rollen.md#datenbank-anbinden). Schon eine solche Verbindung ersetzt für diese Rolle alle Datenbankwerkzeuge des Plattformzugriffs. Nach Entfernen der letzten Verbindung gelten wieder die allgemeinen Plattformregeln. Die OAuth-Freigabe eines externen MCP-Clients bleibt davon unabhängig.
 
-Bei einer direkt verbundenen Datenbank verlangen auch `platform_chat_send`, `platform_chat_voice_send` und `platform_chat_retry` deine Bestätigung. Durch das Senden einer Nachricht oder das Fortsetzen eines Chats kann ein anderer Agent mit eigenen Tabellenrechten tätig werden.
+Bei einer direkt verbundenen Datenbank verlangen auch `platform_chat_send`, `platform_chat_voice_send`, `platform_chat_submit_batch` und `platform_chat_retry` deine Bestätigung. Das gilt auch beim gemeinsamen Senden mehrerer Entwürfe. Der Zielagent kann eigene Tabellenrechte haben.
+
+Vor der Verarbeitung einer wartenden Nachricht prüft schorn.ai das Konto und die Arbeitsplatzrechte erneut. Entzogene Rechte entfallen. Später hinzugekommene Rechte erweitern den bereits erteilten Auftrag nicht. Die Zugriffsstufe des ursprünglichen Auftrags bleibt die Obergrenze.
 
 Das Speichern und Starten von Automationen über `platform_automation_save` und `platform_automation_run` benötigt bei schorn.ai-Agenten immer deine Bestätigung, auch bei automatischen Aktionen der Stufe **Bearbeiter:in**. Diese Werkzeuge delegieren spätere Ausführungen an den Zielagenten mit dessen eigenen Werkzeugregeln. Die Bestätigung hebt keine deaktivierte Stufe auf. Auch die XRAG-Importwerkzeuge verlangen eine Bestätigung, da sie aktive Automationen übernehmen können. Für externe MCP-Clients gilt ihre OAuth-Freigabe.
 
@@ -218,8 +222,8 @@ Die folgenden Namen sind die tatsächlichen MCP-Werkzeugnamen. Jede höhere Stuf
 | `platform_database_save`                         | Arbeitsplatzadministrator:in | Datenbank anlegen oder Einstellungen mit `id` ändern                                     | Administratorrechte im Arbeitsplatz der Datenbank. Der Arbeitsplatz bleibt nach dem Anlegen fest.                                                                                |
 | `platform_database_delete`                       | Arbeitsplatzadministrator:in | Datenbank samt Tabellen und Zeilen löschen                                               | Administratorrechte im Arbeitsplatz der Datenbank. Endgültige Löschung.                                                                                                          |
 | `platform_database_table_add`                    | Arbeitsplatzadministrator:in | Leere Tabelle hinzufügen                                                                 | Administratorrechte im Arbeitsplatz der Datenbank                                                                                                                                |
-| `platform_database_column_save`                  | Arbeitsplatzadministrator:in | Spalte anlegen oder über `column.id` bearbeiten                                          | Administratorrechte im Arbeitsplatz der Datenbank. Datensatzverweise nur innerhalb der Datenbank, Datum und Uhrzeit nur innerhalb derselben Tabelle verknüpfen.                  |
-| `platform_database_column_delete`                | Arbeitsplatzadministrator:in | Spalte mitsamt Zellwerten entfernen                                                      | Administratorrechte im Arbeitsplatz der Datenbank. Die Änderung erscheint im Verlauf.                                                                                            |
+| `platform_database_column_save`                  | Arbeitsplatzadministrator:in | Spalte anlegen oder über `column.id` bearbeiten                                          | Administratorrechte im Arbeitsplatz der Datenbank. Beim Bearbeiten die bisherige Definition aus `platform_database_read` als `expectedColumn` mitsenden.                         |
+| `platform_database_column_delete`                | Arbeitsplatzadministrator:in | Spalte mitsamt Zellwerten entfernen                                                      | Administratorrechte im Arbeitsplatz der Datenbank. Die bisherige Definition aus `platform_database_read` als `expectedColumn` mitsenden. Die Änderung erscheint im Verlauf.      |
 | `platform_database_column_undo`                  | Arbeitsplatzadministrator:in | Eine Spaltenänderung rückgängig machen                                                   | Administratorrechte im Arbeitsplatz der Datenbank. Nur möglich, wenn die betroffenen Spalten und Werte kompatibel sind.                                                          |
 | `platform_repository_create`                     | Arbeitsplatzadministrator:in | Ablage mit optionaler HTML-Ordnervorschau anlegen                                        | Administratorrechte im Zielarbeitsplatz. `htmlPreview.startFiles` enthält eindeutige HTML-Dateinamen in Suchreihenfolge.                                                         |
 | `platform_repository_delete`                     | Arbeitsplatzadministrator:in | Ablage löschen                                                                           | Administratorrechte im betroffenen Arbeitsplatz                                                                                                                                  |

@@ -10,7 +10,12 @@ export async function getDatabase(
   {
     tableIds,
     schemaOnly = false,
-  }: { tableIds?: string[]; schemaOnly?: boolean } = {},
+    view,
+  }: {
+    tableIds?: string[];
+    schemaOnly?: boolean;
+    view?: { tableId?: string };
+  } = {},
 ): Promise<WorkspaceDatabase> {
   const [database] = await getDatabases(options, [id]);
   if (!database) throw new Error("NOT_AUTHORIZED");
@@ -23,11 +28,25 @@ export async function getDatabase(
     .order("id");
   if (tableIds) query.in("id", z.array(z.uuid()).parse(tableIds));
   const { data } = await query.throwOnError();
+  const definitions = data.map((table) => ({
+    ...table,
+    columns: z.array(databaseColumnSchema).parse(table.columns),
+  }));
+  // Tabs and the column editor need all definitions. Only the active grid
+  // and its direct link choices need records. Never widen a table allowlist.
+  const active =
+    definitions.find((table) => table.id === view?.tableId) ?? definitions[0];
+  const visible = new Set([active?.id]);
+  for (const column of active?.columns ?? []) {
+    if (column.type === "link") visible.add(column.targetTableId);
+  }
   const tables = await Promise.all(
-    data.map(async (table) => ({
+    definitions.map(async (table) => ({
       ...table,
-      columns: z.array(databaseColumnSchema).parse(table.columns),
-      rows: schemaOnly ? [] : await getDatabaseRows(table.id, options),
+      rows:
+        schemaOnly || (view && !visible.has(table.id))
+          ? []
+          : await getDatabaseRows(table.id, options),
     })),
   );
   return { ...database, tables };

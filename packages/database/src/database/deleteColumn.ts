@@ -7,6 +7,5 @@ export async function deleteColumn(
   input: z.infer<typeof deleteColumnSchema>,
   options: DatabaseOptions,
 ) {
-  const value = deleteColumnSchema.parse(input);
-  return replaceDatabaseColumns(value, { removeId: value.columnId }, options);
+  return replaceDatabaseColumns(deleteColumnSchema.parse(input), options);
 }

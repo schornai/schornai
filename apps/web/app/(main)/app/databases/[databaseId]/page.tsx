@@ -21,7 +21,7 @@ export default async function Page({
     getWorkspaceClaims(),
   ]);
   const { data: database } = await tryAsync(() =>
-    getDatabase(databaseId, { supabase }),
+    getDatabase(databaseId, { supabase }, { view: { tableId: table } }),
   );
   if (!database) notFound();
   const claim = workspaces.isAdmin

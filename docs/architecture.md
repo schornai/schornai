@@ -295,11 +295,27 @@ use the same [workspace operations](../packages/database/src/database) as
 [platform MCP](../packages/realtime/src/platform/databaseTools.ts) and
 [role-scoped chat tools](../apps/realtime/src/chat/tools/database/tools.ts).
 The latter additionally enforce per-table grants and write approval.
+The [chat worker](../apps/realtime/src/chat/worker.ts) checks
+[current permissions against the queued permissions](../packages/database/src/auth/getWorkerClaims.ts)
+before consuming each message. The XRAG export worker shares this check.
+
+The [grid loader](../packages/database/src/database/getDatabase.ts) fetches
+definitions for all tabs and rows for the selected table and its direct link targets.
+The [row dialog](../apps/web/app/%28main%29/app/databases/%5BdatabaseId%5D/_components/DatabaseCellEditor.tsx)
+submits one creation event with all entered cells.
+[Column writes](../packages/database/src/database/replaceDatabaseColumns.ts)
+compare the original column definition before submitting the current revision to SQL.
 The [SQL migration](../supabase/migrations/20261218230333_workspace_databases.sql)
 protects reads with RLS and serializes writes against the schema revision and
 row lease. A lease belongs to the individual editor. Tools cannot take it over.
+[Renewing a lease](../supabase/migrations/20261221055804_database_lock_renewals.sql)
+extends its expiry without waking the revision feed.
 [Private attachments](../supabase/migrations/20261218231159_database_attachment_lifecycle.sql)
-become readable when a row references them.
+become readable when a row references them. [MCP downloads](../packages/database/src/database/downloadDatabaseAttachmentChunk.ts)
+verify the reference before fetching each byte range.
+XRAG [limits table data](../packages/database/src/xrag/_databaseSnapshot.ts) across a package
+and [reserves staged attachments](../supabase/migrations/20261221100000_xrag_database_limits_and_drafts.sql)
+until commit or rollback.
 
 [Table history](../supabase/migrations/20261220134141_database_change_history.sql)
 records each row or column change in its write transaction. The

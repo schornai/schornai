@@ -18,6 +18,20 @@ export async function changeDatabaseRow(
 ) {
   const { databaseId, tableId, rowId, lockToken } = input;
   await requireDatabaseAccess(databaseId, "editor", options);
+  const target = {
+    p_database_id: databaseId,
+    p_row_id: rowId,
+    p_table_id: tableId,
+    p_user_id: options.userId,
+  };
+  if (operation === "lock" && lockToken) {
+    const { data, error } = await options.supabaseServiceRole.rpc(
+      "renew_database_row_lock",
+      { ...target, p_token: lockToken },
+    );
+    if (error) throw databaseError(error);
+    return { data, id: rowId };
+  }
   const columns =
     "values" in input ? await getDatabaseColumns(input, options) : undefined;
   const values =
@@ -34,15 +48,12 @@ export async function changeDatabaseRow(
   const { data, error } = await options.supabaseServiceRole.rpc(
     "change_database_row",
     {
+      ...target,
       p_activity_id: rowAutomationActivityIdSchema.parse(options.activityId),
       p_agent_id: options.agentId,
       p_columns: columns,
-      p_database_id: databaseId,
       p_operation: operation,
-      p_row_id: rowId,
-      p_table_id: tableId,
       p_token: lockToken,
-      p_user_id: options.userId,
       p_values: values,
     },
   );

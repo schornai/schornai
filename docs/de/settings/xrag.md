@@ -50,9 +50,12 @@ meta:
       "packages/database/src/xrag/getDatabaseTableOrigins.ts",
       "packages/database/src/database/stageDatabaseAttachment.ts",
       "packages/database/src/xrag/_databaseSnapshot.ts",
+      "packages/database/src/xrag/withTransferArchives.ts",
+      "packages/database/src/xrag/exportResource.ts",
       "packages/database/src/xrag/resolveDatabaseReferences.ts",
       "packages/database/src/xrag/prepareResourceImport.ts",
       "supabase/migrations/20261220151000_xrag_databases.sql",
+      "supabase/migrations/20261221100000_xrag_database_limits_and_drafts.sql",
       "packages/database/src/xrag/resource.ts",
       "packages/xrag/src/resourceArchive.ts",
       "apps/web/app/_components/xrag/XRAGObjectActions.tsx",
@@ -155,7 +158,9 @@ ID.
 
 ## Datenbanken mit Agenten und Automationen übertragen
 
-Der Einzelexport einer Datenbank enthält alle aktuellen Tabellen, Spalten, Zeilen, Verknüpfungen zwischen Datensätzen und gespeicherten Anhänge. Auch wenn ein verbundener Agent nur eine Tabelle lesen darf, enthält ein Export der Datenbank **alle Tabellen**. Die Tabellendaten einschließlich Struktur dürfen als JSON zusammen bis zu 64 MiB groß sein. Die Dateiinhalte der Anhänge zählen separat zum Archivlimit. Änderungsverlauf, Bearbeitungssperren und persönliche Ansichten bleiben auf der Quellinstanz.
+Der Einzelexport einer Datenbank enthält alle aktuellen Tabellen, Spalten, Zeilen, Verknüpfungen zwischen Datensätzen und gespeicherten Anhänge. Auch wenn ein verbundener Agent nur eine Tabelle lesen darf, enthält ein Export der Datenbank **alle Tabellen**. Änderungsverlauf, Bearbeitungssperren und persönliche Ansichten bleiben auf der Quellinstanz.
+
+Für Import und Export dürfen die Tabellendaten einschließlich Struktur als JSON **insgesamt 64 MiB pro XRAG-Paket** belegen. Das gilt auch für den Einzelexport. Enthält ein Paket mehrere Datenbanken, zählen ihre Tabellendaten zusammen. Teile zu große Pakete vor dem Export auf und importiere die Datenbanken vor den darauf verweisenden Agenten und Automationen. Die Dateiinhalte der Anhänge zählen separat zum Archivlimit. Während eines laufenden Imports bleiben die vorbereiteten Anhänge auch über eine Stunde hinaus reserviert.
 
 1. Öffne als Arbeitsplatzadministrator:in die **Info** der Datenbank. Wähle **Zu XRAG-Paket hinzufügen** und markiere unter **Verbundene Objekte hinzufügen** die gewünschten Agenten. Du kannst auch beim Agenten beginnen und die benötigten Datenbanken auswählen.
 2. Soll eine eigene [Automation](../app/automation.md) bei Änderungen einer Tabelle starten, füge sie über ihre Infoansicht demselben Paket hinzu. Du kannst dort ihren Agenten und die Datenbank direkt mit auswählen. Für jede ausgewählte Ressource brauchst du Administrationsrechte in ihrem Arbeitsplatz.

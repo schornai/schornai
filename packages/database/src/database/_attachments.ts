@@ -1,7 +1,12 @@
 import type { DatabaseAttachment, DatabaseOptions } from "./_types.ts";
+import { databaseTableSchema } from "./_schema.ts";
+import { requireDatabaseAccess } from "./requireDatabaseAccess.ts";
 import { z } from "zod";
 
 export const bucket = "database_attachments";
+export type AttachmentTarget = z.infer<typeof databaseTableSchema> & {
+  path: string;
+};
 
 export function checkAttachmentPath(
   path: string,
@@ -20,6 +25,27 @@ export function checkAttachmentPath(
   )
     throw new Error("DATABASE_ATTACHMENT_INVALID");
   return column!;
+}
+
+/** Recheck the live cell through RLS for every full or partial read. An
+ * attachment path alone never grants access to the private bucket. */
+export async function requireLiveAttachment(
+  input: AttachmentTarget,
+  options: DatabaseOptions,
+) {
+  const { databaseId, tableId } = databaseTableSchema.parse(input);
+  const columnId = checkAttachmentPath(input.path, databaseId, tableId);
+  await requireDatabaseAccess(databaseId, "user", options);
+  const cell = await options.supabase
+    .from("database_rows")
+    .select("id,database_tables!inner(database_id)")
+    .eq("table_id", tableId)
+    .eq("database_tables.database_id", databaseId)
+    .contains("values", { [columnId]: [{ path: input.path }] })
+    .maybeSingle();
+  if (cell.error || !cell.data)
+    throw new Error("DATABASE_ATTACHMENT_DOWNLOAD_FAILED");
+  return cell.data.id;
 }
 
 /** A staged file is private to the uploader. A committed file may only be

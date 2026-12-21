@@ -11,6 +11,7 @@ import {
 } from "../packages/xrag/src/identity.ts";
 import { createResourceArchive } from "../packages/xrag/src/resourceArchive.ts";
 import { getResourceExport } from "../packages/database/src/xrag/getResourceExport.ts";
+import { exportResource } from "../packages/database/src/xrag/exportResource.ts";
 import { serializeResource } from "../packages/database/src/xrag/resource.ts";
 import { previewXRAGImport } from "../packages/database/src/xrag/previewXRAGImport.ts";
 import { importXRAGTransfer } from "../packages/database/src/xrag/importXRAGTransfer.ts";
@@ -275,6 +276,17 @@ it.each([false, true])(
     expect(shows.columns[0].targetTableId).toBe(films.id);
     expect(shows.rows[0].values[link]).toBe(films.rows[0].id);
     const saved = films.rows[0].values[fileId][0];
+    const draftIndex = backend.client.from.mock.calls.findIndex(
+      ([table]) => table === "database_attachments",
+    );
+    expect(
+      backend.client.from.mock.results[draftIndex]!.value.insert,
+    ).toHaveBeenCalledWith({
+      path: saved.path,
+      metadata: saved,
+      user_id: null,
+      pending_import_id: [...backend.jobs.keys()][0],
+    });
     expect(saved.path.startsWith([local, films.id, fileId, ""].join("/"))).toBe(
       true,
     );
@@ -384,6 +396,72 @@ it("bounds the table and attachment sizes before preparing the transfer", () => 
     );
 });
 
+it("rechecks the combined table size of a prepared collection before reading cells or staging attachments", async () => {
+  const { backend, options } = destination();
+  const uploadId = uuid();
+  const source = {
+    path: userId + "/" + uploadId + "/package.tar",
+    digest: "a".repeat(64),
+  };
+  const tableBytes = maxTableBytes / 2 + 1;
+  backend.prepared.set(uploadId, {
+    id: uploadId,
+    user_id: userId,
+    source_path: source.path,
+    created_at: new Date().toISOString(),
+    digest: source.digest,
+    entries: ["b", "c"].map((id) => ({
+      id: id.repeat(64),
+      size: tableBytes + 1024,
+      xrag: serializeResource(
+        "database",
+        { name: id, description: "", tableIds: [] },
+        id,
+        [],
+      ),
+      files: [
+        {
+          path: "tables.json",
+          source: { bucket: "xrag-prepared", path: id },
+          size: tableBytes,
+          contentType: "application/json",
+        },
+      ],
+    })),
+  });
+  await expect(
+    importXRAGTransfer(
+      {
+        source,
+        target: { workspaceId: "copy" },
+        confirmedRevisions: {},
+      },
+      options,
+    ),
+  ).rejects.toThrow("XRAG_COLLECTION_LIMIT");
+  expect(backend.upload).not.toHaveBeenCalled();
+  expect(backend.client.from).not.toHaveBeenCalledWith("database_attachments");
+  expect([...backend.jobs.values()][0].state).toBe("rolled_back");
+});
+
+it("checks the portable JSON budget before streaming a database's attachments", async () => {
+  const source = exporter();
+  const charge = vi.fn(() => {
+    throw new Error("XRAG_COLLECTION_LIMIT");
+  });
+  await expect(
+    exportResource("database", databaseId, "unused", source.options, charge),
+  ).rejects.toThrow("XRAG_COLLECTION_LIMIT");
+  expect(charge).toHaveBeenCalledWith(expect.any(Number));
+  expect(source.read).not.toHaveBeenCalled();
+  source.rpc.mockResolvedValueOnce({
+    error: { message: "XRAG_ARCHIVE_LIMIT" },
+  });
+  await expect(
+    getResourceExport("database", databaseId, source.options),
+  ).rejects.toThrow("XRAG_ARCHIVE_LIMIT");
+});
+
 it("rejects missing payloads, duplicate tables, extra files, bad cell types and forged image bytes before publishing", async () => {
   const { options, backend } = destination();
   const info = {
@@ -412,11 +490,14 @@ it("rejects missing payloads, duplicate tables, extra files, bad cell types and 
     size: content.length,
     contentType: "application/octet-stream",
   };
-  const run = (parts = [payload, part]) => {
+  const run = async (parts = [payload, part]) => {
     const bytes = Buffer.from(JSON.stringify(snap.tables));
     payload.size = bytes.length;
     backend.objects.set("xrag-prepared/tables", bytes);
-    return stageDatabaseImport(info, parts, options);
+    return stageDatabaseImport(info, databaseManifest(parts), {
+      ...options,
+      importId: uuid(),
+    });
   };
   await expect(run([])).rejects.toThrow("XRAG_INVALID_RESOURCE_PAYLOAD");
   await expect(

@@ -26,13 +26,12 @@ import {
   columnLayout,
   linkOptions,
 } from "../../apps/web/app/(main)/app/databases/[databaseId]/_components/tableDisplay";
-import { DatabaseGrid } from "../../apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseGrid";
-import { DatabaseView } from "../../apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseView";
 import { DatabaseColumnEditor } from "../../apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseColumnEditor";
 import { DatabaseCellEditor } from "../../apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseCellEditor";
 import { deleteColumn } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteColumn";
 import { deleteRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteRow";
 import { addTable } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/addTable";
+import { addRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/addRow";
 import { lockRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/lockRow";
 import { updateRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/updateRow";
 import {
@@ -46,6 +45,12 @@ import {
 vi.mock("@/lib/RealtimeRoom", () => ({
   RealtimeRoom: ({ children }: { children: ReactNode }) => children,
 }));
+vi.doUnmock("@schornio/aibox-package-ui/components/markdown-prose");
+vi.doUnmock("@schornio/aibox-package-ui/components/markdown");
+const { DatabaseGrid } =
+  await import("../../apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseGrid");
+const { DatabaseView } =
+  await import("../../apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseView");
 vi.mock("@hocuspocus/provider-react", () => ({
   useHocuspocusProvider: () => provider,
 }));
@@ -110,6 +115,7 @@ beforeEach(() => {
   client.execute.mockReset();
   client.params = new URLSearchParams();
   client.actionErrored = false;
+  client.validationErrors = undefined;
   client.refresh.mockClear();
   client.push.mockClear();
   client.pending = false;
@@ -121,6 +127,18 @@ afterEach(() => {
   provider.removeAllListeners();
 });
 
+it("renders Markdown formatting in cells without requesting images", () => {
+  const review =
+    "**Critique** ![Poster](https://external.example/poster.png)\n\n> ![Photo](//external.example/photo)\n\n![Cover][id]\n\n[id]: https://external.example/cover";
+  const table = { ...reviews, rows: [{ id: "review", values: { review } }] };
+  const { container } = render(<DatabaseGrid {...grid} table={table} />);
+  expect(container.querySelector("img")).toBeNull();
+  expect(container.querySelector("strong")?.textContent).toBe("Critique");
+  expect(container.textContent).toContain("Poster");
+  expect(container.textContent).toContain("Cover");
+  expect(container.textContent).not.toContain("Not implemented");
+  expect(container.querySelector("blockquote")?.textContent).toContain("Photo");
+});
 it("localizes numeric previews with half-up rounding, SI suffixes, percentages and currency", () => {
   const table: DatabaseTable = {
     ...films,
@@ -688,11 +706,94 @@ it("requires a row lock before editing, uses the latest value and saves only the
     lockToken: "second",
   });
 });
-it("adds and confirms removal of rows, and confirms column removal separately", async () => {
+it("keeps a new row private until submission and creates all its cells in one action", async () => {
+  render(<DatabaseGrid {...grid} />);
+  fireEvent.click(screen.getByText("labelNewRow"));
+  const form = within(await screen.findByRole("dialog"));
+  expect(client.execute).not.toHaveBeenCalled();
+  expect(
+    (form.getByText("labelCreate").closest("button") as HTMLButtonElement)
+      .disabled,
+  ).toBe(true);
+  fireEvent.change(form.getByLabelText("Titel"), {
+    target: { value: "Vorschlag" },
+  });
+  fireEvent.change(form.getByLabelText("Jahr"), { target: { value: "1984" } });
+  fireEvent.click(form.getByRole("checkbox", { name: "Drama" }));
+  expect(client.execute).not.toHaveBeenCalled();
+  fireEvent.click(form.getByText("labelCreate"));
+  expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+    databaseId: journal.id,
+    tableId: films.id,
+    values: { title: "Vorschlag", year: 1984, genre: ["Drama"] },
+  });
+  act(() => client.actionOptionsByAction.get(addRow).onSuccess());
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+it("keeps zero defaults, explicit false and the draft after a rejected creation", async () => {
+  const table = {
+    ...films,
+    columns: [
+      { id: "count", name: "Anzahl", type: "number", defaultValue: 0 },
+      { id: "seen", name: "Gesehen", type: "checkbox" },
+      { id: "length", name: "Laufzeit", type: "duration" },
+    ] satisfies DatabaseColumn[],
+    rows: [],
+  };
+  const view = render(<DatabaseGrid {...grid} table={table} />);
+  fireEvent.click(screen.getByText("labelNewRow"));
+  const form = within(await screen.findByRole("dialog"));
+  expect(form.getByDisplayValue("0")).toBeTruthy();
+  expect(form.getByText("labelSeconds")).toBeTruthy();
+  const checkbox = form.getByRole("checkbox", { name: "Gesehen" });
+  fireEvent.click(checkbox);
+  fireEvent.click(checkbox);
+  fireEvent.change(form.getByLabelText("Laufzeit"), {
+    target: { value: "30" },
+  });
+  fireEvent.click(form.getByText("labelCreate"));
+  expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+    databaseId: journal.id,
+    tableId: table.id,
+    values: { count: 0, seen: false, length: 30 },
+  });
+  client.actionErrored = true;
+  view.rerender(<DatabaseGrid {...grid} table={table} />);
+  expect(form.getByText("errorRow")).toBeTruthy();
+  expect(form.getByDisplayValue("30")).toBeTruthy();
+  fireEvent.click(form.getByText("labelCancel"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(client.execute).toHaveBeenCalledTimes(1);
+});
+it("saves a paired date and time together even when displayed separately", async () => {
+  render(
+    <DatabaseGrid
+      {...grid}
+      table={showings}
+      preferences={{
+        columns: [{ id: "day", hidden: false, separateTime: true }],
+      }}
+    />,
+  );
+  fireEvent.click(screen.getByText("labelNewRow"));
+  const form = within(await screen.findByRole("dialog"));
+  fireEvent.change(form.getByLabelText("Beginn"), {
+    target: { value: "2026-12-01" },
+  });
+  fireEvent.click(form.getByText("labelAddTime"));
+  fireEvent.change(form.getByLabelText("types.time"), {
+    target: { value: "19:30" },
+  });
+  fireEvent.click(form.getByText("labelCreate"));
+  expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+    databaseId: journal.id,
+    tableId: showings.id,
+    values: { day: "2026-12-01", time: "19:30" },
+  });
+});
+it("confirms removal of rows and columns separately", async () => {
   render(<DatabaseGrid {...grid} />);
   const target = { databaseId: journal.id, tableId: films.id };
-  fireEvent.click(screen.getByText("labelNewRow"));
-  expect(client.execute).toHaveBeenCalledWith({ ...target, values: {} });
   fireEvent.click(screen.getAllByLabelText("labelDeleteRow")[0]!);
   fireEvent.click(await screen.findByText("labelDelete"));
   expect(client.execute).toHaveBeenCalledWith({ ...target, rowId: "first" });
@@ -705,9 +806,47 @@ it("adds and confirms removal of rows, and confirms column removal separately", 
   );
   fireEvent.click(await screen.findByText("labelDeleteColumn"));
   fireEvent.click(await screen.findByText("labelDelete"));
-  expect(client.execute).toHaveBeenCalledWith({ ...target, columnId: "title" });
+  expect(client.execute).toHaveBeenCalledWith({
+    ...target,
+    columnId: "title",
+    expectedColumn: films.columns[0],
+  });
   act(() => client.actionOptionsByAction.get(deleteColumn).onSuccess());
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+it("retains the original column and the draft after a concurrent rename", async () => {
+  const view = render(<DatabaseGrid {...grid} />);
+  await userEvent.click(screen.getByRole("button", { name: "Titel" }));
+  await userEvent.click(
+    await screen.findByRole("menuitem", { name: "labelEditColumn" }),
+  );
+  fireEvent.change(await screen.findByLabelText("labelDescription"), {
+    target: { value: "Draft" },
+  });
+  const table = {
+    ...films,
+    columns: films.columns.map((column) =>
+      column.id === "title" ? { ...column, name: "New title" } : column,
+    ),
+  };
+  view.rerender(<DatabaseGrid {...grid} table={table} />);
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenCalledWith(
+    expect.objectContaining({
+      expectedColumn: films.columns[0],
+      column: { ...films.columns[0], description: "Draft" },
+    }),
+  );
+  client.actionErrored = true;
+  client.validationErrors = {
+    expectedColumn: { _errors: ["DATABASE_CHANGED"] },
+  };
+  view.rerender(<DatabaseGrid {...grid} table={table} />);
+  expect(screen.getByDisplayValue("Draft")).toBeTruthy();
+  expect(screen.getByText("errorColumnChanged")).toBeTruthy();
+  fireEvent.click(screen.getByText("labelDeleteColumn"));
+  const dialog = within(await screen.findByRole("alertdialog"));
+  expect(dialog.getByText("errorColumnChanged")).toBeTruthy();
 });
 it("validates number settings and applies currency defaults", async () => {
   const user = userEvent.setup();
@@ -1087,7 +1226,10 @@ it("distinguishes empty views, pending and failed mutations, and keeps failed re
   client.pending = false;
   client.actionErrored = true;
   result.rerender(<DatabaseGrid {...grid} />);
-  expect(screen.getByText("errorRow")).toBeTruthy();
+  fireEvent.click(screen.getByText("labelNewRow"));
+  expect(await screen.findByText("errorRow")).toBeTruthy();
+  fireEvent.click(screen.getByText("labelCancel"));
+  expect(client.execute).not.toHaveBeenCalled();
   fireEvent.click(screen.getAllByLabelText("labelDeleteRow")[0]!);
   expect(await screen.findByText("errorDeleteRow")).toBeTruthy();
   fireEvent.click(screen.getByText("labelCancel"));

@@ -27,6 +27,7 @@ declare
   review_columns jsonb;
   lease jsonb;
   token uuid;
+  locked_revision uuid;
 begin
   select revision into initial_revision from public.workspace_databases where id = db;
   select columns into film_columns from public.database_tables where id = film;
@@ -38,7 +39,23 @@ begin
   lease := public.change_database_row(db,film,editor,'lock',movie);
   assert lease->'values'->>title::text = 'A';
   token := (lease->>'lockToken')::uuid;
-  assert (public.change_database_row(db,film,editor,'lock',movie,token)->>'lockToken')::uuid = token;
+  select revision into locked_revision from public.workspace_databases where id = db;
+  update public.database_rows set lock_expires_at = now() + interval '10 seconds' where id = movie;
+  assert public.renew_database_row_lock(db,film,editor,movie,token) = lease;
+  assert (select lock_expires_at > now() + interval '50 seconds' from public.database_rows where id = movie);
+  assert (select revision = locked_revision from public.database_revisions where id = db);
+  begin
+    perform public.renew_database_row_lock(db,film,other_user,movie,token);
+    raise exception 'Another user renewed the lease';
+  exception when raise_exception then assert sqlerrm='DATABASE_ROW_LOCKED'; end;
+  begin
+    perform public.renew_database_row_lock(db,film,editor,movie,gen_random_uuid());
+    raise exception 'Another tab renewed the lease';
+  exception when raise_exception then assert sqlerrm='DATABASE_ROW_LOCKED'; end;
+  begin
+    perform public.renew_database_row_lock(gen_random_uuid(),film,editor,movie,token);
+    raise exception 'Wrong database accepted';
+  exception when raise_exception then assert sqlerrm='DATABASE_ROW_LOCKED'; end;
   perform public.change_database_row(db,film,other_user,'release',movie,token);
   begin
     perform public.change_database_row(db,film,other_user,'update',movie,token,'{}',film_columns);
@@ -57,6 +74,10 @@ begin
     raise exception 'Column removed despite active lease';
   exception when raise_exception then assert sqlerrm='DATABASE_ROW_LOCKED'; end;
   update public.database_rows set lock_expires_at = now() - interval '1 minute' where id = movie;
+  begin
+    perform public.renew_database_row_lock(db,film,editor,movie,token);
+    raise exception 'Expired lease revived';
+  exception when raise_exception then assert sqlerrm='DATABASE_ROW_LOCKED'; end;
   begin
     perform public.change_database_row(db,film,editor,'update',movie,token,'{}',film_columns);
     raise exception 'Stale token accepted';
@@ -135,6 +156,7 @@ do $$ begin
   assert not exists(select from pg_publication_tables where pubname='supabase_realtime'
                         and tablename in ('workspace_databases','database_tables','database_rows'));
   assert not has_column_privilege('authenticated','public.database_rows','lock_token','SELECT');
+  assert not has_function_privilege('authenticated','public.renew_database_row_lock(uuid,uuid,uuid,uuid,uuid)','EXECUTE');
   assert not has_column_privilege('authenticated','public.database_rows','values','UPDATE');
   assert to_regprocedure('public.change_database_row(uuid,uuid,uuid,text,uuid,uuid,jsonb,jsonb,text,uuid)') is null;
   assert not has_function_privilege('authenticated','public.change_database_row(uuid,uuid,uuid,text,uuid,uuid,jsonb,jsonb,text,uuid,uuid)','EXECUTE');

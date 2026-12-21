@@ -583,6 +583,7 @@ export type Database = {
           history_table_id: string | null;
           metadata: NonNullable<Json>;
           path: string;
+          pending_import_id: string | null;
           row_id: string | null;
           user_id: string | null;
         };
@@ -592,6 +593,7 @@ export type Database = {
           history_table_id?: string | null;
           metadata: NonNullable<Json>;
           path: string;
+          pending_import_id?: string | null;
           row_id?: string | null;
           user_id?: string | null;
         };
@@ -600,6 +602,7 @@ export type Database = {
           history_table_id?: string | null;
           metadata?: NonNullable<Json>;
           path?: string;
+          pending_import_id?: string | null;
           row_id?: string | null;
           user_id?: string | null;
         };
@@ -609,6 +612,13 @@ export type Database = {
             columns: ["history_table_id"];
             isOneToOne: false;
             referencedRelation: "database_tables";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "database_attachments_pending_import_id_fkey";
+            columns: ["pending_import_id"];
+            isOneToOne: false;
+            referencedRelation: "xrag_import_transactions";
             referencedColumns: ["id"];
           },
           {
@@ -2792,6 +2802,16 @@ export type Database = {
       renew_background_task: {
         Args: { p_owner_token: string; p_task_id: string };
         Returns: boolean;
+      };
+      renew_database_row_lock: {
+        Args: {
+          p_database_id: string;
+          p_row_id: string;
+          p_table_id: string;
+          p_token: string;
+          p_user_id: string;
+        };
+        Returns: Json;
       };
       renew_scheduled_job: {
         Args: { p_id: string; p_token: string };

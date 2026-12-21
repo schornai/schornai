@@ -134,6 +134,39 @@ describe("workspace database access", () => {
       ),
     ).rejects.toThrow("NOT_AUTHORIZED");
   });
+  it("loads only the active grid and direct link targets while keeping all tab definitions", async () => {
+    const linked = crypto.randomUUID();
+    const other = crypto.randomUUID();
+    const { tables, options } = setup();
+    const definitions = [
+      { id: other, name: "Other", columns: [] },
+      {
+        id: tableId,
+        name: "Film",
+        columns: [{ ...title, type: "link", targetTableId: linked }],
+      },
+      {
+        id: linked,
+        name: "Genre",
+        columns: [{ ...title, type: "link", targetTableId: other }],
+      },
+    ];
+    tables.database_tables.throwOnError.mockResolvedValue({
+      data: definitions,
+    });
+    const result = await getDatabase(databaseId, options, {
+      view: { tableId },
+    });
+    expect(result.tables.map((t) => t.rows.length)).toEqual([0, 1, 1]);
+    expect(tables.database_rows.eq.mock.calls).toEqual([
+      ["table_id", tableId],
+      ["table_id", linked],
+    ]);
+    const fallback = await getDatabase(databaseId, options, {
+      view: { tableId: "missing" },
+    });
+    expect(fallback.tables.map((t) => t.rows.length)).toEqual([1, 0, 0]);
+  });
   it("pages past the read limit and never requests lock tokens", async () => {
     const { options, tables } = setup();
     tables.database_rows.range.mockReturnValueOnce(
@@ -258,30 +291,76 @@ describe("typed records", () => {
       p_removed_id: undefined,
     });
     await saveColumn(
-      { ...target, column: { ...title, name: "Film" } },
+      { ...target, expectedColumn: title, column: { ...title, name: "Film" } },
       options,
     );
     await expect(
-      saveColumn({ ...target, column: { ...title, type: "date" } }, options),
+      saveColumn(
+        {
+          ...target,
+          expectedColumn: title,
+          column: { ...title, type: "date" },
+        },
+        options,
+      ),
     ).rejects.toThrow("DATABASE_INVALID_COLUMN");
     await expect(
       saveColumn({ ...target, column: { ...title, id: undefined } }, options),
     ).rejects.toThrow("DATABASE_DUPLICATE_COLUMN");
     await expect(
-      saveColumn({ ...target, column: { ...title, id: created.id } }, options),
+      saveColumn(
+        {
+          ...target,
+          expectedColumn: { ...title, id: created.id },
+          column: { ...title, id: created.id },
+        },
+        options,
+      ),
     ).rejects.toThrow("DATABASE_CHANGED");
     await expect(
-      deleteColumn({ ...target, columnId: created.id }, options),
+      deleteColumn(
+        {
+          ...target,
+          columnId: created.id,
+          expectedColumn: { ...title, id: created.id },
+        },
+        options,
+      ),
     ).rejects.toThrow("DATABASE_CHANGED");
-    await deleteColumn({ ...target, columnId }, options);
+    await deleteColumn({ ...target, columnId, expectedColumn: title }, options);
     expect(rpc).toHaveBeenLastCalledWith(
       "replace_database_columns",
       expect.objectContaining({ p_columns: [], p_removed_id: columnId }),
     );
     rpc.mockResolvedValue({ error: bad });
     await expect(
-      deleteColumn({ ...target, columnId }, options),
+      deleteColumn({ ...target, columnId, expectedColumn: title }, options),
     ).rejects.toThrow("DATABASE_SAVE_FAILED");
+  });
+  it("rejects stale column edits and deletions but keeps concurrent changes to other columns", async () => {
+    const renamed = { ...title, name: "Renamed" };
+    const edited = { ...title, description: "Description" };
+    const other = { ...title, id: crypto.randomUUID(), name: "Other" };
+    const { options, rpc } = setup([renamed, other]);
+    await expect(
+      saveColumn({ ...target, column: edited, expectedColumn: title }, options),
+    ).rejects.toThrow("DATABASE_CHANGED");
+    await expect(
+      deleteColumn({ ...target, columnId, expectedColumn: title }, options),
+    ).rejects.toThrow("DATABASE_CHANGED");
+    expect(rpc).not.toHaveBeenCalled();
+    const updated = { ...renamed, description: edited.description };
+    await saveColumn(
+      { ...target, column: updated, expectedColumn: renamed },
+      options,
+    );
+    expect(rpc).toHaveBeenCalledWith(
+      "replace_database_columns",
+      expect.objectContaining({
+        p_columns: [updated, other],
+        p_revision: revision,
+      }),
+    );
   });
   it.each([
     { type: "number", min: 10, max: 1 },
@@ -353,6 +432,13 @@ describe("typed records", () => {
     const lease = await lockRow(row, options);
     expect(lease).toEqual({ lockToken, values: {} });
     await lockRow({ ...row, lockToken }, options);
+    expect(rpc).toHaveBeenLastCalledWith("renew_database_row_lock", {
+      p_database_id: databaseId,
+      p_table_id: tableId,
+      p_row_id: rowId,
+      p_user_id: userId,
+      p_token: lockToken,
+    });
     await updateRow(
       { ...row, lockToken, values: { [columnId]: null } },
       options,
@@ -406,7 +492,12 @@ describe("optional time columns", () => {
   it("creates a time column next to an existing date in a single schema revision", async () => {
     const { options, rpc } = setup([date, title], { [date.id]: "2027-05-06" });
     await saveColumn(
-      { ...target, column: date, newTimeColumnName: "  Time " },
+      {
+        ...target,
+        column: date,
+        expectedColumn: date,
+        newTimeColumnName: "  Time ",
+      },
       options,
     );
     expect(rpc).toHaveBeenCalledTimes(1);
@@ -435,7 +526,10 @@ describe("optional time columns", () => {
       [paired, date],
     ] as const) {
       const { options, rpc } = setup([time, before], values);
-      await saveColumn({ ...target, column: after }, options);
+      await saveColumn(
+        { ...target, column: after, expectedColumn: before },
+        options,
+      );
       expect(rpc).toHaveBeenCalledTimes(1);
       expect(rpc).toHaveBeenCalledWith(
         "replace_database_columns",
@@ -449,11 +543,18 @@ describe("optional time columns", () => {
 
   it("removes just the deleted column and unlinks its counterpart", async () => {
     for (const [removed, remaining] of [
-      [date, time],
+      [paired, time],
       [time, date],
     ] as const) {
       const { options, rpc } = setup([paired, time], values);
-      await deleteColumn({ ...target, columnId: removed.id }, options);
+      await deleteColumn(
+        {
+          ...target,
+          columnId: removed.id,
+          expectedColumn: removed,
+        },
+        options,
+      );
       expect(rpc).toHaveBeenCalledWith(
         "replace_database_columns",
         expect.objectContaining({
@@ -465,7 +566,8 @@ describe("optional time columns", () => {
   });
 
   it("rejects foreign, incompatible, ambiguous and shared time columns even when cells are empty", async () => {
-    const { options, rpc } = setup([title, paired, time]);
+    const definitions = [title, paired, time];
+    const { options, rpc } = setup(definitions);
     for (const change of [
       { column: { ...date, timeColumnId: crypto.randomUUID() } },
       { column: { ...date, timeColumnId: title.id } },
@@ -474,13 +576,30 @@ describe("optional time columns", () => {
       { column: { type: "date", name: "Finish", timeColumnId: time.id } },
       { column: paired, newTimeColumnName: "Another" },
       { column: title, newTimeColumnName: "Another" },
-    ] as const)
+    ] as const) {
+      const id = "id" in change.column ? change.column.id : undefined;
       await expect(
-        saveColumn({ ...target, ...change }, options),
+        saveColumn(
+          {
+            ...target,
+            ...change,
+            expectedColumn: definitions.find((item) => item.id === id),
+          },
+          options,
+        ),
       ).rejects.toThrow("DATABASE_INVALID_COLUMN");
+    }
     for (const newTimeColumnName of [title.name, date.name, time.name])
       await expect(
-        saveColumn({ ...target, column: date, newTimeColumnName }, options),
+        saveColumn(
+          {
+            ...target,
+            column: date,
+            expectedColumn: paired,
+            newTimeColumnName,
+          },
+          options,
+        ),
       ).rejects.toThrow("DATABASE_DUPLICATE_COLUMN");
     expect(rpc).not.toHaveBeenCalled();
   });

@@ -1,7 +1,7 @@
 import {
   attachmentSchema,
   databaseTableSchema,
-  deleteColumnSchema,
+  databaseColumnTargetSchema,
 } from "@schornio/aibox-package-database/database/_schema";
 import { downloadDatabaseAttachment } from "@schornio/aibox-package-database/database/downloadDatabaseAttachment";
 import { getDatabaseContext } from "../../../../../_models/getDatabaseContext";
@@ -47,7 +47,7 @@ export async function GET(request: Request, { params }: Context) {
 // column header prevents cross-origin form posts with ambient credentials.
 export async function POST(request: Request, { params }: Context) {
   try {
-    const { databaseId, tableId, columnId } = deleteColumnSchema.parse({
+    const { databaseId, tableId, columnId } = databaseColumnTargetSchema.parse({
       ...(await params),
       columnId: request.headers.get("x-database-column"),
     });

@@ -1,4 +1,5 @@
-import type { DatabaseColumn, DatabaseOptions } from "./_types.ts";
+import type { DatabaseOptions } from "./_types.ts";
+import type { deleteColumnSchema, saveColumnSchema } from "./_schema.ts";
 import {
   validateCells,
   validateColumn,
@@ -7,29 +8,34 @@ import {
 import { databaseError } from "./_errors.ts";
 import { getDatabaseColumns } from "./getDatabaseColumns.ts";
 import { getDatabaseRows } from "./getDatabaseRows.ts";
+import { isDeepStrictEqual } from "node:util";
 import { requireDatabaseAccess } from "./requireDatabaseAccess.ts";
+import type { z } from "zod";
 
 export async function replaceDatabaseColumns(
-  { databaseId, tableId }: { databaseId: string; tableId: string },
-  change:
-    | { column: DatabaseColumn; create: boolean; newTimeColumnName?: string }
-    | { removeId: string },
+  change: z.infer<typeof saveColumnSchema> | z.infer<typeof deleteColumnSchema>,
   options: DatabaseOptions,
 ) {
+  const { databaseId, tableId, expectedColumn } = change;
   const { revision } = await requireDatabaseAccess(
     databaseId,
     "workspace",
     options,
   );
   const columns = await getDatabaseColumns({ databaseId, tableId }, options);
-  const id = "column" in change ? change.column.id : change.removeId;
+  const existingId = "column" in change ? change.column.id : change.columnId;
+  const id = existingId ?? crypto.randomUUID();
   const index = columns.findIndex((c) => c.id === id);
+  // Compare the definition the caller saw before editing. The revision passed
+  // to SQL covers concurrent writes between this read and the commit.
+  const previous = columns[index];
+  if ((existingId && !previous) || !isDeepStrictEqual(previous, expectedColumn))
+    throw new Error("DATABASE_CHANGED");
   if ("column" in change) {
-    const { column, create, newTimeColumnName } = change;
-    if (index < 0 !== create) throw new Error("DATABASE_CHANGED");
+    const column = { ...change.column, id };
+    const { newTimeColumnName } = change;
     validateColumn(column);
-    const position = create ? columns.length : index;
-    const previous = columns[position];
+    const position = previous ? index : columns.length;
     if (newTimeColumnName) {
       if (column.timeColumnId) throw new Error("DATABASE_INVALID_COLUMN");
       const timeColumnId = crypto.randomUUID();
@@ -56,7 +62,6 @@ export async function replaceDatabaseColumns(
       }
     }
   } else {
-    if (index < 0) throw new Error("DATABASE_CHANGED");
     columns.splice(index, 1);
     for (const column of columns)
       if (column.timeColumnId === id) delete column.timeColumnId;
@@ -68,7 +73,7 @@ export async function replaceDatabaseColumns(
       p_user_id: options.userId,
       p_columns: columns,
       p_database_id: databaseId,
-      p_removed_id: "removeId" in change ? id : undefined,
+      p_removed_id: "columnId" in change ? id : undefined,
       p_revision: revision,
       p_table_id: tableId,
     },

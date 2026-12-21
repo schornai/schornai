@@ -73,9 +73,11 @@ function setup(
   ];
   const rpc = vi.fn().mockResolvedValue({ data: {}, error: null });
   const upload = vi.fn().mockResolvedValue({ error: null });
-  const download = vi
-    .fn()
-    .mockResolvedValue({ data: new Blob(["x".repeat(49_153)]), error: null });
+  const download = vi.fn();
+  const createSignedUrl = vi.fn().mockResolvedValue({
+    data: { signedUrl: "https://storage.test/private?token=server-only" },
+  });
+  const liveCell = vi.fn().mockResolvedValue({ data: { id: rowId } });
   const supabase = {
     from: vi.fn((table: string) => {
       switch (table) {
@@ -93,7 +95,7 @@ function setup(
           const result = { data: rows };
           const q = query(result);
           q.contains = vi.fn(() => q);
-          q.maybeSingle.mockReturnValue(query({ data: { id: rowId } }));
+          q.maybeSingle = liveCell;
           q.eq.mockImplementation((field: string, value: string) => {
             if (field === "id")
               result.data = result.data.filter((row) => row.id === value);
@@ -119,7 +121,7 @@ function setup(
     supabaseServiceRole: {
       rpc,
       from: privileged,
-      storage: { from: vi.fn(() => ({ upload, download })) },
+      storage: { from: vi.fn(() => ({ upload, download, createSignedUrl })) },
     },
     websocketProvider: {},
     serverToken: "Worker test",
@@ -155,6 +157,8 @@ function setup(
     privileged,
     upload,
     download,
+    createSignedUrl,
+    liveCell,
   };
 }
 
@@ -183,6 +187,7 @@ describe("connected agent databases", () => {
       for (const name of [
         "platform_chat_send",
         "platform_chat_voice_send",
+        "platform_chat_submit_batch",
         "platform_chat_retry",
       ]) {
         expect(approval(name)).toBe(hasDatabaseMounts ? "ask" : "auto");
@@ -639,10 +644,33 @@ describe("platform database operations", () => {
     await call("platform_database_column_delete", {
       ...target,
       columnId: title,
+      expectedColumn: columns[0],
     });
     await call("platform_database_delete", { databaseId });
     expect(rpc).toHaveBeenCalledTimes(2);
     expect(privileged).toHaveBeenCalledTimes(3);
+  });
+  it("requires the unmodified column definition for MCP updates and deletion", async () => {
+    const { call, rpc } = setup("admin", "workspace");
+    const column = { ...columns[0], description: "New description" };
+    const expectedColumn = { ...columns[0], name: "Old name" };
+    for (const before of [undefined, expectedColumn]) {
+      await expect(
+        call("platform_database_column_save", {
+          ...target,
+          column,
+          expectedColumn: before,
+        }),
+      ).rejects.toThrow(before ? "DATABASE_CHANGED" : "expectedColumn");
+      await expect(
+        call("platform_database_column_delete", {
+          ...target,
+          columnId: title,
+          expectedColumn: before,
+        }),
+      ).rejects.toThrow(before ? "DATABASE_CHANGED" : "expectedColumn");
+    }
+    expect(rpc).not.toHaveBeenCalled();
   });
   it("persists an explicit opt-out of thousands separators for a numeric column", async () => {
     const { call, rpc } = setup("admin", "workspace");
@@ -664,7 +692,11 @@ describe("platform database operations", () => {
     expect(time).toMatchObject({ type: "time", name: "Endzeit" });
 
     const renamed = { ...date, id: visitDate, timeColumnId: visitTime };
-    await call("platform_database_column_save", { ...target, column: renamed });
+    await call("platform_database_column_save", {
+      ...target,
+      column: renamed,
+      expectedColumn: columns.find((column) => column.id === visitDate),
+    });
     expect(rpc.mock.lastCall![1].p_columns).toContainEqual(renamed);
     await expect(
       call("platform_database_column_save", {
@@ -692,12 +724,13 @@ describe("platform database operations", () => {
     await call("platform_database_column_save", {
       ...target,
       column: { id: poster, type: "currency", name: "Preis", currency: "EUR" },
+      expectedColumn: columns.find((column) => column.id === poster),
     });
     expect(rpc.mock.lastCall?.[1].p_columns.at(-1)).not.toHaveProperty(
       "fixedDecimals",
     );
   });
-  it("uploads bounded attachments and downloads in independent byte chunks", async () => {
+  it("uploads bounded attachments", async () => {
     const { call, upload } = setup("admin", "editor");
     const input = {
       ...target,
@@ -716,16 +749,6 @@ describe("platform database operations", () => {
       size: 3,
     });
     expect(upload).toHaveBeenCalledTimes(1);
-    const location = { ...target, path: attachment.path };
-    expect(
-      await call("platform_database_attachment_download", location),
-    ).toMatchObject({ size: 49_153, nextOffset: 49_152 });
-    expect(
-      await call("platform_database_attachment_download", {
-        ...location,
-        offset: 49_152,
-      }),
-    ).toMatchObject({ base64: "eA==", nextOffset: undefined });
     await expect(
       call("platform_database_attachment_upload", {
         ...input,
@@ -733,5 +756,118 @@ describe("platform database operations", () => {
       }),
     ).rejects.toThrow("FILE_TOO_LARGE");
     expect(upload).toHaveBeenCalledTimes(1);
+  });
+
+  describe("private attachment downloads", () => {
+    const metadata = {
+      name: "test.jpg",
+      path: [databaseId, tableId, poster, crypto.randomUUID()].join("/"),
+      type: "image/jpeg",
+      size: 49_153,
+    };
+    function reader() {
+      const state = setup("admin", "user");
+      const record = query({ data: { metadata } });
+      state.privileged.mockReturnValue(record);
+      const read = (offset?: number) =>
+        state.call("platform_database_attachment_download", {
+          ...target,
+          path: metadata.path,
+          offset,
+        });
+      return { ...state, read, record };
+    }
+
+    it("fetches only the requested range and rechecks the live cell before issuing each URL", async () => {
+      const { read, liveCell, record, createSignedUrl, download } = reader();
+      const first = "a".repeat(49_152);
+      vi.mocked(fetch)
+        .mockResolvedValueOnce(
+          new Response(first, {
+            status: 206,
+            headers: { "content-range": "bytes 0-49151/49153" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response("x", {
+            status: 206,
+            headers: { "content-range": "bytes 49152-49152/49153" },
+          }),
+        );
+      expect(await read()).toEqual({
+        size: metadata.size,
+        mimeType: metadata.type,
+        nextOffset: 49_152,
+        base64: Buffer.from(first).toString("base64"),
+      });
+      expect(await read(49_152)).toEqual({
+        size: metadata.size,
+        mimeType: metadata.type,
+        nextOffset: undefined,
+        base64: "eA==",
+      });
+      expect(
+        vi.mocked(fetch).mock.calls.map(([, options]) => options?.headers),
+      ).toEqual([{ Range: "bytes=0-49151" }, { Range: "bytes=49152-49152" }]);
+      expect(record.eq).toHaveBeenCalledWith("path", metadata.path);
+      expect(record.eq).toHaveBeenCalledWith("row_id", rowId);
+      liveCell.mockResolvedValueOnce({ data: null });
+      await expect(read(49_152)).rejects.toThrow(
+        "DATABASE_ATTACHMENT_DOWNLOAD_FAILED",
+      );
+      expect(liveCell).toHaveBeenCalledTimes(3);
+      expect(createSignedUrl).toHaveBeenCalledTimes(2);
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(download).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [200, "bytes 49152-49152/49153", "x"],
+      [416, "bytes */49153", ""],
+      [206, "bytes 0-0/49153", "x"],
+      [206, "bytes 49152-49152/49154", "x"],
+      [206, "bytes 49152-49152/49153", ""],
+      [206, "bytes 49152-49152/49153", "xx"],
+    ] as const)(
+      "rejects an invalid Storage response %s %s %s",
+      async (status, range, body) => {
+        const { read } = reader();
+        vi.mocked(fetch).mockResolvedValueOnce(
+          new Response(body, {
+            status,
+            headers: { "content-range": range },
+          }),
+        );
+        await expect(read(49_152)).rejects.toThrow(
+          "DATABASE_ATTACHMENT_DOWNLOAD_FAILED",
+        );
+      },
+    );
+
+    it("rejects stale metadata and offsets outside the saved file before signing", async () => {
+      const { read, record, createSignedUrl } = reader();
+      await expect(read(metadata.size)).rejects.toThrow(
+        "DATABASE_ATTACHMENT_INVALID",
+      );
+      record.maybeSingle.mockResolvedValueOnce({ data: null });
+      await expect(read()).rejects.toThrow(
+        "DATABASE_ATTACHMENT_DOWNLOAD_FAILED",
+      );
+      expect(createSignedUrl).not.toHaveBeenCalled();
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it("keeps private Storage errors and URLs out of tool results", async () => {
+      const { read, createSignedUrl } = reader();
+      createSignedUrl.mockResolvedValueOnce({
+        error: new Error("private Storage error"),
+      });
+      await expect(read()).rejects.toThrow(
+        /^DATABASE_ATTACHMENT_DOWNLOAD_FAILED$/,
+      );
+      await expect(read()).rejects.toThrow(
+        /^DATABASE_ATTACHMENT_DOWNLOAD_FAILED$/,
+      );
+    });
   });
 });

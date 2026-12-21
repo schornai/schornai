@@ -87,6 +87,11 @@ vi.mock("../../apps/web/app/_models/getWorkspaceClaims", () => ({
 const table = { databaseId: journal.id, tableId: films.id };
 const row = { ...table, rowId: "00000000-0000-4000-8000-000000000001" };
 const columnId = "00000000-0000-4000-8000-000000000002";
+const expectedColumn = {
+  id: columnId,
+  name: "Original",
+  type: "text" as const,
+};
 const lockToken = "00000000-0000-4000-8000-000000000003";
 const auth = { userId: "editing-user", supabase: {}, supabaseServiceRole: {} };
 const params = Promise.resolve(table);
@@ -94,6 +99,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   io.getDatabase.mockResolvedValue(journal);
   io.context.mockResolvedValue(auth);
+  io.saveColumn.mockResolvedValue({ id: columnId });
+  io.deleteColumn.mockResolvedValue({ id: columnId });
   io.claims.mockResolvedValue({
     claims: [{ id: journal.workspaceId, claim: "editor" }],
   });
@@ -136,7 +143,12 @@ it("authorizes structure changes separately from row operations and refreshes th
       { ...table, column: { name: "New", type: "text" } },
       "workspace",
     ],
-    ["deleteColumn", deleteColumn, { ...table, columnId }, "workspace"],
+    [
+      "deleteColumn",
+      deleteColumn,
+      { ...table, columnId, expectedColumn },
+      "workspace",
+    ],
     ["addRow", addRow, { ...table, values: {} }, "editor"],
     ["lockRow", lockRow, { ...row, columnId }, "editor"],
     [
@@ -169,6 +181,35 @@ it("authorizes structure changes separately from row operations and refreshes th
   io.context.mockRejectedValueOnce(new Error("secret"));
   expect((await deleteRow(row))?.serverError).toBe("INTERNAL_SERVER_ERROR");
   expect(io.deleteRow).toHaveBeenCalledTimes(1);
+});
+it("renews an existing lease without revalidating the whole page", async () => {
+  vi.mocked(revalidatePath).mockClear();
+  io.lockRow.mockResolvedValueOnce({ lockToken, values: {} });
+  expect(
+    (await lockRow({ ...row, columnId, lockToken }))?.data?.lockToken,
+  ).toBe(lockToken);
+  expect(io.lockRow).toHaveBeenCalledWith({ ...row, lockToken }, auth);
+  expect(revalidatePath).not.toHaveBeenCalled();
+});
+it("reports column conflicts while keeping unexpected errors private", async () => {
+  const update = {
+    ...table,
+    column: { ...expectedColumn, name: "Draft" },
+    expectedColumn,
+  };
+  const remove = { ...table, columnId, expectedColumn };
+  for (const [operation, run] of [
+    [io.saveColumn, () => saveColumn(update)],
+    [io.deleteColumn, () => deleteColumn(remove)],
+  ] as const) {
+    operation.mockRejectedValueOnce(new Error("DATABASE_CHANGED"));
+    expect((await run())?.validationErrors).toMatchObject({
+      expectedColumn: { _errors: ["DATABASE_CHANGED"] },
+    });
+    operation.mockRejectedValueOnce(new Error("private"));
+    expect((await run())?.serverError).toBe("INTERNAL_SERVER_ERROR");
+  }
+  expect(revalidatePath).not.toHaveBeenCalled();
 });
 it("returns only the requested date and time from the same row lock", async () => {
   const timeColumnId = "00000000-0000-4000-8000-000000000004";

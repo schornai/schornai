@@ -74,12 +74,22 @@ export const databaseColumnSchema = z.object({
   type: columnTypeSchema,
   useGrouping: z.boolean().optional(),
 });
-export const saveColumnSchema = databaseTableSchema.extend({
-  column: databaseColumnSchema.partial({ id: true }),
-  newTimeColumnName: name.optional(),
-});
-export const deleteColumnSchema = databaseTableSchema.extend({
+export const saveColumnSchema = databaseTableSchema
+  .extend({
+    column: databaseColumnSchema.partial({ id: true }),
+    expectedColumn: databaseColumnSchema.optional(),
+    newTimeColumnName: name.optional(),
+  })
+  .refine(({ column, expectedColumn }) => column.id === expectedColumn?.id, {
+    path: ["expectedColumn"],
+    message:
+      "Include the original column definition only when updating an existing column.",
+  });
+export const databaseColumnTargetSchema = databaseTableSchema.extend({
   columnId: z.uuid(),
+});
+export const deleteColumnSchema = databaseColumnTargetSchema.extend({
+  expectedColumn: databaseColumnSchema,
 });
 export const attachmentSchema = z.object({
   name: z

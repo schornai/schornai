@@ -18,6 +18,15 @@ export const maxTableBytes = 64 * 1024 ** 2;
 export const tableFile = "tables.json";
 const attachmentPath = z.templateLiteral(["attachments/", z.uuid()]);
 
+/** Every database in one package shares a single JSON import transaction. */
+export function createTableBudget() {
+  let remaining = maxTableBytes;
+  return (bytes: number) => {
+    remaining -= bytes;
+    if (remaining < 0) throw new Error("XRAG_COLLECTION_LIMIT");
+  };
+}
+
 /** Check the inventory before preparing an upload and again when consuming
  * it. Never read a file into memory based solely on a name in tables.json. */
 export function databaseManifest<T extends { path: string; size: number }>(

@@ -91,6 +91,7 @@ export function platformRegistry(context: PlatformContext) {
                 (context.hasDatabaseMounts &&
                   (name === "platform_chat_send" ||
                     name === "platform_chat_voice_send" ||
+                    name === "platform_chat_submit_batch" ||
                     name === "platform_chat_retry" ||
                     name === "platform_xrag_saved_package_export" ||
                     name === "platform_xrag_export_download")) ||

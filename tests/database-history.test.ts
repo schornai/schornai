@@ -188,7 +188,10 @@ describe("database change history", () => {
     const { options, rpc, history } = setup();
     options.activityId = crypto.randomUUID();
     await updateRow({ ...target, rowId, values: { [title.id]: "C" } }, options);
-    await saveColumn({ ...target, column: { ...title, name: "New" } }, options);
+    await saveColumn(
+      { ...target, expectedColumn: title, column: { ...title, name: "New" } },
+      options,
+    );
     const forged = {
       ...request,
       userId: crypto.randomUUID(),

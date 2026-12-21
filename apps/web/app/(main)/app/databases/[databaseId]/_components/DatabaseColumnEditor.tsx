@@ -179,6 +179,7 @@ export function DatabaseColumnEditor({
     const { newTimeColumnName, ...input } = draft;
     save.execute({
       column: input.type === "select" ? { ...input, options: choices } : input,
+      expectedColumn: column,
       ...(newTimeColumnName !== undefined
         ? { newTimeColumnName: timeName }
         : {}),
@@ -434,7 +435,17 @@ export function DatabaseColumnEditor({
                 {t(draft.type === "select" ? "errorChoices" : "errorColumn")}
               </FieldError>
             )}
-            {save.hasErrored && <FieldError>{t("errorColumn")}</FieldError>}
+            {save.hasErrored && (
+              <FieldError>
+                {t(
+                  save.result.validationErrors?.expectedColumn?._errors?.includes(
+                    "DATABASE_CHANGED",
+                  )
+                    ? "errorColumnChanged"
+                    : "errorColumn",
+                )}
+              </FieldError>
+            )}
           </FieldGroup>
           <DialogFooter>
             {column && (

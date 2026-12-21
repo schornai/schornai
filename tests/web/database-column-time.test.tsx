@@ -79,6 +79,7 @@ it("offers to unlink a populated date without including the previous time in the
   expect(client.execute).toHaveBeenCalledWith({
     databaseId: journal.id,
     tableId: table.id,
+    expectedColumn: linked,
     column: date,
   });
 });
@@ -99,6 +100,7 @@ it("suggests a name, rejects collisions and creates a replacement time in the sa
   expect(client.execute).toHaveBeenCalledWith({
     databaseId: journal.id,
     tableId: table.id,
+    expectedColumn: linked,
     column: date,
     newTimeColumnName: "Einlass",
   });

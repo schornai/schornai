@@ -34,11 +34,14 @@ import { getActivitiesDocumentName } from "@schornio/aibox-realtime/documents/ac
 import { getAgentById } from "@schornio/aibox-database/agent/getAgentById";
 import { getAllowedUserIdsByDocumentName } from "@schornio/aibox-realtime/_lib/getAllowedUserIdsByDocumentName";
 import { getChat } from "@schornio/aibox-realtime/documents/chat/getChat";
+import { getChatCurrentMessageBatch } from "@schornio/aibox-realtime/documents/chatCurrentMessage/getChatCurrentMessageBatch";
 import { getChatCurrentMessageDocumentName } from "@schornio/aibox-realtime/documents/chatCurrentMessage/_utils";
 import { getChatDocumentName } from "@schornio/aibox-realtime/documents/chat/_utils";
 import { getChatInteraction } from "@schornio/aibox-realtime/documents/chat/getChatInteraction";
 import { getReasoning } from "../_utils/getReasoning.ts";
+import { getWorkerClaims } from "@schornio/aibox-database/auth/getWorkerClaims";
 import { loadMessageFiles } from "@schornio/aibox-database/chat/loadMessageFiles";
+import { requirePlatformAccess } from "@schornio/aibox-database/mcp/platformAccess";
 import { respondToToolApproval } from "@schornio/aibox-realtime/documents/chat/respondToToolApproval";
 import { selectRole } from "./selectRole.ts";
 import { setChatState } from "@schornio/aibox-realtime/documents/chat/setChatState";
@@ -104,11 +107,7 @@ export async function chatWorker({
         websocketProvider,
       });
 
-      const [supabase] = await Promise.all([
-        createClientWithClaims(
-          claimedTask.parameters.userId,
-          claimedTask.parameters.userClaims,
-        ),
+      await Promise.all([
         chat.waitForSynced({ abortSignal }),
         currentChatMessage.waitForSynced({ abortSignal }),
         activites.waitForSynced({ abortSignal }),
@@ -135,6 +134,34 @@ export async function chatWorker({
           )
             throw new DOMException("Generation no longer active", "AbortError");
         };
+        // Check before consuming a draft. Use the same reduced claims for RLS,
+        // voice tasks, mounted tools and delegated platform operations.
+        const authorizeInput = async () => {
+          assertGenerationActive();
+          const { userId, userClaims: saved, agentId } = claimedTask.parameters;
+          if (!allowedUserIds.includes(userId))
+            throw new Error("NOT_AUTHORIZED");
+          try {
+            const userClaims = await getWorkerClaims(userId, saved, {
+              supabaseServiceRole,
+            });
+            const supabase = await createClientWithClaims(userId, userClaims);
+            const agent = await getAgentById(agentId, {
+              abortSignal,
+              supabase,
+            });
+            requirePlatformAccess(
+              userClaims,
+              "admin",
+              "user",
+              agent.workspaceId,
+            );
+            return { agent, supabase, userClaims };
+          } catch {
+            abortSignal.throwIfAborted();
+            throw new Error("NOT_AUTHORIZED");
+          }
+        };
         const claimNextInput = () => {
           assertGenerationActive();
           return claimNextChatCurrentMessage(currentChatMessage.document, {
@@ -144,6 +171,7 @@ export async function chatWorker({
               ).type === "tool-approval",
           });
         };
+        let access = await authorizeInput();
         assertGenerationActive();
         const lastMessage = getChat(chat.document).messages?.toArray().at(-1);
         // A failed transcription is retried against the same history entry.
@@ -204,9 +232,15 @@ export async function chatWorker({
           await chat.waitForSynced({ abortSignal });
           const text = await transcribeVoiceMessage(
             voice.path,
-            claimedTask.parameters,
-            { supabase, serverToken, websocketProvider, abortSignal },
+            { ...claimedTask.parameters, userClaims: access.userClaims },
+            {
+              abortSignal,
+              serverToken,
+              supabase: access.supabase,
+              websocketProvider,
+            },
           );
+          access = await authorizeInput();
           assertGenerationActive();
           // Replace only the provisional title of a conversation started by this recording.
           for (const doc of activites.documents) {
@@ -229,6 +263,7 @@ export async function chatWorker({
 
         while (claimedCurrentChatMessage) {
           abortSignal.throwIfAborted();
+          const { userClaims, supabase, agent } = access;
           const { content: messageContent } = claimedCurrentChatMessage;
 
           if (messageContent.type === "text") {
@@ -300,10 +335,6 @@ export async function chatWorker({
               };
             });
 
-          const agent = await getAgentById(claimedTask.parameters.agentId, {
-            abortSignal,
-            supabase,
-          });
           const repositories = messages.some((message) =>
             message.parts.some(
               (part) => part.type === "data-file" && part.data.attachment,
@@ -454,12 +485,12 @@ export async function chatWorker({
                 claimedTask.parameters.agentId,
                 selectedRole,
                 {
-                  supabaseServiceRole,
-                  userId: claimedTask.parameters.userId,
-                  userClaims: claimedTask.parameters.userClaims,
                   abortSignal,
                   serverToken,
                   supabase,
+                  supabaseServiceRole,
+                  userClaims,
+                  userId: claimedTask.parameters.userId,
                   websocketProvider,
                 },
               );
@@ -593,10 +624,10 @@ export async function chatWorker({
           //   }
           // }
           await currentChatMessage.waitForSynced();
-          claimedCurrentChatMessage =
-            voice || claimedTask.parameters.retry
-              ? undefined
-              : claimNextInput();
+          if (voice || claimedTask.parameters.retry) break;
+          if (getChatCurrentMessageBatch(currentChatMessage.document).length)
+            access = await authorizeInput();
+          claimedCurrentChatMessage = claimNextInput();
         }
 
         assertGenerationActive();

@@ -649,6 +649,7 @@
         "columnId": "Column ID",
         "cells": "Cells",
         "column": "Column",
+        "expectedColumn": "Original column definition",
         "columns": "Columns",
         "tables": "Tables",
         "rows": "Rows",

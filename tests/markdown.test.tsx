@@ -36,6 +36,17 @@ it("renders headings, emphasis, lists, links, images, code, breaks and tables", 
   expect(container.querySelector("br")).not.toBeNull();
 });
 
+it("can render only alt text for nested images without changing the default elsewhere", () => {
+  const value =
+    "> **![Poster](https://example.test/a)**\n\n| Header |\n| --- |\n| ![Other](//example.test/b) |";
+  const view = render(<MarkdownProse images="alt">{value}</MarkdownProse>);
+  expect(view.container.querySelector("img")).toBeNull();
+  expect(view.container.querySelector("strong")?.textContent).toBe("Poster");
+  expect(screen.getByRole("cell").textContent).toBe("Other");
+  view.rerender(<MarkdownProse>{value}</MarkdownProse>);
+  expect(screen.getAllByRole("img")).toHaveLength(2);
+});
+
 it.each(["NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION"])(
   "renders GitHub %s alerts without their marker",
   (type) => {

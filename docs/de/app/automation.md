@@ -15,7 +15,7 @@ meta:
   role_scope: "Eigenes Konto"
   prerequisites: "Ein zugänglicher Agent mit einsatzbereitem Modell und laufendem Realtime-Dienst. Je nach Auslöser brauchst du Lesezugriff auf den Speicherort oder die Datenbanktabelle."
   status: "verfügbar"
-  last_verified: "2026-12-20"
+  last_verified: "2026-12-21"
   source_files:
     - "apps/web/app/(main)/app/automation/_components/AutomationNextRun.tsx"
     - "apps/web/app/(main)/app/automation/_components/AutomationRuns.tsx"
@@ -25,6 +25,7 @@ meta:
     - "apps/web/app/(main)/app/automation/_components/AutomationEditor.tsx"
     - "apps/web/app/(main)/app/automation/_components/AutomationScheduleFields.tsx"
     - "apps/web/app/(main)/app/automation/_components/AutomationDatabaseFields.tsx"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseCellEditor.tsx"
     - "apps/web/app/(main)/app/automation/_models/getAutomationPageData.ts"
     - "packages/database/src/automation/_schemas.ts"
     - "supabase/migrations/20261220150000_automation_database_events.sql"
@@ -97,6 +98,8 @@ Du möchtest beim Hinzufügen eines Films einen neuen Chat mit einer Zusammenfas
 2. Aktiviere **Zeile erstellt**. Wenn dich auch spätere Änderungen oder Löschungen interessieren, aktiviere zusätzlich **Zeile geändert** oder **Zeile gelöscht**. Wähle mindestens ein Ereignis aus.
 3. Wähle unter **Chat starten** einen Agenten mit [Zugriff auf die Tabelle](databases.md#einen-agenten-verbinden). Bitte ihn beispielsweise, den aktuellen Vorschlag anhand der Zeilen-ID zu lesen und bei einer Löschung nur Zeitpunkt und Zeilen-ID zu nennen.
 4. Aktiviere die Automation in der **Übersicht** und speichere sie. Jede passende Zeilenänderung startet einen eigenen persönlichen Chat, auch wenn eine andere Person die Zeile bearbeitet.
+
+Im Dialog **Neue Zeile** kannst du zuerst alle Angaben eintragen. Erst **Erstellen** speichert sie zusammen und löst **Zeile erstellt** einmal aus. Beim Abbrechen entsteht kein Ereignis.
 
 Der Chat erhält zusätzlich zur Nachricht die Ereignisart, den Zeitpunkt und die IDs von Datenbank, Tabelle, Zeile und Änderung. Die Automation überträgt keine Zellwerte und erteilt dem Agenten keine Rechte. Für aktuelle Werte gelten die Werkzeuge und Freigaben der jeweiligen Agentenrolle. Die Zeile kann sich bis zum Lesen schon wieder geändert haben. Nach einer Löschung kannst du den Vorgang im [Änderungsverlauf](databases.md#eine-änderung-rückgängig-machen) nachvollziehen, wenn du mindestens Bearbeitungsrechte hast.
 

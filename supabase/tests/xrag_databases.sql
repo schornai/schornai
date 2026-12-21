@@ -49,8 +49,11 @@ declare
 begin
   assert public.xrag_resource_revision('database',db::text,'db-import') is null;
   perform public.begin_xrag_import(job,lease,owner_id,plan);
+  insert into public.database_attachments(path,metadata,pending_import_id)
+    values (object_path,file,job);
+  assert (select expires_at > now() + interval '2 hours'
+    from public.database_attachments where path = object_path), 'A long import must keep its drafts';
   update public.xrag_import_transactions set state = 'applying' where id = job;
-  insert into public.database_attachments(path,metadata) values (object_path,file);
   begin
     perform public.commit_xrag_import(job,lease);
     raise exception 'Missing object accepted';
@@ -90,7 +93,8 @@ begin
   result := public.commit_xrag_import(job,lease);
   assert jsonb_array_length(result->'imported') = 3 and result = public.commit_xrag_import(job,lease);
   assert (select t.plan->'entries' = '[]'::jsonb from public.xrag_import_transactions t where t.id = job);
-  assert (select row_id = photo and history_table_id = photos from public.database_attachments where path = object_path);
+  assert (select row_id = photo and history_table_id = photos and pending_import_id is null
+    from public.database_attachments where path = object_path);
   assert (select values->>link::text = place::text from public.database_rows where id = photo);
   assert (select config#>>'{roles,0,databaseMounts,0,permission}' = 'confirm-write'
             from public.chatbots where id = 'db-import-agent');
@@ -146,6 +150,43 @@ begin
   exception when raise_exception then assert sqlerrm = 'DATABASE_ROW_LOCKED'; end;
   assert (select lock_token = token from public.database_rows where id = photo);
   assert not exists (select from public.automation_runs where automation_id = auto_id);
+end $$;
+
+do $$
+declare
+  job uuid := gen_random_uuid();
+  lease uuid := gen_random_uuid();
+  owner_id uuid := 'cafa0000-0000-4000-8000-000000000001';
+  object_path text := gen_random_uuid()::text;
+  file jsonb := jsonb_build_object('path',object_path);
+begin
+  perform public.begin_xrag_import(job,lease,owner_id,'{"files":[],"processing":[],"entries":[]}');
+  begin
+    insert into public.database_attachments(path,metadata,pending_import_id,user_id)
+      values (object_path,file,job,owner_id);
+    raise exception 'An ordinary draft cannot claim an import reservation';
+  exception when raise_exception then assert sqlerrm = 'XRAG_IMPORT_LEASE_LOST'; end;
+  insert into public.database_attachments(path,metadata,pending_import_id)
+    values (object_path,file,job);
+  update public.xrag_import_transactions set expires_at = now() - interval '1 minute' where id = job;
+  begin
+    insert into public.database_attachments(path,metadata,pending_import_id)
+      values ('late','{"path":"late"}',job);
+    raise exception 'Expired import accepted a draft';
+  exception when raise_exception then assert sqlerrm = 'XRAG_IMPORT_LEASE_LOST'; end;
+  update public.xrag_import_transactions set state = 'rolling_back' where id = job;
+  perform public.finish_xrag_import_rollback(job,lease);
+  assert (select row_id is null and history_table_id is null and pending_import_id is null
+    and expires_at < now() from public.database_attachments where path = object_path),
+    'Rollback must leave the abandoned draft available for cleanup';
+  begin
+    insert into public.database_attachments(path,metadata,pending_import_id)
+      values ('late','{"path":"late"}',job);
+    raise exception 'Completed import accepted a draft';
+  exception when raise_exception then assert sqlerrm = 'XRAG_IMPORT_LEASE_LOST'; end;
+  insert into public.database_attachments(path,metadata,user_id)
+    values ('ordinary','{"path":"ordinary"}',owner_id);
+  assert (select expires_at = now() + interval '1 hour' from public.database_attachments where path = 'ordinary');
 end $$;
 
 set local role authenticated;

@@ -41,6 +41,7 @@ import { createImportStorageClient } from "./createImportStorageClient.ts";
 import { recoverXRAGImport } from "./recoverXRAGImport.ts";
 import { withImportLease } from "./withImportLease.ts";
 import { stageDatabaseImport } from "./stageDatabaseImport.ts";
+import { createTableBudget, databaseManifest } from "./_databaseSnapshot.ts";
 
 /** Authorize and prepare everything before publishing metadata and durable work.
  * Storage mutations have persistent undo records and fenced recovery credentials. */
@@ -126,6 +127,10 @@ export async function importXRAGTransfer(
         options.signal,
         async (signal) => {
           const uploads = new Map<string, ImportDocumentFile>();
+          // Recheck older prepared inventories before loading any JSON or
+          // staging the first attachment for this transaction.
+          const reserveTableBytes = createTableBudget();
+          const databases = [];
           for (const resource of resources) {
             if (
               resource.xrag.xrag_type !== "resource" ||
@@ -141,13 +146,9 @@ export async function importXRAGTransfer(
               signal,
             });
             if (resource.xrag.resourceType === "database") {
-              const config = await stageDatabaseImport(entry, manifest, {
-                ...options,
-                signal,
-              });
-              plan.entries[index] = JSON.parse(
-                JSON.stringify({ ...entry, config }),
-              );
+              const files = databaseManifest(manifest);
+              reserveTableBytes(files.payload.size);
+              databases.push({ index, entry, files });
               continue;
             }
             const storage = {
@@ -212,6 +213,16 @@ export async function importXRAGTransfer(
                   );
               }
             }
+          }
+          for (const { index, entry, files } of databases) {
+            const config = await stageDatabaseImport(entry, files, {
+              ...options,
+              signal,
+              importId: id,
+            });
+            plan.entries[index] = JSON.parse(
+              JSON.stringify({ ...entry, config }),
+            );
           }
           for (const archive of archives.filter(
             (a) => a.xrag.xrag_type !== "resource",

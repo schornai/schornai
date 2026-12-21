@@ -1,5 +1,5 @@
 import { validateCells } from "./_validation.ts";
-import { attachmentSchema, deleteColumnSchema } from "./_schema.ts";
+import { attachmentSchema, databaseColumnTargetSchema } from "./_schema.ts";
 import { stageDatabaseAttachment } from "./stageDatabaseAttachment.ts";
 import type { DatabaseOptions } from "./_types.ts";
 import { getDatabaseColumns } from "./getDatabaseColumns.ts";
@@ -11,7 +11,8 @@ export async function uploadDatabaseAttachment(
   input: { databaseId: string; tableId: string; columnId: string; file: File },
   options: DatabaseOptions,
 ) {
-  const { databaseId, tableId, columnId } = deleteColumnSchema.parse(input);
+  const { databaseId, tableId, columnId } =
+    databaseColumnTargetSchema.parse(input);
   const { file } = input;
   const attachment = attachmentSchema.parse({
     name: file.name,

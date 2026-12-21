@@ -1,7 +1,7 @@
 "use server";
 
 import {
-  deleteColumnSchema,
+  databaseColumnTargetSchema,
   lockRowSchema,
 } from "@schornio/aibox-package-database/database/_schema";
 import { getDatabaseContext } from "../../../../../_models/getDatabaseContext";
@@ -12,8 +12,8 @@ import { serverActionClient } from "@/lib/serverActionClient";
 export const lockRow = serverActionClient
   .inputSchema(
     lockRowSchema.extend({
-      columnId: deleteColumnSchema.shape.columnId,
-      timeColumnId: deleteColumnSchema.shape.columnId.optional(),
+      columnId: databaseColumnTargetSchema.shape.columnId,
+      timeColumnId: databaseColumnTargetSchema.shape.columnId.optional(),
     }),
   )
   .action(async ({ parsedInput }) => {
@@ -25,7 +25,8 @@ export const lockRow = serverActionClient
         "editor",
       ),
     );
-    revalidatePath(`/app/databases/${parsedInput.databaseId}`);
+    if (!row.lockToken)
+      revalidatePath(`/app/databases/${parsedInput.databaseId}`);
     return {
       lockToken: result.lockToken,
       value: result.values[columnId] ?? null,

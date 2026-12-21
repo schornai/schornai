@@ -21,7 +21,7 @@ import { addTable } from "@schornio/aibox-database/database/addTable";
 import { deleteColumn } from "@schornio/aibox-database/database/deleteColumn";
 import { deleteDatabase } from "@schornio/aibox-database/database/deleteDatabase";
 import { deleteRow } from "@schornio/aibox-database/database/deleteRow";
-import { downloadDatabaseAttachment } from "@schornio/aibox-database/database/downloadDatabaseAttachment";
+import { downloadDatabaseAttachmentChunk } from "@schornio/aibox-database/database/downloadDatabaseAttachmentChunk";
 import { getDatabase } from "@schornio/aibox-database/database/getDatabase";
 import { getDatabaseChanges } from "@schornio/aibox-database/database/getDatabaseChanges";
 import { getDatabases } from "@schornio/aibox-database/database/getDatabases";
@@ -144,7 +144,7 @@ export function addDatabaseTools(
   );
   add(
     "platform_database_column_save",
-    "Create a column or update it with column.id. Provide options for select and a targetTableId in this database for link. For dates, set column.timeColumnId to an unpaired time column in this table or supply newTimeColumnName at the top level to create one. Omit both to unlink without deleting values. New currency columns default to EUR and fixedDecimals 2. On update, omit fixedDecimals to disable fixed precision. Set useGrouping to false to hide thousands separators in number, currency or percent columns (e.g. years). Scale 3/6/9 displays thousands/millions/billions.",
+    "Create a column without column.id or expectedColumn. To update, include column.id and supply the complete unmodified definition from platform_database_read as expectedColumn. A concurrent change requires a fresh read and review. Provide options for select and a targetTableId in this database for link. For dates, set column.timeColumnId to an unpaired time column in this table or supply newTimeColumnName at the top level to create one. Omit both to unlink without deleting values. New currency columns default to EUR and fixedDecimals 2. On update, omit fixedDecimals to disable fixed precision. Set useGrouping to false to hide thousands separators in number, currency or percent columns (e.g. years). Scale 3/6/9 displays thousands/millions/billions.",
     "workspace",
     false,
     saveColumnSchema,
@@ -162,7 +162,7 @@ export function addDatabaseTools(
   );
   add(
     "platform_database_column_delete",
-    "Remove a column and all its cell values. A paired date or time column remains with its own values.",
+    "Remove a column and all its cell values. Supply columnId and the complete unmodified definition from platform_database_read as expectedColumn. A concurrent change requires a fresh read and review. A paired date or time column remains with its own values.",
     "workspace",
     false,
     deleteColumnSchema,
@@ -196,17 +196,12 @@ export function addDatabaseTools(
       offset: z.int().nonnegative().optional(),
       path: z.string().min(1).max(160),
     }),
-    async ({ offset = 0, ...target }) => {
-      const blob = await downloadDatabaseAttachment(target, context);
-      const end = Math.min(blob.size, offset + 48 * 1024);
-      return {
-        base64: Buffer.from(
-          await blob.slice(offset, end).arrayBuffer(),
-        ).toString("base64"),
-        mimeType: blob.type,
-        nextOffset: end < blob.size ? end : undefined,
-        size: blob.size,
-      };
+    async (input) => {
+      const { bytes, ...metadata } = await downloadDatabaseAttachmentChunk(
+        input,
+        context,
+      );
+      return { ...metadata, base64: Buffer.from(bytes).toString("base64") };
     },
   );
 }

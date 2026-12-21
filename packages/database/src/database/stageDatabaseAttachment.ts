@@ -11,7 +11,9 @@ export async function stageDatabaseAttachment(
   {
     supabaseServiceRole,
     userId,
-  }: Pick<DatabaseOptions, "supabaseServiceRole"> & { userId: string | null },
+    importId,
+  }: Pick<DatabaseOptions, "supabaseServiceRole"> &
+    ({ userId: string; importId?: never } | { userId: null; importId: string }),
 ) {
   if (
     file.size !== attachment.size ||
@@ -24,6 +26,7 @@ export async function stageDatabaseAttachment(
     metadata: attachment,
     path: attachment.path,
     user_id: userId,
+    pending_import_id: importId,
   });
   if (draft.error) throw new Error("DATABASE_ATTACHMENT_UPLOAD_FAILED");
   const { error } = await supabaseServiceRole.storage

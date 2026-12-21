@@ -649,6 +649,7 @@
         "columnId": "Spalten-ID",
         "cells": "Zellen",
         "column": "Spalte",
+        "expectedColumn": "Bisherige Spaltendefinition",
         "columns": "Spalten",
         "tables": "Tabellen",
         "rows": "Zeilen",

@@ -13,7 +13,7 @@ meta:
   role_scope: "Arbeitsplatz der Datenbank"
   prerequisites: "Zugriff auf den Arbeitsplatz. Für Live-Änderungen muss der Realtime-Dienst erreichbar sein."
   status: "verfügbar"
-  last_verified: "2026-12-20"
+  last_verified: "2026-12-21"
   source_files:
     - "apps/web/app/(main)/app/databases/page.tsx"
     - "apps/web/app/(main)/app/databases/_components/DatabaseList.tsx"
@@ -47,6 +47,9 @@ meta:
     - "packages/database/src/config/viewPreferences.ts"
     - "packages/database/src/database/_schema.ts"
     - "packages/database/src/database/_validation.ts"
+    - "packages/database/src/database/getDatabase.ts"
+    - "packages/database/src/database/changeDatabaseRow.ts"
+    - "packages/database/src/database/downloadDatabaseAttachmentChunk.ts"
     - "packages/database/src/database/saveColumn.ts"
     - "packages/database/src/database/replaceDatabaseColumns.ts"
     - "packages/database/src/database/requireDatabaseAccess.ts"
@@ -61,6 +64,8 @@ meta:
     - "supabase/migrations/20261218230333_workspace_databases.sql"
     - "supabase/migrations/20261218231159_database_attachment_lifecycle.sql"
     - "supabase/migrations/20261220134141_database_change_history.sql"
+    - "supabase/migrations/20261221055804_database_lock_renewals.sql"
+    - "supabase/migrations/20261221100000_xrag_database_limits_and_drafts.sql"
 ---
 
 # Datenbanken
@@ -86,11 +91,14 @@ Alle Mitglieder des Arbeitsplatzes können die Inhalte lesen. Eine eingeschränk
 2. Ergänze bei Bedarf Beschreibung, Farbe und Symbol. Über **Weitere Icons** findest du auch Symbole außerhalb der Vorauswahl. Prüfe unter **Übersicht** die Vorschau und wähle **Datenbank anlegen**.
 3. Lege die erste Tabelle an. Über das **Plus neben den Tabellenreitern** erstellst du weitere Tabellen.
 4. Über das **Plus rechts in der Kopfzeile** öffnest du **Neue Spalte**. Wähle einen eindeutigen Namen und einen Spaltentyp. Eine kurze Beschreibung hilft beim Ausfüllen.
-5. Lege mit **Neue Zeile** unter der Tabelle einen Datensatz an. Klicke in eine Zelle, gib den Wert ein und wähle **Speichern**.
+5. Wähle **Neue Zeile** unter der Tabelle. Fülle im Dialog mindestens ein Feld aus oder übernimm einen Standardwert. Mit **Erstellen** speicherst du alle Angaben zusammen. **Abbrechen** verwirft den Entwurf und löst keine Automation aus.
+6. Klicke zum nachträglichen Bearbeiten in eine Zelle, ändere den Wert und wähle **Speichern**.
 
 ![Filmtagebuch mit Tabellenreitern, Filmtiteln, Genres und einer gesperrten Zeile](../assets/datenbank-tabelle.png)
 
 Um die Einstellungen einer Spalte zu ändern, klicke auf die Spaltenüberschrift und wähle **Spalte bearbeiten** unter der Trennlinie. Diesen Eintrag siehst du nur mit Administrationsrechten. Vorhandene Werte müssen weiterhin zu den Regeln passen. Sind bereits Werte gespeichert, bleiben Spaltentyp, Zieltabelle und bei einer Auswahl der Wechsel zwischen Einzel- und Mehrfachauswahl gesperrt.
+
+Hat jemand die Spalte inzwischen geändert, bricht die App das Speichern oder Löschen ab. Öffne die Spalte erneut und prüfe die aktuellen Einstellungen.
 
 ## Den passenden Spaltentyp wählen
 
@@ -105,6 +113,8 @@ Um die Einstellungen einer Spalte zu ändern, klicke auf die Spaltenüberschrift
 | Anhang                                         | Eine Datei oder bei Mehrfachauswahl bis zu zehn Dateien mit jeweils höchstens 20 MiB. **Nur Bilder erlauben** beschränkt die Auswahl auf PNG, JPEG, GIF, WebP und AVIF.                                           |
 | Datum, Uhrzeit, Dauer                          | Wähle Datum oder Uhrzeit. Gib eine Dauer in ganzen Sekunden ein. Die Vorschau zeigt Stunden, Minuten und Sekunden.                                                                                                |
 | Verknüpfung zu einem Datensatz                 | Wähle eine Zieltabelle derselben Datenbank. In der Zelle wählst du dann eine Zeile dieser Tabelle, etwa den Film zur Kritik.                                                                                      |
+
+Die Markdown-Vorschau in Tabellenzellen zeigt bei Bildern den Alternativtext. Sie ruft keine externen Bilder ab.
 
 Für Zahl, Währung und Prozent kannst du **Standardwert**, **Minimum** und **Maximum** unabhängig festlegen. Der Standardwert gilt für neue Zeilen. Eine geleerte Zelle bleibt leer.
 
@@ -170,7 +180,7 @@ Wähle im [Rolleneditor](../agent/edit/rollen.md#datenbank-anbinden) **Werkzeuge
 
 Beschreibe im Prompt, wie der Agent bestehende Datensätze finden und verknüpfen soll. Für ein Filmtagebuch kann er zuerst nach Titel und Erscheinungsjahr suchen, einen fehlenden Film anlegen und dessen Zeilen-ID in Kritik und Check-in übernehmen. Bitte ihn, fehlende Angaben offen zu lassen.
 
-Solange eine Verbindung besteht, ersetzt sie für diese Rolle die allgemeinen Datenbankwerkzeuge des Plattformzugriffs. Das Senden von Nachrichten und das Fortsetzen fehlgeschlagener Chats über den Plattformzugriff erfordern dann eine Bestätigung, weil der Zielagent andere Rechte haben kann. Nach Entfernen der letzten Verbindung kann wieder ein umfassenderer Plattformzugriff gelten.
+Solange eine Verbindung besteht, ersetzt sie für diese Rolle die allgemeinen Datenbankwerkzeuge des Plattformzugriffs. Das Senden einzelner Nachrichten oder ganzer Stapel und das Fortsetzen fehlgeschlagener Chats über den Plattformzugriff erfordern dann eine Bestätigung, weil der Zielagent andere Rechte haben kann. Nach Entfernen der letzten Verbindung kann wieder ein umfassenderer Plattformzugriff gelten.
 
 ## Eine Automation mit einer Zeile starten
 
@@ -182,29 +192,33 @@ Als Arbeitsplatzadministrator:in kannst du über das Infosymbol **XRAG exportier
 
 Wähle **Zu XRAG-Paket hinzufügen**, um auch verbundene Agenten auszuwählen. Eine eigene Automation kannst du über ihre Infoansicht ergänzen. Beim [Import in einen gemeinsamen Arbeitsplatz](../settings/xrag.md#datenbanken-mit-agenten-und-automationen-übertragen) bleiben die Verbindungen und die Tabellenfreigaben erhalten. Importierst du einen Agenten oder eine Automation separat, müssen die zugehörige Datenbank und die ausgewählten Tabellen bereits am Ziel vorhanden sein.
 
+Alle Tabellendaten einschließlich Struktur dürfen zusammen höchstens 64 MiB je XRAG-Paket belegen. Anhänge zählen separat zum Archivlimit.
+
 **Wenn du das Ersetzen bestätigst, überschreibst du die gesamte Zieldatenbank. Auch ihr Änderungsverlauf geht verloren.** Sichere den aktuellen Stand vorab per Einzelexport. Bei gesperrten Zeilen musst du warten, bis die Bearbeitung abgeschlossen ist.
 
 ## Plattform-MCP und Agentenwerkzeuge
 
 Der [Plattformzugriff](../agent/edit/plattformzugriff.md) über `/mcp` erfordert die angegebene Mindeststufe und die passende Rolle im betroffenen Arbeitsplatz. OAuth-Zustimmung oder Agentenkonfiguration können den Zugriff weiter einschränken.
 
-| Werkzeug                                                                                                                   | Mindeststufe | Zweck und Grenzen                                                                                                                                                                  |
-| -------------------------------------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `platform_databases_list`, `platform_database_read`                                                                        | `user`       | Zugängliche Datenbanken auflisten und Tabellen, Spalten und IDs einer Datenbank lesen.                                                                                             |
-| `platform_database_rows`                                                                                                   | `user`       | Zeilen lesen, per ID auswählen oder nach Text suchen. Standardmäßig 25, höchstens 100 Zeilen pro Seite. Mit `nextOffset` fortsetzen.                                               |
-| `platform_database_attachment_download`                                                                                    | `user`       | Gespeicherten Anhang aus der Tabelle über seinen Pfad in Base64-Blöcken herunterladen.                                                                                             |
-| `platform_database_attachment_upload`                                                                                      | `editor`     | Bis 1 MiB pro Datei hochladen. Die zurückgegebenen Dateiangaben anschließend mit einem Zeilenwerkzeug speichern.                                                                   |
-| `platform_database_row_add`, `platform_database_row_update`, `platform_database_row_delete`                                | `editor`     | Eine Zeile anlegen, angegebene Zellen ändern oder die Zeile löschen. Sperren und Verknüpfungen gelten auch hier.                                                                   |
-| `platform_database_changes`                                                                                                | `editor`     | Verlauf einer Tabelle mit früheren Werten, Person und ggf. Agent lesen. Standardmäßig 50, höchstens 100 Einträge pro Aufruf. Mit `offset` weiterblättern.                          |
-| `platform_database_row_undo`                                                                                               | `editor`     | Einen Zeilenvorgang über die `changeId` aus dem Verlauf zurücknehmen. Spätere Änderungen an anderen Zellen bleiben erhalten.                                                       |
-| `platform_database_column_undo`                                                                                            | `workspace`  | Einen Spaltenvorgang über die `changeId` zurücknehmen. Die wiederhergestellte Struktur muss zu den vorhandenen Daten passen.                                                       |
-| `platform_database_save`, `platform_database_delete`                                                                       | `workspace`  | Datenbank anlegen, Einstellungen ändern oder die Datenbank samt Inhalt löschen. Der Arbeitsplatz bleibt fest.                                                                      |
-| `platform_database_table_add`                                                                                              | `workspace`  | Eine leere Tabelle hinzufügen.                                                                                                                                                     |
-| `platform_database_column_save`, `platform_database_column_delete`                                                         | `workspace`  | Spalten anlegen, kompatible Änderungen speichern oder die Spalte samt Werten löschen.                                                                                              |
-| `platform_chat_send`, `platform_chat_voice_send`, `platform_chat_retry`                                                    | `user`       | Text oder Sprache an einen zugänglichen Agenten senden oder einen fehlgeschlagenen eigenen Chat fortsetzen. Agentenrollen mit Datenbankverbindung brauchen dazu deine Bestätigung. |
-| `platform_agent_get`                                                                                                       | `user`       | Konfiguration eines zugänglichen Agenten einsehen.                                                                                                                                 |
-| `platform_agent_create`, `platform_agent_update`                                                                           | `workspace`  | Verbindungen unter `roles[].databaseMounts` konfigurieren. Erfordert Administrationsrechte im Agenten-Arbeitsplatz und Zugriff auf die ausgewählten Tabellen.                      |
-| `platform_favorites_get`, `platform_favorites_update`, `platform_view_preferences_get`, `platform_view_preferences_update` | `user`       | Eigene Favoriten und Ansichten lesen oder speichern. Dadurch entstehen keine zusätzlichen Rechte.                                                                                  |
+| Werkzeug                                                                                                                   | Mindeststufe | Zweck und Grenzen                                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `platform_databases_list`, `platform_database_read`                                                                        | `user`       | Zugängliche Datenbanken auflisten und Tabellen, Spalten und IDs einer Datenbank lesen.                                                                                  |
+| `platform_database_rows`                                                                                                   | `user`       | Zeilen lesen, per ID auswählen oder nach Text suchen. Standardmäßig 25, höchstens 100 Zeilen pro Seite. Mit `nextOffset` fortsetzen.                                    |
+| `platform_database_attachment_download`                                                                                    | `user`       | Noch verknüpften Anhang in Blöcken von bis zu 48 KiB laden. Jeden Block aus Base64 dekodieren und mit `nextOffset` in Bytes fortfahren.                                 |
+| `platform_database_attachment_upload`                                                                                      | `editor`     | Bis 1 MiB pro Datei hochladen. Die zurückgegebenen Dateiangaben anschließend mit einem Zeilenwerkzeug speichern.                                                        |
+| `platform_database_row_add`, `platform_database_row_update`, `platform_database_row_delete`                                | `editor`     | Eine Zeile anlegen, angegebene Zellen ändern oder die Zeile löschen. Sperren und Verknüpfungen gelten auch hier.                                                        |
+| `platform_database_changes`                                                                                                | `editor`     | Verlauf einer Tabelle mit früheren Werten, Person und ggf. Agent lesen. Standardmäßig 50, höchstens 100 Einträge pro Aufruf. Mit `offset` weiterblättern.               |
+| `platform_database_row_undo`                                                                                               | `editor`     | Einen Zeilenvorgang über die `changeId` aus dem Verlauf zurücknehmen. Spätere Änderungen an anderen Zellen bleiben erhalten.                                            |
+| `platform_database_column_undo`                                                                                            | `workspace`  | Einen Spaltenvorgang über die `changeId` zurücknehmen. Die wiederhergestellte Struktur muss zu den vorhandenen Daten passen.                                            |
+| `platform_database_save`, `platform_database_delete`                                                                       | `workspace`  | Datenbank anlegen, Einstellungen ändern oder die Datenbank samt Inhalt löschen. Der Arbeitsplatz bleibt fest.                                                           |
+| `platform_database_table_add`                                                                                              | `workspace`  | Eine leere Tabelle hinzufügen.                                                                                                                                          |
+| `platform_database_column_save`, `platform_database_column_delete`                                                         | `workspace`  | Spalten anlegen, kompatible Änderungen speichern oder die Spalte samt Werten löschen.                                                                                   |
+| `platform_chat_send`, `platform_chat_voice_send`, `platform_chat_submit_batch`, `platform_chat_retry`                      | `user`       | Text, Sprache oder einen Stapel an einen zugänglichen Agenten senden oder einen eigenen Chat erneut starten. Rollen mit Datenbankverbindung brauchen deine Bestätigung. |
+| `platform_agent_get`                                                                                                       | `user`       | Konfiguration eines zugänglichen Agenten einsehen.                                                                                                                      |
+| `platform_agent_create`, `platform_agent_update`                                                                           | `workspace`  | Verbindungen unter `roles[].databaseMounts` konfigurieren. Erfordert Administrationsrechte im Agenten-Arbeitsplatz und Zugriff auf die ausgewählten Tabellen.           |
+| `platform_favorites_get`, `platform_favorites_update`, `platform_view_preferences_get`, `platform_view_preferences_update` | `user`       | Eigene Favoriten und Ansichten lesen oder speichern. Dadurch entstehen keine zusätzlichen Rechte.                                                                       |
+
+Lies vor dem Ändern oder Löschen einer Spalte mit `platform_database_read` die vollständige Spaltendefinition. Übergib diese unverändert als `expectedColumn` an `platform_database_column_save` oder `platform_database_column_delete`. Sende Änderungen separat in `column`. Bei einem Konflikt lies den aktuellen Stand erneut und prüfe die Unterschiede. Beim Anlegen einer Spalte lässt du `expectedColumn` und `column.id` weg.
 
 Bei `platform_database_column_save` blendet `column.useGrouping: false` die Tausendertrennzeichen für Zahl, Währung und Prozent aus. Ohne diese Angabe gilt die sprachübliche Formatierung.
 

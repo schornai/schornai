@@ -28,6 +28,8 @@ export async function getDatabaseExport(
   const { data, error } = await options.supabase.rpc("xrag_database_snapshot", {
     p_id: databaseId,
   });
+  if (error?.message === "XRAG_ARCHIVE_LIMIT")
+    throw new Error("XRAG_ARCHIVE_LIMIT");
   if (error || !data) throw new Error("XRAG_RESOURCE_UNAVAILABLE");
   const snapshot = snapshotSchema.parse(data);
   if (snapshot.workspaceId !== workspaceId)
@@ -84,5 +86,5 @@ export async function getDatabaseExport(
       };
     }
   }
-  return { resource, workspaceId, files: files() };
+  return { resource, workspaceId, files: files(), tableBytes: bytes.length };
 }

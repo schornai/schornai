@@ -87,12 +87,11 @@ import { ButtonAction } from "@schornio/aibox-package-ui/components/button-actio
 import type { ColumnLayout } from "@schornio/aibox-package-database/config/viewPreferences";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
 import { ContainerTable } from "@schornio/aibox-package-ui/components/container-table";
-import { DatabaseCellEditor } from "./DatabaseCellEditor";
+import { DatabaseCellEditor, DatabaseNewRow } from "./DatabaseCellEditor";
 import { DatabaseColumnEditor } from "./DatabaseColumnEditor";
 import { DatabaseColumnView } from "./DatabaseColumnView";
 import { MarkdownProse } from "@schornio/aibox-package-ui/components/markdown-prose";
 import type { Preferences } from "@/lib/groupSortView/types";
-import { addRow } from "../_actions/addRow";
 import { cn } from "@schornio/aibox-package-ui/lib/utils";
 import { deleteColumn } from "../_actions/deleteColumn";
 import { deleteRow } from "../_actions/deleteRow";
@@ -225,7 +224,10 @@ function Preview({
   if (value == null && !text) return null;
   if (column.type === "markdown")
     return (
-      <MarkdownProse className="max-h-40 overflow-auto text-sm break-words whitespace-normal">
+      <MarkdownProse
+        images="alt"
+        className="max-h-40 overflow-auto text-sm break-words whitespace-normal"
+      >
         {text}
       </MarkdownProse>
     );
@@ -300,7 +302,8 @@ type Editing = {
   timeValue?: CellValue;
   focusTime?: boolean;
 };
-type Removal = { rowId: string } | { columnId: string };
+type Removal =
+  { rowId: string } | { columnId: string; expectedColumn: DatabaseColumn };
 
 const defaultView = { group: "none", sort: "none:asc" };
 
@@ -354,7 +357,7 @@ export function DatabaseGrid({
   const [removal, setRemoval] = useState<Removal>();
   const [edit, setEdit] = useState<Editing>();
   const target = { databaseId: database.id, tableId: table.id };
-  const add = useAction(addRow);
+  const [newRow, setNewRow] = useState<DatabaseColumn[]>();
   const removeRow = useAction(deleteRow, {
     onSuccess: () => setRemoval(undefined),
   });
@@ -438,11 +441,9 @@ export function DatabaseGrid({
           {t("labelRows", { count: table.rows.length })}
         </span>
       </div>
-      {(lock.hasErrored || release.hasErrored || add.hasErrored) && (
+      {(lock.hasErrored || release.hasErrored) && (
         <Alert variant="destructive">
-          <AlertDescription>
-            {t(add.hasErrored ? "errorRow" : "errorLock")}
-          </AlertDescription>
+          <AlertDescription>{t("errorLock")}</AlertDescription>
         </Alert>
       )}
       <ContainerTable>
@@ -604,9 +605,12 @@ export function DatabaseGrid({
                     variant="ghost"
                     size="sm"
                     className="w-full justify-start"
-                    onClick={() => add.execute({ ...target, values: {} })}
-                    isPending={add.isPending}
-                    hasErrored={add.hasErrored}
+                    disabled={!columns.length || lock.isPending}
+                    onClick={() =>
+                      setNewRow([
+                        ...new Set(columns.map(({ editor }) => editor)),
+                      ])
+                    }
                   >
                     <Plus />
                     {t("labelNewRow")}
@@ -617,6 +621,14 @@ export function DatabaseGrid({
           )}
         </Table>
       </ContainerTable>
+      {newRow && (
+        <DatabaseNewRow
+          database={database}
+          tableId={table.id}
+          columns={newRow}
+          onClose={() => setNewRow(undefined)}
+        />
+      )}
       {column && (
         <DatabaseColumnEditor
           database={database}
@@ -626,7 +638,7 @@ export function DatabaseGrid({
           onRemove={() => {
             if (column !== "new") {
               removeColumn.reset();
-              setRemoval({ columnId: column.id });
+              setRemoval({ columnId: column.id, expectedColumn: column });
             }
           }}
         />
@@ -668,7 +680,15 @@ export function DatabaseGrid({
               </AlertDialogDescription>
               {remove.hasErrored && (
                 <p role="alert" className="text-destructive text-sm">
-                  {t(removingRow ? "errorDeleteRow" : "errorDeleteColumn")}
+                  {t(
+                    removingRow
+                      ? "errorDeleteRow"
+                      : removeColumn.result.validationErrors?.expectedColumn?._errors?.includes(
+                            "DATABASE_CHANGED",
+                          )
+                        ? "errorColumnChanged"
+                        : "errorDeleteColumn",
+                  )}
                 </p>
               )}
             </AlertDialogHeader>

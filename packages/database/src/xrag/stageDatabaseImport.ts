@@ -5,7 +5,7 @@ import { saveDatabaseSchema } from "../database/_schema.ts";
 import { stageDatabaseAttachment } from "../database/stageDatabaseAttachment.ts";
 import type { XRAGOptions } from "./authentication.ts";
 import {
-  databaseManifest,
+  type databaseManifest,
   snapshotTables,
   tableIdentity,
   validateSnapshot,
@@ -37,18 +37,20 @@ async function bytes(file: ImportDocumentFile, options: XRAGOptions) {
  * under the import lease. Only the atomic metadata commit can bind drafts. */
 export async function stageDatabaseImport(
   entry: { localId: string; config: unknown },
-  files: ImportDocumentFile[],
-  options: XRAGOptions,
+  {
+    payload,
+    attachments: manifest,
+  }: ReturnType<typeof databaseManifest<ImportDocumentFile>>,
+  options: XRAGOptions & { importId: string },
 ) {
   const config = destination.parse(entry.config);
-  const { payload, attachments: manifest } = databaseManifest(files);
   const tables = snapshotTables.parse(
     JSON.parse((await bytes(payload, options)).toString("utf8")),
   );
   const attachments = validateSnapshot(tables);
   if (
     tables.length !== config.tables.length ||
-    files.length !== attachments.length + 1
+    manifest.size !== attachments.length
   )
     throw new Error("XRAG_INVALID_RESOURCE_PAYLOAD");
   const ids = new Map<string, string>();
@@ -90,6 +92,7 @@ export async function stageDatabaseImport(
       {
         supabaseServiceRole: options.supabaseServiceRole,
         userId: null,
+        importId: options.importId,
       },
     );
   }

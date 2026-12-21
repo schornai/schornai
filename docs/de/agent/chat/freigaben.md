@@ -16,6 +16,9 @@ meta:
       "apps/web/app/_components/StorageFilePreview.tsx",
       "apps/realtime/src/chat/tools/documentRepository/storageWriteFile.ts",
       "apps/realtime/src/chat/tools/database/tools.ts",
+      "apps/realtime/src/chat/worker.ts",
+      "packages/database/src/auth/getWorkerClaims.ts",
+      "packages/realtime/src/platform/registry.ts",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatComposeMessageContext.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatCancelGeneration.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApprovalStorageWriteFile.tsx",
@@ -35,6 +38,8 @@ Plattformwerkzeuge zeigen statt JSON eine Vorschau: Agenten und Dokumentenablage
 
 Ob eine Rückfrage erscheint, legt die Agentenrolle je Stufe fest: **Automatisch**, **Freigabe erforderlich** oder **Aus**. Richtest du den Plattformzugriff neu ein, laufen Aktionen der Stufen **Benutzer:in** und **Bearbeiter:in** automatisch. Aktionen der Stufe **Arbeitsplatzadministrator:in** erfordern eine Freigabe. Die Stufe **Globale:r Administrator:in** ist zunächst ausgeschaltet. Das gilt auch für lesende Aufrufe. Details und das Verhalten bestehender Agenten stehen unter [Plattformzugriff](../edit/plattformzugriff.md).
 
+Hat die Agentenrolle eine direkte Datenbankverbindung, fragt sie vor dem Senden von Nachrichten über den Plattformzugriff auch bei **Automatisch** nach. Das gilt für einzelne Nachrichten, Sprachaufnahmen, mehrere Entwürfe zusammen und das Fortsetzen eines fehlgeschlagenen Chats. Prüfe, welchen Agenten du beauftragst. Er kann auf andere Tabellen zugreifen.
+
 ## Eine Rückfrage beantworten
 
 Die Rückfrage unten im Chat erscheint, sobald die laufende Generierung beendet ist und deine Entscheidung angenommen werden kann. Während der Generierung bleibt **Abbrechen** verfügbar. Bei einer offenen, beantwortbaren Rückfrage wird **Abbrechen** ausgeblendet.
@@ -50,7 +55,7 @@ Die Rückfrage unten im Chat erscheint, sobald die laufende Generierung beendet 
 
 Ist bei einer [Datenbankverbindung der Rolle](../edit/rollen.md#datenbank-anbinden) **Vor Änderungen nachfragen** gewählt, erscheint vor jedem Anlegen, Ändern oder Löschen einer Zeile eine eigene Rückfrage. Prüfe Datenbank, Tabelle und bei bestehenden Zeilen die Zeilen-ID. Vergleiche beim Anlegen oder Ändern auch die vorgeschlagenen Spalten und Werte. Ein Löschauftrag betrifft die ganze Zeile. Öffne bei Unklarheiten die [Datenbank](../../app/databases.md), um den aktuellen Inhalt zu prüfen.
 
-Du brauchst mindestens die Rolle **Bearbeiter:in** im Arbeitsplatz der Datenbank. Auch nach deiner Freigabe kann eine Änderung scheitern, etwa wenn jemand gerade die Zeile bearbeitet.
+Du brauchst mindestens die Rolle **Bearbeiter:in** im Arbeitsplatz der Datenbank. Beim Verarbeiten der Freigabe prüft schorn.ai deine Rechte erneut. Eine Änderung kann scheitern, wenn du inzwischen die Bearbeitungsrechte verloren hast oder jemand gerade die Zeile bearbeitet.
 
 ## Dokument speichern
 
@@ -91,6 +96,7 @@ Die einzelne Freigabe ändert keine Arbeitsplatzrechte. Bei automatisch erlaubte
 - `platform_file_write` speichert ab **Bearbeiter:in** mit Schreibrechten ein vollständiges Text- oder Codeoriginal bis 1 MiB UTF-8. Für eigene oder freigegebene Aktivitätsdateien gibt es `platform_activity_file_write` ab **Benutzer:in** mit Schreibzugriff. Beachte die [Hinweise zur Konfliktprüfung](../edit/plattformzugriff.md#voraussetzungen-und-grenzen).
 - `platform_chat_tool_approval`: Exakte offene Werkzeuganfrage freigeben oder ablehnen. Mindeststufe: **Benutzer:in**.
 - `platform_chat_read`: Chatnachrichten und Zustand lesen. Mindeststufe: **Benutzer:in**.
+- `platform_chat_submit_batch` sendet ab **Benutzer:in** die pausierten Textentwürfe eines zugänglichen Chats. Der Chat muss bereit sein. Eine Agentenrolle mit direkter Datenbankverbindung braucht dafür deine Freigabe.
 
 Die Freigabe einer offenen Anfrage von `database-add-row`, `database-update-row` oder `database-delete-row` gilt jeweils für die angezeigte Zeile und Aktion. Die Ausführung setzt die entsprechende Rollenverbindung und Bearbeitungsrechte im Zielarbeitsplatz voraus.
 
