@@ -1,9 +1,10 @@
 import "server-only";
 import {
+  canStoreText,
   fileNeedsProcessing,
   isTextFile,
-  textSourceMimeType,
 } from "@schornio/aibox-package-utils/getFileTypeLabel";
+import { newTextSource } from "@schornio/aibox-package-database/storage/_utils/textSource";
 import {
   queueFileProcessing,
   requireIdleFile,
@@ -121,13 +122,16 @@ async function saveUpload(
       throw new Error("TARGET_FOLDER_NOT_FOUND");
     if (await inspect(path, session)) throw new Error("FILE_ALREADY_EXISTS");
     if (request.op === "files.mkdir") return createFolder(path, session);
-    if ("text" in request && !isTextFile(path))
-      throw new Error("UNSUPPORTED_NEW_TEXT_FILE");
-  } else if (isTextFile(path)) throw new Error("EXPECTED_TEXT_REQUIRED");
+  } else if (
+    isTextFile(path) ||
+    (canStoreText(path) && (await getDocumentContent(path, session)))
+  ) {
+    throw new Error("EXPECTED_TEXT_REQUIRED");
+  }
 
   const file =
     "text" in request
-      ? new Blob([request.text], { type: textSourceMimeType(path) })
+      ? newTextSource(path, request.text)
       : new Blob([Buffer.from(request.base64, "base64")], {
           type: request.mimeType ?? "application/octet-stream",
         });

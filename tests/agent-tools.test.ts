@@ -239,6 +239,42 @@ describe("agent filesystem tools", () => {
       ok: false,
     });
   });
+  it("approves calendar text in the current conversation independently of repository permissions", async () => {
+    const mounts = [{ ...mount, permission: "read-only" }];
+    const name = "SKV-Spieltermine-Fruehjahr-2027.ics";
+    const content = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n";
+    const input = { path: `/this_conversation/${name}`, content };
+    const approval = storageWriteFileToolApproval("activity", "agent", mounts, [
+      repo,
+    ]);
+    expect(approval(input)).toBe("approved");
+    expect(approval({ path: "/this_conversation/README", content })).toBe(
+      "approved",
+    );
+    expect(approval({ path: "/this_conversation/export.ZIP", content })).toBe(
+      "denied",
+    );
+    expect(approval({ path: "/this_conversation", content })).toBe("denied");
+    const tool = storageWriteFileTool(
+      "activity",
+      "agent",
+      mounts,
+      [repo],
+      context,
+    );
+    const storage = {
+      type: "activity",
+      agentId: "agent",
+      activityId: "activity",
+    };
+    const result = await execute(tool, input);
+    expect(result).toMatchObject({ ok: true, storage, storagePath: name });
+    expect(result).not.toHaveProperty("appUrl");
+    expect(state.write).toHaveBeenCalledWith(
+      { storage, path: name, text: content, createIfMissing: true },
+      expect.objectContaining({ abortSignal: options.abortSignal }),
+    );
+  });
   it("uses the shared authorized write flow for mounted files", async () => {
     const authenticatedUser = {
       userId: "worker-user",
@@ -285,6 +321,25 @@ describe("agent filesystem tools", () => {
       await execute(tool, { path: "/docs/file.txt", content: "changed" }),
     ).toEqual({ ok: false, error: "The file content could not be saved." });
   });
+  it.each(["FILE_NOT_EDITABLE", "INVALID_TEXT_CONTENT"])(
+    "explains the UTF-8 requirement to the agent on %s",
+    async (code) => {
+      state.write.mockRejectedValue(new Error(code));
+      const tool = storageWriteFileTool(
+        "activity",
+        "agent",
+        [mount],
+        [repo],
+        context,
+      );
+      expect(
+        await execute(tool, {
+          path: "/this_conversation/export.custom",
+          content: "calendar",
+        }),
+      ).toEqual({ ok: false, error: expect.stringContaining("UTF-8") });
+    },
+  );
   it.each([
     [{ status: "saved", file, indexQueued: false }, "file was saved"],
     [{ status: "recoveryRequired" }, "retry writing the same content"],
@@ -319,6 +374,8 @@ describe("agent filesystem tools", () => {
     state.write.mockClear();
     for (const path of [
       "/docs-other",
+      "/docs/",
+      "/this_conversation",
       "/docs/../this_conversation/file.txt",
       "/docs/a.txt.__xrag_text_write.json",
     ]) {
@@ -362,7 +419,13 @@ describe("agent filesystem tools", () => {
       [repo],
     );
     expect(approval({ path: "/docs/a.txt", content: "" })).toBe(expected);
+    expect(approval({ path: "/docs", content: "" })).toBe("denied");
     expect(approval({ path: "/docs/chart.svg", content: "" })).toBe(expected);
+    expect(approval({ path: "/docs/notes.custom", content: "" })).toBe(
+      expected,
+    );
+    expect(approval({ path: "/docs/README", content: "" })).toBe(expected);
+    expect(approval({ path: "/docs/archive.zip", content: "" })).toBe("denied");
     expect(approval({ path: "/docs/report.pdf", content: "" })).toBe("denied");
     expect(approval({ path: "/docs/audio.webm", content: "" })).toBe("denied");
     expect(approval({ path: "/unknown", content: "" })).toBe("not-applicable");

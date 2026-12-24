@@ -11,9 +11,12 @@ import { getCurrentUser } from "@schornio/aibox-database/user/getCurrentUser";
 import { getCurrentUserClaims } from "@schornio/aibox-database/user/getCurrentUserClaims";
 import {
   fileNeedsProcessing,
-  isTextFile,
-  textSourceMimeType,
+  canStoreText,
 } from "@schornio/aibox-package-utils/getFileTypeLabel";
+import {
+  newTextSource,
+  validateTextContent,
+} from "@schornio/aibox-database/storage/_utils/textSource";
 import { ServerRealtimeProvider } from "../../server/ServerRealtimeProvider.ts";
 import type { ServerRealtimeWebsocketProvider } from "../../server/ServerRealtimeWebsocketProvider.ts";
 import { StorageRealtimeSession } from "./StorageRealtimeSession.ts";
@@ -51,8 +54,7 @@ export async function writeStorageFileText(
   },
 ) {
   const path = validateStoragePath(input.path);
-  if (new TextEncoder().encode(input.text).byteLength > 1024 * 1024)
-    throw new Error("TEXT_FILE_TOO_LARGE");
+  validateTextContent(path, input.text);
   await requireStorageAccess(input.storage, "write", {
     supabase,
     ...(authenticatedUser
@@ -93,7 +95,7 @@ export async function writeStorageFileText(
       if (existing?.folder) throw new Error("TARGET_IS_FOLDER");
       if (!existing && !input.createIfMissing)
         throw new Error("FILE_NOT_FOUND");
-      if (!isTextFile(path))
+      if (!canStoreText(path))
         throw new Error(
           existing ? "FILE_NOT_EDITABLE" : "UNSUPPORTED_NEW_TEXT_FILE",
         );
@@ -112,7 +114,7 @@ export async function writeStorageFileText(
                 throw new Error("TARGET_FOLDER_IS_FILE");
             }
             const file = await createFile(
-              new Blob([input.text], { type: textSourceMimeType(path) }),
+              newTextSource(path, input.text),
               path,
               session,
               { upsert: false },

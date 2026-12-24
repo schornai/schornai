@@ -128,8 +128,11 @@ is the shared routing decision for uploads and downloaded files: it chooses file
 processing or transcription, or returns no task when neither applies.
 
 The [file type rules](../packages/utils/src/getFileTypeLabel.ts) distinguish
-editable originals (`isTextFile`) from files that need extraction or transcription
-(`fileNeedsProcessing`). HTML, XHTML, CSV and SVG are editable and also require
+known text formats (`isTextFile`), paths that can hold text (`canStoreText`) and
+formats that need extraction or transcription (`fileNeedsProcessing`).
+For unknown or missing extensions, [text source validation](../packages/database/src/storage/_utils/textSource.ts)
+checks the original bytes before reading, indexing or replacing a file.
+HTML, XHTML, CSV and SVG are editable and also require
 extraction. The [file-processing worker](../apps/realtime/src/processFile/worker.ts)
 uses [Tika](../apps/realtime/src/processFile/readFileContent.ts) for those formats,
 other images, PDFs and Office documents. It reads plain text and code directly.

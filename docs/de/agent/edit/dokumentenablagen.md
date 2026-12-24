@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Bearbeitbarer Agent und zugängliche Dokumentenablage."
   status: "verfügbar"
-  last_verified: "2026-12-21"
+  last_verified: "2026-12-24"
   source_files:
     [
       "apps/web/app/(main)/agent/_components/AgentEditorRoleDocumentRepositoryMounts.tsx",
@@ -59,7 +59,7 @@ Beim Auflisten, Suchen, Lesen und Speichern von Ablagedateien erhält der Agent 
 
 ## Dateien durch den Agenten übertragen
 
-Das Lesewerkzeug liefert den [für die KI verfügbaren Inhalt](../../app/documents/files.md#vorschau-und-dateitypen). Bei HTML, XHTML, CSV und SVG ist das der extrahierte Text. Das Schreibwerkzeug ersetzt dagegen die gesamte Originaldatei und braucht dafür den vollständigen Quelltext. Es akzeptiert Text- und Codedateien bis 1 MiB UTF-8. Extrahierte Inhalte und Transkripte kann es nicht ändern.
+Das Lesewerkzeug liefert den [für die KI verfügbaren Inhalt](../../app/documents/files.md#vorschau-und-dateitypen). Bei HTML, XHTML, CSV und SVG ist das der extrahierte Text. Das Schreibwerkzeug ersetzt die gesamte Originaldatei und braucht dafür den vollständigen Quelltext. Es akzeptiert Text- und Codedateien bis 1 MiB UTF-8, auch [bei unbekannter oder fehlender Dateiendung](../../app/documents/files.md#neue-datei-und-text-bearbeiten). Extrahierte Inhalte und Transkripte kann es nicht ändern.
 
 Beschränke die Schreibfreigabe auf die Ordner, in denen der Agent Dateien anlegen oder ändern soll. Bewahre HTML-Startseiten und Skripte außerhalb dieser Ordner auf.
 

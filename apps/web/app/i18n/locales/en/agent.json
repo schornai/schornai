@@ -455,7 +455,14 @@
       "labelList": "List folder",
       "labelSearch": "Search documents",
       "labelRead": "Read document",
-      "labelWrite": "Write document"
+      "labelWrite": "Write document",
+      "labelWritePending": "Write in progress",
+      "labelWriteApproval": "Waiting for approval to write",
+      "labelWriteDenied": "Write denied",
+      "labelWritten": "Document written",
+      "errorWrite": "Error writing document",
+      "labelOpenDocument": "Open document",
+      "labelClose": "Close"
     },
     "ChatMessagePartReasoning": {
       "labelThinking": "Thinking",

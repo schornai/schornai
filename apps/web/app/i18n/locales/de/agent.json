@@ -426,7 +426,14 @@
       "labelList": "Ordner auflisten",
       "labelSearch": "Dokumente suchen",
       "labelRead": "Dokument lesen",
-      "labelWrite": "Dokument schreiben"
+      "labelWrite": "Dokument schreiben",
+      "labelWritePending": "Schreibvorgang läuft",
+      "labelWriteApproval": "Wartet auf Schreibfreigabe",
+      "labelWriteDenied": "Schreiben abgelehnt",
+      "labelWritten": "Dokument geschrieben",
+      "errorWrite": "Fehler beim Schreiben",
+      "labelOpenDocument": "Zum Dokument",
+      "labelClose": "Schließen"
     },
     "ChatMessagePartReasoning": {
       "labelThinking": "Nachdenken",

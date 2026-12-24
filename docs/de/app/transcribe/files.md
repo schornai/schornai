@@ -12,7 +12,7 @@ meta:
   role_scope: "Transkriptor und zugängliche Aktivität"
   prerequisites: "Verfügbarer Transkriptor mit Modell und eine unterstützte Audio- oder Videodatei."
   status: "verfügbar"
-  last_verified: "2026-12-21"
+  last_verified: "2026-12-24"
   source_files:
     [
       "apps/web/app/(main)/app/transcribe/_components/TranscriberIconGroupActions.tsx",
@@ -22,6 +22,7 @@ meta:
       "apps/web/app/_components/StorageMediaPreview.tsx",
       "packages/realtime/src/documents/storage/createStorageProcessingTask.ts",
       "packages/realtime/src/documents/storage/transferStorageFile.ts",
+      "packages/realtime/src/platform/storageTools.ts",
     ]
 ---
 
@@ -44,7 +45,7 @@ Bei reinen Audioaufnahmen einschließlich WebM ohne Bild zeigt **Vorschau** wäh
 
 Du kannst mehrere Medien in einer Aktivität sammeln. Mit Ordnern und Ansichtsoptionen organisierst du sie wie in der [allgemeinen Dateiansicht](../documents/files.md). Über den [Verlauf](../../activity/index.md) kannst du die Transkription später wieder öffnen.
 
-Die gemeinsamen Dateiaktionen erlauben außerdem neue Textdateien, Umbenennen, Einzeldatei-Löschen und den getrennten Download von Original und verarbeitetem Text. **Erneut verarbeiten** startet die Transkription nach Bestätigung neu und ersetzt vorhandene manuelle Textkorrekturen; solange eine Verarbeitung läuft, werden keine weiteren parallelen Verarbeitungen derselben Datei gestartet.
+Du kannst [Textdateien anlegen und bearbeiten](../documents/files.md#neue-datei-und-text-bearbeiten), einzelne Dateien umbenennen oder löschen und Original und verarbeiteten Text getrennt herunterladen. **Erneut verarbeiten** startet die Transkription nach Bestätigung neu und ersetzt vorhandene manuelle Textkorrekturen. Solange eine Verarbeitung läuft, werden keine weiteren parallelen Verarbeitungen derselben Datei gestartet.
 
 Über **Kopieren** oder **Verschieben** im Aktionsmenü einer Datei überträgst du sie in eine Dokumentenablage mit eigenen Schreibrechten. Wähle einen vorhandenen Zielordner. Original und Transkript einschließlich manueller Korrekturen werden übernommen; der Suchindex wird aus diesem Text aufgebaut, ohne das Medium erneut zu transkribieren. Beim Verschieben wird die Quelle nach erfolgreicher Übertragung entfernt. Bestehende Zieldateien werden nicht überschrieben. Weitere Einzelheiten und mögliche Teilfehler beschreibt die [Dateiverwaltung](../documents/files.md#kopieren-und-verschieben).
 
@@ -64,6 +65,7 @@ Verwende für eine Zusammenfassung des fertigen Textes anschließend einen geeig
 - `platform_files_list`: Dateien und Ordner auflisten. Mindeststufe: **Benutzer:in**.
 - `platform_activity_file_upload`: Datei bis 1 MiB als Base64 hochladen und verarbeiten. Mindeststufe: **Benutzer:in**.
 - `platform_activity_file_upload_url`: Uploadadresse für größere Dateien erhalten. Mindeststufe: **Benutzer:in**.
+- `platform_activity_file_write` speichert ab **Benutzer:in** mit Schreibzugriff auf die Aktivität Text- und Codeoriginale bis 1 MiB UTF-8. Verwende zum Anlegen `createIfMissing: true`, bei Änderungen den bisherigen Quelltext als `expectedText`.
 - `platform_activity_file_process`: Extraktion, Indexierung oder Transkription starten. Mindeststufe: **Benutzer:in**.
 - `platform_file_download` liefert ab **Benutzer:in** mit Dateizugriff eine 60 Sekunden gültige Adresse für das Original. Die Wiedergabe und das Frequenzspektrum benötigen einen Browser.
 - `platform_file_read` liest ab **Benutzer:in** mit Dateizugriff die verfügbaren Transkriptabschnitte. Mit `platform_activity_transcription_segment_update` korrigierst oder prüfst du mit derselben Stufe und Schreibzugriff einen einzelnen Abschnitt der Aktivitätsdatei.

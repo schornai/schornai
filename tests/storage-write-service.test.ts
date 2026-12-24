@@ -190,6 +190,39 @@ it("creates a missing text file once and indexes the original without extraction
     { parameters: { useSavedContent: true } },
   ]);
 });
+it.each(["spieltermine.ics", "README"])(
+  "preserves UTF-8 text in %s and indexes only the repository copy",
+  async (path) => {
+    const text =
+      "BEGIN:VCALENDAR\r\nX-WR-CALNAME:Frühjahr\r\nEND:VCALENDAR\r\n";
+    const activity = {
+      type: "activity",
+      agentId: "agent",
+      activityId: "activity",
+    } as const;
+    mocks.inspect.mockResolvedValue(undefined);
+    for (const target of [activity, storage]) {
+      const saved = await writeStorageFileText(
+        { storage: target, path, text, createIfMissing: true },
+        options,
+      );
+      expect(saved).toMatchObject({ status: "saved", indexQueued: true });
+      expect(mocks.create).toHaveBeenLastCalledWith(
+        expect.objectContaining({ type: "text/plain;charset=utf-8" }),
+        path,
+        expect.objectContaining({ storage: target }),
+        { upsert: false },
+      );
+      expect(await mocks.create.mock.lastCall![0].text()).toBe(text);
+    }
+    expect(mocks.queue.getArray("tasks").toArray()).toMatchObject([
+      {
+        type: "process-file",
+        parameters: { storage, path, useSavedContent: true },
+      },
+    ]);
+  },
+);
 it.each([
   ["index.html", "text/html"],
   ["table.csv", "text/csv"],
@@ -226,16 +259,20 @@ it.each([
     ]);
   },
 );
-it.each(["report.pdf", "audio.webm", "video.mp4", "photo.jpg", "data.svgz"])(
-  "denies writes to a non-text original %s",
-  async (path) => {
-    await expect(
-      writeStorageFileText({ ...input, path }, options),
-    ).rejects.toThrow("FILE_NOT_EDITABLE");
-    expect(mocks.update).not.toHaveBeenCalled();
-    expect(mocks.queue.getArray("tasks").length).toBe(0);
-  },
-);
+it.each([
+  "report.pdf",
+  "audio.webm",
+  "video.mp4",
+  "photo.jpg",
+  "data.svgz",
+  "archive.zip",
+])("denies writes to a non-text original %s", async (path) => {
+  await expect(
+    writeStorageFileText({ ...input, path }, options),
+  ).rejects.toThrow("FILE_NOT_EDITABLE");
+  expect(mocks.update).not.toHaveBeenCalled();
+  expect(mocks.queue.getArray("tasks").length).toBe(0);
+});
 it("distinguishes absent files from inspection errors and rejects unsupported new files", async () => {
   mocks.inspect.mockRejectedValueOnce(new Error("storage unavailable"));
   await expect(
@@ -245,12 +282,17 @@ it("distinguishes absent files from inspection errors and rejects unsupported ne
   await expect(writeStorageFileText(input, options)).rejects.toThrow(
     "FILE_NOT_FOUND",
   );
+  for (const path of ["pretend.pdf", "archive.zip"]) {
+    await expect(
+      writeStorageFileText({ ...input, path, createIfMissing: true }, options),
+    ).rejects.toThrow("UNSUPPORTED_NEW_TEXT_FILE");
+  }
   await expect(
     writeStorageFileText(
-      { ...input, path: "pretend.pdf", createIfMissing: true },
+      { storage, path: "notes.custom", text: "a\0b", createIfMissing: true },
       options,
     ),
-  ).rejects.toThrow("UNSUPPORTED_NEW_TEXT_FILE");
+  ).rejects.toThrow("INVALID_TEXT_CONTENT");
   expect(mocks.create).not.toHaveBeenCalled();
   expect(mocks.queue.getArray("tasks").length).toBe(0);
 });

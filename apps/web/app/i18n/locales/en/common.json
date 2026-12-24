@@ -249,7 +249,8 @@
       "labelName": "Filename",
       "labelCreate": "Create file",
       "labelCancel": "Cancel",
-      "errorCreate": "The file could not be created. Check the filename and your write permissions."
+      "errorCreate": "The file could not be created. Check the filename and your write permissions.",
+      "errorBinary": "This format cannot be created as a text file. Choose “Upload file” instead."
     },
     "StorageFileActions": {
       "labelHistory": "Version history",

@@ -55,6 +55,7 @@ export async function File({
           {file.file && (
             <StorageFileActions
               file={file}
+              hasTextSource={content.source !== undefined}
               storage={storageSession.storage}
               canWrite={true}
               navigateAfterChange

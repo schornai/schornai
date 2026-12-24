@@ -6,10 +6,10 @@ Erzeugt mit `npm run test:coverage` und `node scripts/test-report.mjs`.
 
 | Metrik     | Abgedeckt / gesamt | Coverage |
 | ---------- | -----------------: | -------: |
-| lines      |        19608/20586 |   95.24% |
-| statements |        21024/22349 |   94.07% |
-| functions  |          5261/5702 |   92.26% |
-| branches   |        16372/18008 |   90.91% |
+| lines      |        19639/20616 |   95.26% |
+| statements |        21061/22386 |   94.08% |
+| functions  |          5269/5710 |   92.27% |
+| branches   |        16440/18078 |   90.93% |
 
 Python-Transcriber: **100.00%** kombinierte Zeilen-/Zweigabdeckung.
 
@@ -21,18 +21,18 @@ Die Zeilen-Grenze von 90% gilt zusätzlich für jeden Workspace. Statements, Fun
 | -------------------- | -----------------: | -------: |
 | apps/admin-mac       |            136/140 |   97.14% |
 | apps/cli             |              22/23 |   95.65% |
-| apps/realtime        |          1063/1101 |   96.55% |
+| apps/realtime        |          1066/1104 |   96.56% |
 | apps/transcriber-mac |            120/121 |   99.17% |
-| apps/web             |          9284/9950 |   93.31% |
-| packages/database    |          3941/4050 |   97.31% |
-| packages/realtime    |          2529/2606 |   97.05% |
+| apps/web             |          9287/9953 |   93.31% |
+| packages/database    |          3959/4068 |   97.32% |
+| packages/realtime    |          2532/2608 |   97.09% |
 | packages/service     |          1230/1279 |   96.17% |
 | packages/ui          |            623/642 |   97.04% |
-| packages/utils       |            149/149 |  100.00% |
+| packages/utils       |            153/153 |  100.00% |
 | packages/xrag        |            511/525 |   97.33% |
 
 Proxy und Tika haben Konfigurationstests, aber keine instrumentierbaren JavaScript-Anweisungen.
 
-Importanalyse: 1384 Quelldateien im Umfang; 34 Package-Dateien ohne eingehenden Produktionsimport; 54 Package-Dateien außerhalb des App-Graphen.
+Importanalyse: 1385 Quelldateien im Umfang; 34 Package-Dateien ohne eingehenden Produktionsimport; 54 Package-Dateien außerhalb des App-Graphen.
 
 Die Liste ist in [unused-package-files.md](unused-package-files.md) dokumentiert. Externe Dienste sind an ihren Schnittstellen ersetzt; der Realtime-Persistenztest verwendet einen lokalen WebSocket-Server.

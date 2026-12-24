@@ -1,5 +1,5 @@
 import { z } from "zod/mini";
-import { isTextFile } from "@schornio/aibox-package-utils/getFileTypeLabel";
+import { canStoreText } from "@schornio/aibox-package-utils/getFileTypeLabel";
 import type { SupabaseStorageAPI } from "../../_shared/_types.ts";
 import {
   MARKDOWN_FILE_EXTENSION,
@@ -21,7 +21,7 @@ function canHaveJournal(path: string) {
       MARKDOWN_FILE_EXTENSION,
       TEXT_WRITE_FILE_EXTENSION,
       TRANSCRIPT_FILE_EXTENSION,
-    ].some((suffix) => path.endsWith(suffix)) && isTextFile(path)
+    ].some((suffix) => path.endsWith(suffix)) && canStoreText(path)
   );
 }
 

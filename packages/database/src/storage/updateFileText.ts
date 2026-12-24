@@ -2,6 +2,7 @@ import { captureVersion, publishChange } from "./_utils/repositoryHistory.ts";
 import type { StorageRealtimeSession } from "./_types.ts";
 import { inspect } from "./inspect.ts";
 import {
+  canStoreText,
   fileNeedsProcessing,
   isTextFile,
   textSourceMimeType,
@@ -21,6 +22,11 @@ import {
   type TextWriteJournal,
 } from "./_utils/textWriteRecovery.ts";
 import { recoverFileText } from "./recoverFileText.ts";
+import {
+  decodeTextSource,
+  MAX_TEXT_BYTES,
+  validateTextContent,
+} from "./_utils/textSource.ts";
 
 // Caller must authorize write access and hold the file lock. Omit expectedText only for intentional overwrites.
 export async function updateFileText(
@@ -32,9 +38,8 @@ export async function updateFileText(
   { session }: { session: StorageRealtimeSession },
 ) {
   path = validateStoragePath(path);
-  if (!isTextFile(path)) throw new Error("FILE_NOT_EDITABLE");
-  const size = new TextEncoder().encode(text).byteLength;
-  if (size > 1024 * 1024) throw new Error("TEXT_FILE_TOO_LARGE");
+  if (!canStoreText(path)) throw new Error("FILE_NOT_EDITABLE");
+  const size = validateTextContent(path, text);
   try {
     await recoverFileText(path, session);
   } catch {
@@ -42,6 +47,9 @@ export async function updateFileText(
   }
   const file = await inspect(path, session);
   if (!file?.file) throw new Error("FILE_NOT_FOUND");
+  const known = isTextFile(path);
+  if (!known && file.size > MAX_TEXT_BYTES)
+    throw new Error("FILE_NOT_EDITABLE");
   // The source is the concurrency token. Two different documents may have
   // exactly the same extracted Markdown (for example after a script edit).
   const { storagePath } = session.getStoragePath(path);
@@ -49,7 +57,10 @@ export async function updateFileText(
   const signal = session.abortSignal;
   const original = await readStorageBlob(storagePath, storage, signal);
   if (!original) throw new Error("FILE_NOT_FOUND");
-  const previous = await original.text();
+  const previous = known
+    ? await original.text()
+    : await decodeTextSource(original);
+  if (previous === undefined) throw new Error("FILE_NOT_EDITABLE");
   if (
     expectedText !== undefined &&
     previous !== expectedText &&
@@ -64,7 +75,10 @@ export async function updateFileText(
   const updated = {
     ...file,
     size,
-    type: content && file.type ? file.type : textSourceMimeType(path),
+    type:
+      content && file.type && (known || /^text\//i.test(file.type))
+        ? file.type
+        : textSourceMimeType(path),
     updatedAtISO: new Date().toISOString(),
     readableContent: content ? ("text" as const) : undefined,
   };

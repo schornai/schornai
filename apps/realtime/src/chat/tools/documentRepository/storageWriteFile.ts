@@ -11,12 +11,26 @@ import type { SupabaseClient } from "@schornio/aibox-database/_shared/_types";
 import type { ToolApprovalStatus } from "ai";
 import type { ToolStorageWriteFile } from "@schornio/aibox-database/chat/_types";
 import { agentToStoragePath } from "@schornio/aibox-package-database/storage/_utils/agentToStoragePath";
-import { isTextFile } from "@schornio/aibox-package-utils/getFileTypeLabel";
+import { canStoreText } from "@schornio/aibox-package-utils/getFileTypeLabel";
 import { resolvePath } from "@schornio/aibox-package-utils/resolvePath";
 import { tool } from "ai";
 import { validateStoragePath } from "@schornio/aibox-database/storage/validatePath";
 import { writeStorageFileText } from "@schornio/aibox-realtime/documents/storage/writeStorageFileText";
 import { z } from "zod/mini";
+
+function resolveWritePath(input: Parameters<typeof agentToStoragePath>[0]) {
+  const path = validateStoragePath(input.path);
+  const target = agentToStoragePath({ ...input, path });
+  // A virtual mount stays a directory even if its backing folder is empty.
+  if (
+    target &&
+    (!target.path ||
+      (target.storage.type === "documentRepository" &&
+        input.mounts.some(({ mount }) => resolvePath(mount) === path)))
+  )
+    throw new Error("TARGET_IS_FOLDER");
+  return target;
+}
 
 export function storageWriteFileTool(
   activityId: string,
@@ -41,20 +55,19 @@ export function storageWriteFileTool(
 ) {
   return tool({
     description:
-      "Creates or replaces a text or code original with its entire UTF-8 source (up to 1 MiB). For HTML, SVG and CSV supply complete source, since reading returns extracted Markdown. Extracts, binary documents and transcripts are read-only here. Processing and repository indexing are queued after saving. If queuing failed, retry the same content. " +
+      "Creates or replaces a text or code original with its entire UTF-8 source (up to 1 MiB). Unknown extensions and filenames without an extension are allowed for text, e.g. events.ics or LICENSE. For HTML, SVG and CSV supply complete source, since reading returns extracted Markdown. Extracts, binary documents and transcripts are read-only here. Processing and repository indexing are queued after saving. If queuing failed, retry the same content. " +
       documentLinkHint,
     async execute(
       { content, path: pathInput }: ToolStorageWriteFile["input"],
       { abortSignal },
     ): Promise<ToolStorageWriteFile["output"]> {
       try {
-        validateStoragePath(pathInput);
-        const storagePath = agentToStoragePath({
+        const storagePath = resolveWritePath({
           activityId,
           agentId,
           mountedDocumentRepositories,
           mounts,
-          path: resolvePath(pathInput),
+          path: pathInput,
         });
         if (!storagePath || storagePath.permission === "read-only")
           return {
@@ -110,9 +123,11 @@ export function storageWriteFileTool(
           TARGET_FOLDER_IS_FILE:
             "A file occupies part of the destination folder path.",
           UNSUPPORTED_NEW_TEXT_FILE:
-            "New files must have a supported text or code extension, such as .txt, .md or .json.",
+            "A text write cannot create a binary file. Use a text format instead.",
+          INVALID_TEXT_CONTENT:
+            "The content must be valid UTF-8 text without binary control characters.",
           FILE_NOT_EDITABLE:
-            "Only text and code originals can be edited. Extracted Markdown and transcripts are read-only.",
+            "Only text and code originals can be edited. Unknown formats must contain UTF-8 text up to 1 MiB. Extracted Markdown and transcripts are read-only.",
           TEXT_FILE_TOO_LARGE: "The text exceeds the 1 MiB UTF-8 limit.",
           FILE_PROCESSING_IN_PROGRESS:
             "The file is being processed or edited. Wait before retrying.",
@@ -146,25 +161,21 @@ export function storageWriteFileToolApproval(
   mounts: Agent["roles"][number]["documentRepositoryMounts"],
   mountedDocumentRepositories: DocumentRepository[],
 ) {
-  return ({
-    path: pathInput,
-  }: ToolStorageWriteFile["input"]): ToolApprovalStatus => {
+  return ({ path }: ToolStorageWriteFile["input"]): ToolApprovalStatus => {
+    let storagePath;
     try {
-      validateStoragePath(pathInput);
+      storagePath = resolveWritePath({
+        activityId,
+        agentId,
+        mountedDocumentRepositories,
+        mounts,
+        path,
+      });
     } catch {
       return "denied";
     }
-    const path = resolvePath(pathInput);
 
-    const storagePath = agentToStoragePath({
-      activityId,
-      agentId,
-      mountedDocumentRepositories,
-      mounts,
-      path,
-    });
-
-    if (storagePath && !isTextFile(storagePath.path)) return "denied";
+    if (storagePath && !canStoreText(storagePath.path)) return "denied";
     switch (storagePath?.permission) {
       case "confirm-write":
         return "user-approval";

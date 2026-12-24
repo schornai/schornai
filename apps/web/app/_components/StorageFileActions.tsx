@@ -46,6 +46,7 @@ import { StorageActionMenu } from "./StorageActionMenu";
 import { storageFileAction } from "../_actions/storageFileAction";
 import { storageAppPath } from "@/lib/storageToAppBasePath";
 import {
+  canStoreText,
   fileNeedsProcessing,
   isTextFile,
 } from "@schornio/aibox-package-utils/getFileTypeLabel";
@@ -54,6 +55,7 @@ export function StorageFileActions({
   file,
   storage,
   canWrite = false,
+  hasTextSource,
   navigateAfterChange = false,
   busy = false,
   children,
@@ -62,6 +64,7 @@ export function StorageFileActions({
   file: StorageFileObject;
   storage: Storage;
   canWrite?: boolean;
+  hasTextSource?: boolean;
   navigateAfterChange?: boolean;
   busy?: boolean;
   options?: boolean;
@@ -84,10 +87,15 @@ export function StorageFileActions({
       `${storageAppPath(storage, folder)}${repository ? "?preview=off" : ""}`,
     );
   }
-  const downloadableText =
-    file.readableContent ||
-    (!fileNeedsProcessing(file.path) && isTextFile(file.path));
-  const processable = fileNeedsProcessing(file.path) || isTextFile(file.path);
+  // Detail views already have a verified source. Folder menus only have metadata.
+  const text =
+    hasTextSource ??
+    (isTextFile(file.path) ||
+      (canStoreText(file.path) &&
+        (file.readableContent === "text" || file.type?.startsWith("text/"))));
+  const processing = fileNeedsProcessing(file.path);
+  const downloadableText = processing ? file.readableContent : text;
+  const processable = processing || text;
   const url = (format: string) =>
     `/api/storage-file/download?${new URLSearchParams({ storage: JSON.stringify(storage), path: file.path, format })}`;
   return (

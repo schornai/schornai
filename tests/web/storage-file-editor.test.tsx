@@ -143,6 +143,29 @@ afterEach(() => {
   window.localStorage.removeItem(FILE_READING_WIDTH_KEY);
 });
 
+it("offers the editor only for verified content when the extension is unknown", async () => {
+  const path = "schedule.ics";
+  const content = await loadStorageFile(path, session);
+  expect(content.source).toBe("# Extract");
+  const view = render(
+    <StorageFilePreview {...props} {...content} fileObject={file(path)} />,
+  );
+  expect((await field()).value).toBe("# Extract");
+  view.unmount();
+  stub.processed.mockResolvedValue(undefined);
+  const binary = await loadStorageFile(path, session);
+  expect(binary).toEqual({ fileContent: undefined });
+  render(
+    <StorageFilePreview
+      {...props}
+      source={undefined}
+      {...binary}
+      fileObject={file(path)}
+    />,
+  );
+  expect(screen.queryByRole("tab", { name: "labelSource" })).toBeNull();
+  expect(stub.original).not.toHaveBeenCalled();
+});
 it("uses the original for source edits and the extracted markdown for the model", async () => {
   for (const path of ["a.html", "a.htm", "a.xhtml", "a.svg", "a.csv"]) {
     expect(await loadStorageFile(path, session)).toEqual({

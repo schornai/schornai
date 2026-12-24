@@ -127,6 +127,90 @@ beforeEach(() => {
     [sidecar, new Blob(["before\n# CHANGELOG\n\n"])],
   ]);
 });
+it.each(["calendar.ics", "LICENSE", "custom.format"])(
+  "reads and edits verified UTF-8 originals with conflict detection for %s",
+  async (path) => {
+    const text = "Grüße 👋\r\n";
+    blobs.set(
+      prefix + path,
+      new Blob([text], { type: "application/octet-stream" }),
+    );
+    expect(await getDocumentContent(path, session())).toEqual({
+      type: "markdown",
+      current: text,
+    });
+    expect(await edit("replacement", "wrong", path)).toEqual({
+      status: "conflict",
+    });
+    expect(events).toHaveLength(0);
+    expect(await edit("", text, path)).toMatchObject({
+      status: "saved",
+      file: { type: "text/plain;charset=utf-8" },
+    });
+    expect(await getDocumentContent(path, session())).toEqual({
+      type: "markdown",
+      current: "",
+    });
+    expect(await edit(text, "", path)).toMatchObject({ status: "saved" });
+    expect(await blobs.get(prefix + path)!.text()).toBe(text);
+  },
+);
+it.each([
+  ["bad.utf", new Blob([new Uint8Array([0xc3, 0x28])], { type: "text/plain" })],
+  ["no-extension", new Blob(["hello\0world"])],
+  ["controls.dat", new Blob(["file\x01data"])],
+  ["image.custom", new Blob(["GIF89a"], { type: "image/gif" })],
+  ["large.unknown", new Blob(["a".repeat(1024 * 1024 + 1)])],
+] as const)(
+  "never exposes or overwrites non-text or oversized %s",
+  async (path, blob) => {
+    blobs.set(prefix + path, blob);
+    expect(await getDocumentContent(path, session())).toBeUndefined();
+    await expect(
+      updateFileText({ path, text: "replacement" }, { session: session() }),
+    ).rejects.toThrow("FILE_NOT_EDITABLE");
+    if (blob.size > 1024 * 1024)
+      expect(api.download.mock.calls.map(([key]) => key)).not.toContain(
+        prefix + path,
+      );
+    expect(blobs.get(prefix + path)).toBe(blob);
+    expect(events).toHaveLength(0);
+  },
+);
+it("keeps a calendar upload's original text MIME type on edit", async () => {
+  const path = "dates.ics";
+  blobs.set(prefix + path, new Blob(["before"], { type: "text/calendar" }));
+  expect(await edit("after", "before", path)).toMatchObject({
+    status: "saved",
+  });
+  expect(blobs.get(prefix + path)?.type).toBe("text/calendar");
+});
+it("preserves the original of an unknown format through interrupted replacement and recovery", async () => {
+  const path = "schedule.ics";
+  const key = prefix + path;
+  blobs.set(key, new Blob(["before"]));
+  fail = (operation, target) =>
+    operation === "update"
+      ? "after"
+      : operation === "upload" && target === key
+        ? "before"
+        : undefined;
+  expect(await edit("after", "before", path)).toEqual({
+    status: "recoveryRequired",
+  });
+  expect(await blobs.get(key)!.text()).toBe("after");
+  expect(await getDocumentContent(path, session())).toMatchObject({
+    current: "before",
+  });
+  fail = () => undefined;
+  expect(await edit("after", "before", path)).toMatchObject({
+    status: "saved",
+  });
+  expect(blobs.has(key + TEXT_WRITE_FILE_EXTENSION)).toBe(false);
+  expect(await getDocumentContent(path, session())).toMatchObject({
+    current: "after",
+  });
+});
 it("compares HTML source under the file lease even when the extracted text is unchanged", async () => {
   const path = "start.HTML";
   const html = '<h1>Films</h1><script src="films.js"></script>';

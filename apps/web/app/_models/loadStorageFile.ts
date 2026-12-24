@@ -1,4 +1,5 @@
 import {
+  canStoreText,
   fileNeedsProcessing,
   isTextFile,
 } from "@schornio/aibox-package-utils/getFileTypeLabel";
@@ -15,7 +16,7 @@ export async function loadStorageFile(path: string, session: StorageSession) {
     getDocumentContent(path, session),
     text && extract ? getDocumentBlob(path, session) : undefined,
   ]);
-  if (!text) return { fileContent };
+  if (!text && (!canStoreText(path) || !fileContent)) return { fileContent };
   const source = extract
     ? await original?.text()
     : fileContent?.type === "markdown"

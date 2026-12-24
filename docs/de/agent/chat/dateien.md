@@ -12,7 +12,7 @@ meta:
   role_scope: "Gespräch beziehungsweise Zielablage"
   prerequisites: "Für Audio- und Videoinhalte: ein in der Agentenrolle zugeordneter Transkriptor."
   status: "verfügbar"
-  last_verified: "2026-12-21"
+  last_verified: "2026-12-24"
   source_files:
     [
       "apps/web/app/(main)/agent/[agentId]/[activityId]/files/_components/Folder.tsx",
@@ -27,6 +27,9 @@ meta:
       "apps/web/app/_actions/storageSelectChatFile.ts",
       "packages/database/src/storage/_utils/storageToAgentPath.ts",
       "apps/realtime/src/chat/tools/documentRepository/storageWriteFile.ts",
+      "apps/realtime/src/chat/AgentToolSession.ts",
+      "packages/database/src/storage/_utils/agentToStoragePath.ts",
+      "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartToolStorageWriteFile.tsx",
       "packages/realtime/src/documents/storage/writeStorageFileText.ts",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartToolStorageTransferFile.tsx",
       "packages/realtime/src/documents/storage/selectChatFile.ts",
@@ -67,6 +70,8 @@ Im Reiter **Dateien** kannst du auch UTF-8-Textdateien anlegen und einzelne Date
 
 Hänge eine über den Reiter **Dateien** hochgeladene Datei anschließend über **Vorhandene Datei auswählen** an die gewünschte Nachricht an oder nenne ihren Pfad in der Aufgabe.
 
+Hat die Agentenrolle eine Dokumentenablage eingebunden, kann der Agent mit **Dokument schreiben** auch direkt im Gespräch speichern. Bitte ihn zum Beispiel, die Termine als iCalendar-Datei unter `/this_conversation/termine.ics` abzulegen. Öffne nach dem Speichern die Datei im Reiter **Dateien** und wähle **Original herunterladen**. Die [Regeln für Textdateien](../../app/documents/files.md#neue-datei-und-text-bearbeiten) gelten auch für Dateinamen ohne Endung.
+
 ## Bilder und Medien
 
 Für Fragen zu Bildinhalten braucht der Agent ein Modell mit Bildunterstützung. Prüfe diese Eigenschaft unter **Info → Modell**; die Arbeitsplatzadministration kann ein anderes Modell zuweisen.
@@ -77,7 +82,7 @@ Für Fragen zu Bildinhalten braucht der Agent ein Modell mit Bildunterstützung.
 
 Gesprächsdateien gehören zum jeweiligen Chat. Eine über die Agentenrolle eingebundene Dokumentenablage ist eine separate, gemeinsame Wissensquelle. Schreibaktionen in dieser Ablage können auch für andere Personen sichtbar werden; prüfe entsprechende [Freigaben](freigaben.md).
 
-Beim Schreiben durch den Agenten gelten die Freigabe der eingebundenen Ablage und deine eigenen Schreibrechte. Das Schreibwerkzeug legt Text- und Codedateien bis 1 MiB UTF-8 an oder ersetzt ihren gesamten Inhalt. Für HTML, XHTML, CSV und SVG braucht es den vollständigen Quelltext. Das Lesewerkzeug liefert bei diesen Formaten den extrahierten Text. Prüfe deshalb bei einer Freigabe besonders sorgfältig, ob der vorgeschlagene Inhalt vollständig ist.
+Beim Schreiben in eine eingebundene Ablage gelten deren Freigabe und deine eigenen Schreibrechte. Das Schreibwerkzeug legt Text- und Codedateien bis 1 MiB UTF-8 an oder ersetzt ihren gesamten Inhalt. Für HTML, XHTML, CSV und SVG braucht es den vollständigen Quelltext. Das Lesewerkzeug liefert bei diesen Formaten den extrahierten Text. Prüfe deshalb bei einer Freigabe besonders sorgfältig, ob der vorgeschlagene Inhalt vollständig ist.
 
 Extrahiertes Markdown und Transkripte sind für das Schreibwerkzeug schreibgeschützt. Laufende Dateiverarbeitung blockiert konkurrierendes Schreiben. Teilfehler beim Speichern verwenden dieselbe [Wiederherstellung wie der Editor](../../app/documents/files.md#neue-datei-und-text-bearbeiten). Scheitert nur das Einreihen zur Verarbeitung oder Indexierung, meldet das Werkzeug die bereits gespeicherte Datei. Der Agent kann denselben Text erneut speichern.
 
@@ -93,7 +98,7 @@ Beim Kopieren oder Verschieben durch den Agenten muss der Zielpfad den Dateiname
 - `platform_activity_file_upload`: Datei bis 1 MiB als Base64 hochladen und verarbeiten. Mindeststufe: **Benutzer:in**.
 - `platform_activity_file_upload_url`: Uploadadresse für größere Dateien erhalten. Mindeststufe: **Benutzer:in**.
 - `platform_file_read` liefert ab **Benutzer:in** mit Leserechten den verfügbaren Text oder das Transkript. `platform_file_download` liefert mit denselben Rechten eine 60 Sekunden gültige Adresse für das Original.
-- `platform_activity_file_write` speichert ab **Benutzer:in** mit Schreibzugriff auf die Aktivität Text- und Codeoriginale bis 1 MiB UTF-8. Übergib bei Änderungen den bisherigen Quelltext als `expectedText`. Für HTML, XHTML, CSV und SVG benötigst du dafür das Original. Für eine gemeinsame Ablage verwende `platform_file_write` ab **Bearbeiter:in** mit Schreibrechten.
+- `platform_activity_file_write` speichert ab **Benutzer:in** mit Schreibzugriff auf die Aktivität Text- und Codeoriginale bis 1 MiB UTF-8. Verwende zum Anlegen `createIfMissing: true`, bei Änderungen den bisherigen Quelltext als `expectedText`. Für HTML, XHTML, CSV und SVG benötigst du dafür das Original. Für eine gemeinsame Ablage verwende `platform_file_write` ab **Bearbeiter:in** mit Schreibrechten.
 - `platform_activity_transcription_segment_update` korrigiert oder prüft ab **Benutzer:in** mit Schreibzugriff einen einzelnen Abschnitt der Aktivitätsdatei. Die interaktive Dateiansicht und der Mediaplayer laufen im Browser.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).

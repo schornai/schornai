@@ -8,7 +8,7 @@ meta:
   role_scope: "Arbeitsplatz der HTML-Seite und Arbeitsplatz jeder verwendeten Ressource"
   prerequisites: "Angemeldetes Konto, HTML-Datei und schornai-manifest.json im selben Ordner. Für Live-Änderungen und Dateiverarbeitung muss der Realtime-Dienst erreichbar sein."
   status: "verfügbar"
-  last_verified: "2026-12-21"
+  last_verified: "2026-12-24"
   source_files:
     - "apps/web/app/_components/StorageHtmlFrame.tsx"
     - "apps/web/app/_components/StorageHtmlSdkApproval.tsx"
@@ -24,6 +24,7 @@ meta:
     - "apps/web/lib/htmlSdk/path.ts"
     - "apps/web/lib/htmlSdk/tables.ts"
     - "apps/web/lib/htmlSdk/files.ts"
+    - "packages/realtime/src/documents/storage/writeStorageFileText.ts"
     - "apps/web/lib/htmlSdk/profile.ts"
     - "apps/web/lib/htmlSdk/renewal.ts"
     - "apps/web/lib/htmlSdk/log.ts"
@@ -253,6 +254,8 @@ Mit `const files = window.schornai.files("clips")` beginnen alle Pfade im Ordner
 | `await files.update(path, { base64, mimeType, expectedUpdatedAtISO })` | Ersetzt eine Binärdatei. Verwende den Zeitstempel `updatedAtISO` aus `list()` für die Konfliktprüfung.                                        |
 | `await files.delete(path)`                                             | Verschiebt eine Datei in den [Papierkorb](files.md#dateien-aus-dem-papierkorb-zurückholen) oder entfernt einen leeren Unterordner.            |
 | `await files.subscribe(callback)`                                      | Liefert eine Funktion zum Beenden des Abonnements.                                                                                            |
+
+Verwende `text` auch für [UTF-8-Textdateien mit unbekannter oder fehlender Endung](files.md#neue-datei-und-text-bearbeiten), etwa `termine.ics` oder `LICENSE`. Für Binärdateien verwende `base64`.
 
 Anlegen, Ändern und Löschen liefern `{ path }`. Enthält die Antwort zusätzlich `indexQueued: false`, ist die Datei gespeichert. Starte die fehlende Verarbeitung in der Dateiansicht mit **Erneut verarbeiten**. Bei einem Konflikt lies den aktuellen Stand erneut und prüfe deine Änderung. Das SDK darf `schornai-manifest.json` weder schreiben noch löschen.
 

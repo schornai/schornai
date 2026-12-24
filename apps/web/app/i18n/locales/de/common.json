@@ -249,7 +249,8 @@
       "labelName": "Dateiname",
       "labelCreate": "Datei anlegen",
       "labelCancel": "Abbrechen",
-      "errorCreate": "Die Datei konnte nicht angelegt werden. Prüfe den Namen und deine Schreibrechte."
+      "errorCreate": "Die Datei konnte nicht angelegt werden. Prüfe den Namen und deine Schreibrechte.",
+      "errorBinary": "Dieses Format lässt sich nicht als Textdatei anlegen. Wähle dafür „Datei hochladen“."
     },
     "StorageFileActions": {
       "labelHistory": "Versionsverlauf",

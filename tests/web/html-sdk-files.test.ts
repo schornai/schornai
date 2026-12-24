@@ -315,6 +315,27 @@ it("creates under the scoped lease, never overwrites on create and enqueues text
   expect(io.file).toHaveBeenCalledOnce();
 });
 
+it("accepts new text formats and requires expectedText only for verified originals", async () => {
+  const { call, entries } = setup();
+  io.file.mockImplementationOnce(async (blob, path) => {
+    entries.set(path, blob);
+    return { file: true, path };
+  });
+  await call("create", "calendar.ics", { text: note });
+  expect(await call("read", "calendar.ics")).toBe(note);
+  expect(io.addTask).toHaveBeenCalledWith(
+    {},
+    expect.objectContaining({ type: "process-file" }),
+  );
+  const binary = { base64: "YQ==", expectedUpdatedAtISO: updated };
+  await expect(call("update", "calendar.ics", binary)).rejects.toThrow(
+    "EXPECTED_TEXT_REQUIRED",
+  );
+  expect(io.stage).not.toHaveBeenCalled();
+  entries.set("shared/data.custom", new Blob([new Uint8Array([0xff])]));
+  await call("update", "data.custom", binary);
+  expect(io.stage).toHaveBeenCalledOnce();
+});
 it("reports a completed save even when indexing could not be queued", async () => {
   const { call } = setup();
   io.addTask.mockImplementation(() => {

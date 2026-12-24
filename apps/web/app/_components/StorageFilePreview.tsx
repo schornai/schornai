@@ -33,7 +33,7 @@ import {
 } from "@schornio/aibox-package-ui/components/tabs";
 import {
   getFileCategory,
-  isTextFile,
+  canStoreText,
 } from "@schornio/aibox-package-utils/getFileTypeLabel";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@schornio/aibox-package-ui/components/button";
@@ -84,6 +84,9 @@ export function StorageFilePreview(props: Props) {
         <div className="flex justify-end">
           <StorageFileActions
             file={fileObject}
+            hasTextSource={
+              fileContent?.type === "markdown" && canStoreText(fileObject.path)
+            }
             storage={storage}
             canWrite={props.canWrite}
             navigateAfterChange
@@ -219,7 +222,7 @@ function FileTabs({
     /^(audio|video)\//i.test(file.type);
   const markdown = /\.(?:md|mdx|markdown)$/i.test(file.path);
   const preview = html || image || media || markdown;
-  const hasSource = isTextFile(file.path) && source !== undefined;
+  const hasSource = source !== undefined && canStoreText(file.path);
   const history = !!canWrite && storage.type === "documentRepository";
   const urlTab = params.get("tab") ?? params.get("view");
   // The address bar changes immediately, while Next updates useSearchParams

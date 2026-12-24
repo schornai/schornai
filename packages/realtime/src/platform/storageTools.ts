@@ -310,7 +310,7 @@ export function addStorageTools(
   );
   add(
     "platform_file_write",
-    `Create or update a text or code original in authorized storage (up to 1 MiB UTF-8). For updates pass the previous source as expectedText to detect conflicts. For HTML, SVG and CSV obtain source with platform_file_download. Extracted Markdown and transcripts are read-only here. Saves history and queues processing and indexing. ${documentLinkHint}`,
+    `Create or update a text or code original in authorized storage (up to 1 MiB UTF-8). Text files may have unknown extensions or no extension. Existing files of these types must contain UTF-8 text up to 1 MiB. For updates pass the previous source as expectedText to detect conflicts. For HTML, SVG and CSV obtain source with platform_file_download. Extracted Markdown and transcripts are read-only here. Saves history and queues processing and indexing. ${documentLinkHint}`,
     "editor",
     false,
     file.extend({

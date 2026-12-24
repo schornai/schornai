@@ -230,7 +230,10 @@ const categoryAudio = new Set(FILE_CATEGORY_AUDIO);
 const categoryVideo = new Set(FILE_CATEGORY_VIDEO);
 
 export function getFileCategory(path: string, mimeType?: string) {
-  const extension = path.split(".").pop()?.toLowerCase();
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  const extension = name.includes(".")
+    ? name.split(".").pop()?.toLowerCase()
+    : undefined;
 
   if (extension) {
     // Both camera recordings and audio-only browser recordings use WebM.
@@ -273,13 +276,26 @@ export function getFileCategory(path: string, mimeType?: string) {
   return "unknown" as const;
 }
 
-/** Editable originals. HTML, SVG and CSV additionally have a read-only extract. */
+/** Known text formats. HTML, SVG and CSV additionally have a read-only extract. */
 export function isTextFile(path: string) {
   const category = getFileCategory(path);
   return (
     category === "plain-text" ||
     category === "code" ||
     /\.(csv|svg)$/i.test(path)
+  );
+}
+
+// Binary formats without a preview or extraction category.
+const binaryExtension =
+  /\.(?:7z|apk|bin|br|bz2?|cab|class|db|deb|dll|dmg|dylib|ear|exe|gz|iso|jar|lz4|msi|o|otf|parquet|pkl|pyc|rar|rpm|so|sqlite3?|tar|tgz|ttf|war|wasm|woff2?|xz|zip|zst)$/i;
+
+/** Path eligibility only. Existing files of an unknown type require a byte check. */
+export function canStoreText(path: string) {
+  if (!path || path.endsWith("/")) return false;
+  return (
+    isTextFile(path) ||
+    (getFileCategory(path) === "unknown" && !binaryExtension.test(path))
   );
 }
 

@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Zugriff auf die Ablage. Für Uploads, Änderungen, Versionsverlauf und Papierkorb brauchst du Schreibrechte, für den Vergleich zwei gespeicherte Stände derselben Datei."
   status: "verfügbar"
-  last_verified: "2026-12-21"
+  last_verified: "2026-12-24"
   source_files:
     [
       "apps/realtime/src/processFile/readFileContent.ts",
@@ -61,9 +61,13 @@ meta:
       "apps/web/app/_components/StorageMediaPreview.tsx",
       "apps/web/app/_components/transcription/StorageFilePreviewTranscription.tsx",
       "packages/utils/src/getFileTypeLabel.ts",
+      "packages/database/src/storage/_utils/textSource.ts",
       "packages/database/src/storage/getDocumentContent.ts",
       "apps/realtime/src/processFile/worker.ts",
       "apps/web/app/_components/StorageFileEditor.tsx",
+      "apps/web/app/_components/StorageDialogCreateTextFile.tsx",
+      "apps/web/app/_actions/storageCreateTextFile.ts",
+      "packages/database/src/storage/createTextFile.ts",
       "apps/web/app/_actions/storageUpdateFileText.ts",
       "apps/web/app/_components/StorageFilePreviewMarkdown.tsx",
       "apps/web/lib/storageDownloadResponse.ts",
@@ -141,7 +145,7 @@ Auf breiten Bildschirmen kannst du Texte in zwei Breiten anzeigen. **Lesebreite*
 | Bilder                                             | **Vorschau** zeigt das Bild, sofern der Browser das Format unterstützt. **Text für KI** zeigt den von Apache Tika erkannten Text, falls vorhanden. Bei SVG gibt es zusätzlich **Quelltext**.                                                                                                           |
 | Audio und Video                                    | **Vorschau** spielt die Aufnahme ab. Bei reinen Audiodateien, auch WebM-Aufnahmen ohne Bild, erscheint während der Wiedergabe ein Frequenzspektrum, sofern der Browser es unterstützt. Unter **Transkription** kannst du [einzelne Abschnitte prüfen und korrigieren](../transcribe/transkription.md). |
 
-**Text für KI** ist schreibgeschützt. Bei HTML, XHTML, CSV, SVG und anderen Formaten mit Textextraktion kann dieser Inhalt vom Original abweichen. Warte gegebenenfalls das Ende der Verarbeitung ab und wähle **Neu laden**. Für eine Transkription brauchst du einen zugeordneten Transkriptor. Bei einem unbekannten Dateiformat kannst du das Original in ein unterstütztes Format wie UTF-8-Text exportieren und erneut hochladen.
+**Text für KI** ist schreibgeschützt. Bei HTML, XHTML, CSV, SVG und anderen Formaten mit Textextraktion kann dieser Inhalt vom Original abweichen. Warte gegebenenfalls das Ende der Verarbeitung ab und wähle **Neu laden**. Für eine Transkription brauchst du einen zugeordneten Transkriptor. Fehlt bei einer unbekannten Dateiendung der Reiter **Quelltext**, prüfe die [Voraussetzungen für Textdateien](#neue-datei-und-text-bearbeiten).
 
 ### HTML-Seiten und Startdateien
 
@@ -176,7 +180,11 @@ Klicke in der Vorschau auf den Link und prüfe den Zielpfad im Dialog der App. M
 
 ## Neue Datei und Text bearbeiten
 
-Wähle **Optionen → Neu → Neue Datei** und gib einen freien Dateinamen ein. Bei einer erkannten Text- oder Codedatei öffnet die App den Reiter **Quelltext** der leeren Datei. Bei anderen Dateitypen bleibst du im Ordner. Pfadzeichen und reservierte interne Namen sind unzulässig.
+Wähle **Optionen → Neu → Neue Datei** und gib einen freien Dateinamen ein. Die App öffnet die leere Textdatei im Reiter **Quelltext**. Pfadzeichen und reservierte interne Namen sind unzulässig.
+
+Du kannst Textdateien auch mit unbekannter Endung wie `termine.ics` oder ganz ohne Endung wie `LICENSE` anlegen. Die App speichert sie als UTF-8-Text und behält den Dateinamen beim Download bei. Für bekannte Binärformate wie PDF, PNG oder ZIP verwende **Datei hochladen**.
+
+Bei unbekannter oder fehlender Endung prüft die App den vorhandenen Inhalt. Du kannst ihn als Text öffnen und ersetzen, wenn die Datei höchstens 1 MiB groß ist und gültigen UTF-8-Text ohne binäre Steuerzeichen enthält. Erkennt die App am MIME-Typ ein Binärformat wie PDF, bleibt das Original nur zum Herunterladen verfügbar. Bei einem allgemeinen MIME-Typ wie `application/octet-stream` entscheidet der Inhalt.
 
 1. Öffne eine Datei und wähle **Quelltext**. Über einen Dateilink mit `?view=source` gelangst du direkt dorthin. Ältere Links mit `?view=edit` funktionieren ebenfalls.
 2. Mit Schreibrechten kannst du das Original im Editor ändern. Das gilt auch für HTML, XHTML, CSV und SVG. Mit Leserechten kannst du den Quelltext einsehen. Der Editor Monaco hebt mit Shiki die Syntax unterstützter Sprachen hervor. Falls der Editor nicht lädt, steht ein einfaches Textfeld zur Verfügung.

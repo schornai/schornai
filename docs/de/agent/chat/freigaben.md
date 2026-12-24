@@ -8,7 +8,7 @@ meta:
   role_scope: "Gespräch und Zielressource"
   prerequisites: "Für die Anzeige einer Freigabe: ein Werkzeug mit aktivierter Bestätigung in der Agentenrolle."
   status: "verfügbar"
-  last_verified: "2026-12-21"
+  last_verified: "2026-12-24"
   source_files:
     [
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApproval.tsx",
@@ -23,6 +23,7 @@ meta:
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatComposeMessageContext.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatCancelGeneration.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApprovalStorageWriteFile.tsx",
+      "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartToolStorageWriteFile.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApprovalStorageTransferFile.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartToolStorageTransferFile.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartToolWebFetch.tsx",
@@ -63,6 +64,8 @@ Du brauchst mindestens die Rolle **Bearbeiter:in** im Arbeitsplatz der Datenbank
 Beim Schreiben ersetzt der Agent den gesamten Quelltext. Bei HTML, XHTML, CSV und SVG kann der gelesene Text vom Original abweichen. Kontrolliere über **Inhalt anzeigen**, ob der vorgeschlagene Inhalt die vollständige Datei enthält.
 
 Prüfe bei **Dokument speichern?** auch den Zielpfad. Eine gemeinsame Dokumentenablage ist ein anderer Speicherort als die Dateien dieses Chats. Ein leerer Inhalt kann eine leere Datei erzeugen oder vorhandenen Inhalt ersetzen.
+
+Klappe **Dokument schreiben** auf, um das Ergebnis zu prüfen. Nur nach erfolgreichem Schreiben siehst du **Dokument geschrieben** und den Link **Zum Dokument**. Bei **Abgelehnt** hat der Agent die Datei mit diesem Aufruf weder angelegt noch geändert.
 
 ## Dateien kopieren oder verschieben
 

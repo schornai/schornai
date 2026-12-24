@@ -1,6 +1,6 @@
 import {
   fileNeedsProcessing,
-  isTextFile,
+  canStoreText,
 } from "@schornio/aibox-package-utils/getFileTypeLabel";
 import type { SupabaseClient, SupabaseStorageAPI } from "../_shared/_types.ts";
 import type { UserClaims } from "../auth/_types.ts";
@@ -16,8 +16,11 @@ import { getFileTextBackup } from "./getFileTextBackup.ts";
 import { requireStorageAccess } from "./requireStorageAccess.ts";
 import { transcriptionToText } from "./transcriptionToText.ts";
 import { validateStoragePath } from "./validatePath.ts";
-
-const maxBytes = 1024 * 1024;
+import {
+  decodeTextSource,
+  hasBinaryMimeType,
+  MAX_TEXT_BYTES as maxBytes,
+} from "./_utils/textSource.ts";
 
 // Metadata allows early rejection. Bound the stream too in case an object was
 // replaced after the metadata lookup or its size was not reported.
@@ -30,12 +33,7 @@ async function downloadText(
   if (!info.data || info.error) return "unavailable" as const;
   if ((info.data.size ?? 0) > maxBytes) return "tooLarge" as const;
   const type = info.data.contentType ?? "";
-  if (
-    /^(?:audio\/|video\/|image\/(?!svg\+xml)|application\/(?:pdf|zip))/i.test(
-      type,
-    )
-  )
-    return "unavailable" as const;
+  if (hasBinaryMimeType(type)) return "unavailable" as const;
   const { data, error } = await bucket
     .download(key, undefined, { signal })
     .asStream();
@@ -89,7 +87,7 @@ export async function compareStorageVersions(
   });
   const file = validateStoragePath(path);
   if (fromId === toId) return { kind: "stale" };
-  const processing = isTextFile(file) ? "source" : fileNeedsProcessing(file);
+  const processing = canStoreText(file) ? "source" : fileNeedsProcessing(file);
   if (!processing) return { kind: "unavailable" };
   const suffix =
     processing === "source"
@@ -169,14 +167,7 @@ export async function compareStorageVersions(
   };
 
   const text = async (blob: Blob) => {
-    if (processing === "source") {
-      // Some legitimate source uploads lack a MIME type. Validate the bytes
-      // instead of trusting an extension or silently replacing malformed UTF-8.
-      const source = new TextDecoder("utf-8", { fatal: true }).decode(
-        await blob.arrayBuffer(),
-      );
-      return source.includes("\0") ? undefined : source;
-    }
+    if (processing === "source") return decodeTextSource(blob);
     const content = await readDocumentSidecar(blob, processing);
     return content?.type === "transcript"
       ? transcriptionToText(content)

@@ -119,7 +119,7 @@ function setup(path = "folder/hello.txt", suffix = "") {
   };
 }
 
-it.each(["html", "htm", "xhtml", "js", "md", "txt", "csv", "svg"])(
+it.each(["html", "htm", "xhtml", "js", "md", "txt", "csv", "svg", "ics"])(
   "reads %s originals using public handles, ignoring stale extracts",
   async (extension) => {
     const f = setup("folder/start." + extension);

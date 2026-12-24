@@ -151,10 +151,26 @@ it("keeps editing in the source tab and out of the options menu", async () => {
   expect(screen.queryByText("labelHistory")).toBeNull();
 });
 
+it("offers text operations for a verified original even without text MIME metadata", async () => {
+  render(
+    <StorageFileActions
+      file={{ ...file, path: "LICENSE", type: "application/octet-stream" }}
+      storage={storage}
+      hasTextSource
+      canWrite
+    />,
+  );
+  const trigger = screen.getByRole("button", { name: "labelActions" });
+  trigger.focus();
+  fireEvent.keyDown(trigger, { key: "ArrowDown" });
+  await screen.findByRole("menuitem", { name: "labelDownloadProcessed" });
+  expect(screen.getByRole("menuitem", { name: "labelProcess" })).toBeTruthy();
+});
 it("omits processed downloads and processing for an unsupported binary file", async () => {
   render(
     <StorageFileActions
-      file={{ ...file, path: "unknown.xyz" }}
+      file={{ ...file, path: "unknown.xyz", type: "text/plain" }}
+      hasTextSource={false}
       storage={storage}
       canWrite
     />,
@@ -251,6 +267,29 @@ const fill = () => {
     screen.getByRole("button", { name: "labelCreate" }).closest("form")!,
   );
 };
+it("offers upload for binary formats and accepts an unknown extension after correction", async () => {
+  const close = vi.fn();
+  render(
+    <StorageDialogCreateTextFile
+      storage={storage}
+      basePath=""
+      open
+      onOpenChange={close}
+    />,
+  );
+  const name = screen.getByLabelText("labelName");
+  const create = screen.getByRole("button", {
+    name: "labelCreate",
+  }) as HTMLButtonElement;
+  fireEvent.change(name, { target: { value: "report.PDF" } });
+  expect(screen.getByRole("alert").textContent).toBe("errorBinary");
+  expect(create.disabled).toBe(true);
+  fireEvent.submit(create.closest("form")!);
+  expect(client.execute).not.toHaveBeenCalled();
+  fireEvent.change(name, { target: { value: "events.ics" } });
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(create.disabled).toBe(false);
+});
 it("creates a text file and closes only after successful saving", async () => {
   const close = vi.fn();
   client.execute.mockResolvedValue({ data: { file, processing: "queued" } });
@@ -290,7 +329,7 @@ it("retains filename and content after validation or server failure", async () =
   expect(screen.getByDisplayValue("new.txt")).toBeTruthy();
   expect(close).not.toHaveBeenCalled();
 });
-it("leaves unknown extensions in the folder without opening an editor", async () => {
+it("opens a newly created text file with an unfamiliar extension in the editor", async () => {
   client.execute.mockResolvedValue({
     data: { file: { ...file, name: "new.weird", path: "new.weird" } },
   });
@@ -305,7 +344,9 @@ it("leaves unknown extensions in the folder without opening an editor", async ()
   );
   fill();
   await waitFor(() => expect(close).toHaveBeenCalledWith(false));
-  expect(client.push).not.toHaveBeenCalled();
+  expect(client.push).toHaveBeenCalledWith(
+    "/app/documents/repo/files/new.weird?view=source",
+  );
 });
 it("does not save on cancel and disables submission while pending", () => {
   const close = vi.fn();

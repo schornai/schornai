@@ -123,6 +123,9 @@ describe("text file creation", () => {
     ["page.htm", "text/html"],
     ["drawing.svg", "image/svg+xml"],
     ["table.csv", "text/csv"],
+    ["events.ics", "text/plain;charset=utf-8"],
+    ["my.unknown", "text/plain;charset=utf-8"],
+    ["LICENSE", "text/plain;charset=utf-8"],
   ])("stores %s with its source MIME type", async (name, type) => {
     const { session, objects } = fixture();
     await createTextFile({ basePath: "", name, content: "" }, session);
@@ -141,12 +144,12 @@ describe("text file creation", () => {
   ])("rejects unsafe name %s", (name) =>
     expect(() => validateFileName(name)).toThrow(),
   );
-  it("accepts arbitrary extensions but rejects missing folders and overlong content", async () => {
+  it("rejects known binary extensions, missing folders and overlong content", async () => {
     const { session, api } = fixture();
-    await expect(
-      createTextFile({ basePath: "", name: "a.exe", content: "" }, session),
-    ).resolves.toMatchObject({ name: "a.exe" });
-    api.upload.mockClear();
+    for (const name of ["a.exe", "data.ZIP", "image.png", "contract.pdf"])
+      await expect(
+        createTextFile({ basePath: "", name, content: "" }, session),
+      ).rejects.toThrow("UNSUPPORTED_NEW_TEXT_FILE");
     await expect(
       createTextFile(
         { basePath: "missing", name: "a.txt", content: "" },
