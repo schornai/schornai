@@ -704,6 +704,23 @@ describe("typed records", () => {
       expect.objectContaining({ p_values: { [columnId]: valid } }),
     );
   });
+  it("notifies only after acquiring or releasing a lease, never on renewals or denied writes", async () => {
+    const { options, rpc } = setup();
+    const notify = vi.fn();
+    options.notifyDatabaseChange = notify;
+    await lockRow(row, options);
+    expect(notify).toHaveBeenCalledExactlyOnceWith(databaseId);
+    expect(rpc).toHaveBeenCalledBefore(notify);
+    await lockRow({ ...row, lockToken }, options);
+    expect(notify).toHaveBeenCalledTimes(1);
+    await releaseRow({ ...row, lockToken }, options);
+    expect(notify.mock.calls).toEqual([[databaseId], [databaseId]]);
+    rpc.mockResolvedValue({ error: { message: "DATABASE_ROW_LOCKED" } });
+    await expect(deleteRow(row, options)).rejects.toThrow(
+      "DATABASE_ROW_LOCKED",
+    );
+    expect(notify).toHaveBeenCalledTimes(2);
+  });
   it("applies defaults only on insert, preserves explicit clearing, and renews or releases only the edit token", async () => {
     const { options, rpc, tables } = setup([
       { ...title, type: "number", defaultValue: 0 },

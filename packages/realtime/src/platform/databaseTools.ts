@@ -29,6 +29,7 @@ import { downloadDatabaseAttachmentChunk } from "@schornio/aibox-database/databa
 import { getDatabase } from "@schornio/aibox-database/database/getDatabase";
 import { getDatabaseChanges } from "@schornio/aibox-database/database/getDatabaseChanges";
 import { getDatabases } from "@schornio/aibox-database/database/getDatabases";
+import { notifyDatabaseChange } from "../documents/database/notifyDatabaseChange.ts";
 import { saveColumn } from "@schornio/aibox-database/database/saveColumn";
 import { saveDatabase } from "@schornio/aibox-database/database/saveDatabase";
 import { setTableRowAccess } from "@schornio/aibox-database/database/setTableRowAccess";
@@ -57,6 +58,7 @@ export function addDatabaseTools(
   context: PlatformContext,
   { add }: ReturnType<typeof platformRegistry>,
 ) {
+  const writeOptions = () => ({ ...context, notifyDatabaseChange });
   add(
     "platform_databases_list",
     "List accessible workspace databases. For links, use each database's root-relative appUrl unchanged.",
@@ -113,7 +115,7 @@ export function addDatabaseTools(
     "editor",
     false,
     undo,
-    (input) => undoDatabaseChange({ ...input, scope: "rows" }, context),
+    (input) => undoDatabaseChange({ ...input, scope: "rows" }, writeOptions()),
   );
   add(
     "platform_database_column_undo",
@@ -121,7 +123,8 @@ export function addDatabaseTools(
     "workspace",
     false,
     undo,
-    (input) => undoDatabaseChange({ ...input, scope: "columns" }, context),
+    (input) =>
+      undoDatabaseChange({ ...input, scope: "columns" }, writeOptions()),
   );
 
   // Lock tokens belong to the editing session in the grid. Tool mutations
@@ -132,7 +135,7 @@ export function addDatabaseTools(
     "editor",
     false,
     addRowSchema,
-    (input) => rowResult(input, addRow(input, context)),
+    (input) => rowResult(input, addRow(input, writeOptions())),
   );
   add(
     "platform_database_row_update",
@@ -140,7 +143,7 @@ export function addDatabaseTools(
     "editor",
     false,
     updateRowSchema.omit({ lockToken: true }),
-    (input) => rowResult(input, updateRow(input, context)),
+    (input) => rowResult(input, updateRow(input, writeOptions())),
   );
   add(
     "platform_database_row_delete",
@@ -148,7 +151,7 @@ export function addDatabaseTools(
     "editor",
     false,
     deleteRowSchema,
-    (input) => rowResult(input, deleteRow(input, context)),
+    (input) => rowResult(input, deleteRow(input, writeOptions())),
   );
 
   add(
@@ -158,7 +161,7 @@ export function addDatabaseTools(
     false,
     saveDatabaseSchema,
     async (input) => {
-      const { id } = await saveDatabase(input, context);
+      const { id } = await saveDatabase(input, writeOptions());
       return { appUrl: databaseAppPath(id), id };
     },
   );
@@ -168,7 +171,7 @@ export function addDatabaseTools(
     "workspace",
     false,
     deleteDatabaseSchema,
-    (input) => deleteDatabase(input, context),
+    (input) => deleteDatabase(input, writeOptions()),
   );
   add(
     "platform_database_table_add",
@@ -177,7 +180,7 @@ export function addDatabaseTools(
     false,
     addTableSchema,
     async (input) => {
-      const { id } = await addTable(input, context);
+      const { id } = await addTable(input, writeOptions());
       return { appUrl: databaseAppPath(input.databaseId, id), id };
     },
   );
@@ -187,7 +190,7 @@ export function addDatabaseTools(
     "workspace",
     false,
     setTableRowAccessSchema,
-    (input) => rowResult(input, setTableRowAccess(input, context)),
+    (input) => rowResult(input, setTableRowAccess(input, writeOptions())),
   );
   add(
     "platform_database_column_save",
@@ -204,7 +207,7 @@ export function addDatabaseTools(
               ? { currency: "EUR", fixedDecimals: 2, ...column }
               : column,
         },
-        context,
+        writeOptions(),
       ),
   );
   add(
@@ -213,7 +216,7 @@ export function addDatabaseTools(
     "workspace",
     false,
     deleteColumnSchema,
-    (input) => deleteColumn(input, context),
+    (input) => deleteColumn(input, writeOptions()),
   );
 
   add(

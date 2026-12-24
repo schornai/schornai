@@ -34,5 +34,6 @@ export async function setTableRowAccess(
   if (!rowAccess) query.is("row_access", null);
   const { data, error } = await query.select("id").single();
   if (error || !data) throw new Error("DATABASE_SAVE_FAILED");
+  await options.notifyDatabaseChange?.(databaseId);
   return data;
 }

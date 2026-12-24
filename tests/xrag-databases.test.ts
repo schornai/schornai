@@ -308,9 +308,10 @@ it.each([
     );
     expect(JSON.stringify(preview)).not.toContain("Arrival");
     expect(backend.jobs.size).toBe(0);
+    const notifyDatabaseChange = vi.fn();
     const result = await importXRAGTransfer(
       { ...input, source: { ...input.source, digest: preview.digest } },
-      options,
+      { ...options, notifyDatabaseChange },
     );
     expect(result.documentFileCount).toBe(0);
     const plan = [...backend.jobs.values()][0].plan;
@@ -318,6 +319,7 @@ it.each([
     const dbEntry = plan.entries.find((item: any) => item.kind === "database");
     const local = importedResourceId("copy", "database", "films");
     expect(dbEntry.localId).toBe(local);
+    expect(notifyDatabaseChange).toHaveBeenCalledExactlyOnceWith(local);
     const [films, shows] = dbEntry.config.tables;
     expect(films.ownRowsOnly).toBe(ownRowsOnly);
     expect(films.editorsReadOnly).toBe(editorsReadOnly);
@@ -532,14 +534,13 @@ it("bounds the table and attachment sizes before preparing the transfer", () => 
     );
 });
 
-it("rechecks the combined table size of a prepared collection before reading cells or staging attachments", async () => {
+function preparedDatabases(tableBytes: number) {
   const { backend, options } = destination();
   const uploadId = uuid();
   const source = {
     path: userId + "/" + uploadId + "/package.tar",
     digest: "a".repeat(64),
   };
-  const tableBytes = maxTableBytes / 2 + 1;
   backend.prepared.set(uploadId, {
     id: uploadId,
     user_id: userId,
@@ -565,19 +566,41 @@ it("rechecks the combined table size of a prepared collection before reading cel
       ],
     })),
   });
+  return {
+    backend,
+    options,
+    input: { source, target: { workspaceId: "copy" }, confirmedRevisions: {} },
+  };
+}
+
+it("rechecks the combined table size of a prepared collection before reading cells or staging attachments", async () => {
+  const { backend, options, input } = preparedDatabases(maxTableBytes / 2 + 1);
+  const notifyDatabaseChange = vi.fn();
   await expect(
-    importXRAGTransfer(
-      {
-        source,
-        target: { workspaceId: "copy" },
-        confirmedRevisions: {},
-      },
-      options,
-    ),
+    importXRAGTransfer(input, { ...options, notifyDatabaseChange }),
   ).rejects.toThrow("XRAG_COLLECTION_LIMIT");
+  expect(notifyDatabaseChange).not.toHaveBeenCalled();
   expect(backend.upload).not.toHaveBeenCalled();
   expect(backend.client.from).not.toHaveBeenCalledWith("database_attachments");
   expect([...backend.jobs.values()][0].state).toBe("rolled_back");
+});
+
+it("notifies once for multiple imported databases after confirming a lost commit response", async () => {
+  const payload = Buffer.from("[]");
+  const { backend, options, input } = preparedDatabases(payload.length);
+  for (const id of ["b", "c"])
+    backend.objects.set("xrag-prepared/" + id, payload);
+  backend.failCommit("after");
+  const notifyDatabaseChange = vi.fn();
+  const result = await importXRAGTransfer(input, {
+    ...options,
+    notifyDatabaseChange,
+  });
+  expect(result.imported.map(({ kind }) => kind)).toEqual([
+    "database",
+    "database",
+  ]);
+  expect(notifyDatabaseChange).toHaveBeenCalledExactlyOnceWith();
 });
 
 it("checks the portable JSON budget before streaming a database's attachments", async () => {

@@ -46,6 +46,7 @@ import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
 import { DatabaseGrid } from "./DatabaseGrid";
 import { DatabaseHistory } from "./DatabaseHistory";
+import { DatabaseLoadState } from "./DatabaseLoadState";
 import { DatabaseRevisionRoom } from "@/lib/DatabaseRevisionRoom";
 import { DatabaseTableAccessFields } from "./DatabaseTableAccessFields";
 import { Input } from "@schornio/aibox-package-ui/components/input";
@@ -139,6 +140,15 @@ function NewTable({
   );
 }
 
+function PendingTable({ retry }: { retry: () => void }) {
+  const [timedOut, setTimedOut] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setTimedOut(true), 10_000);
+    return () => clearTimeout(timer);
+  }, []);
+  return <DatabaseLoadState onRetry={timedOut ? retry : undefined} />;
+}
+
 export function DatabaseView({
   database,
   revision,
@@ -162,6 +172,7 @@ export function DatabaseView({
     database.tables.find(({ id }) => id === tableId) ?? database.tables[0];
   const router = useRouter();
   const [current, setCurrent] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const visible = !revision || current === revision;
   const refresh = useEffectEvent(() => router.refresh());
   useEffect(() => {
@@ -208,15 +219,21 @@ export function DatabaseView({
     <>
       {revision && (
         <DatabaseRevisionRoom
+          key={attempt}
           databaseId={database.id}
           onRevision={setCurrent}
           onDenied={discardDrafts}
         />
       )}
       {!visible && (
-        <p role="status" className="text-muted-foreground text-center text-sm">
-          {t("descriptionConnecting")}
-        </p>
+        <PendingTable
+          key={`pending-${attempt}`}
+          retry={() => {
+            setCurrent(null);
+            setAttempt((value) => value + 1);
+            router.refresh();
+          }}
+        />
       )}
       {visible && (
         <HeaderMain appColor={database.color}>

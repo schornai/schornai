@@ -1,5 +1,5 @@
 import type { Extension } from "@hocuspocus/server";
-import { parseDatabaseDocumentName } from "@schornio/aibox-database/database/_realtime";
+import { databaseChangesRoom } from "../documents/database/_protocol.ts";
 import { timingSafeEqual } from "node:crypto";
 
 export type UserDocumentAuthorization = {
@@ -16,6 +16,7 @@ export type AuthenticationContext = {
     timer?: ReturnType<typeof setTimeout>;
     expiryTimer?: ReturnType<typeof setTimeout>;
     closed?: boolean;
+    onRevalidate?: () => Promise<void>;
   };
 };
 
@@ -60,10 +61,10 @@ export function createRealtimeAuthentication({
         ["artifactCatalog", "services"].includes(documentName)
       ) {
         return {
-          permission: "read" as const,
           expiresAt: Infinity,
-          worker: false,
+          permission: "read" as const,
           serviceId: machine[1]!.toLowerCase(),
+          worker: false,
         };
       }
       throw unauthorized();
@@ -73,12 +74,16 @@ export function createRealtimeAuthentication({
       timingSafeEqual(incoming, expectedWorkerToken)
     ) {
       return {
-        permission: "read_write" as const,
         expiresAt: Infinity,
+        permission: "read_write" as const,
         worker: true,
       };
     }
-    if (!token.startsWith("User ") || /\s/.test(token.slice(5)))
+    if (
+      documentName === databaseChangesRoom ||
+      !token.startsWith("User ") ||
+      /\s/.test(token.slice(5))
+    )
       throw unauthorized();
     const result = await authorizeUser(token.slice(5), documentName).catch(
       () => undefined,
@@ -93,22 +98,18 @@ export function createRealtimeAuthentication({
   }
 
   return {
-    async onAuthenticate({ token, documentName, connectionConfig }) {
-      connectionConfig.readOnly = true;
-      const result = await authenticate(token, documentName);
-      connectionConfig.readOnly = result.permission !== "read_write";
-      return {
-        authorization: {
-          token,
-          worker: result.worker,
-          expiresAt: result.expiresAt,
-          serviceId: "serviceId" in result ? result.serviceId : undefined,
-        },
-      } satisfies AuthenticationContext;
+    beforeHandleMessage({ context }) {
+      if (
+        !context.authorization ||
+        context.authorization.expiresAt <= Date.now()
+      )
+        return Promise.reject(unauthorized());
+      return Promise.resolve();
     },
-    async connected({ context, connection, documentName }) {
+    connected({ context, connection, documentName }) {
       const authorization = context.authorization;
-      if (authorization.worker || authorization.serviceId) return;
+      if (authorization.worker || authorization.serviceId)
+        return Promise.resolve();
       // Keep expiry independent of network revalidation, which can stall.
       authorization.expiryTimer = setTimeout(
         () => {
@@ -120,50 +121,53 @@ export function createRealtimeAuthentication({
         ),
       );
       authorization.expiryTimer.unref();
-      // Database rooms receive live role/session invalidations. Their
-      // connection also has a separate session deadline and fails closed on
-      // feed loss, so no additional periodic authorization read is needed.
-      if (parseDatabaseDocumentName(documentName)) return;
+      const revalidate = async () => {
+        try {
+          const result = await authenticate(authorization.token, documentName);
+          if (authorization.closed) return;
+          authorization.expiresAt = result.expiresAt;
+          connection.readOnly = result.permission !== "read_write";
+          await authorization.onRevalidate?.();
+          if (!authorization.closed) schedule();
+        } catch {
+          connection.close({ code: 4401, reason: "Unauthorized" });
+        }
+      };
       const schedule = () => {
         // Bound revoked-account/ACL exposure, and disconnect at JWT expiry even
         // when the client only listens and never sends another update.
         authorization.timer = setTimeout(
-          async () => {
-            try {
-              const result = await authenticate(
-                authorization.token,
-                documentName,
-              );
-              if (authorization.closed) return;
-              authorization.expiresAt = result.expiresAt;
-              connection.readOnly = result.permission !== "read_write";
-              schedule();
-            } catch {
-              connection.close({ code: 4401, reason: "Unauthorized" });
-            }
-          },
+          () => void revalidate(),
           Math.max(1, Math.min(60_000, authorization.expiresAt - Date.now())),
         );
         authorization.timer.unref();
       };
       schedule();
+      return Promise.resolve();
     },
-    async beforeHandleMessage({ context }) {
-      if (
-        !context.authorization ||
-        context.authorization.expiresAt <= Date.now()
-      )
-        throw unauthorized();
+    async onAuthenticate({ token, documentName, connectionConfig }) {
+      connectionConfig.readOnly = true;
+      const result = await authenticate(token, documentName);
+      connectionConfig.readOnly = result.permission !== "read_write";
+      return {
+        authorization: {
+          expiresAt: result.expiresAt,
+          serviceId: "serviceId" in result ? result.serviceId : undefined,
+          token,
+          worker: result.worker,
+        },
+      } satisfies AuthenticationContext;
     },
-    async onTokenSync() {
-      // Reconnect to authenticate the refreshed token and update all connection
-      // permissions together, rather than retaining the old authorization.
-      throw unauthorized();
-    },
-    async onDisconnect({ context }) {
+    onDisconnect({ context }) {
       if (context.authorization) context.authorization.closed = true;
       clearTimeout(context.authorization?.timer);
       clearTimeout(context.authorization?.expiryTimer);
+      return Promise.resolve();
+    },
+    onTokenSync() {
+      // Reconnect to authenticate the refreshed token and update all connection
+      // permissions together, rather than retaining the old authorization.
+      return Promise.reject(unauthorized());
     },
   };
 }

@@ -1,8 +1,9 @@
+import { Database } from "@hocuspocus/extension-database";
+import type { SupabaseClient } from "@schornio/aibox-database/_shared/_types";
+import { databaseChangesRoom } from "../documents/database/_protocol.ts";
 import { parseAutomationRunsDocumentName } from "@schornio/aibox-database/automation/_realtime";
 import { parseDatabaseDocumentName } from "@schornio/aibox-database/database/_realtime";
 import { saveRealtimeDocument } from "@schornio/aibox-database/realtime/saveRealtimeDocument";
-import { Database } from "@hocuspocus/extension-database";
-import type { SupabaseClient } from "@schornio/aibox-database/_shared/_types";
 
 const postgresHexToUint8Array = (src: string) =>
   new Uint8Array(
@@ -12,7 +13,17 @@ const postgresHexToUint8Array = (src: string) =>
       .map((byte) => parseInt(byte, 16)),
   );
 
-// warum ist das in diesem ordner?
+function isEphemeral(documentName: string) {
+  return (
+    parseAutomationRunsDocumentName(documentName) ||
+    documentName === databaseChangesRoom ||
+    parseDatabaseDocumentName(documentName) ||
+    documentName.startsWith("storage___") ||
+    documentName.startsWith("model_do_stream__") ||
+    documentName.startsWith("embeddings__")
+  );
+}
+
 export function createSupabaseExtension({
   supabase,
 }: {
@@ -20,16 +31,7 @@ export function createSupabaseExtension({
 }) {
   return new Database({
     async fetch({ documentName }) {
-      //todo: is persistent document?
-      // jetzt nur mal für storage ... hardcoded
-      // (black,statt whitelist)
-      if (
-        parseAutomationRunsDocumentName(documentName) ||
-        parseDatabaseDocumentName(documentName) ||
-        documentName.startsWith("storage___") ||
-        documentName.startsWith("model_do_stream__") ||
-        documentName.startsWith("embeddings__")
-      ) {
+      if (isEphemeral(documentName)) {
         return null;
       }
 
@@ -59,6 +61,7 @@ export function createSupabaseExtension({
       // (black,statt whitelist)
       if (
         parseAutomationRunsDocumentName(documentName) ||
+        documentName === databaseChangesRoom ||
         parseDatabaseDocumentName(documentName) ||
         documentName.startsWith("storage___") ||
         documentName.startsWith("model_do_stream__") ||

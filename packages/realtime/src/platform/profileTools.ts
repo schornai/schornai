@@ -1,7 +1,7 @@
 import { listUserGrants } from "@schornio/aibox-database/platformMcp/listUserGrants";
+import { redeemPasswordResetKey } from "../documents/database/accessChanges.ts";
 import { revokeUserGrant } from "@schornio/aibox-database/platformMcp/revokeUserGrant";
 import { uploadAsset } from "@schornio/aibox-database/storage/uploadAsset";
-import { redeemPasswordResetKey } from "@schornio/aibox-database/user/redeemPasswordResetKey";
 import { preferencesSchema } from "@schornio/aibox-database/config/viewPreferences";
 import { z } from "zod";
 import type { PlatformContext, platformRegistry } from "./registry.ts";

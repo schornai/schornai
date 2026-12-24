@@ -10,9 +10,16 @@ import { database, query } from "../helpers/supabase";
 const io = vi.hoisted(() => ({
   auth: vi.fn(),
   client: vi.fn(),
+  notify: vi.fn(),
   service: vi.fn(),
   rpc: vi.fn(),
 }));
+vi.mock(
+  "@schornio/aibox-realtime/documents/database/notifyDatabaseChange",
+  () => ({
+    notifyDatabaseChange: io.notify,
+  }),
+);
 vi.mock("@/lib/platformMcp/getAuthorizationUser", () => ({
   getAuthorizationUser: io.auth,
 }));
@@ -121,6 +128,7 @@ it("returns only the requested page and omits editor metadata and other table ID
   db.visible_database_rows!.throwOnError.mockResolvedValueOnce({ data: [] });
   await expect(call("table.get", { rowId })).resolves.toBeNull();
   expect(io.rpc).not.toHaveBeenCalled();
+  expect(io.notify).not.toHaveBeenCalled();
 });
 
 it.each(["user", "editor"] as const)(
@@ -402,6 +410,11 @@ it("routes writes through the editor's row operations and respects locks", async
   await expect(call("table.update", { rowId, values })).rejects.toThrow(
     "DATABASE_ROW_LOCKED",
   );
+  expect(io.notify.mock.calls).toEqual([
+    [databaseId],
+    [databaseId],
+    [databaseId],
+  ]);
   expect(revalidatePath).toHaveBeenCalledTimes(3);
   expect(revalidatePath).toHaveBeenCalledWith(`/app/databases/${databaseId}`);
 });

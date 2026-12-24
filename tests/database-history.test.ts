@@ -460,6 +460,7 @@ describe("database change history", () => {
       activityId: crypto.randomUUID(),
       values: { [title.id]: "forged" },
     };
+    options.notifyDatabaseChange = vi.fn();
     await expect(undoDatabaseChange(forged, options)).resolves.toEqual({
       id: undoId,
     });
@@ -483,6 +484,9 @@ describe("database change history", () => {
     rpc.mockResolvedValue({ error: { message: "DATABASE_ROW_LOCKED" } });
     await expect(undoDatabaseChange(request, options)).rejects.toThrow(
       "DATABASE_ROW_LOCKED",
+    );
+    expect(options.notifyDatabaseChange).toHaveBeenCalledExactlyOnceWith(
+      target.databaseId,
     );
   });
 
@@ -532,6 +536,7 @@ describe("database change history", () => {
       [renamed, notes],
       { [title.id]: "M" },
     );
+    options.notifyDatabaseChange = vi.fn();
     rpc.mockResolvedValue({ data: undoId });
     await expect(undoDatabaseChange(undoColumns, options)).resolves.toEqual({
       id: undoId,
@@ -549,6 +554,9 @@ describe("database change history", () => {
     rpc.mockResolvedValue({ error: { message: "secret" } });
     await expect(undoDatabaseChange(undoColumns, options)).rejects.toThrow(
       "DATABASE_SAVE_FAILED",
+    );
+    expect(options.notifyDatabaseChange).toHaveBeenCalledExactlyOnceWith(
+      target.databaseId,
     );
   });
 

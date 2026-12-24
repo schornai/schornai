@@ -2,8 +2,11 @@ import {
   composeAccessMessage,
   parseAccessMessageTemplates,
 } from "@schornio/aibox-database/config/accessMessage";
+import {
+  deleteSSOProvider,
+  saveSSOAttributeMapping,
+} from "../documents/database/accessChanges.ts";
 import { createSSOSettings } from "@schornio/aibox-database/sso/createSSOSettings";
-import { saveSSOAttributeMapping } from "@schornio/aibox-database/sso/saveSSOAttributeMapping";
 import { samlMappingSchema } from "@schornio/aibox-database/sso/_schemas";
 import { ssoProviderInputSchema } from "@schornio/aibox-database/sso/_schemas";
 import { z } from "zod";
@@ -22,7 +25,6 @@ import { designPresets } from "@schornio/aibox-database/config/themeDesign";
 import { saveThemeSettings } from "@schornio/aibox-database/config/saveThemeSettings";
 import { getSystemConfig } from "@schornio/aibox-database/config/getSystemConfig";
 import { getSSOProvider } from "@schornio/aibox-database/sso/getSSOProvider";
-import { deleteSSOProvider } from "@schornio/aibox-database/sso/deleteSSOProvider";
 import { getSAMLMetadata } from "@schornio/aibox-database/sso/getSAMLMetadata";
 import { createUserWithResetKey } from "@schornio/aibox-database/user/createUserWithResetKey";
 import { reissuePasswordResetKey } from "@schornio/aibox-database/user/reissuePasswordResetKey";

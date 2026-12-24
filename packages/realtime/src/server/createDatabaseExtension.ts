@@ -3,11 +3,16 @@ import {
   DatabaseAccessDeniedError,
   getDatabaseVisibleRevision,
 } from "@schornio/aibox-database/database/getDatabaseVisibleRevision";
+import {
+  accessChanged,
+  databaseChangesRoom,
+} from "../documents/database/_protocol.ts";
 import type { AuthenticationContext } from "./createRealtimeAuthentication.ts";
 import type { SupabaseClient } from "@schornio/aibox-database/_shared/_types";
+import { getDatabaseNotificationVersion } from "@schornio/aibox-database/database/getDatabaseNotificationVersion";
 import { getDatabaseSessionDeadline } from "@schornio/aibox-database/database/getDatabaseSessionDeadline";
 import { parseDatabaseDocumentName } from "@schornio/aibox-database/database/_realtime";
-import { watchDatabases } from "@schornio/aibox-database/database/watchDatabases";
+import { z } from "zod";
 
 type Authorization = AuthenticationContext["authorization"];
 
@@ -17,6 +22,7 @@ function observe(
   connection: Connection<AuthenticationContext>,
   view: { databaseId: string; tableId?: string },
   supabase: SupabaseClient,
+  readVersion: () => Promise<string>,
 ) {
   const { authorization } = connection.context;
   let previous: string | undefined;
@@ -24,7 +30,7 @@ function observe(
   let pending = false;
   let checkSession = true;
   let closed = false;
-  let suspended = false;
+  let version: string | undefined;
   let deadline = Infinity;
   let expiry: ReturnType<typeof setTimeout> | undefined;
   let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -35,15 +41,9 @@ function observe(
     connection.sendStateless(value);
   }
 
-  function suspend() {
-    suspended = true;
-    pending = false;
-    checkSession = true;
-    send("unavailable");
-  }
-
   function close() {
     closed = true;
+    authorization.onRevalidate = undefined;
     clearTimeout(expiry);
     clearTimeout(timeout);
   }
@@ -60,7 +60,7 @@ function observe(
   }
 
   function outdated() {
-    return closed || authorization.closed || suspended || pending;
+    return closed || authorization.closed || pending;
   }
 
   function scheduleExpiry() {
@@ -112,84 +112,88 @@ function observe(
     }
     running = false;
   }
+  function invalidate(access: boolean) {
+    if (closed || authorization.closed) return;
+    if (access) checkSession = true;
+    pending = true;
+    if (!running) void check();
+  }
+
+  // Capture the baseline before the first projection. Changes through another
+  // server or outside the app are reconciled during normal room authorization.
+  // Losing the optimization must never prevent an authoritative user read.
+  async function reconcile(subscribe = false) {
+    const next = await readVersion().catch(() => undefined);
+    if (closed || authorization.closed) return;
+    const changed = !next || version !== next;
+    version = next;
+    if (subscribe) previous = undefined;
+    if (subscribe || changed || previous === "unavailable") invalidate(true);
+  }
+  authorization.onRevalidate = () => reconcile();
   return {
     close,
     databaseId: view.databaseId,
-    invalidate(access: boolean, subscribe = false) {
-      suspended = false;
-      if (subscribe) previous = undefined;
-      if (access) checkSession = true;
-      pending = true;
-      if (!running) void check();
-    },
-    suspend,
+    invalidate,
+    subscribe: () => reconcile(true),
   };
 }
 
-/** The service role only receives wake-ups. All projections are evaluated
- * with the same signed user token that authenticated this document. */
+/** Only authenticated writers can signal a change. Projections always use the
+ * signed token of the receiving connection, even for an administrative edit. */
 export function createDatabaseExtension(options: {
   createUserClient: (token: string) => SupabaseClient;
   supabaseServiceRole: SupabaseClient;
 }): Extension<AuthenticationContext> {
   const listeners = new Map<Authorization, ReturnType<typeof observe>>();
-  let stop: ReturnType<typeof watchDatabases> | undefined;
-  let ready = false;
   return {
-    async onDestroy() {
-      ready = false;
+    onDestroy() {
       for (const listener of listeners.values()) listener.close();
       listeners.clear();
-      await stop?.();
+      return Promise.resolve();
     },
     onDisconnect({ context }) {
       listeners.get(context.authorization)?.close();
       listeners.delete(context.authorization);
       return Promise.resolve();
     },
-    onListen() {
-      stop = watchDatabases(options, (id) => {
-        if (id === null) {
-          ready = false;
-          for (const listener of listeners.values()) listener.suspend();
-          return;
-        }
-        if (id === undefined) ready = true;
-        if (!ready) return;
-        for (const listener of listeners.values()) {
-          if (id === undefined || id === listener.databaseId)
-            listener.invalidate(id === undefined);
-        }
-      });
-      return Promise.resolve();
-    },
-    onStateless({ connection, documentName, payload }) {
-      if (payload !== "subscribe") return Promise.resolve();
-      const view = parseDatabaseDocumentName(documentName);
+    async onStateless({ connection, documentName, payload }) {
       const auth = (connection.context as AuthenticationContext | undefined)
         ?.authorization;
+      if (!auth || auth.closed || auth.expiresAt <= Date.now()) return;
+      if (documentName === databaseChangesRoom) {
+        if (!auth.worker) return;
+        const all = payload === accessChanged;
+        const id = all
+          ? undefined
+          : z.uuid().toLowerCase().safeParse(payload).data;
+        if (!all && !id) return;
+        for (const listener of listeners.values()) {
+          if (all || listener.databaseId === id) listener.invalidate(all);
+        }
+        connection.sendStateless("ok");
+        return;
+      }
+      if (payload !== "subscribe") return;
+      const view = parseDatabaseDocumentName(documentName);
       if (
         !view ||
-        !auth ||
         auth.worker ||
-        auth.closed ||
         !auth.token.startsWith("User ") ||
-        auth.expiresAt <= Date.now() ||
         !connection.readOnly
       )
-        return Promise.resolve();
+        return;
       let listener = listeners.get(auth);
       if (!listener) {
         listener = observe(
           connection,
           view,
           options.createUserClient(auth.token.slice(5)),
+          () => getDatabaseNotificationVersion(view.databaseId, options),
         );
         listeners.set(auth, listener);
       }
-      if (ready) listener.invalidate(true, true);
-      else listener.suspend();
-      return Promise.resolve();
+      await listener.subscribe();
     },
   };
 }

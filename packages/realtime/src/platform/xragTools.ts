@@ -53,6 +53,7 @@ import {
   XRAG_UPLOAD_CHUNK_BYTES,
 } from "@schornio/aibox-database/xrag/transferSchema";
 import { importXRAGTransfer as importXRAG } from "@schornio/aibox-database/xrag/importXRAGTransfer";
+import { notifyDatabaseChange } from "../documents/database/notifyDatabaseChange.ts";
 import type { platformRegistry, PlatformContext } from "./registry.ts";
 
 export function addXRAGTools(
@@ -85,6 +86,7 @@ export function addXRAGTools(
         : [];
     return {
       ...context,
+      notifyDatabaseChange,
       authenticated: {
         userId: context.userId,
         claims: limitPlatformClaims(context.claims, level, ids),

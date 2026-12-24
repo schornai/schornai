@@ -14,6 +14,7 @@ import { getWorkerClaims } from "../auth/getWorkerClaims.ts";
 import { getXRAGClaims } from "./authentication.ts";
 import { requirePlatformAccess } from "../mcp/platformAccess.ts";
 import type { XRAGOptions } from "./authentication.ts";
+import type { DatabaseOptions } from "../database/_types.ts";
 import { prepareXRAGTransfer } from "./prepareXRAGTransfer.ts";
 import {
   readPreparedResource,
@@ -49,7 +50,7 @@ import { createTableBudget, databaseManifest } from "./_databaseSnapshot.ts";
  * Storage mutations have persistent undo records and fenced recovery credentials. */
 export async function importXRAGTransfer(
   input: z.infer<typeof importTransferInputSchema>,
-  options: XRAGOptions,
+  options: XRAGOptions & Pick<DatabaseOptions, "notifyDatabaseChange">,
 ) {
   const {
     source,
@@ -134,8 +135,9 @@ export async function importXRAGTransfer(
     if (reservation.error?.message === "XRAG_TRANSFER_EXPIRED")
       throw new Error("XRAG_TRANSFER_EXPIRED");
     if (reservation.error) throw new Error("XRAG_IMPORT_PREPARE_FAILED");
+    let result: z.infer<typeof importResultSchema>;
     try {
-      const result = await withImportLease(
+      result = await withImportLease(
         id,
         token,
         supabase,
@@ -334,20 +336,25 @@ export async function importXRAGTransfer(
           return importResultSchema.parse(committed.data);
         },
       );
-      // Delete resources, unselected children and undo copies immediately.
-      // A cleanup outage is retried by the scheduler, never reported as a failed commit.
-      await recoverXRAGImport(id, { supabase }).catch(() => {});
-      return result;
     } catch (error) {
       // Commit might have succeeded despite a failed response. Never undo it.
       const saved = await readImport(id, supabase);
-      if (saved.state === "committed") {
-        await recoverXRAGImport(id, { supabase }).catch(() => {});
-        return importResultSchema.parse(saved.result);
+      if (saved.state !== "committed") {
+        await recoverXRAGImport(id, { supabase, token });
+        throw error;
       }
-      await recoverXRAGImport(id, { supabase, token });
-      throw error;
+      result = importResultSchema.parse(saved.result);
     }
+    // One transaction can replace several databases and their access rules.
+    const databases = result.imported.filter(({ kind }) => kind === "database");
+    if (target?.newWorkspaceName !== undefined || databases.length > 1)
+      await options.notifyDatabaseChange?.();
+    else if (databases.length === 1)
+      await options.notifyDatabaseChange?.(databases[0]!.localId);
+    // Delete resources, unselected children and undo copies immediately.
+    // A cleanup outage is retried by the scheduler, never reported as a failed commit.
+    await recoverXRAGImport(id, { supabase }).catch(() => {});
+    return result;
   } catch (error) {
     // These are requests for a user decision, not failed installations.
     const pendingDecision =

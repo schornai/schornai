@@ -409,6 +409,33 @@ it("uses the combined header and chronological order when a previously separate 
   expect(titles()).toEqual(["2", "3", "1"]);
 });
 
+it("offers retry after a stalled handshake and ignores the replaced room", async () => {
+  vi.useFakeTimers();
+  render(<DatabaseView {...grid} revision={initialRevision} />, {
+    wrapper: SidebarProvider,
+  });
+  const stalled = latestRoom();
+  expect(screen.getByRole("status").textContent).toBe("descriptionConnecting");
+  stalled.receive("unavailable");
+  await act(() => vi.advanceTimersByTimeAsync(10_000));
+  expect(screen.getByRole("alert").textContent).toBe("errorLoadingTable");
+  expect(screen.queryByText(journal.name)).toBeNull();
+  expectDraftHidden();
+  fireEvent.click(screen.getByRole("button", { name: "labelRetry" }));
+  expect(client.refresh).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("alert")).toBeNull();
+  const replacement = latestRoom();
+  expect(replacement.target.subscriptionId).not.toBe(
+    stalled.target.subscriptionId,
+  );
+  stalled.receive(initialRevision);
+  expectDraftHidden();
+  replacement.receive(initialRevision);
+  expect(screen.getByRole("table")).toBeTruthy();
+  await act(() => vi.advanceTimersByTimeAsync(15_000));
+  expect(screen.queryByText("errorLoadingTable")).toBeNull();
+});
+
 it("waits for a private handshake and refreshes only on visible changes", async () => {
   vi.useFakeTimers();
   const view = render(<DatabaseView {...grid} revision={initialRevision} />, {

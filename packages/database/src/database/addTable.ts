@@ -32,5 +32,6 @@ export async function addTable(
     .select("id")
     .single();
   if (error || !data) throw new Error("DATABASE_TABLE_CREATE_FAILED");
+  await options.notifyDatabaseChange?.(databaseId);
   return data;
 }

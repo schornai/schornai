@@ -22,10 +22,17 @@ const io = vi.hoisted(() => ({
   databases: vi.fn(),
   workspaces: vi.fn(),
   auth: vi.fn(),
+  notify: vi.fn(),
   service: vi.fn(),
   save: vi.fn(),
   remove: vi.fn(),
 }));
+vi.mock(
+  "@schornio/aibox-realtime/documents/database/notifyDatabaseChange",
+  () => ({
+    notifyDatabaseChange: io.notify,
+  }),
+);
 vi.mock("@schornio/aibox-package-database/database/getDatabases", () => ({
   getDatabases: io.databases,
 }));
@@ -144,13 +151,17 @@ it("validates settings, returns only the id and invalidates favorites after succ
   expect(io.save).toHaveBeenCalledWith(database, {
     supabase: { scoped: true },
     supabaseServiceRole: { service: true },
+    notifyDatabaseChange: io.notify,
     claims,
     userId: user.id,
   });
   await deleteDatabase(target);
   expect(io.remove).toHaveBeenCalledWith(
     target,
-    expect.objectContaining({ userId: user.id }),
+    expect.objectContaining({
+      userId: user.id,
+      notifyDatabaseChange: io.notify,
+    }),
   );
   expect(revalidatePath).toHaveBeenCalledTimes(3);
   expect(revalidatePath).toHaveBeenCalledWith("/", "layout");

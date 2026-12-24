@@ -412,14 +412,22 @@ records each row or column change in its write transaction. The
 the inverse against the current schema. SQL rejects conflicting edits and
 retains detached attachments for restoration. See [selective undo tests](../supabase/tests/database_change_history.sql).
 
-The [internal notification feed](../supabase/migrations/20261224204611_database_notifications.sql)
-signals committed changes to [each realtime server](../packages/database/src/database/watchDatabases.ts).
-The service role listens only for database and permission changes. The
+After a committed write, web, SDK, MCP, agent and XRAG operations
+[notify Hocuspocus](../packages/realtime/src/documents/database/notifyDatabaseChange.ts)
+through a worker-only room. A database ID scopes the check. [Access changes](../packages/realtime/src/documents/database/accessChanges.ts)
+trigger a check for all active views. The
 [database extension](../packages/realtime/src/server/createDatabaseExtension.ts)
 compares [visible revisions](../packages/database/src/database/getDatabaseVisibleRevision.ts)
 under each connection's own JWT. A [read-only web or SDK subscription](../apps/web/lib/DatabaseRevisionRoom.tsx)
-receives the initial revision and subsequent changes by unicast. No revision is
-stored in Yjs. Loss of the feed suspends views until a new comparison on rejoin.
+receives the initial revision and subsequent changes by unicast. Neither room
+stores revisions or row data in Yjs.
+
+The initial subscription and each reconnect verify the current view directly.
+During [room reauthorization](../packages/realtime/src/server/createRealtimeAuthentication.ts),
+the server compares [private generation markers](../packages/database/src/database/getDatabaseNotificationVersion.ts)
+to recover missed commits and changes made outside the app. [Database triggers](../supabase/migrations/20261224204611_database_notifications.sql)
+advance the markers in the same transaction. The markers are
+[excluded from Supabase Realtime](../supabase/migrations/20261225000000_database_hocuspocus.sql).
 See [socket integration](../tests/database-realtime.integration.test.ts),
 [subscription lifecycle](../tests/database-realtime.test.ts) and
 [SQL notification tests](../supabase/tests/database_notifications.sql).

@@ -1,16 +1,13 @@
 begin;
 
--- Only an opaque primary key and a database-scoped pulse enter the server
--- publication. In particular there is no realtime feed of managed auth data.
+-- Reconciliation markers are server-only. None of the underlying changes
+-- should be available on a Supabase Realtime channel.
 do $$
 declare
   reader text;
 begin
-  assert exists(select from pg_publication_tables where pubname='supabase_realtime'
-    and schemaname='public' and tablename='database_notifications'
-    and attnames::text[] = array['id','database_id','generation']);
   assert not exists(select from pg_publication_tables where pubname='supabase_realtime'
-    and (schemaname='auth' or tablename in ('database_revisions','workspace_databases',
+    and (schemaname='auth' or tablename in ('database_notifications','database_revisions','workspace_databases',
       'database_rows','database_tables','database_changes','database_attachments','user_roles')));
   assert (select relrowsecurity from pg_class where oid='public.database_notifications'::regclass);
   assert not exists(select from pg_policies where schemaname='public' and tablename='database_notifications');

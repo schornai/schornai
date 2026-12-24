@@ -53,7 +53,13 @@ it.each([false, true])(
   "projects a lease through RLS using only the service token (renewal %s)",
   async (renew) => {
     const { options, lookup, rpc } = setup();
+    options.notifyDatabaseChange = vi.fn();
     const result = await lockRow(renew ? { ...row, lockToken } : row, options);
+    if (renew) expect(options.notifyDatabaseChange).not.toHaveBeenCalled();
+    else
+      expect(options.notifyDatabaseChange).toHaveBeenCalledExactlyOnceWith(
+        row.databaseId,
+      );
     expect(result).toEqual({ lockToken, values: visible.values });
     expect(rpc).toHaveBeenCalledWith(
       renew ? "renew_database_row_lock" : "change_database_row",
@@ -88,7 +94,9 @@ it.each([
   "releases the exact lease after the row becomes $reason",
   async ({ rows }) => {
     const { options, rpc } = setup(rows);
+    options.notifyDatabaseChange = vi.fn();
     await expect(lockRow(row, options)).rejects.toThrow("DATABASE_CHANGED");
+    expect(options.notifyDatabaseChange).not.toHaveBeenCalled();
     expect(rpc).toHaveBeenLastCalledWith("change_database_row", {
       p_database_id: row.databaseId,
       p_table_id: row.tableId,

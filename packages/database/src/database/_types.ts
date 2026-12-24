@@ -16,6 +16,8 @@ export type DatabaseReader = { supabase: SupabaseClient };
 export type DatabaseOptions = DatabaseReader & {
   supabaseServiceRole: SupabaseClient;
   userId: string;
+  /** Best-effort notification after a committed write. No ID rechecks all open views. */
+  notifyDatabaseChange?: (databaseId?: string) => Promise<void>;
   /** Trusted chat and executing agent from the session, never tool input. */
   activityId?: string;
   agentId?: string;

@@ -93,6 +93,10 @@ export async function changeDatabaseRow(
     },
   );
   if (error) throw databaseError(error);
-  if (operation === "lock" && !workspaceAdmin) return editorLease(data);
-  return { data, id: rowId };
+  const result =
+    operation === "lock" && !workspaceAdmin
+      ? await editorLease(data)
+      : { data, id: rowId };
+  await options.notifyDatabaseChange?.(databaseId);
+  return result;
 }

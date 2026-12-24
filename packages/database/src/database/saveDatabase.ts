@@ -35,5 +35,6 @@ export async function saveDatabase(
     : table.insert(row);
   const { data, error } = await mutation.select("id").single();
   if (error || !data) throw new Error("DATABASE_SAVE_FAILED");
+  await options.notifyDatabaseChange?.(data.id);
   return data;
 }

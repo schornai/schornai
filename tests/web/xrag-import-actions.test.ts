@@ -6,8 +6,15 @@ const state = vi.hoisted(() => ({
   context: vi.fn(),
   preview: vi.fn(),
   import: vi.fn(),
+  notify: vi.fn(),
   revalidate: vi.fn(),
 }));
+vi.mock(
+  "@schornio/aibox-realtime/documents/database/notifyDatabaseChange",
+  () => ({
+    notifyDatabaseChange: state.notify,
+  }),
+);
 vi.mock("@/lib/xrag/getXRAGContext", () => ({ getXRAGContext: state.context }));
 vi.mock("@schornio/aibox-package-database/xrag/previewXRAGImport", () => ({
   previewXRAGImport: state.preview,
@@ -65,6 +72,9 @@ it("passes confirmed database revisions on to the importer and refreshes all con
     data: { documentFileCount: 0 },
   });
   expect(state.context).toHaveBeenCalledWith({ source, target: input.target });
-  expect(state.import).toHaveBeenCalledWith(confirmed, context);
+  expect(state.import).toHaveBeenCalledWith(confirmed, {
+    ...context,
+    notifyDatabaseChange: state.notify,
+  });
   expect(state.revalidate).toHaveBeenCalledWith("/", "layout");
 });

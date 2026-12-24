@@ -7,7 +7,14 @@ const state = vi.hoisted(() => ({
   db: undefined as any,
   service: undefined as any,
   elevate: vi.fn(),
+  notify: vi.fn(),
 }));
+vi.mock(
+  "@schornio/aibox-realtime/documents/database/notifyDatabaseChange",
+  () => ({
+    notifyDatabaseChange: state.notify,
+  }),
+);
 vi.mock("@/lib/supabase/createSupabaseServerClient", () => ({
   createSupabaseServerClient: async () => state.db,
 }));
@@ -111,6 +118,7 @@ describe("workspace administration boundaries", () => {
     async (role) => {
       setRole(role);
       for (const write of workspaceWrites) await write();
+      expect(state.notify).toHaveBeenCalledTimes(workspaceWrites.length);
       expect(builders.organizations.eq).toHaveBeenCalledWith("id", "own");
       expect(builders.user_roles.insert).not.toHaveBeenCalled();
     },
@@ -124,6 +132,7 @@ describe("workspace administration boundaries", () => {
       ).rejects.toThrow("NOT_AUTHORIZED");
       for (const write of membershipWrites)
         await expect(write()).rejects.toThrow("NOT_AUTHORIZED");
+      expect(state.notify).not.toHaveBeenCalled();
       expect(state.elevate).not.toHaveBeenCalled();
       expect(state.service.auth.admin.listUsers).not.toHaveBeenCalled();
       expect(builders.organizations.update).not.toHaveBeenCalled();
@@ -134,6 +143,7 @@ describe("workspace administration boundaries", () => {
   it("permits membership management only for global admins", async () => {
     setRole("admin");
     for (const write of membershipWrites) await write();
+    expect(state.notify.mock.calls).toEqual(membershipWrites.map(() => []));
     expect(builders.organizations.eq).toHaveBeenCalledWith("id", "own");
     for (const role of ["workspace-admin", "editor", "user"])
       expect(builders.user_roles.insert).toHaveBeenCalledWith({

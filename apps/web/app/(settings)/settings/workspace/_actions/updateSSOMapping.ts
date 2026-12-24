@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { saveCreateSupabaseServiceRoleClient } from "@/lib/supabase/saveCreateSupabaseServiceRoleClient";
 import { serverActionClient } from "@/lib/serverActionClient";
-import { updateWorkspaceSSOMapping } from "@schornio/aibox-package-database/workspace/updateWorkspaceSSOMapping";
+import { updateWorkspaceSSOMapping } from "@schornio/aibox-realtime/documents/database/accessChanges";
 import { z } from "zod/mini";
 
 export const updateSSOMapping = serverActionClient

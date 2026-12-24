@@ -40,6 +40,7 @@ meta:
     - "apps/web/app/(main)/app/databases/_actions/deleteDatabase.ts"
     - "apps/web/app/(main)/app/databases/[databaseId]/page.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseView.tsx"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseLoadState.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseHistory.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_actions/getDatabaseChanges.ts"
     - "apps/web/app/(main)/app/databases/[databaseId]/_actions/undoDatabaseChange.ts"
@@ -90,7 +91,11 @@ meta:
     - "supabase/migrations/20261224181306_database_row_access_rules.sql"
     - "apps/web/lib/DatabaseRevisionRoom.tsx"
     - "packages/database/src/database/_realtime.ts"
-    - "packages/database/src/database/watchDatabases.ts"
+    - "packages/database/src/database/getDatabaseNotificationVersion.ts"
+    - "packages/realtime/src/documents/database/notifyDatabaseChange.ts"
+    - "packages/realtime/src/documents/database/accessChanges.ts"
+    - "packages/realtime/src/server/createRealtimeAuthentication.ts"
+    - "supabase/migrations/20261225000000_database_hocuspocus.sql"
     - "packages/database/src/database/getDatabaseSessionDeadline.ts"
     - "packages/database/src/realtime/getRealtimeDocumentPermission.ts"
     - "packages/realtime/src/server/createDatabaseExtension.ts"
@@ -258,6 +263,8 @@ Mit **Ansicht speichern** speicherst du Filter, Sortierung, Gruppierung, Sichtba
 Die App lädt Änderungen automatisch nach. Der Realtime-Dienst schickt deiner offenen Ansicht nur dann eine Aktualisierung, wenn sich der für dein Konto sichtbare Stand oder dein Zugriff geändert hat. Die Nachricht enthält keine Zeileninhalte. Änderungen und Sperren an verborgenen Zeilen lösen keine Meldung aus.
 
 Wenn du den Browser-Tab wechselst oder die Verbindung abbricht, blendet die App die Tabelle aus. Nach deiner Rückkehr prüft sie den Zugriff erneut und lädt verpasste Änderungen nach. Erst dann zeigt sie die Tabelle und deine Eingaben wieder an.
+
+Kann die App die Tabelle nach zehn Sekunden noch nicht anzeigen, wähle **Erneut versuchen**. So stellst du die Verbindung wieder her, ohne den Tab neu zu laden.
 
 Offene Entwürfe gehen verloren, wenn du den Tab schließt, die Seite neu lädst, das Konto wechselst oder Zugriffsrechte verlierst. Auch wenn jemand in derselben Datenbank eine Tabelle anlegt, entfernt oder ihre Zugriffsregeln ändert, können Entwürfe in anderen Tabellen verloren gehen.
 

@@ -6,6 +6,7 @@ import {
   platformPreviewRepository as repository,
 } from "../apps/web/.storybook/platform-tool-fixtures";
 const io = vi.hoisted(() => ({
+  notify: vi.fn(),
   getWorkspaces: vi.fn(),
   getAgents: vi.fn(),
   getAgentById: vi.fn(),
@@ -66,6 +67,12 @@ const io = vi.hoisted(() => ({
   publish: vi.fn(),
   removeArtifact: vi.fn(),
 }));
+vi.mock(
+  "@schornio/aibox-realtime/documents/database/notifyDatabaseChange",
+  () => ({
+    notifyDatabaseChange: io.notify,
+  }),
+);
 vi.mock("../packages/database/src/xrag/publishArtifact.ts", () => ({
   publishArtifact: io.publish,
 }));
@@ -540,6 +547,24 @@ describe("platform management operations", () => {
       ),
     ).rejects.toThrow("NOT_AUTHORIZED");
   });
+  it("waits for a committed membership change before notifying active database sessions", async () => {
+    const pending = Promise.withResolvers<void>();
+    io.updateUserPermission.mockReturnValueOnce(pending.promise);
+    const input = { workspaceId, userId, role: "none" };
+    const update = execute("platform_user_permission_update", input);
+    await vi.waitFor(() =>
+      expect(io.updateUserPermission).toHaveBeenCalledOnce(),
+    );
+    expect(io.notify).not.toHaveBeenCalled();
+    pending.resolve();
+    await update;
+    expect(io.notify).toHaveBeenCalledExactlyOnceWith();
+    io.updateUserPermission.mockRejectedValueOnce(new Error("rejected"));
+    await expect(
+      execute("platform_user_permission_update", input),
+    ).rejects.toThrow("rejected");
+    expect(io.notify).toHaveBeenCalledOnce();
+  });
   it("updates workspace descriptions/documentation and administrator membership settings", async () => {
     const options = { supabaseServiceRole: service };
     await execute("platform_workspace_update", {
@@ -614,6 +639,9 @@ describe("platform management operations", () => {
       { firstName: "Ada", lastName: "Lovelace" },
       options,
     );
+    // Both workspace description writes, the role, auto-join, SSO and admin.
+    // New workspaces and profile names do not affect existing sessions.
+    expect(io.notify).toHaveBeenCalledTimes(6);
   });
   it("validates external model credentials and preserves empty update credentials for the database operation", async () => {
     const input = {
@@ -709,6 +737,7 @@ describe("platform management operations", () => {
     expect(io.deleteSSOProvider).toHaveBeenCalledWith(options);
     await execute("platform_sso_mapping_update", {});
     expect(io.saveSSOAttributeMapping).toHaveBeenCalledWith({}, options);
+    expect(io.notify).toHaveBeenCalledTimes(2);
     await expect(
       execute("platform_sso_get", {}, context({ getSsoConfig: undefined })),
     ).rejects.toThrow("SSO_NOT_CONFIGURED");
@@ -945,5 +974,6 @@ describe("platform management operations", () => {
         }),
       ).rejects.toThrow("EMAIL_ACCOUNT_REQUIRED");
     }
+    expect(io.notify.mock.calls).toEqual([[], []]);
   });
 });

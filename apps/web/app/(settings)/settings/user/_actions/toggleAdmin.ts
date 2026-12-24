@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { saveCreateSupabaseServiceRoleClient } from "@/lib/supabase/saveCreateSupabaseServiceRoleClient";
 import { serverActionClient } from "@/lib/serverActionClient";
-import { toggleAdmin as toggleAdminDB } from "@schornio/aibox-package-database/user/toggleAdmin";
+import { toggleAdmin as toggleAdminDB } from "@schornio/aibox-realtime/documents/database/accessChanges";
 import { z } from "zod";
 
 export const toggleAdmin = serverActionClient

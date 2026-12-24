@@ -4,6 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerC
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/createSupabaseServiceRoleClient";
 import { getAuthorizationUser } from "@/lib/platformMcp/getAuthorizationUser";
 import { getDatabases } from "@schornio/aibox-package-database/database/getDatabases";
+import { notifyDatabaseChange } from "@schornio/aibox-realtime/documents/database/notifyDatabaseChange";
 import { requirePlatformAccess } from "@schornio/aibox-package-database/mcp/platformAccess";
 
 /** Resolve the owning workspace through RLS before enabling privileged writes. */
@@ -21,6 +22,7 @@ export async function getDatabaseContext(
   requirePlatformAccess(claims, "admin", required, workspaceId);
   return {
     claims,
+    notifyDatabaseChange,
     supabase,
     supabaseServiceRole: createSupabaseServiceRoleClient(),
     userId: user.id,

@@ -9,29 +9,33 @@ type Listener = {
   onRevision: (revision: string | null) => void;
   onDenied?: () => void;
 };
+type Room = {
+  name: string;
+  report: (payload: string | null) => void;
+};
 const revisionPattern = /^[a-f0-9]{64}\.[a-f0-9]{64}$/;
+const retryDelays = [15_000, 30_000];
 
-function Subscription({ onRevision, onDenied }: Listener) {
+function Subscription({ report }: Pick<Room, "report">) {
   const provider = useHocuspocusProvider();
-  const report = useEffectEvent(onRevision);
-  const discard = useEffectEvent(() => onDenied?.());
   useLayoutEffect(() => {
     let active = false;
-    let timeout: ReturnType<typeof setTimeout>;
     function disconnect() {
+      if (!active) return;
       active = false;
-      clearTimeout(timeout);
       report(null);
     }
     function denied() {
-      disconnect();
-      discard();
+      active = false;
+      report("denied");
     }
     function sync({ state }: { state: boolean }) {
       if (!state) return disconnect();
       if (active) return;
       active = true;
-      timeout = setTimeout(disconnect, 10_000);
+      // Give a normal reconnect its full response window, even if the
+      // previous room had almost timed out while waiting for sync.
+      report(null);
       provider.sendStateless("subscribe");
     }
     function status({ status }: { status: string }) {
@@ -39,29 +43,24 @@ function Subscription({ onRevision, onDenied }: Listener) {
     }
     function receive({ payload }: { payload: string }) {
       if (!active || document.hidden || !navigator.onLine) return;
-      clearTimeout(timeout);
-      if (payload === "denied") discard();
-      // An unavailable feed can recover on the same connection. Never
-      // treat a missing, malformed or unverified revision as a match.
-      report(revisionPattern.test(payload) ? payload : null);
+      report(payload);
     }
     provider.on("stateless", receive);
     provider.on("synced", sync);
     provider.on("status", status);
     provider.on("close", disconnect);
     provider.on("authenticationFailed", denied);
-    disconnect();
     if (provider.isSynced) sync({ state: true });
+    else report(null);
     return () => {
       active = false;
-      clearTimeout(timeout);
       provider.off("stateless", receive);
       provider.off("synced", sync);
       provider.off("status", status);
       provider.off("close", disconnect);
       provider.off("authenticationFailed", denied);
     };
-  }, [provider]);
+  }, [provider, report]);
   return null;
 }
 
@@ -74,27 +73,57 @@ export function DatabaseRevisionRoom({
   onRevision,
   onDenied,
 }: Listener & { databaseId: string; tableId?: string }) {
-  const [name, setName] = useState<string>();
-  const suspend = useEffectEvent(() => onRevision(null));
+  const [room, setRoom] = useState<Room>();
+  const notify = useEffectEvent(onRevision);
+  const discard = useEffectEvent(() => onDenied?.());
   useLayoutEffect(() => {
-    let open = false;
+    let current: string | undefined;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let attempts = 0;
     function pause() {
-      open = false;
-      suspend();
-      setName(undefined);
+      current = undefined;
+      clearTimeout(retry);
+      attempts = 0;
+      notify(null);
+      setRoom(undefined);
+    }
+    function open() {
+      if (document.hidden || !navigator.onLine) return pause();
+      const name = getDatabaseDocumentName({
+        databaseId,
+        subscriptionId: crypto.randomUUID(),
+        tableId,
+      });
+      current = name;
+      function report(payload: string | null) {
+        if (current !== name) return;
+        const revision =
+          payload && revisionPattern.test(payload) ? payload : null;
+        notify(revision);
+        clearTimeout(retry);
+        if (revision) {
+          attempts = 0;
+        } else if (payload === "denied") {
+          attempts = retryDelays.length;
+          discard();
+        } else if (payload !== "unavailable") {
+          // A temporary "unavailable" can recover on this subscription.
+          // A room that never synced or closed on an otherwise healthy
+          // shared socket needs a fresh subscription instead.
+          const delay = retryDelays[attempts];
+          if (delay === undefined) return;
+          retry = setTimeout(() => {
+            attempts++;
+            open();
+          }, delay);
+        }
+      }
+      report(null);
+      setRoom({ name, report });
     }
     function resume() {
       if (document.hidden || !navigator.onLine) return pause();
-      if (open) return;
-      open = true;
-      suspend();
-      setName(
-        getDatabaseDocumentName({
-          databaseId,
-          subscriptionId: crypto.randomUUID(),
-          tableId,
-        }),
-      );
+      if (!current) open();
     }
     window.addEventListener("offline", pause);
     window.addEventListener("pagehide", pause);
@@ -103,6 +132,8 @@ export function DatabaseRevisionRoom({
     document.addEventListener("visibilitychange", resume);
     resume();
     return () => {
+      current = undefined;
+      clearTimeout(retry);
       window.removeEventListener("offline", pause);
       window.removeEventListener("pagehide", pause);
       window.removeEventListener("online", resume);
@@ -111,9 +142,9 @@ export function DatabaseRevisionRoom({
     };
   }, [databaseId, tableId]);
 
-  return name ? (
-    <RealtimeRoom name={name}>
-      <Subscription onRevision={onRevision} onDenied={onDenied} />
+  return room ? (
+    <RealtimeRoom name={room.name}>
+      <Subscription report={room.report} />
     </RealtimeRoom>
   ) : null;
 }

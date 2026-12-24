@@ -80,5 +80,6 @@ export async function replaceDatabaseColumns(
     },
   );
   if (error) throw databaseError(error);
+  await options.notifyDatabaseChange?.(databaseId);
   return { id };
 }

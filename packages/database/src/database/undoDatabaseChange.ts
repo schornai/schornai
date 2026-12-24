@@ -104,7 +104,9 @@ export async function undoDatabaseChange(
       },
     );
     if (error) throw databaseError(error);
-    return { id: z.uuid().parse(data) };
+    const id = z.uuid().parse(data);
+    await options.notifyDatabaseChange?.(databaseId);
+    return { id };
   }
 
   // Changes to unrelated fields are harmless. Never reinterpret an old
@@ -134,5 +136,7 @@ export async function undoDatabaseChange(
     },
   );
   if (error) throw databaseError(error);
-  return { id: z.object({ changeId: z.uuid() }).parse(data).changeId };
+  const { changeId: id } = z.object({ changeId: z.uuid() }).parse(data);
+  await options.notifyDatabaseChange?.(databaseId);
+  return { id };
 }

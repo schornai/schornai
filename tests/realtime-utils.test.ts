@@ -232,6 +232,7 @@ describe("database-backed realtime persistence", () => {
     supabase.from.mockClear();
     for (const documentName of [
       "storage___x",
+      "database_changes",
       "database_view___00000000-0000-4000-8000-000000000001__00000000-0000-4000-8000-000000000002",
       "model_do_stream__x",
       "embeddings__x",

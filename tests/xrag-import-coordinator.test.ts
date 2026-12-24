@@ -334,6 +334,7 @@ it("publishes distribution contents only after all resource checks pass", async 
 });
 it("creates a new workspace even for a distribution-only import", async () => {
   const f = await fixture({ onlyDistribution: true });
+  const notifyDatabaseChange = vi.fn();
   await importXRAGTransfer(
     {
       ...f.input,
@@ -342,8 +343,9 @@ it("creates a new workspace even for a distribution-only import", async () => {
         newWorkspaceName: "New workspace",
       },
     },
-    f.options as any,
+    { ...f.options, notifyDatabaseChange } as any,
   );
+  expect(notifyDatabaseChange).toHaveBeenCalledExactlyOnceWith();
   expect(f.service.rpc).toHaveBeenCalledWith(
     "reserve_xrag_import",
     expect.objectContaining({
@@ -359,7 +361,12 @@ it("creates a new workspace even for a distribution-only import", async () => {
 });
 it("imports distribution-only packages into existing workspaces without resource writes", async () => {
   const f = await fixture({ onlyDistribution: true });
-  await importXRAGTransfer(f.input, f.options as any);
+  const notifyDatabaseChange = vi.fn();
+  await importXRAGTransfer(f.input, {
+    ...f.options,
+    notifyDatabaseChange,
+  } as any);
+  expect(notifyDatabaseChange).not.toHaveBeenCalled();
   expect(f.service.rpc).toHaveBeenCalledWith(
     "commit_xrag_import",
     expect.anything(),

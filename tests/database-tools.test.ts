@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { DatabaseMount } from "../packages/database/src/agent/_types";
 import type { DatabaseRow } from "../packages/database/src/database/_types";
@@ -9,6 +9,17 @@ import type { PlatformContext } from "../packages/realtime/src/platform/registry
 import { AgentToolSession } from "../apps/realtime/src/chat/AgentToolSession";
 import { query } from "./helpers/supabase";
 import { platformPreviewAgent } from "../apps/web/.storybook/platform-tool-fixtures";
+
+const notifyDatabaseChange = vi.hoisted(() => vi.fn());
+vi.mock(
+  "@schornio/aibox-realtime/documents/database/notifyDatabaseChange",
+  () => ({
+    notifyDatabaseChange,
+  }),
+);
+beforeEach(() => {
+  notifyDatabaseChange.mockClear();
+});
 
 const databaseId = crypto.randomUUID();
 const activityId = crypto.randomUUID();
@@ -224,6 +235,7 @@ describe("connected agent databases", () => {
     expect(authorizeTools).toHaveBeenCalledTimes(3);
     expect(authorizeTools).toHaveBeenCalledWith();
     expect(rpc).not.toHaveBeenCalled();
+    expect(notifyDatabaseChange).not.toHaveBeenCalled();
     expect(scoped.rpc).not.toHaveBeenCalled();
   });
 
@@ -374,6 +386,7 @@ describe("connected agent databases", () => {
     const approvals: any = await chat.toolApproval();
     expect(approvals["database-delete-row"](target)).toBe("user-approval");
     await execute(tools, "delete-row", { ...target, rowId });
+    expect(notifyDatabaseChange).toHaveBeenCalledExactlyOnceWith(databaseId);
     expect(admin.rpc).toHaveBeenCalledWith(
       "change_database_row",
       expect.objectContaining({ p_workspace_admin: true }),
@@ -933,6 +946,11 @@ describe("platform database operations", () => {
     await expect(
       call("platform_database_row_add", { ...target, values: { Title: "No" } }),
     ).rejects.toThrow();
+    expect(notifyDatabaseChange.mock.calls).toEqual([
+      [databaseId],
+      [databaseId],
+      [databaseId],
+    ]);
   });
   it("exposes authorized database and table configuration", async () => {
     const { call, rpc, privileged } = setup("admin", "workspace");
@@ -959,6 +977,9 @@ describe("platform database operations", () => {
     await call("platform_database_delete", { databaseId });
     expect(rpc).toHaveBeenCalledTimes(2);
     expect(privileged).toHaveBeenCalledTimes(3);
+    expect(notifyDatabaseChange.mock.calls).toEqual(
+      Array(5).fill([databaseId]),
+    );
   });
   it("limits the table access setting to workspace admins with sufficient consent", async () => {
     const name = "platform_database_table_row_access";
@@ -1032,6 +1053,7 @@ describe("platform database operations", () => {
     privileged.mockReturnValue(queryTable);
     await call("platform_database_table_row_access", { ...target, rowAccess });
     expect(queryTable.update).toHaveBeenCalledWith({ row_access: rowAccess });
+    expect(notifyDatabaseChange).toHaveBeenCalledExactlyOnceWith(databaseId);
     await expect(
       call("platform_database_table_row_access", {
         ...target,

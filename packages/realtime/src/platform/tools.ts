@@ -1,3 +1,8 @@
+import {
+  updateUserPermission,
+  updateWorkspaceDescription,
+  updateWorkspaceDocumentation,
+} from "../documents/database/accessChanges.ts";
 import { isExternalAIModel } from "@schornio/aibox-database/aiModel/_types";
 import { addXRAGTools } from "./xragTools.ts";
 import {
@@ -41,11 +46,8 @@ import { deleteTranscriber } from "@schornio/aibox-database/transcriber/deleteTr
 import { transcriberSchema } from "@schornio/aibox-database/transcriber/_schemas";
 import { getAIModels } from "@schornio/aibox-database/aiModel/getAIModels";
 import { createWorkspace } from "@schornio/aibox-database/workspace/createWorkspace";
-import { updateWorkspaceDescription } from "@schornio/aibox-database/workspace/updateWorkspaceDescription";
-import { updateWorkspaceDocumentation } from "@schornio/aibox-database/workspace/updateWorkspaceDocumentation";
 import { getUsers } from "@schornio/aibox-database/user/getUsers";
 import { requireDatabaseMounts } from "@schornio/aibox-database/agent/requireDatabaseMounts";
-import { updateUserPermission } from "@schornio/aibox-database/user/updateUserPermission";
 import { addStorageTools } from "./storageTools.ts";
 
 export function createPlatformTools(

@@ -16,5 +16,6 @@ export async function deleteDatabase(
     .select("id")
     .single();
   if (error || !data) throw new Error("DATABASE_DELETE_FAILED");
+  await options.notifyDatabaseChange?.(databaseId);
   return data;
 }

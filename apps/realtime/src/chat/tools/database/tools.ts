@@ -14,6 +14,7 @@ import type { DatabaseMount } from "@schornio/aibox-database/agent/_types";
 import { addRow } from "@schornio/aibox-database/database/addRow";
 import { databaseAppPath } from "@schornio/aibox-package-utils/appPaths";
 import { deleteRow } from "@schornio/aibox-database/database/deleteRow";
+import { notifyDatabaseChange } from "@schornio/aibox-realtime/documents/database/notifyDatabaseChange";
 import { getDatabase } from "@schornio/aibox-database/database/getDatabase";
 import { getDatabaseCatalog } from "@schornio/aibox-database/database/getDatabaseCatalog";
 import { getDatabaseColumns } from "@schornio/aibox-database/database/getDatabaseColumns";
@@ -177,7 +178,11 @@ export async function databaseTools(
         "Database operation outside the connected tables or permissions.",
       );
     try {
-      return await operation({ ...options, ...(await authorize()) });
+      return await operation({
+        ...options,
+        ...(await authorize()),
+        notifyDatabaseChange,
+      });
     } catch {
       throw new Error(
         "Database operation failed. Check filters, cell types, row locks, current IDs and workspace permissions before retrying.",

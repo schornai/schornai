@@ -12,9 +12,16 @@ const calls = vi.hoisted(() => ({
     publications: [],
   })),
   workspaces: vi.fn(async () => [{ id: "workspace" }]),
+  notify: vi.fn(),
   export: vi.fn(),
   download: vi.fn(),
 }));
+vi.mock(
+  "@schornio/aibox-realtime/documents/database/notifyDatabaseChange",
+  () => ({
+    notifyDatabaseChange: calls.notify,
+  }),
+);
 vi.mock("@schornio/aibox-database/xrag/importXRAGTransfer", () => ({
   importXRAGTransfer: calls.import,
 }));
@@ -127,6 +134,7 @@ it("attenuates even global administrators for the resource-only import tool", as
   expect(calls.import).toHaveBeenCalledWith(
     input,
     expect.objectContaining({
+      notifyDatabaseChange: calls.notify,
       authenticated: {
         userId: "11111111-1111-4111-8111-111111111111",
         claims: [{ organization_id: "workspace", role: "workspace-admin" }],
@@ -142,6 +150,7 @@ it("retains global authorization only for the explicitly administrative import t
   expect(calls.import).toHaveBeenCalledWith(
     input,
     expect.objectContaining({
+      notifyDatabaseChange: calls.notify,
       authenticated: {
         userId: "11111111-1111-4111-8111-111111111111",
         claims: "admin",

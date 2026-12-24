@@ -10,12 +10,8 @@ import { getDatabaseDocumentName } from "../packages/database/src/database/_real
 import { createDatabaseExtension } from "../packages/realtime/src/server/createDatabaseExtension";
 import { createRealtimeAuthentication } from "../packages/realtime/src/server/createRealtimeAuthentication";
 
-type Listener = (databaseId?: string | null) => void;
-const feed = vi.hoisted(() => ({
-  watchDatabases:
-    vi.fn<(_options: unknown, notify: Listener) => () => Promise<void>>(),
-}));
-vi.mock("@schornio/aibox-database/database/watchDatabases", () => feed);
+import { notifyDatabaseChange as notify } from "../packages/realtime/src/documents/database/notifyDatabaseChange";
+import { ServerRealtimeWebsocketProvider } from "../packages/realtime/src/server/ServerRealtimeWebsocketProvider";
 
 it("sends only the caller's visible database revisions over read-only sockets and rechecks access on resync", async () => {
   const databaseId = crypto.randomUUID();
@@ -29,10 +25,13 @@ it("sends only the caller's visible database revisions over read-only sockets an
       tableId,
       subscriptionId: crypto.randomUUID(),
     });
-    const result = { data: initial as string | null, error: null };
+    const result = {
+      data: initial as string | null,
+      error: null as string | null,
+    };
     const rpc = vi.fn(async (method: string, _args?: unknown) => {
       if (method === "database_session_deadline")
-        return { data: null, error: null };
+        return { data: null, error: null as string | null };
       if (method !== "database_visible_revision")
         throw new Error("Unexpected database operation");
       return { ...result };
@@ -45,8 +44,7 @@ it("sends only the caller's visible database revisions over read-only sockets an
     ["editor", editor],
     ["reader", reader],
   ]);
-  const stop = vi.fn(async () => {});
-  feed.watchDatabases.mockReturnValue(stop);
+  const secret = "database-realtime-test-secret-32-characters";
   const serviceRpc = vi.fn();
   const server = new Server({
     address: "127.0.0.1",
@@ -55,14 +53,21 @@ it("sends only the caller's visible database revisions over read-only sockets an
     stopOnSignals: false,
     extensions: [
       createRealtimeAuthentication({
-        secret: "database-realtime-test-secret-32-characters",
+        secret,
         authorizeUser: async (token, name) =>
           users.get(token)?.name === name
             ? { permission: "read", expiresAt: Date.now() + 60_000 }
             : undefined,
       }),
       createDatabaseExtension({
-        supabaseServiceRole: { rpc: serviceRpc } as unknown as SupabaseClient,
+        supabaseServiceRole: {
+          rpc: serviceRpc,
+          from: () => ({
+            select: () => ({
+              or: () => ({ abortSignal: () => ({ data: [], error: null }) }),
+            }),
+          }),
+        } as unknown as SupabaseClient,
         createUserClient(token) {
           const user = users.get(token);
           if (!user) throw new Error("Unexpected user token");
@@ -99,8 +104,8 @@ it("sends only the caller's visible database revisions over read-only sockets an
 
   await server.listen();
   try {
-    const [, notify] = feed.watchDatabases.mock.calls[0]!;
-    notify();
+    vi.stubEnv("REALTIME_SERVER_URL", server.webSocketURL);
+    vi.stubEnv("REALTIME_SERVER_SECRET", secret);
     const left = connect("editor", editor.name);
     const right = connect("reader", reader.name);
     const editorMessages = [revision("a", "1")];
@@ -130,7 +135,7 @@ it("sends only the caller's visible database revisions over read-only sockets an
     const previousReads = readerChecks();
     editor.result.data = revision("a", "2");
     editorMessages.push(editor.result.data);
-    notify(databaseId);
+    await notify(databaseId);
     await vi.waitFor(() =>
       expect(readerChecks()).toBeGreaterThan(previousReads),
     );
@@ -141,7 +146,7 @@ it("sends only the caller's visible database revisions over read-only sockets an
     reader.result.data = revision("b", "2");
     editorMessages.push(editor.result.data);
     readerMessages.push(reader.result.data);
-    notify(databaseId);
+    await notify(databaseId);
     await checkMessages();
 
     right.socket.disconnect();
@@ -151,22 +156,26 @@ it("sends only the caller's visible database revisions over read-only sockets an
     await right.socket.connect();
     await checkMessages();
 
-    notify(null);
+    editor.result.error = "temporary";
+    reader.result.error = "temporary";
+    await notify();
     editorMessages.push("unavailable");
     readerMessages.push("unavailable");
     await checkMessages();
+    editor.result.error = null;
+    reader.result.error = null;
     editor.result.data = revision("a", "4");
     reader.result.data = revision("b", "4");
     editorMessages.push(editor.result.data);
     readerMessages.push(reader.result.data);
-    notify();
+    await notify();
     await checkMessages();
 
     reader.result.data = null;
     editor.result.data = revision("a", "5");
     editorMessages.push(editor.result.data);
     readerMessages.push("denied");
-    notify(databaseId);
+    await notify(databaseId);
     await checkMessages();
 
     expect(serviceRpc).not.toHaveBeenCalled();
@@ -177,8 +186,11 @@ it("sends only the caller's visible database revisions over read-only sockets an
     for (const document of server.hocuspocus.documents.values())
       expect(document.share.size).toBe(0);
   } finally {
+    vi.unstubAllEnvs();
+    const providers = ServerRealtimeWebsocketProvider.websocketProviders;
+    providers.get(server.webSocketURL)?.destroy();
+    providers.delete(server.webSocketURL);
     for (const close of cleanup) close();
     await server.destroy();
   }
-  expect(stop).toHaveBeenCalledOnce();
 });
