@@ -3,6 +3,8 @@ insert into auth.users(id,email)
   values ('abe00000-0000-4000-8000-000000000001','row-automation@example.test');
 insert into public.organizations(id,name,description) values
   ('row-automation-test','Agents',''), ('row-automation-data','Records','');
+insert into public.user_roles(user_id,role,organization_id)
+ values ('abe00000-0000-4000-8000-000000000001','user','row-automation-data');
 insert into public.chatbots(id,organization_id,name,description,roles,config)
   values ('row-automation-agent','row-automation-test','Agent','','[]','{}');
 set local role service_role;

@@ -4,6 +4,15 @@ import type {
   DatabaseReader,
   DatabaseRow,
 } from "@schornio/aibox-database/database/_types";
+import {
+  createRowFilter,
+  maxRowFilters,
+  rowFiltersSchema,
+} from "@schornio/aibox-database/database/rowFilters";
+import {
+  createRowReader,
+  usesRowOwner,
+} from "@schornio/aibox-database/database/rowAccess";
 import { databaseAppPath } from "@schornio/aibox-package-utils/appPaths";
 import { databaseTableSchema } from "@schornio/aibox-database/database/_schema";
 import { getDatabase } from "@schornio/aibox-database/database/getDatabase";
@@ -14,7 +23,10 @@ import { z } from "zod";
 export const tableLinkHint =
   "Use the returned root-relative appUrl unchanged for table links. Never append a row ID.";
 
+export const readDatabaseRowsHint = `Values are keyed by column UUID. Combine rowId AND case-insensitive substring search AND filters (up to ${maxRowFilters} rules). Each rule takes columnId, operator and optional value. After the first rule, set join to "and" (default) or "or". AND precedes OR. Optional open and close count balanced parentheses before the rule (after join) and after it, up to ${maxRowFilters} levels deep. Empty cells match only isEmpty. Omit value for isEmpty/isNotEmpty. Use equals/notEquals for all types, contains/notContains for text or filenames, gt/gte/lt/lte for numbers, dates and times. Text ignores case. Use one exact option, link row UUID, filename, boolean for checkboxes, number for ratings, percentages (25 for 25%) or duration (seconds), YYYY-MM-DD or HH:mm[:ss]. Filter linked dates and times separately. Follow nextOffset with the same conditions. ${tableLinkHint}`;
+
 export const readDatabaseRowsSchema = databaseTableSchema.extend({
+  filters: z.optional(rowFiltersSchema),
   limit: z.int().min(1).max(100).optional(),
   offset: z.int().nonnegative().optional(),
   rowId: z.uuid().optional(),
@@ -38,6 +50,7 @@ export async function readDatabaseRows(
     databaseId,
     tableId,
     rowId,
+    filters,
     search,
     offset = 0,
     limit = 25,
@@ -53,29 +66,47 @@ export async function readDatabaseRows(
   const table = database.tables.find((candidate) => candidate.id === tableId);
   if (!table) throw new Error("TABLE_UNAVAILABLE");
   const { ownRowsOnly = false, editorsReadOnly = false } = table;
-  const viewer = ownRowsOnly || editorsReadOnly ? options.rowViewer : undefined;
+  const viewer =
+    ownRowsOnly || editorsReadOnly || table.rowAccess || table.accessModes
+      ? options.rowViewer
+      : undefined;
   const access = viewer
     ? getDatabaseRowAccess(database.workspaceId, viewer.claims, table)
     : undefined;
   const needle = search?.toLowerCase();
+  // The SDK resolves fresh claims even if the RLS session predates a role change.
+  const scoped =
+    viewer && access?.readRule?.mode === "filter"
+      ? createRowReader(table.columns, access.readRule, viewer.userId)
+      : undefined;
+  const ownerId = access?.readMode === "own" ? viewer?.userId : undefined;
+  const includeOwner = !!(
+    (ownRowsOnly && access?.canViewAll) ||
+    (scoped && usesRowOwner(table))
+  );
+  const filter = filters?.length
+    ? createRowFilter(table.columns, filters)
+    : undefined;
   const rows: DatabaseRow[] = [];
   let nextOffset: number | undefined;
-  // The cursor is an offset in the original order, also for text searches.
+  // The cursor is an offset in the original order, also for searches and filters.
   // Stop as soon as we know there is one more matching row.
-  const pageSize = needle ? 100 : limit + 1;
-  for (let cursor = offset; ; cursor += pageSize) {
+  const pageSize = needle || filter || scoped ? 100 : limit + 1;
+  for (let cursor = offset; access?.readMode !== "none"; cursor += pageSize) {
     const page = await getDatabaseRowPage(
       tableId,
       {
-        includeOwner: ownRowsOnly && access?.canViewAll,
+        includeOwner,
         limit: pageSize,
         offset: cursor,
-        ownerId: access?.canViewAll ? undefined : viewer?.userId,
+        ownerId,
         rowId,
       },
       options,
     );
     for (const [index, row] of page.entries()) {
+      if (scoped && !scoped(row)) continue;
+      if (filter && !filter(row)) continue;
       if (
         needle &&
         !Object.values(row.values).some((value) => matches(value, needle))

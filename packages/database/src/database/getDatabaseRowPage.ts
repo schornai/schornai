@@ -2,7 +2,7 @@ import type { DatabaseReader } from "./_types.ts";
 import { mapRow } from "./_mappers.ts";
 
 const fields =
-  "id,table_id,values,lock_user_id,lock_name,lock_avatar_url,lock_expires_at";
+  "id,table_id,values,can_write,lock_user_id,lock_name,lock_avatar_url,lock_expires_at";
 
 /** Reads a stable slice using the caller's RLS client. Callers with a
  * database or table allowlist must check the table before reading rows.
@@ -24,7 +24,7 @@ export async function getDatabaseRowPage(
   },
   { supabase }: DatabaseReader,
 ) {
-  const rows = supabase.from("database_rows");
+  const rows = supabase.from("visible_database_rows");
   const query = (
     includeOwner
       ? rows.select(`${fields},owner_id,owner_name`)

@@ -8,13 +8,16 @@ meta:
   role_scope: "Jeweiliger Speicherort und verwendeter Dienst"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-12-21"
+  last_verified: "2026-12-24"
   source_files:
     [
       "packages/realtime/src/platform/databaseTools.ts",
       "packages/database/src/database/setTableRowAccess.ts",
       "supabase/migrations/20261221172441_database_row_ownership.sql",
       "supabase/migrations/20261221175316_database_editor_write_protection.sql",
+      "supabase/migrations/20261224181306_database_row_access_rules.sql",
+      "supabase/migrations/20261224201708_database_private_reads.sql",
+      "packages/database/src/database/rowAccess.ts",
       "packages/realtime/src/platform/storageTools.ts",
       "apps/web/app/_components/StorageHistoryDialog.tsx",
       "packages/database/src/storage/compareStorageVersions.ts",
@@ -32,18 +35,18 @@ Bevor du Unterlagen hochlädst oder eine Werkzeugaktion bestätigst, prüfe den 
 
 ## Wo Inhalte verwendet werden
 
-| Bereich                                   | Einordnung                                                                                                                              |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dateien eines Chats**                   | Dem jeweiligen Gespräch zugeordnet; können als Nachrichtenanhang oder über Werkzeuge genutzt werden.                                    |
-| **Dateien einer Transkriptionsaktivität** | Medien und Ergebnisse des betreffenden Vorgangs.                                                                                        |
-| **Dokumentenablage**                      | Gemeinsame Wissensquelle eines Arbeitsplatzes; Änderungen können andere Benutzer:innen und Agenten betreffen.                           |
-| **[Datenbank](../app/databases.md)**      | Standardmäßig sehen alle Mitglieder die Zeilen und Anhänge. Bei **Nur eigene Zeilen** sehen nur Administrator:innen auch fremde Zeilen. |
-| **Agentenkonfiguration**                  | Prompts, Modelle und Verbindungen; kann Zugangsdaten für externe Dienste enthalten.                                                     |
-| **Feedbacktext**                          | Die bewusst zusammengestellte Rückmeldung einschließlich ausgewählter Fehlermeldungen.                                                  |
+| Bereich                                   | Einordnung                                                                                                                         |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Dateien eines Chats**                   | Dem jeweiligen Gespräch zugeordnet; können als Nachrichtenanhang oder über Werkzeuge genutzt werden.                               |
+| **Dateien einer Transkriptionsaktivität** | Medien und Ergebnisse des betreffenden Vorgangs.                                                                                   |
+| **Dokumentenablage**                      | Gemeinsame Wissensquelle eines Arbeitsplatzes; Änderungen können andere Benutzer:innen und Agenten betreffen.                      |
+| **[Datenbank](../app/databases.md)**      | Standardmäßig sehen alle Mitglieder die Zeilen und Anhänge. Die Administration kann den Zugriff je Tabelle und Rolle einschränken. |
+| **Agentenkonfiguration**                  | Prompts, Modelle und Verbindungen; kann Zugangsdaten für externe Dienste enthalten.                                                |
+| **Feedbacktext**                          | Die bewusst zusammengestellte Rückmeldung einschließlich ausgewählter Fehlermeldungen.                                             |
 
 Eine Arbeitsplatzrolle gibt Zugriff auf die gemeinsamen Ressourcen des Arbeitsplatzes. Gespräche und Transkriptionsaktivitäten sind zusätzlich auf die jeweils berechtigten Personen beschränkt.
 
-Der **Schreibschutz für Bearbeiter:innen** verhindert Änderungen an Zeilen auch durch Agenten im Auftrag von Bearbeiter:innen. Die sichtbaren Zeilen, ihre Anhänge und ihr Verlauf bleiben lesbar. Ein angebundener Agent kann gelesene Werte an sein Modell übermitteln. Wenn du später den [Zeilenzugriff einschränkst](../app/databases.md#den-zeilenzugriff-festlegen), bleiben bereits gelesene Daten in früheren Chats und Downloads erhalten.
+Die [Zugriffsregeln einer Tabelle](../app/databases.md#den-zeilenzugriff-festlegen) gelten auch für Agenten. Nur die Administration erhält die vollständigen Bedingungen und Vergleichswerte. Auch aus den sichtbaren Zeilen können sich Rückschlüsse auf eine Regel ergeben. Verwende dafür keine Geheimnisse. Ein angebundener Agent kann gelesene Werte an sein Modell übermitteln. Schränkst du den Zugriff später ein, bleiben bereits gelesene Daten in früheren Chats und Downloads erhalten.
 
 Auch wenn du Text aus einer Ablagedatei entfernst, kann er noch in früheren Versionen stehen. Personen mit Schreibrechten für die Ablage können [gespeicherte Fassungen vergleichen](../app/documents/files.md#zwei-dateiversionen-vergleichen). Das gilt auch für frühere Transkripte mit manuellen Korrekturen.
 
@@ -72,6 +75,6 @@ Weiter: [Rollen](../me/permissions.md) · [Werkzeugfreigaben](../agent/chat/frei
 
 ## Zugehörige MCP-Werkzeuge
 
-`platform_databases_list` und `platform_database_read` zeigen ab Stufe **Benutzer:in** die zugänglichen Datenbanken und ihre Tabellenstruktur. Ab **Bearbeiter:in** liest `platform_database_changes` den Tabellenverlauf und `platform_database_row_undo` nimmt einen Zeilenvorgang zurück. Für `platform_database_column_undo` zur Rücknahme einer Spaltenänderung brauchst du die Stufe **Arbeitsplatzadministrator:in**. `platform_database_table_row_access` ändert ab Stufe **Arbeitsplatzadministrator:in** mit Administrationsrechten im betroffenen Arbeitsplatz den Zeilenzugriff. Mit `ownRowsOnly: false` werden auch bisher private Zeilen freigegeben. `editorsReadOnly: true` aktiviert unabhängig davon den Schreibschutz für Bearbeiter:innen. Die [Datenbankwerkzeuge](../app/databases.md#plattform-mcp-und-agentenwerkzeuge) prüfen die Rechte im Arbeitsplatz. Konflikte mit späteren Werten, Sperren oder Verknüpfungen können eine Rücknahme verhindern.
+`platform_databases_list` und `platform_database_read` zeigen ab Stufe **Benutzer:in** die zugänglichen Datenbanken und ihre Tabellenstruktur. Ab **Bearbeiter:in** liest `platform_database_changes` den zugänglichen Verlauf und `platform_database_row_undo` nimmt einen erlaubten Zeilenvorgang zurück. Bei gefiltertem oder gesperrtem Lesezugriff für Bearbeiter:innen bleibt der Zeilenverlauf der Administration vorbehalten. Für `platform_database_column_undo` und `platform_database_table_row_access` brauchst du mindestens die Stufe **Arbeitsplatzadministrator:in** und Administrationsrechte im betroffenen Arbeitsplatz. Damit kannst du eine Spaltenänderung zurücknehmen bzw. die [Lese- und Schreibregeln der Tabelle](../app/databases.md#plattform-mcp-und-agentenwerkzeuge) ersetzen. Prüfe dabei, ob bisher private Zeilen sichtbar werden.
 
 Für die folgenden Werkzeuge brauchst du mindestens die Stufe **Bearbeiter:in** und Schreibrechte an der Ablage. `platform_file_delete` verschiebt Dateien in den Papierkorb. `platform_file_history` listet bis zu 20 frühere Versionen oder den Papierkorb auf. `platform_file_compare` liefert die Texte zweier gespeicherter Versionen derselben Datei bis 1 MiB je Stand. Einträge aus dem Papierkorb sind vom Vergleich ausgeschlossen. `platform_file_restore` stellt eine Version oder eine gelöschte Datei wieder her. Für gelöschte Dateien gelten die [30-Tage-Frist und ein freier Zielpfad](../app/documents/files.md#zugehörige-mcp-werkzeuge).

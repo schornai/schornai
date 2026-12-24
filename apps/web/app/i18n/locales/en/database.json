@@ -15,7 +15,7 @@
   "labelRemoveFavorite": "Remove from favorites",
   "labelDiscard": "Discard changes",
   "labelAccess": "Access",
-  "descriptionAccess": "All workspace members can read the data. Editors can create, edit and delete records. Workspace administrators also manage tables, columns and settings.",
+  "descriptionAccess": "Your role and the table rules determine which rows you can read and edit. Workspace administrators manage tables, columns and settings.",
   "labelSettings": "Settings",
   "labelOverview": "Overview",
   "labelConfigure": "Set name and workspace",

@@ -8,7 +8,7 @@ meta:
   role_scope: "Eigenes Konto und jeweiliger Arbeitsplatz"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-12-21"
+  last_verified: "2026-12-24"
   source_files:
     [
       "apps/web/app/(settings)/_components/Sidebar.tsx",
@@ -23,6 +23,8 @@ meta:
       "packages/database/src/database/setTableRowAccess.ts",
       "supabase/migrations/20261221172441_database_row_ownership.sql",
       "supabase/migrations/20261221175316_database_editor_write_protection.sql",
+      "supabase/migrations/20261224181306_database_row_access_rules.sql",
+      "packages/database/src/database/rowAccess.ts",
       "supabase/migrations/20261221172442_database_admin_access.sql",
       "packages/database/src/user/buildAccessToken.ts",
       "apps/web/app/(settings)/settings/workspace/[workspaceId]/page.tsx",
@@ -39,15 +41,15 @@ Unter **Profil → Berechtigungen** findest du deine Rolle je Arbeitsplatz. Eine
 
 ## Arbeitsplatzrollen
 
-| Rolle                                                | Was sie im regulären Bedienablauf ermöglicht                                                                                                                                                                                              |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Nicht berechtigt**                                 | Kein Zugriff auf die Inhalte dieses Arbeitsplatzes.                                                                                                                                                                                       |
-| **Benutzer:in** (`user`)                             | Agenten verwenden, eigene Chats und Transkriptionen bearbeiten, freigegebene Ablagen durchsuchen und [Datenbanken](../app/databases.md) samt Anhängen lesen.                                                                              |
-| **Bearbeiter:in** (`editor`)                         | Zusätzlich [Dateien verwalten](../app/documents/files.md), Text- und Codeoriginale bearbeiten, Transkriptabschnitte korrigieren und Dateiversionen wiederherstellen sowie ohne Schreibschutz Datenbankzeilen anlegen, ändern und löschen. |
-| **Arbeitsplatzadministrator:in** (`workspace-admin`) | Zusätzlich Agenten, Dokumentenablagen, Datenbanken und Transkriptoren anlegen, konfigurieren und löschen, Tabellen und Spalten verwalten sowie Name, Beschreibung und Dokumentation des eigenen Arbeitsplatzes bearbeiten.                |
-| **Administrator:in** (`admin`)                       | Zugriff auf alle Arbeitsplätze sowie Benutzer- und Mitgliederverwaltung, automatischer Beitritt, SSO-Zuweisungen, Arbeitsplatzverwaltung, Modelle, XRAG sowie Cluster mit Service, Aufgabenstapel und Artefakten.                         |
+| Rolle                                                | Was sie im regulären Bedienablauf ermöglicht                                                                                                                                                                                                  |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Nicht berechtigt**                                 | Kein Zugriff auf die Inhalte dieses Arbeitsplatzes.                                                                                                                                                                                           |
+| **Benutzer:in** (`user`)                             | Agenten verwenden, eigene Chats und Transkriptionen bearbeiten, freigegebene Ablagen durchsuchen und freigegebene [Datenbankzeilen](../app/databases.md) samt Anhängen lesen.                                                                 |
+| **Bearbeiter:in** (`editor`)                         | Zusätzlich [Dateien verwalten](../app/documents/files.md), Text- und Codeoriginale bearbeiten, Transkriptabschnitte korrigieren und Dateiversionen wiederherstellen sowie je nach Tabellenregeln Datenbankzeilen anlegen, ändern und löschen. |
+| **Arbeitsplatzadministrator:in** (`workspace-admin`) | Zusätzlich Agenten, Dokumentenablagen, Datenbanken und Transkriptoren anlegen, konfigurieren und löschen, Tabellen und Spalten verwalten sowie Name, Beschreibung und Dokumentation des eigenen Arbeitsplatzes bearbeiten.                    |
+| **Administrator:in** (`admin`)                       | Zugriff auf alle Arbeitsplätze sowie Benutzer- und Mitgliederverwaltung, automatischer Beitritt, SSO-Zuweisungen, Arbeitsplatzverwaltung, Modelle, XRAG sowie Cluster mit Service, Aufgabenstapel und Artefakten.                             |
 
-In Tabellen mit [Nur eigene Zeilen](../app/databases.md#den-zeilenzugriff-festlegen) sehen Benutzer:innen und Bearbeiter:innen nur ihre eigenen Zeilen und die zugehörigen Anhänge. Ohne Schreibschutz dürfen Bearbeiter:innen eigene Zeilen anlegen, bearbeiten und löschen. Der **Schreibschutz für Bearbeiter:innen** gilt pro Tabelle, auch für geteilte Zeilen. Bearbeiter:innen können dann weiterhin zugängliche Zeilen und ihren Verlauf lesen. Arbeitsplatzadministrator:innen und globale Administrator:innen können alle Zeilen verwalten und den Zeilenzugriff ändern.
+Der [Zeilenzugriff](../app/databases.md#den-zeilenzugriff-festlegen) bestimmt für jede Tabelle getrennt, welche Zeilen und Anhänge Benutzer:innen und Bearbeiter:innen lesen dürfen. Für Bearbeiter:innen legt eine weitere Regel fest, welche der lesbaren Zeilen sie anlegen, bearbeiten und löschen dürfen. Arbeitsplatzadministrator:innen und globale Administrator:innen können alle Zeilen verwalten und die Regeln ändern.
 
 Bei den Rollenangaben in den Metadaten dieser Dokumentation sind höhere Rollen eingeschlossen, sofern kein anderer Geltungsbereich angegeben ist. Eigene Chatdateien benötigen beispielsweise keine Bearbeiterrolle für eine gemeinsame Ablage.
 
@@ -80,7 +82,7 @@ Wird eine Aktion trotz passender angezeigter Rolle abgelehnt, notiere die betrof
 ## Zugehörige MCP-Werkzeuge
 
 - Die [Datenbankwerkzeuge](../app/databases.md#plattform-mcp-und-agentenwerkzeuge) erfordern je nach Vorgang die Stufe `user`, `editor` oder `workspace` und die entsprechende Arbeitsplatzrolle.
-- `platform_database_table_row_access` setzt den Zeilenzugriff je Tabelle. Erforderlich sind die Stufe `workspace` und Administrationsrechte im Arbeitsplatz der Datenbank. `ownRowsOnly: false` gibt auch bestehende Zeilen frei. `editorsReadOnly: true` aktiviert den Schreibschutz für Bearbeiter:innen.
+- `platform_database_table_row_access` ersetzt die Lese- und Schreibregeln einer Tabelle über `rowAccess`. Erforderlich sind die Stufe `workspace` und Administrationsrechte im Arbeitsplatz der Datenbank. Eine Freigabe kann auch bestehende Zeilen sichtbar machen.
 - `platform_permissions_get`: Eigene Berechtigungen und Werkzeugstufe lesen. Mindeststufe: **Benutzer:in**.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../agent/edit/plattformzugriff.md).

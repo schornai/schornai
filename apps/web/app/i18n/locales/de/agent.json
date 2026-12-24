@@ -11,7 +11,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "Aussehen",
-      "description": "Bestimmen Sie eine Farbe und ein Icon, welches den Agent am besten representiert.",
       "labelIcon": "Icon",
       "labelColor": "Farbe"
     },
@@ -54,13 +53,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "Beschreibung",
-      "description": "Wählen Sie einen passenden Namen für den Agenten. Darüber hinaus kann auch noch eine kurze Beschreibung dazu gespeichert werden.",
       "labelName": "Name",
-      "labelDescription": "Beschreibung"
+      "labelDescription": "Beschreibung (optional)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "Arbeitsplatz",
-      "description": "Wählen Sie den Arbeitsplatz aus, in dem der Agent erstellt werden soll.",
       "labelName": "Arbeitsplatz",
       "errorNoPermissions": "Sie haben keine Berechtigungen um Agenten zu erstellen",
       "errorNoWorkspaceSelected": "Sie haben keinen Arbeitsplatz ausgewählt",
@@ -68,7 +65,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "Zusätzliche Funktionen",
-      "description": "Den Agenten um nützliche Funktionen erweitern um das Arbeiten noch einfacher zu machen.",
       "labelFileUpload": "Dateien hochladen",
       "descriptionFileUpload": "Benutzer:innen können Dateien hochladen, deren Inhalt dem Agenten als Text zur Verfügung steht.",
       "labelBatch": "Stapelverarbeitung",
@@ -283,15 +279,14 @@
       "descriptionRecommendedMessages": "Helfen Sie Benutzer:innen, in dem Sie ihnen Nachrichten vorschlagen, wie der Agent am besten zu benutzen ist.",
       "labelAddMessage": "Nachricht hinzufügen ",
       "labelDocumentation": "Dokumentation",
-      "descriptionDocumentation": "Teilen Sie hier zusätzliche Informationen zu diesem Agenten ihre Benutzer:innen mit",
+      "descriptionDocumentation": "Die Dokumentation wird beim Start eines neuen Chats angezeigt.",
       "labelShowPreview": "Vorschau anzeigen",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "Dokumentation unterstützt die Benutzer:innen beim Benutzen des Agenten. Die Dokumentation wird angezeigt, wenn der:die Benutzer:in einen neuen Chat startet.",
       "descriptionMarkdownHelp": "Markdown ist eine leichtgewichtige Auszeichnungssprache, um Texte schnell und einfach zu formatieren.\n\n* **Struktur:** Überschriften (`#`), Listen (geordnet `1.` und ungeordnet `-`), Trennlinien.\n* **Textstil:** **Fett** `**Fett**`, *Kursiv* `*Kursiv*`, ~~Durchgestrichen~~ `~~Durchgestrichen~~`.\n* **Code:** Inline-Code (`code`) und Code-Blöcke mit Syntax-Highlighting.\n* **Organisation:** Zitate (`>`), Checklisten (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "Keine Rollen",
-      "descriptionNoRoles": "Es wurden keine Rollen für den Agenten definiert, ohne Rolle funktioniert der Agent nicht.",
+      "descriptionNoRoles": "Ohne Rolle funktioniert der Agent nicht.",
       "labelAddRole": "Rolle hinzufügen ",
       "infoMultipleRoles": "Agenten können mehrere Rollen einnehmen. Eine Rolle kann sich auf eine Teilaufgabe besser konzentrieren.",
       "infoTools": "Agenten können Werkzeuge nutzen um Benutzer:innen Anfragen besser zu beantworten (Nach Dokumente suchen, Dokumente erstellen, etc.)."
@@ -560,7 +555,7 @@
         "ask": "Freigabe erforderlich",
         "off": "Aus"
       },
-      "descriptionModes": "Die Regeln gelten für jede Stufe unabhängig, auch für lesende Aktionen. Ausgeschaltete Aktionen sind nicht verfügbar. Standardmäßig laufen Aktionen für Benutzer:innen und Bearbeiter:innen automatisch. Für Arbeitsplatzadministrator:innen ist eine Freigabe erforderlich. Aktionen für globale Administrator:innen sind ausgeschaltet. Das Erteilen einer Werkzeugfreigabe in einem anderen Chat benötigt immer eine Bestätigung."
+      "descriptionModes": "Die Regeln gelten für jede Stufe unabhängig, auch für lesende Aktionen. Standardmäßig laufen Aktionen für Benutzer:innen und Bearbeiter:innen automatisch. Für Arbeitsplatzadministrator:innen ist eine Freigabe erforderlich. Aktionen für globale Administrator:innen sind ausgeschaltet. Das Erteilen einer Werkzeugfreigabe in einem anderen Chat benötigt immer eine Bestätigung."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Plattformzugriff",
@@ -975,7 +970,6 @@
   "page": {
     "labelTitle": "Agenten",
     "emptyTitle": "Keine Agenten",
-    "emptyDescription": "Es wurden noch keine Agenten angelegt.",
     "labelNewAgent": "Neuer Agent",
     "helpSearchTitle": "Suche",
     "helpSearchDescription": "Sie können nach Agenten suchen. In die Suche einbezogen werden, unter anderem, Name und Beschreibung des Agenten, so wie das Modell des Agenten.",

@@ -97,7 +97,7 @@ it("keeps a failed rename draft and navigates to the saved path only after retry
     target: { value: "renamed #1.txt" },
   });
   confirm();
-  await screen.findByRole("alert");
+  expect((await screen.findByRole("alert")).textContent).toBe("errorRename");
   expect(screen.getByDisplayValue("renamed #1.txt")).toBeTruthy();
   expect(client.push).not.toHaveBeenCalled();
   confirm();
@@ -422,7 +422,7 @@ it("requires confirmation for trashing and navigates only after success", async 
   fireEvent.submit(
     screen.getByRole("button", { name: "labelTrash" }).closest("form")!,
   );
-  await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+  expect((await screen.findByRole("alert")).textContent).toBe("errorAction");
   expect(client.push).not.toHaveBeenCalled();
   fireEvent.submit(
     screen.getByRole("button", { name: "labelTrash" }).closest("form")!,

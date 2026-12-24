@@ -9,6 +9,7 @@ import {
   NO_GROUP_KEY,
 } from "@/lib/groupSortView/hook";
 import type { ColumnLayout } from "@schornio/aibox-package-database/config/viewPreferences";
+import { linkLabelColumn } from "@schornio/aibox-package-database/database/linkLabelColumn";
 
 // Resolve saved IDs against the current schema, including changes made while the view is open.
 export function columnLayout(
@@ -116,9 +117,7 @@ export function linkOptions(
   checkboxLabels: [string, string],
 ) {
   if (!table) return [];
-  const firstText =
-    table.columns.find(({ type }) => type === "text") ??
-    table.columns.find(({ type }) => type !== "link" && type !== "attachment");
+  const firstText = linkLabelColumn(table.columns);
   const display =
     firstText && columnDisplay(firstText, [], locale, checkboxLabels);
   const names = table.rows.map((row) =>
@@ -139,7 +138,7 @@ export function linkOptions(
   });
 }
 
-function columnDisplay(
+export function columnDisplay(
   column: DatabaseColumn,
   tables: DatabaseTable[],
   locale: string,
@@ -244,12 +243,13 @@ export function tableDisplay(
         : formatCell(timeId, row);
     return text ? `${text} · ${clock}` : clock;
   }
-  // A saved sort may point to a time that has since been folded into its date.
+  // A sort or filter may point to a time folded into its date.
+  const headerId = (id: string) => merged.get(id) ?? id;
   function headerSort(sort?: string) {
     if (!sort) return sort;
     const [id = "", direction] = sort.split(":");
-    const dateId = merged.get(id);
-    return dateId ? `${dateId}:${direction}` : sort;
+    const header = headerId(id);
+    return header === id ? sort : `${header}:${direction}`;
   }
   const functions: GroupSortFunctions<DatabaseRow, string, string> = {
     group: (id, row) => {
@@ -262,7 +262,7 @@ export function tableDisplay(
     },
     groupSort: (_, a, b) => collator.compare(a, b),
     sort: (key, a, b) => {
-      const id = merged.get(key) ?? key;
+      const id = headerId(key);
       const x = a.values[id],
         y = b.values[id];
       if (typeof x === "number" && typeof y === "number") return x - y;
@@ -280,5 +280,5 @@ export function tableDisplay(
       return collator.compare(formatCell(id, a), formatCell(id, b));
     },
   };
-  return { byId, columns, functions, headerSort, preview };
+  return { byId, columns, functions, headerId, headerSort, preview };
 }

@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import { client } from "./client-setup";
 import {
+  rooms,
+  latestRoom,
+  initialRevision,
+  changedRevision,
+  newAccess,
+} from "./database-revision-room";
+import {
   act,
   cleanup,
   fireEvent,
@@ -13,6 +20,9 @@ import { StorageHtmlFrame } from "../../apps/web/app/_components/StorageHtmlFram
 import { htmlStorage } from "../../apps/web/.storybook/storage-html-preview-fixtures";
 import type { SdkSubscription } from "../../apps/web/lib/htmlSdk/Subscriptions";
 
+vi.mock("@/lib/RealtimeRoom", async () => ({
+  RealtimeRoom: (await import("./database-revision-room")).TestRevisionRoom,
+}));
 vi.mock("../../apps/web/app/_actions/storageHtmlPreview", () => ({
   storageHtmlPreview: vi.fn(),
 }));
@@ -69,6 +79,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  rooms.clear();
   document.body.replaceChildren();
   client.actionData = undefined;
 });
@@ -425,6 +436,201 @@ async function advance(ms: number) {
     await vi.advanceTimersByTimeAsync(ms);
   });
 }
+
+const observed = {
+  databaseId: table.databaseId,
+  tableId: table.tableId,
+  revision: initialRevision,
+};
+const observedRead = { data: { ...success, observed } };
+const observedListener = { data: { ...listening.data, observed } };
+
+it("shares a private room per table and only signals a changed visible revision", async () => {
+  const { send, frame } = timedPreview();
+  client.execute
+    .mockResolvedValueOnce(observedListener)
+    .mockResolvedValueOnce(observedRead)
+    .mockResolvedValueOnce({
+      data: {
+        ...listening.data,
+        observed: { ...observed, revision: changedRevision },
+      },
+    })
+    .mockResolvedValueOnce({
+      data: {
+        ...success,
+        observed: { ...observed, revision: changedRevision },
+      },
+    });
+  const listener = send(listen);
+  const first = send(read);
+  await advance(0);
+  expect(first.postMessage.mock.calls).toEqual([[{ value: success.value }]]);
+  expect(rooms.size).toBe(1);
+  const room = latestRoom();
+  expect(room.target).toMatchObject({
+    databaseId: table.databaseId,
+    tableId: table.tableId,
+  });
+  expect(room.sendStateless).toHaveBeenCalledExactlyOnceWith("subscribe");
+  expect(frame.hidden).toBe(true);
+  room.receive(initialRevision);
+  expect(frame.hidden).toBe(false);
+  await advance(30000);
+  expect(client.execute).toHaveBeenCalledTimes(2);
+  expect(listener.postMessage.mock.calls).toEqual([[{ subscribed: true }]]);
+  room.receive(changedRevision);
+  expect(frame.hidden).toBe(true);
+  await advance(100);
+  expect(listener.postMessage).toHaveBeenLastCalledWith({ changed: true });
+  expect(frame.hidden).toBe(true);
+  send(read);
+  await advance(0);
+  expect(frame.hidden).toBe(false);
+  room.receive(changedRevision);
+  await advance(1000);
+  expect(client.execute).toHaveBeenCalledTimes(4);
+});
+
+it("keeps a stale callback result hidden and discards a frame that never refreshes its rows", async () => {
+  const { send, frame, view } = timedPreview();
+  client.execute
+    .mockResolvedValueOnce(observedListener)
+    .mockResolvedValueOnce(observedRead)
+    .mockResolvedValueOnce(observedListener)
+    .mockResolvedValueOnce(observedRead);
+  send(listen);
+  send(read);
+  await advance(0);
+  latestRoom().receive(initialRevision);
+  latestRoom().receive(changedRevision);
+  await advance(100);
+  const stale = send(read);
+  await advance(0);
+  expect(stale.postMessage).toHaveBeenCalledWith({ error: "DENIED" });
+  expect(frame.hidden).toBe(true);
+  await advance(10000);
+  expect(view.container.querySelector("iframe")).toBeNull();
+});
+
+it("discards pending signals and late reads while the private feed is unavailable", async () => {
+  const { send, frame } = timedPreview();
+  const check = Promise.withResolvers<typeof observedListener>();
+  const result = Promise.withResolvers<typeof observedRead>();
+  client.execute
+    .mockResolvedValueOnce(observedListener)
+    .mockResolvedValueOnce(observedRead)
+    .mockReturnValueOnce(result.promise)
+    .mockReturnValueOnce(check.promise);
+  const listener = send(listen);
+  send(read);
+  await advance(0);
+  const room = latestRoom();
+  room.receive(initialRevision);
+  const stale = send(read);
+  await advance(0);
+  room.receive(changedRevision);
+  await advance(100);
+  expect(client.execute).toHaveBeenCalledTimes(4);
+  room.receive("unavailable");
+  check.resolve(observedListener);
+  result.resolve(observedRead);
+  await advance(100);
+  expect(stale.postMessage).toHaveBeenCalledExactlyOnceWith({
+    error: "DENIED",
+  });
+  expect(listener.postMessage.mock.calls).toEqual([[{ subscribed: true }]]);
+  expect(frame.hidden).toBe(true);
+  room.receive(initialRevision);
+  expect(frame.hidden).toBe(false);
+  room.receive(changedRevision);
+  room.receive("unavailable");
+  await advance(200);
+  expect(client.execute).toHaveBeenCalledTimes(4);
+});
+
+it("requires a fresh match for every observed table on reconnect and feed recovery", async () => {
+  const { send, frame, view } = timedPreview();
+  const second = { ...observed, tableId: crypto.randomUUID() };
+  client.execute
+    .mockResolvedValueOnce(observedRead)
+    .mockResolvedValueOnce({ data: { ...success, observed: second } });
+  send(read);
+  send({ ...read, resource: "other" });
+  await advance(0);
+  const [first, other] = [...rooms.values()];
+  expect(rooms.size).toBe(2);
+  first!.receive(initialRevision);
+  expect(frame.hidden).toBe(true);
+  other!.receive(initialRevision);
+  expect(frame.hidden).toBe(false);
+  first!.receive("unavailable");
+  other!.receive(initialRevision);
+  expect(frame.hidden).toBe(true);
+  first!.receive(initialRevision);
+  expect(frame.hidden).toBe(false);
+  fireEvent(window, new Event("offline"));
+  expect(frame.hidden).toBe(true);
+  await advance(8000);
+  expect(client.execute).toHaveBeenCalledTimes(2);
+  fireEvent(window, new Event("pageshow"));
+  first!.receive(initialRevision);
+  expect(frame.hidden).toBe(true);
+  for (const room of [...rooms.values()].slice(2))
+    room.receive(initialRevision);
+  expect(frame.hidden).toBe(false);
+  latestRoom().receive(changedRevision);
+  expect(view.container.querySelector("iframe")).toBeNull();
+  expect(screen.getByText("errorLoad")).toBeTruthy();
+});
+
+it("clears an already populated frame immediately when the SDK session ends", async () => {
+  const { send, view } = timedPreview();
+  client.execute.mockResolvedValueOnce(observedRead).mockResolvedValueOnce({
+    data: { kind: "error", error: "SESSION_EXPIRED" },
+  });
+  send(read);
+  await advance(0);
+  latestRoom().receive(initialRevision);
+  const retry = send(read);
+  await advance(0);
+  expect(retry.postMessage).toHaveBeenLastCalledWith({
+    error: "SESSION_EXPIRED",
+  });
+  expect(view.container.querySelector("iframe")).toBeNull();
+});
+
+it("renews an observed table without signaling a change to an unchanged view", async () => {
+  const { send, frame } = timedPreview();
+  client.execute
+    .mockResolvedValueOnce(observedListener)
+    .mockImplementationOnce(async () => renewed());
+  const port = send(listen);
+  await advance(0);
+  latestRoom().receive(initialRevision);
+  await advance(14 * minute);
+  expect(client.execute).toHaveBeenCalledTimes(2);
+  expect(port.postMessage.mock.calls).toEqual([[{ subscribed: true }]]);
+  expect(frame.hidden).toBe(false);
+});
+
+it("discards delivered rows on an identity or policy change without replaying frame scripts", async () => {
+  const { send, view } = timedPreview();
+  client.execute
+    .mockResolvedValueOnce(observedListener)
+    .mockResolvedValueOnce(observedRead);
+  const port = send(listen);
+  send(read);
+  await advance(0);
+  latestRoom().receive(newAccess);
+  expect(view.container.querySelector("iframe")).toBeNull();
+  expect(port.postMessage).toHaveBeenLastCalledWith({
+    error: "SESSION_EXPIRED",
+  });
+  expect(port.close).toHaveBeenCalledTimes(1);
+  await advance(4000);
+  expect(client.execute).toHaveBeenCalledTimes(2);
+});
 
 it("renews before expiry, preserves the iframe and listener, then continues receiving realtime invalidations", async () => {
   const { send, frame, view } = timedPreview();

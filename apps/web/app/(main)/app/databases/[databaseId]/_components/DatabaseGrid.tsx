@@ -1,5 +1,6 @@
 "use client";
 
+import { Activity, Fragment, useState } from "react";
 import {
   Alert,
   AlertDescription,
@@ -23,6 +24,7 @@ import {
   Clock,
   Coins,
   FileText,
+  Funnel,
   Globe,
   Group,
   Hash,
@@ -46,6 +48,7 @@ import {
 import type {
   CellValue,
   DatabaseColumn,
+  DatabaseRow,
   DatabaseTable,
   WorkspaceDatabase,
 } from "@schornio/aibox-package-database/database/_types";
@@ -61,12 +64,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@schornio/aibox-package-ui/components/dropdown-menu";
-import { Fragment, useEffect, useEffectEvent, useState } from "react";
 import {
   NO_GROUP_KEY,
   toKey,
   useGroupSortView,
 } from "@/lib/groupSortView/hook";
+import {
+  type RowFilter,
+  createRowFilter,
+  maxRowFilters,
+  retainRowFilters,
+  validRowFilter,
+} from "@schornio/aibox-package-database/database/rowFilters";
 import {
   Table,
   TableBody,
@@ -76,6 +85,11 @@ import {
   TableHeader,
   TableRow,
 } from "@schornio/aibox-package-ui/components/table";
+import {
+  accessModesForTable,
+  createRowWriter,
+  usesRowOwner,
+} from "@schornio/aibox-package-database/database/rowAccess";
 import {
   canGroupColumn,
   columnLayout,
@@ -91,6 +105,7 @@ import { ContainerMain } from "@schornio/aibox-package-ui/components/container-m
 import { ContainerTable } from "@schornio/aibox-package-ui/components/container-table";
 import { DatabaseColumnEditor } from "./DatabaseColumnEditor";
 import { DatabaseColumnView } from "./DatabaseColumnView";
+import { DatabaseFilters } from "./DatabaseFilters";
 import { DatabaseRowAccess } from "./DatabaseRowAccess";
 import { MarkdownProse } from "@schornio/aibox-package-ui/components/markdown-prose";
 import type { Preferences } from "@/lib/groupSortView/types";
@@ -98,9 +113,10 @@ import { cn } from "@schornio/aibox-package-ui/lib/utils";
 import { deleteColumn } from "../_actions/deleteColumn";
 import { deleteRow } from "../_actions/deleteRow";
 import { lockRow } from "../_actions/lockRow";
-import { releaseRow } from "../_actions/releaseRow";
 import { useAction } from "next-safe-action/hooks";
+import { useCellLease } from "./useCellLease";
 import { useT } from "next-i18next/client";
+import { validateCells } from "@schornio/aibox-package-database/database/_validation";
 
 const icons = {
   attachment: Paperclip,
@@ -127,6 +143,8 @@ function ColumnHeader({
   group,
   setSort,
   setGroup,
+  filtered,
+  onFilter,
   onEdit,
 }: {
   column: DatabaseColumn;
@@ -134,6 +152,8 @@ function ColumnHeader({
   group?: string;
   setSort: (value: string) => void;
   setGroup: (value: string) => void;
+  filtered: boolean;
+  onFilter?: () => void;
   onEdit?: () => void;
 }) {
   const { t } = useT("databaseTable");
@@ -164,6 +184,7 @@ function ColumnHeader({
           <span className="max-w-64 truncate">{column.name}</span>
           {sorted && (sort === descending ? <ArrowDown /> : <ArrowUp />)}
           {grouped && <Group aria-label={t("labelGrouped")} />}
+          {filtered && <Funnel aria-label={t("labelFiltered")} />}
           <ChevronDown className="text-muted-foreground ms-auto" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
@@ -196,6 +217,10 @@ function ColumnHeader({
                 {t(grouped ? "labelNoGroup" : "labelGroup")}
               </DropdownMenuItem>
             )}
+            <DropdownMenuItem disabled={!onFilter} onClick={onFilter}>
+              <Funnel />
+              {t("labelFilterColumn")}
+            </DropdownMenuItem>
           </DropdownMenuGroup>
           {onEdit && (
             <>
@@ -296,14 +321,6 @@ function Preview({
   return <span dir="auto">{text}</span>;
 }
 
-type Editing = {
-  rowId: string;
-  column: DatabaseColumn;
-  lockToken: string;
-  value: CellValue;
-  timeValue?: CellValue;
-  focusTime?: boolean;
-};
 type Removal =
   { rowId: string } | { columnId: string; expectedColumn: DatabaseColumn };
 
@@ -312,18 +329,42 @@ const defaultView = { group: "none", sort: "none:asc" };
 export function DatabaseGrid({
   database,
   table,
+  userId,
   canWrite: canEditWorkspace,
   canConfigure,
   preferences,
+  suspended,
 }: {
   database: WorkspaceDatabase;
   table: DatabaseTable;
+  userId: string;
   canWrite: boolean;
   canConfigure: boolean;
   preferences?: Preferences;
+  suspended?: "interrupted" | "refresh";
 }) {
   const { t, i18n } = useT("databaseTable");
-  const canWrite = canConfigure || (canEditWorkspace && !table.editorsReadOnly);
+  const access = accessModesForTable(table);
+  const showOwner = usesRowOwner(table);
+  const canWrite =
+    canConfigure ||
+    (canEditWorkspace &&
+      access.editorRead !== "none" &&
+      access.editorWrite !== "none");
+  const checkWrite =
+    canWrite && !canConfigure && !table.accessModes
+      ? createRowWriter(table, userId)
+      : undefined;
+  const writableRows = new Map<string, DatabaseRow>();
+  const rowNumbers = new Map<string, number>();
+  for (const [index, row] of table.rows.entries()) {
+    rowNumbers.set(row.id, index + 1);
+    if (
+      canWrite &&
+      (row.canWrite ?? (checkWrite ? checkWrite(row) : !table.accessModes))
+    )
+      writableRows.set(row.id, row);
+  }
   const [draft, setDraft] = useState<ColumnLayout>();
   const saved = columnLayout(table.columns, preferences?.columns);
   const layout = draft ? columnLayout(table.columns, draft) : saved;
@@ -335,22 +376,51 @@ export function DatabaseGrid({
   );
   // Once saved, follow future preference changes from the server again.
   if (draft && !layoutChanged) setDraft(undefined);
-  const { byId, columns, preview, functions, headerSort } = tableDisplay(
-    table,
-    database.tables,
-    i18n.language,
-    [t("labelNo"), t("labelYes")],
-    layout,
-    t("labelUnavailable"),
-  );
+  const { byId, columns, preview, functions, headerId, headerSort } =
+    tableDisplay(
+      table,
+      database.tables,
+      i18n.language,
+      [t("labelNo"), t("labelYes")],
+      layout,
+      t("labelUnavailable"),
+    );
   const allHidden = !columns.length && table.columns.length > 0;
+  const [filterEditor, setFilterEditor] = useState<{
+    addColumn?: DatabaseColumn;
+  }>();
+  const [filterDraft, setFilterDraft] = useState<RowFilter[]>();
+  const applicable = (rule: RowFilter) =>
+    validRowFilter(byId.get(rule.columnId), rule);
+  const savedFilters = retainRowFilters(preferences?.filters ?? [], applicable);
+  const filters = filterDraft
+    ? retainRowFilters(filterDraft, applicable)
+    : savedFilters;
+  const filteredHeaders = new Set(
+    filters.map(({ columnId }) => headerId(columnId)),
+  );
+  const filtersChanged =
+    filters.length !== savedFilters.length ||
+    filters.some(
+      ({ columnId, operator, value, join, open, close }, i) =>
+        columnId !== savedFilters[i]?.columnId ||
+        operator !== savedFilters[i]?.operator ||
+        value !== savedFilters[i]?.value ||
+        (join ?? "and") !== (savedFilters[i]?.join ?? "and") ||
+        open !== savedFilters[i]?.open ||
+        close !== savedFilters[i]?.close,
+    );
+  if (filterDraft && !filtersChanged) setFilterDraft(undefined);
+  const rows = filters.length
+    ? table.rows.filter(createRowFilter(table.columns, filters))
+    : table.rows;
   const list = useGroupSortView(
     `/app/databases/${database.id}/${table.id}`,
-    table.rows,
+    rows,
     functions,
     { ...defaultView, ...preferences },
     defaultView,
-    { columns: layout },
+    { tablePreferences: { columns: layout, filters } },
   );
   const itemGroups = allHidden ? [] : list.itemGroups;
   const sort = headerSort(list.sort);
@@ -359,7 +429,6 @@ export function DatabaseGrid({
   );
   const [column, setColumn] = useState<DatabaseColumn | "new">();
   const [removal, setRemoval] = useState<Removal>();
-  const [edit, setEdit] = useState<Editing>();
   const target = { databaseId: database.id, tableId: table.id };
   const [newRow, setNewRow] = useState<DatabaseColumn[]>();
   const removeRow = useAction(deleteRow, {
@@ -373,13 +442,24 @@ export function DatabaseGrid({
   });
   const removingRow = removal && "rowId" in removal;
   const remove = removingRow ? removeRow : removeColumn;
-  const release = useAction(releaseRow);
+  const columnChanged = (original: DatabaseColumn) =>
+    JSON.stringify(byId.get(original.id)) !== JSON.stringify(original);
+  const { edit, open, close, retry, release } = useCellLease(
+    target,
+    userId,
+    columnChanged,
+    suspended,
+  );
   const [clickedColumn, setClickedColumn] = useState<string>();
   const lock = useAction(lockRow, {
     onSuccess: ({ input, data }) => {
       const current = byId.get(input.columnId);
-      if (current && current.timeColumnId === input.timeColumnId)
-        setEdit({
+      if (
+        current &&
+        current.timeColumnId === input.timeColumnId &&
+        writableRows.has(input.rowId)
+      )
+        open({
           column: current,
           focusTime:
             !!current.timeColumnId && clickedColumn === current.timeColumnId,
@@ -395,21 +475,16 @@ export function DatabaseGrid({
     },
   });
   const pending = lock.isPending ? lock.input : undefined;
-  const cancel = useEffectEvent(() => {
-    if (edit)
-      release.execute({
-        ...target,
-        lockToken: edit.lockToken,
-        rowId: edit.rowId,
-      });
-  });
-  useEffect(() => () => cancel(), []);
-  const width = columns.length + (table.ownRowsOnly ? 3 : 2);
+  const editingRow = edit && writableRows.get(edit.rowId);
+  if (edit && !editingRow) close(false);
+  if (removingRow && !writableRows.has(removal.rowId)) setRemoval(undefined);
+  const canEditRow = (row: DatabaseRow) =>
+    writableRows.has(row.id) && !row.lock;
+  const showActions =
+    canConfigure || itemGroups.some(([, items]) => items.some(canEditRow));
+  const width = 1 + Number(showOwner) + columns.length + Number(showActions);
   const attachmentsUrl = `/api/databases/${database.id}/${table.id}/attachments`;
-  const rowNumbers = new Map(
-    table.rows.map(({ id }, index) => [id, index + 1]),
-  );
-  return (
+  const contents = (
     <ContainerMain className="flex max-w-none flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <DatabaseColumnView
@@ -417,17 +492,29 @@ export function DatabaseGrid({
           layout={layout}
           onApply={setDraft}
         />
+        <Button
+          variant={filters.length ? "secondary" : "outline"}
+          size="sm"
+          disabled={!table.columns.length}
+          onClick={() => setFilterEditor({})}
+        >
+          <Funnel data-icon="inline-start" />
+          {t("labelFilter")}
+          {filters.length > 0 && <Badge>{filters.length}</Badge>}
+        </Button>
         <DatabaseRowAccess
           databaseId={database.id}
           table={table}
+          tables={database.tables}
           canConfigure={canConfigure}
         />
-        {canConfigure && table.ownRowsOnly && (
-          <span className="text-muted-foreground text-sm">
-            {t("descriptionAdminRowAccess")}
-          </span>
-        )}
-        {(!list.isUserPreferences || layoutChanged) && (
+        {canConfigure &&
+          (access.editorRead !== "all" || access.userRead !== "all") && (
+            <span className="text-muted-foreground text-sm">
+              {t("descriptionAdminRowAccess")}
+            </span>
+          )}
+        {(!list.isUserPreferences || layoutChanged || filtersChanged) && (
           <>
             <ButtonAction
               size="sm"
@@ -444,6 +531,7 @@ export function DatabaseGrid({
               disabled={list.savePreferencesIsPending}
               onClick={() => {
                 setDraft(undefined);
+                setFilterDraft(undefined);
                 list.resetPreferences();
               }}
             >
@@ -451,10 +539,31 @@ export function DatabaseGrid({
             </Button>
           </>
         )}
-        <span className="text-muted-foreground ms-auto text-sm tabular-nums">
-          {t("labelRows", { count: table.rows.length })}
+        <span
+          role="status"
+          className="text-muted-foreground ms-auto text-sm tabular-nums"
+        >
+          {filters.length
+            ? t("labelFilteredRows", {
+                count: table.rows.length,
+                matches: rows.length,
+              })
+            : t("labelRows", { count: table.rows.length })}
         </span>
       </div>
+      {filterEditor && (
+        <DatabaseFilters
+          columns={table.columns}
+          tables={database.tables}
+          filters={filters}
+          addColumn={filterEditor.addColumn}
+          onApply={(next) => {
+            setFilterDraft(next);
+            setFilterEditor(undefined);
+          }}
+          onClose={() => setFilterEditor(undefined)}
+        />
+      )}
       {(lock.hasErrored || release.hasErrored) && (
         <Alert variant="destructive">
           <AlertDescription>{t("errorLock")}</AlertDescription>
@@ -465,7 +574,7 @@ export function DatabaseGrid({
           <TableHeader>
             <TableRow className="bg-muted/50">
               <TableHead className="w-14 text-center">#</TableHead>
-              {table.ownRowsOnly && (
+              {showOwner && (
                 <TableHead
                   className="border-s px-3"
                   title={t("descriptionOwner")}
@@ -484,25 +593,50 @@ export function DatabaseGrid({
                   group={list.group}
                   setSort={list.setSort}
                   setGroup={list.setGroup}
+                  filtered={filteredHeaders.has(item.id)}
+                  onFilter={
+                    filters.length < maxRowFilters
+                      ? () => setFilterEditor({ addColumn: item })
+                      : undefined
+                  }
                   onEdit={canConfigure ? () => setColumn(item) : undefined}
                 />
               ))}
-              <TableHead className="w-12 border-s text-center">
-                {canConfigure && (
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t("labelNewColumn")}
-                    title={t("labelNewColumn")}
-                    onClick={() => setColumn("new")}
-                  >
-                    <Plus />
-                  </Button>
-                )}
-              </TableHead>
+              {showActions && (
+                <TableHead className="w-12 border-s text-center">
+                  {canConfigure && (
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={t("labelNewColumn")}
+                      title={t("labelNewColumn")}
+                      onClick={() => setColumn("new")}
+                    >
+                      <Plus />
+                    </Button>
+                  )}
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
+            {!allHidden && !!table.rows.length && !rows.length && (
+              <TableRow>
+                <TableCell
+                  className="h-24 text-center whitespace-normal"
+                  colSpan={width}
+                >
+                  {t("descriptionNoMatches")}{" "}
+                  <Button
+                    variant="link"
+                    size="sm"
+                    onClick={() => setFilterDraft([])}
+                  >
+                    {t("labelShowAllRows")}
+                  </Button>
+                </TableCell>
+              </TableRow>
+            )}
             {(allHidden || !table.rows.length) && (
               <TableRow>
                 <TableCell
@@ -557,7 +691,7 @@ export function DatabaseGrid({
                         rowNumbers.get(row.id)
                       )}
                     </TableCell>
-                    {table.ownRowsOnly && (
+                    {showOwner && (
                       <TableCell className="max-w-56 border-s px-3 py-2.5 wrap-anywhere whitespace-normal">
                         {row.owner?.name &&
                         row.owner.name !== row.owner.userId ? (
@@ -591,7 +725,7 @@ export function DatabaseGrid({
                             text={text}
                             attachmentsUrl={attachmentsUrl}
                           />
-                          {canWrite && !row.lock && (
+                          {canEditRow(row) && (
                             <ButtonAction
                               variant="ghost"
                               className="hover:bg-muted/30 absolute inset-0 h-full w-full rounded-none"
@@ -615,22 +749,24 @@ export function DatabaseGrid({
                         </TableCell>
                       );
                     })}
-                    <TableCell className="border-s text-center">
-                      {canWrite && !row.lock && (
-                        <Button
-                          size="icon-xs"
-                          variant="destructive"
-                          title={t("labelDeleteRow")}
-                          aria-label={t("labelDeleteRow")}
-                          onClick={() => {
-                            removeRow.reset();
-                            setRemoval({ rowId: row.id });
-                          }}
-                        >
-                          <X />
-                        </Button>
-                      )}
-                    </TableCell>
+                    {showActions && (
+                      <TableCell className="border-s text-center">
+                        {canEditRow(row) && (
+                          <Button
+                            size="icon-xs"
+                            variant="destructive"
+                            title={t("labelDeleteRow")}
+                            aria-label={t("labelDeleteRow")}
+                            onClick={() => {
+                              removeRow.reset();
+                              setRemoval({ rowId: row.id });
+                            }}
+                          >
+                            <X />
+                          </Button>
+                        )}
+                      </TableCell>
+                    )}
                   </TableRow>
                 ))}
               </Fragment>
@@ -665,6 +801,20 @@ export function DatabaseGrid({
           database={database}
           tableId={table.id}
           columns={newRow}
+          columnChanged={newRow.some(columnChanged)}
+          acceptsValues={
+            checkWrite &&
+            ((values) =>
+              checkWrite({
+                id: "",
+                owner: { name: "", userId },
+                // Hidden numeric columns also receive their defaults on creation.
+                values: {
+                  ...validateCells(table.columns, {}, true),
+                  ...values,
+                },
+              }))
+          }
           onClose={() => setNewRow(undefined)}
         />
       )}
@@ -682,20 +832,22 @@ export function DatabaseGrid({
           }}
         />
       )}
-      {canWrite && edit && (
+      {edit && editingRow && (
         <DatabaseCellEditor
           {...edit}
+          retry={retry}
+          columnChanged={columnChanged(edit.column)}
+          acceptsValues={
+            checkWrite &&
+            ((values) =>
+              checkWrite({
+                ...editingRow,
+                values: { ...editingRow.values, ...values },
+              }))
+          }
           database={database}
           tableId={table.id}
-          onClose={(saved) => {
-            if (!saved)
-              release.execute({
-                ...target,
-                lockToken: edit.lockToken,
-                rowId: edit.rowId,
-              });
-            setEdit(undefined);
-          }}
+          onClose={close}
         />
       )}
       {canWrite && removal && (
@@ -753,5 +905,10 @@ export function DatabaseGrid({
         </AlertDialog>
       )}
     </ContainerMain>
+  );
+  // Keep the row lease in this component while the protected surface and
+  // its dialogs are hidden during an authorized data refresh.
+  return (
+    <Activity mode={suspended ? "hidden" : "visible"}>{contents}</Activity>
   );
 }

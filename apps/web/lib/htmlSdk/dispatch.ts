@@ -1,9 +1,17 @@
 import "server-only";
+import type {
+  CellValue,
+  DatabaseRow,
+} from "@schornio/aibox-package-database/database/_types";
 import type { SdkDetails, SdkRowPreview, SdkTableLog } from "./log";
+import {
+  accessModesForTable,
+  createRowWriter,
+  usesRowOwner,
+} from "@schornio/aibox-package-database/database/rowAccess";
 import { executeFiles, filesRequestSchema } from "./files";
 import { executeTable, tableRequestSchema } from "./tables";
 import { requestDetails, resultDetails, targetDetails } from "./audit";
-import type { CellValue } from "@schornio/aibox-package-database/database/_types";
 import type { SdkResource } from "./manifest";
 import type { SupabaseClient } from "@schornio/aibox-package-database/_shared/_types";
 import { createHash } from "node:crypto";
@@ -13,6 +21,7 @@ import { getDatabaseCatalog } from "@schornio/aibox-package-database/database/ge
 import { getDatabaseRowAccess } from "@schornio/aibox-package-database/database/getDatabaseRowAccess";
 import { getDatabaseRowPage } from "@schornio/aibox-package-database/database/getDatabaseRowPage";
 import { getDatabaseTableDefinition } from "@schornio/aibox-package-database/database/getDatabaseTableDefinition";
+import { getDatabaseVisibleRevision } from "@schornio/aibox-package-database/database/getDatabaseVisibleRevision";
 import { getDocumentRepositoryById } from "@schornio/aibox-package-database/documentRepositories/getDocumentRepositoryById";
 import { readProfile } from "./profile";
 import { requirePlatformAccess } from "@schornio/aibox-package-database/mcp/platformAccess";
@@ -65,10 +74,19 @@ export type SdkApproval = {
   row?: SdkRowPreview;
 };
 
+export type ObservedTable = {
+  databaseId: string;
+  tableId: string;
+  revision: string;
+};
 export type Reply =
   | SdkApproval
-  | { kind: "result"; value: unknown }
-  | { kind: "subscribed"; resource: Exclude<SdkResource, { type: "user" }> }
+  | { kind: "result"; value: unknown; observed?: ObservedTable }
+  | {
+      kind: "subscribed";
+      resource: Exclude<SdkResource, { type: "user" }>;
+      observed?: ObservedTable;
+    }
   | { kind: "error"; error: "DENIED" | "INVALID_REQUEST" | "SESSION_EXPIRED" };
 
 const denied = { error: "DENIED", kind: "error" } as const;
@@ -164,11 +182,17 @@ async function previewRow(
   userId: string,
   workspaceAdmin = false,
 ) {
-  const { columns, editorsReadOnly, ownRowsOnly } =
-    await getDatabaseTableDefinition(resource, {
-      supabase,
-    });
-  if (editorsReadOnly && !workspaceAdmin) return;
+  const table = await getDatabaseTableDefinition(resource, {
+    supabase,
+  });
+  const { columns } = table;
+  const { editorRead, editorWrite } = accessModesForTable(table);
+  if (!workspaceAdmin && (editorRead === "none" || editorWrite === "none"))
+    return;
+  const writable =
+    !workspaceAdmin && table.rowAccess
+      ? createRowWriter(table, userId)
+      : undefined;
   let proposed: Record<string, CellValue> = {};
   if ("values" in request) {
     try {
@@ -184,7 +208,11 @@ async function previewRow(
       throw error;
     }
   }
-  let current: Record<string, CellValue> = {};
+  let current: DatabaseRow = {
+    id: "",
+    owner: { name: "", userId },
+    values: {},
+  };
   if ("rowId" in request) {
     const [row] = await getDatabaseRowPage(
       resource.tableId,
@@ -192,17 +220,27 @@ async function previewRow(
         limit: 1,
         offset: 0,
         // The signed session may predate a workspace role change.
-        ownerId: ownRowsOnly && !workspaceAdmin ? userId : undefined,
+        ownerId: editorRead === "own" && !workspaceAdmin ? userId : undefined,
+        ...(writable && usesRowOwner(table) && { includeOwner: true }),
         rowId: request.rowId,
       },
       { supabase },
     );
-    if (!row) return;
-    current = row.values;
+    if (!row || row.canWrite === false || (writable && !writable(row))) return;
+    current = row;
   }
+  if (
+    writable &&
+    request.op !== "table.delete" &&
+    !writable({
+      ...current,
+      values: { ...current.values, ...proposed },
+    })
+  )
+    return;
   const cells: SdkRowPreview = [];
   for (const { id, name, type } of columns) {
-    const value = current[id] ?? null;
+    const value = current.values[id] ?? null;
     const next = proposed[id];
     if (next !== undefined) cells.push({ name, next, type, value });
     else if (
@@ -392,8 +430,22 @@ async function dispatch(
       kind: "result",
       value: await readProfile(resource, user, supabase),
     };
+  // Only the trusted host receives the snapshot. Read it before the rows
+  // to avoid overlooking changes committed while the page is assembled.
+  const observed =
+    resource.type === "table" && !write
+      ? {
+          databaseId: resource.databaseId,
+          revision: await getDatabaseVisibleRevision(
+            resource.databaseId,
+            { supabase },
+            resource.tableId,
+          ),
+          tableId: resource.tableId,
+        }
+      : undefined;
   if (request.op === "table.subscribe" || request.op === "files.subscribe")
-    return { kind: "subscribed", resource, table };
+    return { kind: "subscribed", observed, resource, table };
   const value =
     resource.type === "table"
       ? await executeTable(tableRequestSchema.parse(request), resource)
@@ -411,7 +463,7 @@ async function dispatch(
   )
     table.columns = value.columns.map(({ name }) => name);
   Object.assign(audit.details, resultDetails(request, value));
-  return { kind: "result", table, value };
+  return { kind: "result", observed, table, value };
 }
 
 export async function dispatchSdk(input: z.infer<typeof sdkInput>): Promise<

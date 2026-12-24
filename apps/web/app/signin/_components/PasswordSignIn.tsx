@@ -2,7 +2,6 @@
 
 import {
   Field,
-  FieldDescription,
   FieldLabel,
   FieldLegend,
   FieldSet,
@@ -50,7 +49,6 @@ export function PasswordSignIn() {
     >
       <FieldSet className="mx-auto w-full max-w-sm p-3">
         <FieldLegend>{t("header")}</FieldLegend>
-        <FieldDescription>{t("headerSub")}</FieldDescription>
 
         <Field data-invalid={invalidEmail}>
           <FieldLabel htmlFor={emailInputId}>{t("inputEmailLabel")}</FieldLabel>

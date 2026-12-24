@@ -342,20 +342,40 @@ use the same [workspace operations](../packages/database/src/database) as
 [role-scoped chat tools](../apps/realtime/src/chat/tools/database/tools.ts).
 The latter additionally enforce per-table grants and write approval.
 The [chat worker](../apps/realtime/src/chat/worker.ts) checks
-[current permissions against the queued permissions](../packages/database/src/auth/getWorkerClaims.ts)
-before consuming each message. The XRAG export worker shares this check.
+[current permissions against the queued permissions](../packages/database/src/auth/getWorkerAuthorization.ts)
+before consuming each message. The XRAG export worker uses the same check
+through [getWorkerClaims](../packages/database/src/auth/getWorkerClaims.ts).
 
 The [grid loader](../packages/database/src/database/getDatabase.ts) fetches
 definitions for all tabs and rows for the selected table and its direct link targets.
+The [filter dialog](../apps/web/app/%28main%29/app/databases/%5BdatabaseId%5D/_components/DatabaseFilters.tsx)
+and [row tools](../packages/realtime/src/tools/readDatabaseRows.ts) share
+[row filter evaluation](../packages/database/src/database/rowFilters.ts).
+Queries and saved views use the same ordered list of conditions. Each additional
+condition defaults to AND. AND takes precedence over OR unless parentheses
+group the conditions differently.
+The grid applies [personal filters](../packages/database/src/config/viewPreferences.ts)
+before grouping and sorting. Tools apply only the requested filters before pagination.
+See [filter tests](../tests/database-row-filters.test.ts) for nesting, precedence,
+column types and empty cells.
+
 The [row access dialog](../apps/web/app/%28main%29/app/databases/%5BdatabaseId%5D/_components/DatabaseRowAccess.tsx)
 and `platform_database_table_row_access` share [setTableRowAccess](../packages/database/src/database/setTableRowAccess.ts).
 The [table access fields](../apps/web/app/%28main%29/app/databases/%5BdatabaseId%5D/_components/DatabaseTableAccessFields.tsx)
-configure two independent settings. `ownRowsOnly` limits row visibility and
-`editorsReadOnly` reserves writes for administrators. Both default to false.
-Updates preserve omitted settings. The [write protection migration](../supabase/migrations/20261221175316_database_editor_write_protection.sql)
-checks writes and lease renewals, including when a restriction changes during an edit.
-See the [write protection tests](../supabase/tests/database_editor_write_protection.sql)
-when changing those checks.
+configure [row access rules](../packages/database/src/database/rowAccess.ts)
+for user reads, editor reads and editor writes. Legacy tables derive these rules
+from `ownRowsOnly` and `editorsReadOnly` until an administrator saves a complete policy.
+The [row access migration](../supabase/migrations/20261224181306_database_row_access_rules.sql)
+enforces reads with RLS and checks editor reads and writes on both the existing
+and resulting row. Administrators retain full access. The actor is always the
+authenticated account, including when a tool acts on its behalf. An editor using a tool
+limited to user access can only read rows that both read rules permit. The [private read views](../supabase/migrations/20261224201708_database_private_reads.sql)
+check the signed ceiling and current membership, hide inaccessible link targets,
+and expose only access modes and per-row write permission to non-administrators.
+See the [read and revocation tests](../supabase/tests/database_private_reads.sql). Invalid rules must fail validation even in an unused OR branch.
+Check the [row access regressions](../supabase/tests/database_row_access_rules.sql)
+and [legacy write protection tests](../supabase/tests/database_editor_write_protection.sql)
+when changing permissions or the filter evaluator.
 
 The [ownership migration](../supabase/migrations/20261221172441_database_row_ownership.sql)
 records the creator even on shared tables. For restricted tables, RLS filters reads
@@ -363,7 +383,9 @@ and SQL checks the actor and workspace role for mutations, leases and link targe
 [Current administrator checks](../supabase/migrations/20261221172442_database_admin_access.sql)
 also account for revoked roles and changes to SSO identities or workspace mappings.
 [History](../packages/database/src/database/_history.ts) uses the original owner
-even after deletion. Check [ownership tests](../supabase/tests/database_row_ownership.sql)
+even after deletion. Editors with filtered or disabled read access cannot retrieve
+row history, which could reveal past values outside their current permissions.
+Check [ownership tests](../supabase/tests/database_row_ownership.sql)
 when changing these rules. Only the HTML SDK requests the optional
 [ownership summary](../packages/realtime/src/tools/readDatabaseRows.ts) for its
 [table responses](../apps/web/lib/htmlSdk/tables.ts).
@@ -376,9 +398,9 @@ The [SQL migration](../supabase/migrations/20261218230333_workspace_databases.sq
 protects reads with RLS and serializes writes against the schema revision and
 row lease. A lease belongs to the individual editor. Tools cannot take it over.
 [Renewing a lease](../supabase/migrations/20261221055804_database_lock_renewals.sql)
-extends its expiry without waking the revision feed.
+extends its expiry without changing the visible revision.
 [Private attachments](../supabase/migrations/20261218231159_database_attachment_lifecycle.sql)
-become readable when a row references them. [MCP downloads](../packages/database/src/database/downloadDatabaseAttachmentChunk.ts)
+require a [live cell and matching file metadata](../packages/database/src/database/_attachments.ts). [MCP downloads](../packages/database/src/database/downloadDatabaseAttachmentChunk.ts)
 verify the reference before fetching each byte range.
 XRAG [limits table data](../packages/database/src/xrag/_databaseSnapshot.ts) across a package
 and [reserves staged attachments](../supabase/migrations/20261221100000_xrag_database_limits_and_drafts.sql)
@@ -390,9 +412,17 @@ records each row or column change in its write transaction. The
 the inverse against the current schema. SQL rejects conflicting edits and
 retains detached attachments for restoration. See [selective undo tests](../supabase/tests/database_change_history.sql).
 
-The [revision feed](../supabase/migrations/20261218230913_database_revision_feed.sql)
-notifies each [realtime server](../packages/realtime/src/server/createDatabaseExtension.ts).
-Its read-only room signals clients to reload through their authorized Server Component.
+The [internal notification feed](../supabase/migrations/20261224204611_database_notifications.sql)
+signals committed changes to [each realtime server](../packages/database/src/database/watchDatabases.ts).
+The service role listens only for database and permission changes. The
+[database extension](../packages/realtime/src/server/createDatabaseExtension.ts)
+compares [visible revisions](../packages/database/src/database/getDatabaseVisibleRevision.ts)
+under each connection's own JWT. A [read-only web or SDK subscription](../apps/web/lib/DatabaseRevisionRoom.tsx)
+receives the initial revision and subsequent changes by unicast. No revision is
+stored in Yjs. Loss of the feed suspends views until a new comparison on rejoin.
+See [socket integration](../tests/database-realtime.integration.test.ts),
+[subscription lifecycle](../tests/database-realtime.test.ts) and
+[SQL notification tests](../supabase/tests/database_notifications.sql).
 Tests cover [SQL invariants](../supabase/tests/workspace_databases.sql),
 [data access](../tests/workspace-databases.test.ts), [tool permissions](../tests/database-tools.test.ts),
 [lists and editors](../tests/web/database-list.test.tsx) and [cell editing](../tests/web/database-detail.test.tsx).
@@ -414,7 +444,9 @@ and [worker tests](../tests/automation-worker.test.ts) for filtering and authori
 roles and invokes [sendChatMessage](../packages/realtime/src/platform/sendChatMessage.ts),
 also used by platform chat submission. Before forwarding a row event the worker
 [checks the run](../packages/database/src/automation/requireAutomationRunAccess.ts)
-through the automation owner's RLS client, including for deleted rows.
+through the automation owner's RLS client. Filtered access requires a visible
+live row, so a deletion cannot start a chat in this mode. Ownership rules
+can still use the owner recorded for the deletion.
 Read the [submission decision](adr/0007-automation-chat-submission.md)
 when changing retries or durability. Behavior checks cover
 [calendar rules](../tests/automation.test.ts) and
@@ -466,11 +498,15 @@ reads a consistent snapshot and streams each referenced attachment.
 [Web exports](../apps/web/lib/xrag/getXRAGContext.ts) and new
 [package download links](../packages/database/src/xrag/getXRAGExportDownload.ts)
 recheck current database administrator roles. The [tables.json format](../packages/database/src/xrag/_databaseSnapshot.ts)
-uses an array for unrestricted databases, version 2 for row visibility restrictions
-alone and version 3 whenever a table has write protection. Version 3 requires both
-settings on every table. This ensures older importers reject unsupported restrictions.
-[Replacement SQL](../supabase/migrations/20261221175316_database_editor_write_protection.sql)
-preserves each table's settings and leaves imported rows unowned.
+uses version 4 when any table has explicit row access rules. All tables then
+carry complete rules so older readers reject unsupported restrictions. Earlier
+formats still cover shared tables (array), ownership (v2) and write protection (v3).
+The import validates link targets in both cells and access rules and maps
+both to the same destination row IDs.
+[Replacement SQL](../supabase/migrations/20261224181306_database_row_access_rules.sql)
+preserves each table's settings and leaves imported rows unowned. The
+[commit and reference checks](../supabase/migrations/20261224201715_xrag_authorization_and_access_links.sql)
+recheck the importing administrator and protect link targets used by rules.
 [Table identity resolution](../packages/database/src/xrag/resolveDatabaseReferences.ts)
 is shared by agent grants and automation triggers. Read the [snapshot decision](adr/0011-xrag-database-snapshots.md)
 before changing [import staging](../packages/database/src/xrag/stageDatabaseImport.ts)

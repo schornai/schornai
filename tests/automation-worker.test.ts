@@ -9,7 +9,6 @@ const io = vi.hoisted(() => ({
   finish: vi.fn(),
   definition: vi.fn(),
   owner: vi.fn(),
-  client: vi.fn(),
   agent: vi.fn(),
   access: vi.fn(),
   columns: vi.fn(),
@@ -32,9 +31,6 @@ vi.mock("@schornio/aibox-database/automation/getAutomationForRun", () => ({
 }));
 vi.mock("@schornio/aibox-database/automation/getAutomationOwner", () => ({
   getAutomationOwner: io.owner,
-}));
-vi.mock("@schornio/aibox-database/auth/createClientWithClaims", () => ({
-  createClientWithClaims: io.client,
 }));
 vi.mock("@schornio/aibox-database/agent/getAgentById", () => ({
   getAgentById: io.agent,
@@ -84,6 +80,7 @@ const job = {
   max_attempts: 100,
 } as any;
 const documents = new Map<string, Doc>();
+const editorClaims = [{ organization_id: "workspace", role: "editor" }];
 const options = {
   supabase: {} as any,
   serverToken: "Worker secret" as const,
@@ -96,11 +93,8 @@ beforeEach(() => {
   io.ready.mockResolvedValue({ automationId: id, ready: true });
   io.begin.mockResolvedValue(run);
   io.definition.mockResolvedValue(definition);
-  io.owner.mockResolvedValue([
-    { organization_id: "workspace", role: "editor" },
-  ]);
+  io.owner.mockResolvedValue({ claims: editorClaims, supabase: {} });
   io.agent.mockResolvedValue({ id: "agent", workspaceId: "workspace" });
-  io.client.mockResolvedValue({});
 });
 const execute = () => runAutomation(job, new AbortController().signal, options);
 function eventClient(visible: boolean) {
@@ -125,8 +119,17 @@ const change = {
 it.each(databaseTrigger.events)(
   "submits only trusted row identifiers for a %s event",
   async (type) => {
+    const doc = new Doc();
+    documents.set(getAutomationRunsDocumentName(id), doc);
+    io.ready.mockResolvedValue({
+      automationId: id,
+      databaseEvent: true,
+      ready: true,
+    });
+    const notified = vi.fn();
+    getAutomationRunsUpdates(doc).observe(notified);
     const userClient = eventClient(true);
-    io.client.mockResolvedValue(userClient);
+    io.owner.mockResolvedValue({ claims: editorClaims, supabase: userClient });
     io.definition.mockResolvedValue({
       ...definition,
       trigger: databaseTrigger,
@@ -148,12 +151,20 @@ it.each(databaseTrigger.events)(
     );
     expect(JSON.parse(text.split("\n").at(-1))).toEqual(event);
     expect(files).toEqual([]);
+    expect(notified).toHaveBeenCalledTimes(1);
     expect(io.finish).toHaveBeenCalledWith(id, "queued", options);
   },
 );
 it("does not submit a queued event when its row became private", async () => {
+  const doc = new Doc();
+  documents.set(getAutomationRunsDocumentName(id), doc);
+  io.ready.mockResolvedValue({
+    automationId: id,
+    databaseEvent: true,
+    ready: true,
+  });
   const client = eventClient(false);
-  io.client.mockResolvedValue(client);
+  io.owner.mockResolvedValue({ claims: editorClaims, supabase: client });
   io.definition.mockResolvedValue({ ...definition, trigger: databaseTrigger });
   io.begin.mockResolvedValue({
     ...run,
@@ -161,8 +172,30 @@ it("does not submit a queued event when its row became private", async () => {
   });
   await execute();
   expect(client.query.eq).toHaveBeenCalledWith("id", id);
+  expect(doc.share.size).toBe(0);
   expect(io.send).not.toHaveBeenCalled();
   expect(io.finish).toHaveBeenCalledWith(id, "failed", options);
+});
+it("does not signal a previously authorized event if access is lost while queuing", async () => {
+  const doc = new Doc();
+  documents.set(getAutomationRunsDocumentName(id), doc);
+  io.ready.mockResolvedValue({
+    automationId: id,
+    databaseEvent: true,
+    ready: true,
+  });
+  const client = eventClient(false);
+  client.query.maybeSingle.mockResolvedValueOnce({ data: { id } });
+  io.owner.mockResolvedValue({ claims: editorClaims, supabase: client });
+  io.definition.mockResolvedValue({ ...definition, trigger: databaseTrigger });
+  io.begin.mockResolvedValue({
+    ...run,
+    event: { type: "created", ...target, ...change },
+  });
+  await execute();
+  expect(client.query.maybeSingle).toHaveBeenCalledTimes(2);
+  expect(io.finish).toHaveBeenCalledWith(id, "queued", options);
+  expect(doc.share.size).toBe(0);
 });
 it.each([
   { databaseId: crypto.randomUUID() },
@@ -171,7 +204,10 @@ it.each([
   { type: "manual" },
   { rowId: "not-an-id" },
 ])("rejects out-of-scope database event %j", async (overrides) => {
-  io.client.mockResolvedValue(eventClient(true));
+  io.owner.mockResolvedValue({
+    claims: editorClaims,
+    supabase: eventClient(true),
+  });
   io.definition.mockResolvedValue({
     ...definition,
     trigger: { ...databaseTrigger, events: ["created"] },
@@ -281,7 +317,7 @@ it("honors ownership revocation, version cancellation and storage authorization"
     expect(io.finish).toHaveBeenLastCalledWith(id, "failed", options);
   }
   io.definition.mockResolvedValue(definition);
-  io.owner.mockResolvedValue([]);
+  io.owner.mockResolvedValue({ claims: [], supabase: {} });
   await execute();
   expect(io.send).not.toHaveBeenCalled();
 });

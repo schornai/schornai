@@ -15,7 +15,7 @@
   "labelRemoveFavorite": "Aus Favoriten entfernen",
   "labelDiscard": "Änderungen verwerfen",
   "labelAccess": "Zugriffsrechte",
-  "descriptionAccess": "Alle Mitglieder des Arbeitsplatzes können die Daten lesen. Bearbeiter:innen können Datensätze anlegen, ändern und löschen. Arbeitsplatzadministrator:innen verwalten zusätzlich Tabellen, Spalten und Einstellungen.",
+  "descriptionAccess": "Deine Rolle und die Tabellenregeln bestimmen, welche Zeilen du lesen und bearbeiten darfst. Arbeitsplatzadministrator:innen verwalten Tabellen, Spalten und Einstellungen.",
   "labelSettings": "Einstellungen",
   "labelOverview": "Übersicht",
   "labelConfigure": "Name und Arbeitsplatz festlegen",

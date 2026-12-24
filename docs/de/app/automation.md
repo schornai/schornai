@@ -15,7 +15,7 @@ meta:
   role_scope: "Eigenes Konto"
   prerequisites: "Ein zugänglicher Agent mit einsatzbereitem Modell und laufendem Realtime-Dienst. Je nach Auslöser brauchst du Lesezugriff auf den Speicherort oder die Datenbanktabelle."
   status: "verfügbar"
-  last_verified: "2026-12-21"
+  last_verified: "2026-12-24"
   source_files:
     - "apps/web/app/(main)/app/automation/_components/AutomationNextRun.tsx"
     - "apps/web/app/(main)/app/automation/_components/AutomationRuns.tsx"
@@ -32,6 +32,9 @@ meta:
     - "supabase/migrations/20261220150000_automation_database_events.sql"
     - "supabase/migrations/20261221172441_database_row_ownership.sql"
     - "supabase/migrations/20261221175316_database_editor_write_protection.sql"
+    - "supabase/migrations/20261224181306_database_row_access_rules.sql"
+    - "supabase/migrations/20261224201708_database_private_reads.sql"
+    - "packages/database/src/database/rowAccess.ts"
     - "supabase/migrations/20261221172442_database_admin_access.sql"
     - "apps/web/app/(main)/app/automation/_components/AutomationEditorAppearance.tsx"
     - "apps/web/app/_models/currentUserConfigFavorites.ts"
@@ -104,15 +107,15 @@ Du möchtest beim Hinzufügen eines Films einen neuen Chat mit einer Zusammenfas
 3. Wähle unter **Chat starten** einen Agenten mit [Zugriff auf die Tabelle](databases.md#einen-agenten-verbinden). Bitte ihn beispielsweise, den aktuellen Vorschlag anhand der Zeilen-ID zu lesen und bei einer Löschung nur Zeitpunkt und Zeilen-ID zu nennen.
 4. Aktiviere die Automation in der **Übersicht** und speichere sie. Jede passende Änderung einer für dich sichtbaren Zeile startet einen eigenen persönlichen Chat.
 
-Bei [Nur eigene Zeilen](databases.md#den-zeilenzugriff-festlegen) zählt, wem die Zeile gehört. Deine Automation kann zum Beispiel starten, wenn eine Administratorin eine deiner Zeilen bearbeitet. Für fremde oder nicht zugeordnete Zeilen brauchst du Administrationsrechte im Arbeitsplatz der Datenbank. Bei einer Löschung gilt die bisherige Zuordnung. Der **Schreibschutz für Bearbeiter:innen** lässt die Auslöser unverändert. Ein Agent im Auftrag einer Bearbeiterin kann dann zum Beispiel eine Änderung zusammenfassen, aber keine Zeilen dieser Tabelle bearbeiten. Vor dem Start prüft schorn.ai die Rechte des Kontos, dem die Automation gehört, erneut.
+Der [Zeilenzugriff](databases.md#den-zeilenzugriff-festlegen) gilt auch für deine Automation. Bei **Nur eigene Zeilen** kann sie beispielsweise starten, wenn eine Administratorin eine deiner Zeilen bearbeitet. Bei einer Löschung zählt bei dieser Regel die bisherige Zuordnung. Bei **Nach Filter** muss die Zeile beim Prüfen noch vorhanden sein und den Lesefilter erfüllen. Löschungen lösen damit keinen Chat aus. **Keine Zeilen** schließt alle Zeilenereignisse aus. Schreibrechte können unabhängig davon eingeschränkt sein. Ein Agent kann dann etwa eine Änderung zusammenfassen, ohne die Zeile bearbeiten zu dürfen. Vor dem Start prüft schorn.ai die Rechte des Kontos, dem die Automation gehört, erneut.
 
 Im Dialog **Neue Zeile** kannst du zuerst alle Angaben eintragen. Erst **Erstellen** speichert sie zusammen und löst **Zeile erstellt** einmal aus. Beim Abbrechen entsteht kein Ereignis.
 
-Der Chat erhält zusätzlich zur Nachricht die Ereignisart, den Zeitpunkt und die IDs von Datenbank, Tabelle, Zeile und Änderung. Die Automation überträgt keine Zellwerte und erteilt dem Agenten keine Rechte. Für aktuelle Werte gelten die Werkzeuge und Freigaben der jeweiligen Agentenrolle. Die Zeile kann sich bis zum Lesen schon wieder geändert haben. Nach einer Löschung kannst du den Vorgang im [Änderungsverlauf](databases.md#eine-änderung-rückgängig-machen) nachvollziehen, wenn du mindestens Bearbeitungsrechte hast.
+Der Chat erhält zusätzlich zur Nachricht die Ereignisart, den Zeitpunkt und die IDs von Datenbank, Tabelle, Zeile und Änderung. Die Automation überträgt keine Zellwerte und erteilt dem Agenten keine Rechte. Für aktuelle Werte gelten die Werkzeuge und Freigaben der jeweiligen Agentenrolle. Die Zeile kann sich bis zum Lesen schon wieder geändert haben. Nach einer Löschung kannst du den Vorgang im [Änderungsverlauf](databases.md#eine-änderung-rückgängig-machen) nachvollziehen, wenn du Zugriff auf den Zeilenverlauf hast.
 
 Das Rückgängigmachen einer Zeilenänderung zählt als neues Ereignis. Ein unverändert gespeicherter Wert, eine Zeilensperre, Änderungen an Spalten und XRAG-Importe lösen keine Automation aus. Auch Änderungen durch Agenten, externe MCP-Clients und HTML-Seiten über das [schorn.ai SDK](documents/sdk.md) können die Automation auslösen. Hat ein Zeilenereignis einen Chat gestartet, lösen Änderungen des Agenten in diesem Chat keine weiteren Zeilenautomationen aus. Das verhindert Schleifen.
 
-Beim Speichern und vor jedem Start wird der Tabellenzugriff geprüft. Verlierst du den Zugriff, bleiben die betreffenden Zeilenereignisse auch im Ausführungsverlauf verborgen.
+Beim Speichern, vor jedem Start und vor der abschließenden Benachrichtigung prüft die App den Tabellenzugriff. Verlierst du den Zugriff, bleiben die betreffenden Zeilenereignisse auch im Ausführungsverlauf verborgen.
 
 ## Sofort testen
 

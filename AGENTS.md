@@ -32,6 +32,11 @@ This document provides instructions for AI agents assisting with this project.
 - Avoid copying server-provided collections into local state merely to update them after a mutation. Let route revalidation supply the new data. Local editable drafts and intentional optimistic updates are separate, justified cases.
 - Match comparable app tables and controls: reuse the existing grouping/sorting/preferences hooks, icon actions, and confirmation dialogs. Destructive remove actions use the `X` icon and `variant="destructive"`; MCP controls use `Plug`. Copy controls follow the existing `ButtonAction` plus tooltip and clipboard-feedback pattern.
 
+## UI Copy
+
+- When writing or reviewing user-facing text, keep only what helps someone understand the current state, make a decision, or take the next step. Treat the task prompt and implementation decisions as background. Explain their consequences when users need to act or could lose work, overwrite data, or change who has access.
+- Read each message alongside the visible controls. Remove reassurance about behavior the user can already see. For example, “Could not lock this row.” and a “Try again” button are enough when the draft is still visible.
+
 ## Platform MCP and Agent Tools
 
 - When adding, changing, or removing an application capability, maintain its corresponding platform MCP tools in the same change. External MCP clients and schornai agents must use the same authorized business operations as the UI.

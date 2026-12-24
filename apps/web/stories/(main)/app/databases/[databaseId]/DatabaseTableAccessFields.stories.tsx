@@ -8,7 +8,11 @@ const meta = {
   title: "Web/(main)/app/databases/[databaseId]/DatabaseTableAccessFields",
   component: DatabaseTableAccessFields,
   args: {
-    value: { editorsReadOnly: false, ownRowsOnly: false },
+    value: {
+      userRead: { mode: "all" },
+      editorRead: { mode: "all" },
+      editorWrite: { mode: "all" },
+    },
     onChange: fn(),
   },
   render: function Fields(args) {
@@ -28,7 +32,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    for (const toggle of canvas.getAllByRole("switch"))
-      await expect(toggle).not.toBeChecked();
+    const choices = canvas.getAllByRole("combobox");
+    await expect(choices).toHaveLength(3);
+    for (const choice of choices)
+      await expect(choice).toHaveTextContent("Alle Zeilen");
   },
 };

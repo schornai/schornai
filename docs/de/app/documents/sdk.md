@@ -6,7 +6,7 @@ meta:
   app_urls: ["/app/documents/[documentRepositoryId]/files/[[...path]]"]
   required_role: "Benutzer:in für die Vorschau und zum Lesen. Bearbeiter:in für Änderungen an Dateien oder Zeilen und zum Starten einer Transkription."
   role_scope: "Arbeitsplatz der HTML-Seite und Arbeitsplatz jeder verwendeten Ressource"
-  prerequisites: "Angemeldetes Konto, HTML-Datei und schornai-manifest.json im selben Ordner. Für Live-Änderungen und Dateiverarbeitung muss der Realtime-Dienst erreichbar sein."
+  prerequisites: "Angemeldetes Konto, HTML-Datei und schornai-manifest.json im selben Ordner. Für Tabellen, Dateiänderungen und Dateiverarbeitung muss der Realtime-Dienst erreichbar sein."
   status: "verfügbar"
   last_verified: "2026-12-24"
   source_files:
@@ -41,6 +41,17 @@ meta:
     - "packages/database/src/database/setTableRowAccess.ts"
     - "supabase/migrations/20261221172441_database_row_ownership.sql"
     - "supabase/migrations/20261221175316_database_editor_write_protection.sql"
+    - "supabase/migrations/20261224181306_database_row_access_rules.sql"
+    - "apps/web/lib/DatabaseRevisionRoom.tsx"
+    - "packages/database/src/database/_realtime.ts"
+    - "packages/database/src/database/watchDatabases.ts"
+    - "packages/database/src/database/getDatabaseSessionDeadline.ts"
+    - "packages/database/src/realtime/getRealtimeDocumentPermission.ts"
+    - "packages/realtime/src/server/createDatabaseExtension.ts"
+    - "supabase/migrations/20261224204611_database_notifications.sql"
+    - "packages/database/src/database/getDatabaseVisibleRevision.ts"
+    - "supabase/migrations/20261224201708_database_private_reads.sql"
+    - "packages/database/src/database/rowAccess.ts"
     - "supabase/migrations/20261221172442_database_admin_access.sql"
     - "packages/realtime/src/platform/storageTools.ts"
     - "packages/realtime/src/platform/databaseTools.ts"
@@ -153,7 +164,7 @@ Jeder Eintrag in `resources` benennt eine Tabelle, einen Ordner einschließlich 
 | `"ask"`  | Erlaubt              | Du prüfst und bestätigst jeden Vorgang im Dialog über der HTML-Seite.                                                                                 |
 | `"auto"` | Erlaubt              | Du gibst das automatische Schreiben beim ersten Schreibversuch für diese Ressource frei. Weitere Änderungen laufen in dieser Vorschau ohne Rückfrage. |
 
-Du brauchst mindestens **Benutzer:in** im Arbeitsplatz der Seite und Leserechte am Ziel. Für Änderungen brauchst du zusätzlich mindestens **Bearbeiter:in** im Arbeitsplatz des Ziels. Bei [Schreibschutz für Bearbeiter:innen](#zeilenzugriff-und-schreibschutz) sind für Änderungen an Tabellenzeilen Administrationsrechte erforderlich. Auch mit `"auto"` kannst du keine fehlenden Rechte ersetzen. Liegt das Ziel in einem anderen Arbeitsplatz, fragt die App beim ersten Lesen oder Abonnieren dieser Ressource gesondert nach. Diese Lesefreigabe gilt für die laufende Vorschau und ist von den Schreibfreigaben unabhängig.
+Du brauchst mindestens **Benutzer:in** im Arbeitsplatz der Seite und Leserechte am Ziel. Für Änderungen brauchst du zusätzlich mindestens **Bearbeiter:in** im Arbeitsplatz des Ziels. Bei Tabellen müssen die [Lese- und Schreibregeln](#zeilenzugriff-und-schreibschutz) die Änderung erlauben. Auch mit `"auto"` kannst du keine fehlenden Rechte ersetzen. Liegt das Ziel in einem anderen Arbeitsplatz, fragt die App beim ersten Lesen oder Abonnieren dieser Ressource gesondert nach. Diese Lesefreigabe gilt für die laufende Vorschau und ist von den Schreibfreigaben unabhängig.
 
 Prüfe im Dialog die HTML-Datei, das Ziel und die geplante Änderung. **Einmal erlauben** bestätigt nur den angezeigten Vorgang. **Erlauben** im Dialog **Automatisches Schreiben erlauben?** umfasst auch spätere Änderungen und Löschungen am selben Ziel, bis die Vorschau endet. Mit **Ablehnen** verhinderst du die angefragte Aktion.
 
@@ -206,14 +217,16 @@ Mit **Ablehnen** kannst du den Dialog testen, ohne die Zeile zu ändern. **Einma
 
 ### Zeilenzugriff und Schreibschutz
 
-In den [Tabelleneinstellungen](../databases.md#den-zeilenzugriff-festlegen) kannst du den Leseumfang und den Schreibschutz unabhängig voneinander festlegen. Sobald mindestens eine der beiden Einschränkungen aktiv ist, liefert `tasks.list()` zusätzlich vier Felder mit den Werten `true` oder `false`. Sind beide aus, fehlen diese Felder.
+Die [Zugriffsregeln der Tabelle](../databases.md#den-zeilenzugriff-festlegen) gelten auch im HTML-Dashboard. `tasks.list()` liefert die lesbaren Zeilen und bei konfigurierten Rollenregeln zusätzlich vier Felder mit den Werten `true` oder `false`. Bei älteren Tabellen ohne Einschränkungen können diese Felder fehlen. Das SDK liefert keine Filterdefinitionen.
 
-| Feld              | Bedeutung                                                                                                                                    |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ownRowsOnly`     | Bei `true` sehen Benutzer:innen und Bearbeiter:innen nur eigene Zeilen.                                                                      |
-| `editorsReadOnly` | Bei `true` dürfen nur Arbeitsplatzadministrator:innen und globale Administrator:innen Zeilen anlegen, ändern oder löschen.                   |
-| `canViewAll`      | Das angemeldete Konto darf alle Zeilen lesen. Bei geteilten Tabellen gilt das für alle mit Tabellenzugriff.                                  |
-| `canEdit`         | Das angemeldete Konto darf gemäß Rolle und Schreibschutz Zeilen bearbeiten. Das Manifest und die erforderlichen Freigaben gelten zusätzlich. |
+| Feld              | Bedeutung                                                                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ownRowsOnly`     | Bei `true` sehen Benutzer:innen und Bearbeiter:innen nur eigene Zeilen.                                                                                 |
+| `editorsReadOnly` | Bei `true` dürfen nur Arbeitsplatzadministrator:innen und globale Administrator:innen Zeilen anlegen, ändern oder löschen.                              |
+| `canViewAll`      | Das angemeldete Konto darf alle Zeilen lesen. Bei einem Lesefilter ist der Wert für die betroffene Rolle `false`.                                       |
+| `canEdit`         | Das Konto darf grundsätzlich schreiben. Ob eine bestimmte Änderung erlaubt ist, hängt auch von den Werten der Zeile, dem Manifest und den Freigaben ab. |
+
+Auch bei `ownRowsOnly: false` und `editorsReadOnly: false` können einzelne Zeilen verborgen oder schreibgeschützt sein. Beim Ändern müssen sowohl die bisherigen als auch die neuen Werte die Lese- und Schreibregeln erfüllen. Beim Anlegen gelten die neuen Werte, beim Löschen die bisherigen.
 
 Bei einer geteilten, schreibgeschützten Tabelle erhält eine Bearbeiterin zum Beispiel `canViewAll: true` und `canEdit: false`. Blende in diesem Fall die Bearbeitungsfunktionen aus. Auch `"auto"` im Manifest hebt den Schreibschutz nicht auf. Umgekehrt darf die Seite bei `"read"` selbst mit `canEdit: true` nur lesen.
 
@@ -309,22 +322,26 @@ const stop = await files.subscribe(showFiles);
 window.addEventListener("pagehide", stop, { once: true });
 ```
 
-Bei einer Änderung ruft das SDK die Funktion **ohne Argumente** auf. Lies den aktuellen Stand erneut. Lade die Daten auch beim ersten Öffnen, damit die Seite ohne Live-Verbindung funktioniert.
+Bei einer Änderung ruft das SDK die Funktion **ohne Argumente** auf. Lies den aktuellen Stand erneut. Lade den aktuellen Stand auch beim ersten Öffnen.
 
-- Bei Tabellen kann jede Änderung in derselben Datenbank eine Benachrichtigung auslösen. Das erneute Lesen bleibt auf die freigegebene Tabelle und die aktuell sichtbaren Zeilen begrenzt.
+- Die Vorschau empfängt über den Realtime-Dienst eine Benachrichtigung, wenn sich der für dein Konto sichtbare Stand der freigegebenen Tabelle ändert. Verborgene Zeilen und reine Zeilensperren lösen keine Benachrichtigung aus. Bei einer Unterbrechung bleibt die Seite ausgeblendet, bis der Dienst den aktuellen Stand erneut bestätigt hat.
 - Bei Ordnern betrifft die Benachrichtigung den ausgewählten Ordner und seine Unterordner. Eine Datei kann mehrere Meldungen auslösen, etwa beim Anlegen und nach der Verarbeitung.
 - Auch beim Verbinden, beim Wiederverbinden und nach der automatischen Sitzungserneuerung kann die Funktion laufen. Plane daher wiederholte Abrufe ein. Rufe `stop()` auf, sobald die Seite die Daten nicht mehr benötigt.
 - Endet ein laufendes Abonnement wegen eines Fehlers oder weil die SDK-Sitzung abgelaufen ist, erhält die Funktion ein letztes Mal ein `Error`-Objekt mit `code`.
+
+Wenn sich bereits gelesene Tabellendaten ändern, blendet die Vorschau die Seite aus, bis dein Abonnement die aktuellen Daten erneut gelesen hat. Ohne Abonnement schließt die Vorschau die Seite sofort. Mit Abonnement hat die Seite zehn Sekunden Zeit, die aktuellen Daten abzurufen. Danach schließt die Vorschau die Seite, falls der Abruf noch aussteht. Öffne sie dann erneut.
 
 ## Automatische Sitzungserneuerung
 
 Solange deine Anmeldung gültig bleibt, erneuert schorn.ai die SDK-Sitzung im Hintergrund, ohne die HTML-Seite neu zu laden. Eingaben und ausgewählte Filter bleiben dabei erhalten.
 
-Die App prüft vor Ablauf der Sitzung die HTML-Datei, das Manifest und die aktuellen Rechte für die laufenden Abonnements. Nach erfolgreicher Erneuerung erhalten die Abonnements einen Hinweis zum erneuten Lesen. Du brauchst dafür weder einen eigenen Timer noch einen weiteren Aufruf von `subscribe()`.
+Die App prüft vor Ablauf der Sitzung die HTML-Datei, das Manifest und die aktuellen Rechte für die laufenden Abonnements. Nach erfolgreicher Erneuerung erhalten Ordnerabonnements einen Hinweis zum erneuten Lesen. Tabellenabonnements melden nur Änderungen am sichtbaren Stand. Du brauchst dafür weder einen eigenen Timer noch einen weiteren Aufruf von `subscribe()`.
 
 Freigaben für automatisches Schreiben, das Lesen in einem anderen Arbeitsplatz und einzelne Profilfelder gelten weiterhin nur für diese geöffnete Vorschau. Bei `"ask"` bestätigst du auch nach der Erneuerung jede Änderung einzeln. Die App prüft deine Rechte weiterhin bei jedem Aufruf.
 
-Bring den Tab nach einer kurzen Netzunterbrechung wieder in den Vordergrund. Die App versucht bei Bedarf erneut, die Sitzung zu verlängern. Sie wiederholt dabei keine Schreibvorgänge. Für pausierte Tabs hält der Server die nötigen Angaben bis zu einer Stunde über den Ablauf der SDK-Sitzung hinaus bereit. Verlierst du den Zugriff auf eine abonnierte Tabelle oder einen Ordner, endet das betreffende Abonnement. Andere freigegebene Abonnements laufen weiter.
+Bring den Tab nach einer kurzen Netzunterbrechung wieder in den Vordergrund. Die App versucht bei Bedarf erneut, die Sitzung zu verlängern. Sie wiederholt dabei keine Schreibvorgänge. Für pausierte Tabs hält der Server die nötigen Angaben bis zu einer Stunde über den Ablauf der SDK-Sitzung hinaus bereit.
+
+Verlierst du den Zugriff auf einen abonnierten Ordner oder eine noch nicht gelesene Tabelle, endet das betreffende Abonnement. Bei einem Zugriffsfehler für eine bereits gelesene Tabelle blendet die App die Vorschau zunächst aus. Bestätigt die erneute Prüfung, dass sich deine Berechtigungen geändert haben oder der Zugriff entzogen wurde, schließt sich die gesamte Vorschau. Damit enden auch die übrigen Abonnements.
 
 Wähle **Neu laden**, wenn sich die HTML-Datei oder das Manifest geändert hat oder die Sitzung nach einer längeren Pause abgelaufen ist. Auch nach einer neuen Anmeldung oder einem Neustart des Webservers musst du die Vorschau erneut öffnen. Dabei beginnen eine neue Sitzung und ein neues Protokoll. Die Seite muss Freigaben erneut einholen.
 
@@ -376,7 +393,7 @@ Neben `table.update` stehen die Namen von Datenbank und Tabelle, darunter die be
 
 Die Zeilenvorschau zeigt den Stand zum Zeitpunkt des Aufrufs. Beim Anlegen siehst du die neuen Werte, beim Löschen die bisherige Zeile. Beim Ändern kannst du über **Weitere Felder** zusätzliche unveränderte Werte einblenden.
 
-Die Zeilenvorschau bleibt im Protokoll des geöffneten Tabs. Weder die HTML-Seite noch die Serverkonsole erhalten diese Ansicht. Die App legt dafür keinen Protokolleintrag in der Datenbank an. Gespeicherte Änderungen kannst du mit Bearbeitungsrechten im [Änderungsverlauf der Tabelle](../databases.md#eine-änderung-rückgängig-machen) nachvollziehen.
+Die Zeilenvorschau bleibt im Protokoll des geöffneten Tabs. Weder die HTML-Seite noch die Serverkonsole erhalten diese Ansicht. Die App legt dafür keinen Protokolleintrag in der Datenbank an. Den [Änderungsverlauf der Tabelle](../databases.md#eine-änderung-rückgängig-machen) siehst du ab **Bearbeiter:in** im Rahmen deiner Leseregel. Bei gefiltertem oder gesperrtem Lesezugriff brauchst du dafür Administrationsrechte.
 
 ### Aufrufe zuordnen
 
@@ -418,7 +435,7 @@ Fange abgelehnte Promises mit `try` und `catch` ab. Lies den Fehlercode aus `err
 | `platform_profile_get`                                                                              | `user`       | Eigenes Profil und Anmeldemethode lesen. Der Aufruf bezieht sich auf das Konto des MCP-Clients oder der Person im Chat.                                                                    |
 | `platform_databases_list`, `platform_database_read`, `platform_database_rows`                       | `user`       | Datenbank-, Tabellen- und Spalten-IDs ermitteln und mit Leserechten bis zu 100 Zeilen pro Seite lesen.                                                                                     |
 | `platform_database_row_add`, `platform_database_row_update`, `platform_database_row_delete`         | `editor`     | Mit Bearbeitungsrechten eigene oder freigegebene Zeilen anlegen, ändern oder löschen. Sperren und Verknüpfungen gelten auch hier.                                                          |
-| `platform_database_table_row_access`                                                                | `workspace`  | Mit Administrationsrechten im Arbeitsplatz der Datenbank `ownRowsOnly`, `editorsReadOnly` oder beides ändern. Das HTML-SDK kann diese Regeln nur lesen.                                    |
+| `platform_database_table_row_access`                                                                | `workspace`  | Mit Administrationsrechten im Arbeitsplatz der Datenbank die drei Regeln in `rowAccess` festlegen. Das HTML-SDK kann die Regeln nicht ändern.                                              |
 | `platform_repositories_list`, `platform_files_list`, `platform_file_download`, `platform_file_read` | `user`       | Zugängliche Ablagen, Arbeitsplatz-IDs und Dateien auflisten, Original über einen kurzlebigen Link laden, Text oder Transkript lesen.                                                       |
 | `platform_folder_create`, `platform_file_write`, `platform_file_upload`, `platform_file_delete`     | `editor`     | Mit Schreibrechten Ordner anlegen, HTML, Manifest und andere Texte speichern, neue Dateien hochladen oder Einträge löschen. Beachte die [Dateigrenzen](files.md#zugehörige-mcp-werkzeuge). |
 | `platform_file_process`, `platform_transcription_segment_update`                                    | `editor`     | Mit Schreibrechten eine Verarbeitung starten oder einen Abschnitt mit Konfliktprüfung korrigieren. Für die Transkription muss die Ablage einen Transkriptor verwenden.                     |

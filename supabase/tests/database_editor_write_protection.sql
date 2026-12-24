@@ -3,6 +3,8 @@ insert into public.organizations(id,name,description) values ('write-test','Test
 insert into auth.users(id,email) values
   ('eca20000-0000-4000-8000-000000000001','write-test-editor@example.test'),
   ('eca20000-0000-4000-8000-000000000002','write-test-admin@example.test');
+insert into public.user_roles(user_id,role,organization_id)
+ values ('eca20000-0000-4000-8000-000000000001','editor','write-test');
 set local role service_role;
 
 do $$

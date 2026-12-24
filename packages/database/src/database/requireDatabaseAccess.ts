@@ -8,11 +8,11 @@ export async function requireDatabaseAccess(
   options: DatabaseOptions,
 ) {
   const { data, error } = await options.supabase
-    .from("workspace_databases")
+    .from("visible_workspace_databases")
     .select("organization_id,revision")
     .eq("id", databaseId)
     .maybeSingle();
-  if (error || !data) throw new Error("NOT_AUTHORIZED");
+  if (error || !data?.organization_id) throw new Error("NOT_AUTHORIZED");
   requirePlatformAccess(
     options.claims,
     options.level ?? "admin",
@@ -23,5 +23,10 @@ export async function requireDatabaseAccess(
     data.organization_id,
     options.claims,
   );
-  return { ...data, workspaceAdmin };
+  if (workspaceAdmin && !data.revision) throw new Error("NOT_AUTHORIZED");
+  return {
+    organization_id: data.organization_id,
+    revision: data.revision ?? undefined,
+    workspaceAdmin,
+  };
 }

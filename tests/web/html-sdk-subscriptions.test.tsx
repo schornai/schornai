@@ -7,7 +7,6 @@ import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import { HocuspocusRoomContext } from "@hocuspocus/provider-react";
-import { getDatabaseUpdates } from "@schornio/aibox-realtime/documents/database/_schema";
 import { addStorageLog } from "@schornio/aibox-realtime/documents/storage/addStorageLog";
 import {
   Subscriptions,
@@ -38,11 +37,8 @@ afterEach(() => {
   room.mockClear();
 });
 
-it("shares the database room, catches up on each sync, and sends only invalidations", () => {
+it("leaves table listeners to their private rooms without signaling unrelated changes", () => {
   const databaseId = crypto.randomUUID();
-  const p = provider(false);
-  rooms.set("workspace_database___" + databaseId, p);
-  const revision = getDatabaseUpdates(p.document);
   const table = () =>
     ({
       id: crypto.randomUUID(),
@@ -57,39 +53,10 @@ it("shares the database room, catches up on each sync, and sends only invalidati
   const one = table();
   const two = table();
   const view = render(<Subscriptions subscriptions={[one, two]} />);
-  expect(room).toHaveBeenCalledTimes(1);
-  act(() => {
-    revision.set("revision", "first");
-  });
-  expect(one.notify).not.toHaveBeenCalled();
-  act(() => {
-    p.emit("synced", { state: true });
-  });
-  act(() => {
-    revision.set("unrelated", "ignored");
-  });
-  act(() => {
-    revision.set("revision", "next");
-  });
-  expect(one.notify.mock.calls).toEqual([[], []]);
-  expect(two.notify.mock.calls).toEqual([[], []]);
-  act(() => {
-    p.emit("close");
-  });
-  act(() => {
-    revision.set("revision", "offline");
-  });
-  expect(one.notify).toHaveBeenCalledTimes(2);
-  act(() => {
-    p.emit("synced", { state: true });
-  });
-  expect(one.notify).toHaveBeenCalledTimes(3);
+  expect(room).not.toHaveBeenCalled();
   view.rerender(<Subscriptions subscriptions={[two]} />);
-  act(() => {
-    revision.set("revision", "last");
-  });
-  expect(one.notify).toHaveBeenCalledTimes(3);
-  expect(two.notify).toHaveBeenCalledTimes(4);
+  expect(one.notify).not.toHaveBeenCalled();
+  expect(two.notify).not.toHaveBeenCalled();
 });
 
 it("matches only the granted folder or descendants, including in-place processing updates", () => {

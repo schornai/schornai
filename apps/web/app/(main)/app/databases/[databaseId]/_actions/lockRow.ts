@@ -8,24 +8,37 @@ import { getDatabaseContext } from "../../../../../_models/getDatabaseContext";
 import { revalidatePath } from "next/cache";
 import { lockRow as run } from "@schornio/aibox-package-database/database/lockRow";
 import { serverActionClient } from "@/lib/serverActionClient";
+import { z } from "zod";
 
 export const lockRow = serverActionClient
   .inputSchema(
     lockRowSchema.extend({
       columnId: databaseColumnTargetSchema.shape.columnId,
+      resumeAs: z.uuid().optional(),
       timeColumnId: databaseColumnTargetSchema.shape.columnId.optional(),
     }),
   )
   .action(async ({ parsedInput }) => {
-    const { columnId, timeColumnId, ...row } = parsedInput;
-    const result = await run(
-      row,
-      await getDatabaseContext(
-        { databaseId: parsedInput.databaseId },
-        "editor",
-      ),
+    const { columnId, timeColumnId, resumeAs, ...row } = parsedInput;
+    const context = await getDatabaseContext(
+      { databaseId: row.databaseId },
+      "editor",
     );
-    if (!row.lockToken)
+    if (resumeAs && (!row.lockToken || resumeAs !== context.userId))
+      throw new Error("NOT_AUTHORIZED");
+    const result = await run(row, context).catch((error: unknown) => {
+      // Only a deliberate resume may replace an expired lease. Both
+      // attempts check current row access and respect other editors' locks.
+      if (
+        !resumeAs ||
+        !(error instanceof Error) ||
+        error.message !== "DATABASE_ROW_LOCKED"
+      )
+        throw error;
+      const { databaseId, tableId, rowId } = row;
+      return run({ databaseId, rowId, tableId }, context);
+    });
+    if (row.lockToken !== result.lockToken)
       revalidatePath(`/app/databases/${parsedInput.databaseId}`);
     return {
       lockToken: result.lockToken,

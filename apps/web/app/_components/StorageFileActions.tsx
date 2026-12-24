@@ -332,7 +332,7 @@ export function StorageFileActions({
             )}
             {error && (
               <FieldDescription role="alert">
-                {t("errorAction")}
+                {t(action === "rename" ? "errorRename" : "errorAction")}
               </FieldDescription>
             )}
             <DialogFooter>

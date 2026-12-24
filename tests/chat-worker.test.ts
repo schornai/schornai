@@ -87,6 +87,9 @@ vi.mock("@schornio/aibox-database/auth/createClientWithClaims", () => ({
 vi.mock("@schornio/aibox-database/user/buildAccessToken", () => ({
   buildAccessToken: mocks.claims,
 }));
+vi.mock("@schornio/aibox-database/workspace/getWorkspaces", () => ({
+  getWorkspaces: async () => [{ id: "chat" }, { id: "table" }],
+}));
 vi.mock(
   "@schornio/aibox-realtime/_lib/getAllowedUserIdsByDocumentName",
   () => ({ getAllowedUserIdsByDocumentName: mocks.allowedUsers }),
@@ -260,26 +263,97 @@ beforeEach(() => {
   });
 });
 describe("chat worker orchestration", () => {
-  it("uses the lesser of queued and current roles for RLS and tools throughout a batch", async () => {
+  it("drops demoted editor workspaces and never adds new memberships to a queued batch", async () => {
     const readOnly = { ...tableRole, role: "user" };
+    const currentClaims = [
+      { ...chatRole, role: "editor" },
+      readOnly,
+      { organization_id: "new", role: "editor" },
+    ];
     mocks.claims
-      .mockResolvedValueOnce([
-        { ...chatRole, role: "workspace-admin" },
-        readOnly,
-        { organization_id: "new", role: "editor" },
-      ])
+      .mockResolvedValueOnce(currentClaims)
       .mockResolvedValueOnce([chatRole]);
     queue({ type: "text", text: "First" });
     queue({ type: "text", text: "Second" });
     await run();
     expect(mocks.client.mock.calls).toEqual([
-      ["user", [chatRole, readOnly]],
-      ["user", [chatRole]],
+      ["user", [chatRole], { currentClaims }],
+      ["user", [chatRole], { currentClaims: [chatRole] }],
     ]);
     expect(mocks.session.mock.calls.map((call) => call[3].userClaims)).toEqual([
-      [chatRole, readOnly],
+      [chatRole],
       [chatRole],
     ]);
+  });
+  it("limits the platform client to the configured tool level even for a global administrator", async () => {
+    const calls: unknown[] = [];
+    mocks.tools.mockImplementation(async () => {
+      const { authorizeTools } = mocks.session.mock.lastCall![3];
+      calls.push(await authorizeTools("user"), await authorizeTools("editor"));
+      return {};
+    });
+    queue({ type: "text", text: "First" });
+    await run(undefined, { ...task.parameters, userClaims: "admin" });
+    expect(calls).toMatchObject([
+      { claims: [chatRole, { ...tableRole, role: "user" }], level: "user" },
+      { claims: [{ ...chatRole, role: "editor" }, tableRole], level: "editor" },
+    ]);
+    expect(mocks.client.mock.calls.map((call) => call[1])).toEqual([
+      "admin",
+      [chatRole, { ...tableRole, role: "user" }],
+      [{ ...chatRole, role: "editor" }, tableRole],
+    ]);
+  });
+  it("rechecks active chat membership, account, agent role and delegated permissions between tool calls", async () => {
+    const calls: unknown[] = [];
+    mocks.tools.mockImplementation(async () => {
+      const { authorizeTools } = mocks.session.mock.lastCall![3];
+      calls.push(await authorizeTools("user"));
+      mocks.claims.mockResolvedValue([
+        chatRole,
+        { ...tableRole, role: "user" },
+      ]);
+      calls.push(await authorizeTools());
+      mocks.roles = [{ ...mocks.roles[0], databaseMounts: [] }];
+      await expect(authorizeTools()).rejects.toThrow("NOT_AUTHORIZED");
+      mocks.roles = [{ id: "role", toolPlatformAccess: { active: false } }];
+      await expect(authorizeTools("user")).rejects.toThrow("NOT_AUTHORIZED");
+      mocks.roles = [{ id: "role" }];
+      mocks.claims.mockResolvedValue([tableRole]);
+      await expect(authorizeTools()).rejects.toThrow("NOT_AUTHORIZED");
+      mocks.claims.mockResolvedValue("admin");
+      mocks.allowedUsers.mockResolvedValue([]);
+      await expect(authorizeTools()).rejects.toThrow("NOT_AUTHORIZED");
+      mocks.allowedUsers.mockResolvedValue(["user"]);
+      mocks.getUserById.mockResolvedValue({ data: { user: null } });
+      await expect(authorizeTools()).rejects.toThrow("NOT_AUTHORIZED");
+      return {};
+    });
+    queue({ type: "text", text: "First" });
+    await run();
+    expect(calls).toMatchObject([
+      {
+        claims: [chatRole, { ...tableRole, role: "user" }],
+        databaseEditorWorkspaces: ["table"],
+        level: "user",
+      },
+      { claims: [chatRole] },
+    ]);
+    expect(mocks.client.mock.calls[1]?.[2]).toEqual({
+      currentClaims: "admin",
+      databaseEditorWorkspaces: ["table"],
+    });
+  });
+  it("retains a delegated editor's restriction even after another job has been queued as a user", async () => {
+    const parameters = {
+      ...task.parameters,
+      databaseEditorWorkspaces: ["table"],
+      userClaims: [chatRole, { ...tableRole, role: "user" as const }],
+    };
+    mocks.claims.mockResolvedValue(parameters.userClaims);
+    queue({ type: "text", text: "First" });
+    await run(undefined, parameters);
+    expect(mocks.client.mock.calls[0]?.[1]).toEqual([chatRole]);
   });
   it.each([
     "removed membership",
@@ -1043,11 +1117,11 @@ describe("background voice messages", () => {
   it("limits the transcription task and rechecks permissions after transcription", async () => {
     const readOnly = { ...tableRole, role: "user" };
     mocks.claims
-      .mockResolvedValueOnce([chatRole, readOnly])
-      .mockResolvedValueOnce([chatRole]);
+      .mockResolvedValueOnce([chatRole, tableRole])
+      .mockResolvedValueOnce([chatRole, readOnly]);
     await send();
     expect(mocks.processingTask).toHaveBeenCalledWith(
-      expect.objectContaining({ userClaims: [chatRole, readOnly] }),
+      expect.objectContaining({ userClaims: [chatRole, tableRole] }),
       expect.anything(),
     );
     expect(mocks.session.mock.calls[0][3].userClaims).toEqual([chatRole]);

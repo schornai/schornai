@@ -102,6 +102,10 @@ function setup(
   const supabase = {
     from: vi.fn((table: string) => {
       switch (table) {
+        case "visible_workspace_databases":
+          return query({
+            data: { organization_id: db.organization_id, revision: databaseId },
+          });
         case "workspace_databases": {
           const q = query({
             data: [
@@ -114,12 +118,12 @@ function setup(
           q.maybeSingle.mockReturnValue(query({ data: db }));
           return q;
         }
-        case "database_tables": {
+        case "visible_database_tables": {
           const q = query({ data: tables });
           q.maybeSingle.mockReturnValue(query({ data: tables[0] }));
           return q;
         }
-        case "database_rows": {
+        case "visible_database_rows": {
           const result = { data: rows };
           const q = query(result);
           q.contains = vi.fn(() => q);
@@ -157,7 +161,12 @@ function setup(
   const platform = createPlatformTools(context);
   const call = (name: string, input: unknown = {}) =>
     platform.find((tool) => tool.name === name)!.execute(input);
-  const session = (databaseMounts: DatabaseMount[], platformAccess = false) =>
+  const authorizeTools = vi.fn().mockResolvedValue({ claims, level, supabase });
+  const session = (
+    databaseMounts: DatabaseMount[],
+    platformAccess = false,
+    ceiling: PlatformContext["level"] = "workspace",
+  ) =>
     new AgentToolSession(
       activityId,
       "agent",
@@ -166,15 +175,17 @@ function setup(
         prompt: "",
         documentRepositoryMounts: [],
         databaseMounts,
-        toolPlatformAccess: { active: platformAccess, level: "workspace" },
+        toolPlatformAccess: { active: platformAccess, level: ceiling },
       },
       {
         ...context,
         userClaims: claims,
+        authorizeTools,
         abortSignal: new AbortController().signal,
       },
     );
   return {
+    authorizeTools,
     context,
     rows,
     call,
@@ -196,6 +207,49 @@ const execute = (tools: any, name: string, input: unknown = {}) => {
 };
 
 describe("connected agent databases", () => {
+  it("uses a freshly authorized client on every mounted operation and honors revoked writes", async () => {
+    const { session, authorizeTools, rpc } = setup();
+    await using chat = session([mount]);
+    const tools = await chat.tools();
+    const scoped = setup([{ organization_id: "cinema", role: "user" }], "user");
+    scoped.rows.length = 0;
+    authorizeTools.mockResolvedValue(scoped.context);
+    expect(await execute(tools, "read", target)).toMatchObject({ rows: [] });
+    expect((await execute(tools, "list"))[0].tables[0].permission).toBe(
+      "read-only",
+    );
+    await expect(
+      execute(tools, "delete-row", { ...target, rowId }),
+    ).rejects.toThrow("Database operation failed");
+    expect(authorizeTools).toHaveBeenCalledTimes(3);
+    expect(authorizeTools).toHaveBeenCalledWith();
+    expect(rpc).not.toHaveBeenCalled();
+    expect(scoped.rpc).not.toHaveBeenCalled();
+  });
+
+  it("binds platform tools to the role ceiling and rechecks authorization after discovery", async () => {
+    const { session, authorizeTools, supabase, rpc } = setup();
+    await using chat = session([], true, "editor");
+    const tools = await chat.tools();
+    const scoped = setup([{ organization_id: "cinema", role: "user" }], "user");
+    scoped.rows.length = 0;
+    authorizeTools.mockResolvedValue(scoped.context);
+    const call = (name: string, input: unknown) =>
+      (tools[name] as any).execute(input);
+    expect(await call("platform_database_rows", target)).toMatchObject({
+      rows: [],
+    });
+    await expect(call("platform_database_changes", target)).rejects.toThrow(
+      "PLATFORM_OPERATION_FAILED",
+    );
+    await expect(
+      call("platform_database_row_delete", { ...target, rowId }),
+    ).rejects.toThrow("PLATFORM_OPERATION_FAILED");
+    expect(authorizeTools).toHaveBeenCalledTimes(3);
+    expect(authorizeTools).toHaveBeenCalledWith("editor");
+    expect(supabase.from).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
   it("requires consent before a role with database grants delegates to another agent's policy", () => {
     const { context } = setup();
     const policy = {
@@ -441,9 +495,40 @@ describe("connected agent databases", () => {
     expect(
       await execute(tools, "read", { ...target, search: "METRO" }),
     ).toMatchObject({ rows: [{ values: { [title]: "Metropolis" } }] });
+    const filters = [{ columnId: rating, operator: "isEmpty" }];
+    expect(await execute(tools, "read", { ...target, filters })).toMatchObject({
+      rows: [{ values: { [title]: "Metropolis" } }],
+    });
+    expect(
+      (await execute(tools, "read", { ...target, filters, rowId })).rows,
+    ).toEqual([]);
     expect(
       (await execute(tools, "read", { ...target, rowId: other })).rows,
     ).toEqual([]);
+  });
+
+  it("honors AND precedence and explicit grouping in connected table reads", async () => {
+    const { session, rows } = setup();
+    await using chat = session([{ ...mount, permission: "read-only" }]);
+    const tools = await chat.tools();
+    const first = { columnId: title, operator: "equals", value: "M" };
+    const second = { ...first, join: "or", value: "Metropolis" };
+    const unrated = { columnId: rating, operator: "isEmpty" };
+    expect(
+      await execute(tools, "read", {
+        ...target,
+        filters: [first, second, unrated],
+      }),
+    ).toMatchObject({ rows: [{ rowId }, { rowId: rows[1]!.id }] });
+    const filters = [{ ...first, open: 1 }, { ...second, close: 1 }, unrated];
+    expect(await execute(tools, "read", { ...target, filters })).toMatchObject({
+      rows: [{ rowId: rows[1]!.id }],
+    });
+    expect(
+      await execute(tools, "read", { ...target, filters, rowId }),
+    ).toMatchObject({
+      rows: [],
+    });
   });
 
   it("denies hidden databases and fails closed on malformed cells or a locked row", async () => {
@@ -652,6 +737,81 @@ describe("platform database operations", () => {
       await call("platform_database_rows", { ...input, offset: 104 }),
     ).toMatchObject({ rows: [{ rowId: optionRow }], nextOffset: undefined });
   });
+  it.each([
+    {
+      expression: "implicit AND",
+      search: undefined,
+      filters: [
+        { columnId: title, operator: "contains", value: "m" },
+        { columnId: rating, operator: "gte", value: 4.5 },
+      ],
+    },
+    {
+      expression: "M OR (five stars AND (Faust OR Mabuse))",
+      search: "m",
+      filters: [
+        { columnId: title, operator: "equals", value: "M" },
+        { columnId: rating, operator: "equals", value: 5, join: "or", open: 1 },
+        { columnId: title, operator: "equals", value: "Faust", open: 1 },
+        {
+          columnId: title,
+          operator: "equals",
+          value: "Mabuse",
+          join: "or",
+          close: 2,
+        },
+      ],
+    },
+  ])(
+    "applies $expression before pagination and combines it with search",
+    async ({ filters, search }) => {
+      const { call, rows } = setup("admin", "user");
+      for (let index = 0; index < 100; index++)
+        rows.push({
+          id: crypto.randomUUID(),
+          values: { [title]: "Faust", [rating]: 5 },
+        });
+      const next = crypto.randomUUID();
+      rows.push(
+        { id: next, values: { [title]: "Mabuse", [rating]: 5 } },
+        {
+          id: crypto.randomUUID(),
+          values: { [title]: "Mabuse", [rating]: 4 },
+        },
+      );
+      const input = { ...target, filters, search, limit: 1 };
+      expect(await call("platform_database_rows", input)).toMatchObject({
+        rows: [{ rowId }],
+        nextOffset: 102,
+      });
+      expect(
+        await call("platform_database_rows", { ...input, offset: 102 }),
+      ).toMatchObject({ rows: [{ rowId: next }], nextOffset: undefined });
+      expect(
+        await call("platform_database_rows", { ...input, search: "MAB" }),
+      ).toMatchObject({ rows: [{ rowId: next }], nextOffset: undefined });
+    },
+  );
+  it("rejects unknown columns and incompatible filters before reading rows", async () => {
+    const { call, supabase } = setup();
+    await expect(
+      call("platform_database_rows", {
+        ...target,
+        filters: [{ columnId: title, operator: "isEmpty", open: 1 }],
+      }),
+    ).rejects.toThrow();
+    expect(supabase.from).not.toHaveBeenCalled();
+    for (const filter of [
+      { columnId: other, operator: "isEmpty" },
+      { columnId: rating, operator: "contains", value: "4" },
+      { columnId: watched, operator: "equals", value: "true" },
+    ]) {
+      await expect(
+        call("platform_database_rows", { ...target, filters: [filter] }),
+      ).rejects.toThrow("DATABASE_INVALID_FILTER");
+    }
+    expect(supabase.from).not.toHaveBeenCalledWith("visible_database_rows");
+  });
   it("separates schema discovery, paginated contents and workspace authorization", async () => {
     const { call, platform } = setup("admin", "user");
     expect(platform.map((t) => t.name)).not.toContain(
@@ -855,6 +1015,91 @@ describe("platform database operations", () => {
       own_rows_only: false,
     });
   });
+  it("uses the same complete policy for platform administration and connected table discovery", async () => {
+    const { call, privileged, session, supabase } = setup();
+    const rowAccess = {
+      userRead: {
+        mode: "filter",
+        filters: [{ columnId: "$owner", operator: "isCurrentUser" }],
+      },
+      editorRead: { mode: "all" },
+      editorWrite: {
+        mode: "filter",
+        filters: [{ columnId: title, operator: "isCurrentUser" }],
+      },
+    };
+    const queryTable = query({ data: { id: tableId } });
+    privileged.mockReturnValue(queryTable);
+    await call("platform_database_table_row_access", { ...target, rowAccess });
+    expect(queryTable.update).toHaveBeenCalledWith({ row_access: rowAccess });
+    await expect(
+      call("platform_database_table_row_access", {
+        ...target,
+        rowAccess,
+        ownRowsOnly: false,
+      }),
+    ).rejects.toThrow();
+    await expect(
+      call("platform_database_rows", {
+        ...target,
+        filters: rowAccess.userRead.filters,
+      }),
+    ).rejects.toThrow();
+    const original = supabase.from.getMockImplementation()!;
+    supabase.from.mockImplementation((table) =>
+      table === "visible_database_tables"
+        ? query({
+            data: [
+              { id: tableId, name: "Filme", columns, row_access: rowAccess },
+            ],
+          })
+        : original(table),
+    );
+    expect(await call("platform_database_read", { databaseId })).toMatchObject({
+      tables: [{ rowAccess }],
+    });
+    await using chat = session([mount]);
+    expect(await execute(await chat.tools(), "list")).toMatchObject([
+      { tables: [{ rowAccess }] },
+    ]);
+  });
+  it("only exposes the visible access modes to non-admin clients and mounted agents", async () => {
+    const { call, session, supabase } = setup(
+      [{ organization_id: "cinema", role: "editor" }],
+      "editor",
+    );
+    const accessModes = {
+      userRead: "own",
+      editorRead: "filter",
+      editorWrite: "none",
+      showOwner: true,
+    };
+    const original = supabase.from.getMockImplementation()!;
+    supabase.from.mockImplementation((table) =>
+      table === "visible_database_tables"
+        ? query({
+            data: [
+              {
+                id: tableId,
+                name: "Filme",
+                columns,
+                row_access: null,
+                access_modes: accessModes,
+                editors_read_only: true,
+              },
+            ],
+          })
+        : original(table),
+    );
+    await using chat = session([mount]);
+    const mounted = await execute(await chat.tools(), "list");
+    const platform = await call("platform_database_read", { databaseId });
+    expect(platform).toMatchObject({ tables: [{ accessModes }] });
+    expect(mounted).toMatchObject([
+      { tables: [{ accessModes, permission: "read-only" }] },
+    ]);
+    expect(JSON.stringify([platform, mounted])).not.toContain("rowAccess");
+  });
   it("honors table write protection on MCP operations, independently of visibility", async () => {
     const { call, rpc, upload } = setup(
       [{ organization_id: "cinema", role: "editor" }],
@@ -1015,6 +1260,13 @@ describe("platform database operations", () => {
     };
     function reader() {
       const state = setup("admin", "user");
+      state.liveCell.mockResolvedValue({
+        data: {
+          id: rowId,
+          values: { [poster]: [metadata] },
+          database_tables: { database_id: databaseId, columns },
+        },
+      });
       const record = query({ data: { metadata } });
       state.privileged.mockReturnValue(record);
       const read = (offset?: number) =>
@@ -1059,6 +1311,7 @@ describe("platform database operations", () => {
       ).toEqual([{ Range: "bytes=0-49151" }, { Range: "bytes=49152-49152" }]);
       expect(record.eq).toHaveBeenCalledWith("path", metadata.path);
       expect(record.eq).toHaveBeenCalledWith("row_id", rowId);
+      expect(record.eq).toHaveBeenCalledWith("history_table_id", tableId);
       liveCell.mockResolvedValueOnce({ data: null });
       await expect(read(49_152)).rejects.toThrow(
         "DATABASE_ATTACHMENT_DOWNLOAD_FAILED",
@@ -1098,6 +1351,12 @@ describe("platform database operations", () => {
         "DATABASE_ATTACHMENT_INVALID",
       );
       record.maybeSingle.mockResolvedValueOnce({ data: null });
+      await expect(read()).rejects.toThrow(
+        "DATABASE_ATTACHMENT_DOWNLOAD_FAILED",
+      );
+      record.maybeSingle.mockResolvedValueOnce({
+        data: { metadata: { ...metadata, name: "different.jpg" } },
+      });
       await expect(read()).rejects.toThrow(
         "DATABASE_ATTACHMENT_DOWNLOAD_FAILED",
       );

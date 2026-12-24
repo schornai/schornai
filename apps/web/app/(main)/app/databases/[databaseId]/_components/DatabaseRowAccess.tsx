@@ -1,10 +1,6 @@
 "use client";
 
 import {
-  DatabaseTableAccessFields,
-  type TableAccess,
-} from "./DatabaseTableAccessFields";
-import {
   Dialog,
   DialogClose,
   DialogContent,
@@ -20,45 +16,67 @@ import {
   FieldLabel,
 } from "@schornio/aibox-package-ui/components/field";
 import { LockKeyhole, PencilOff, Save, UsersRound } from "lucide-react";
+import {
+  type RowAccess,
+  type RowAccessRule,
+  accessForTable,
+  accessModesForTable,
+  usesRowOwner,
+} from "@schornio/aibox-package-database/database/rowAccess";
 import { useId, useState } from "react";
 import { Badge } from "@schornio/aibox-package-ui/components/badge";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
 import { Checkbox } from "@schornio/aibox-package-ui/components/checkbox";
 import type { DatabaseTable } from "@schornio/aibox-package-database/database/_types";
+import { DatabaseTableAccessFields } from "./DatabaseTableAccessFields";
 import { setTableRowAccess } from "../_actions/setTableRowAccess";
 import { useAction } from "next-safe-action/hooks";
 import { useT } from "next-i18next/client";
 
+// Custom comparisons can widen access even if the mode stays the same.
+function expanded(before: RowAccessRule, after: RowAccessRule) {
+  return (
+    before.mode !== "all" &&
+    after.mode !== "none" &&
+    JSON.stringify(before) !== JSON.stringify(after)
+  );
+}
+
 export function DatabaseRowAccess({
   databaseId,
   table,
+  tables,
   canConfigure,
 }: {
   databaseId: string;
-  table: Pick<DatabaseTable, "id" | "name" | keyof TableAccess>;
+  table: DatabaseTable;
+  tables: DatabaseTable[];
   canConfigure: boolean;
 }) {
   const { t } = useT("databaseTable");
   const id = useId();
-  const [draft, setDraft] = useState<TableAccess>();
+  const [draft, setDraft] = useState<RowAccess>();
   const [shareConfirmed, setShareConfirmed] = useState(false);
   const [writeConfirmed, setWriteConfirmed] = useState(false);
   const change = useAction(setTableRowAccess, {
     onSuccess: () => setDraft(undefined),
   });
-  const { ownRowsOnly = false, editorsReadOnly = false } = table;
-  const value = draft ?? { editorsReadOnly, ownRowsOnly };
-  const visibilityChanged = ownRowsOnly !== value.ownRowsOnly;
-  const writingChanged = editorsReadOnly !== value.editorsReadOnly;
-  const share = visibilityChanged && ownRowsOnly;
-  const grantWrite = writingChanged && editorsReadOnly;
+  const saved = accessForTable(table);
+  const modes = accessModesForTable(table);
+  const value = draft ?? saved;
+  const ownRowsOnly = modes.editorRead === "own" && modes.userRead === "own";
+  const restricted = modes.editorRead !== "all" || modes.userRead !== "all";
+  const share =
+    expanded(saved.userRead, value.userRead) ||
+    expanded(saved.editorRead, value.editorRead);
+  const grantWrite = expanded(saved.editorWrite, value.editorWrite);
   const canSave =
-    (visibilityChanged || writingChanged) &&
+    JSON.stringify(saved) !== JSON.stringify(value) &&
     (!share || shareConfirmed) &&
     (!grantWrite || writeConfirmed);
 
-  function updateDraft(next?: TableAccess) {
+  function updateDraft(next?: RowAccess) {
     setDraft(next);
     setShareConfirmed(false);
     setWriteConfirmed(false);
@@ -67,19 +85,18 @@ export function DatabaseRowAccess({
 
   return (
     <>
-      {canConfigure && (
+      {canConfigure && !table.accessModes && (
         <Dialog
           open={!!draft}
           onOpenChange={(open) => {
-            if (!change.isPending)
-              updateDraft(open ? { editorsReadOnly, ownRowsOnly } : undefined);
+            if (!change.isPending) updateDraft(open ? saved : undefined);
           }}
         >
           <DialogTrigger render={<Button variant="outline" size="sm" />}>
             <UsersRound aria-hidden />
             {t("labelRowAccess")}
           </DialogTrigger>
-          <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+          <DialogContent className="max-h-[90dvh] overflow-y-auto data-nested-dialog-open:opacity-40 data-nested-dialog-open:blur-xs sm:max-w-md">
             <DialogHeader className="min-w-0 pe-8 wrap-anywhere">
               <DialogTitle>
                 {t("labelTableRowAccess", { name: table.name })}
@@ -88,14 +105,17 @@ export function DatabaseRowAccess({
             <FieldGroup>
               <DatabaseTableAccessFields
                 value={value}
+                columns={table.columns}
+                tables={tables}
                 onChange={updateDraft}
                 disabled={change.isPending}
               />
-              {visibilityChanged && value.ownRowsOnly && (
-                <p className="text-muted-foreground text-sm">
-                  {t("descriptionExistingRows")}
-                </p>
-              )}
+              {!usesRowOwner(table) &&
+                usesRowOwner({ ...table, rowAccess: value }) && (
+                  <p className="text-muted-foreground text-sm">
+                    {t("descriptionExistingRows")}
+                  </p>
+                )}
               {share && (
                 <Field
                   orientation="horizontal"
@@ -146,13 +166,8 @@ export function DatabaseRowAccess({
                 onClick={() =>
                   change.execute({
                     databaseId,
+                    rowAccess: value,
                     tableId: table.id,
-                    ...(visibilityChanged
-                      ? { ownRowsOnly: value.ownRowsOnly }
-                      : {}),
-                    ...(writingChanged
-                      ? { editorsReadOnly: value.editorsReadOnly }
-                      : {}),
                   })
                 }
               >
@@ -163,22 +178,36 @@ export function DatabaseRowAccess({
           </DialogContent>
         </Dialog>
       )}
-      {ownRowsOnly && (
-        <Badge variant="secondary" title={t("descriptionOwnRowsOnly")}>
-          <LockKeyhole aria-hidden />
-          {t("labelOwnRowsOnly")}
-        </Badge>
-      )}
-      {editorsReadOnly && (
+      {restricted && (
         <Badge
           variant="secondary"
-          className="h-auto max-w-full whitespace-normal"
-          title={t("descriptionEditorsReadOnly")}
+          title={t(
+            ownRowsOnly ? "descriptionOwnRowsOnly" : "descriptionReadRules",
+          )}
         >
-          <PencilOff aria-hidden />
-          {t("labelEditorsReadOnly")}
+          <LockKeyhole aria-hidden />
+          {t(ownRowsOnly ? "labelOwnRowsOnly" : "labelReadRules")}
         </Badge>
       )}
+      {modes.editorWrite !== "all" &&
+        !(ownRowsOnly && modes.editorWrite === "own") && (
+          <Badge
+            variant="secondary"
+            className="h-auto max-w-full whitespace-normal"
+            title={t(
+              modes.editorWrite === "none"
+                ? "descriptionEditorsReadOnly"
+                : "descriptionWriteRules",
+            )}
+          >
+            <PencilOff aria-hidden />
+            {t(
+              modes.editorWrite === "none"
+                ? "labelEditorsReadOnly"
+                : "labelWriteRules",
+            )}
+          </Badge>
+        )}
     </>
   );
 }

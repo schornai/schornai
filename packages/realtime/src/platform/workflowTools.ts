@@ -95,6 +95,7 @@ export function addWorkflowTools(
     await queueChat(
       {
         ...input,
+        databaseEditorWorkspaces: context.databaseEditorWorkspaces,
         userId: context.userId,
         userClaims: limitPlatformClaims(context.claims, context.level, ids),
       },

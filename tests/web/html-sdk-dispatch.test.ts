@@ -15,6 +15,7 @@ const io = vi.hoisted(() => ({
   session: vi.fn(),
   claims: vi.fn(),
   catalog: vi.fn(),
+  revision: vi.fn(),
   definition: vi.fn(),
   rows: vi.fn(),
   table: vi.fn(),
@@ -30,6 +31,12 @@ vi.mock("@/lib/platformMcp/getAuthorizationUser", () => ({
 vi.mock("@schornio/aibox-package-database/database/getDatabaseCatalog", () => ({
   getDatabaseCatalog: io.catalog,
 }));
+vi.mock(
+  "@schornio/aibox-package-database/database/getDatabaseVisibleRevision",
+  () => ({
+    getDatabaseVisibleRevision: io.revision,
+  }),
+);
 vi.mock(
   "@schornio/aibox-package-database/database/getDatabaseTableDefinition",
   () => ({
@@ -143,6 +150,7 @@ async function connect(resources: object = { films: table, notes: folder }) {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  io.revision.mockResolvedValue("scope.visible");
   io.inspect.mockImplementation(async (path: string) => ({
     file: true,
     name: path.split("/").at(-1),
@@ -231,8 +239,19 @@ it("keeps the parent key out of the virtual script and revokes it on navigation"
   expect(js).not.toContain("private");
   expect(await call(read)).toMatchObject({
     kind: "result",
+    observed: {
+      databaseId: table.databaseId,
+      tableId: table.tableId,
+      revision: "scope.visible",
+    },
     value: { rows: [] },
   });
+  expect(io.revision).toHaveBeenCalledWith(
+    table.databaseId,
+    { supabase: client },
+    table.tableId,
+  );
+  expect(io.revision).toHaveBeenCalledBefore(io.table);
   expect(io.table).toHaveBeenCalledWith(read, table);
   io.catalog.mockImplementationOnce(async () => {
     await load("other.html", "iframe");
@@ -277,6 +296,11 @@ it("pins the manifest and session, checks actual table membership and user roles
   const subscribe = { ...read, op: "table.subscribe" };
   expect(await call(subscribe)).toMatchObject({
     kind: "subscribed",
+    observed: {
+      databaseId: table.databaseId,
+      tableId: table.tableId,
+      revision: "scope.visible",
+    },
     resource: table,
     table: tableNames,
   });
@@ -773,6 +797,39 @@ it("rechecks the current private-row owner filter on approval after an administr
   );
   expect(result).toMatchObject({ error: "DENIED" });
   expect(result.table).toBeUndefined();
+  expect(io.table).not.toHaveBeenCalled();
+});
+it("checks read and write policies against both versions before showing a table preview", async () => {
+  const { call } = await connect({ films: { ...table, access: "ask" } });
+  const id = crypto.randomUUID();
+  const rowId = crypto.randomUUID();
+  io.definition.mockResolvedValue({
+    columns: [{ id, name: "Public", type: "checkbox" }],
+    rowAccess: {
+      userRead: { mode: "none" },
+      editorRead: { mode: "own" },
+      editorWrite: {
+        mode: "filter",
+        filters: [{ columnId: id, operator: "equals", value: true }],
+      },
+    },
+  });
+  const create = { ...row, values: { [id]: true } };
+  expect((await call(create)).kind).toBe("approval");
+  expect((await call(row)).kind).toBe("error");
+  const update = { ...create, op: "table.update", rowId };
+  io.rows
+    .mockResolvedValueOnce([
+      { id: rowId, owner: { userId: viewer.id }, values: { [id]: false } },
+    ])
+    .mockResolvedValue([
+      { id: rowId, owner: { userId: viewer.id }, values: { [id]: true } },
+    ]);
+  expect((await call(update)).kind).toBe("error");
+  expect((await call({ ...update, values: { [id]: false } })).kind).toBe(
+    "error",
+  );
+  expect((await call(update)).kind).toBe("approval");
   expect(io.table).not.toHaveBeenCalled();
 });
 

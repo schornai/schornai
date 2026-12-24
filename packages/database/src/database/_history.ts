@@ -10,6 +10,7 @@ import {
   type getDatabaseChangesSchema,
   type undoDatabaseChangeSchema,
 } from "./_schema.ts";
+import { accessModesForTable } from "./rowAccess.ts";
 import { isDeepStrictEqual } from "node:util";
 import { requireDatabaseTableAccess } from "./requireDatabaseTableAccess.ts";
 import { z } from "zod";
@@ -58,8 +59,23 @@ export async function readHistory(
         ? "column-write"
         : "row-write"
       : "history";
-  const { columns, ownRowsOnly, revision, workspaceAdmin } =
-    await requireDatabaseTableAccess(input, operation, options);
+  const {
+    columns,
+    ownRowsOnly,
+    revision,
+    workspaceAdmin,
+    rowAccess,
+    accessModes,
+  } = await requireDatabaseTableAccess(input, operation, options);
+  const { editorRead } = accessModesForTable({
+    accessModes,
+    ownRowsOnly,
+    rowAccess,
+  });
+  // History may contain removed values. Current cells cannot establish
+  // whether an editor could read an earlier version of a filtered row.
+  if (!workspaceAdmin && (editorRead === "none" || editorRead === "filter"))
+    throw new Error("NOT_AUTHORIZED");
   const query = options.supabaseServiceRole
     .from("database_changes")
     .select(
@@ -71,7 +87,10 @@ export async function readHistory(
     // Match the access setting in the history query itself. A concurrent
     // switch to private rows must not expose an unfiltered history page.
     query.eq("database_tables.own_rows_only", ownRowsOnly);
-    if (ownRowsOnly && scope !== "columns") {
+    if (rowAccess || accessModes)
+      query.eq("database_tables.row_access->editorRead->>mode", editorRead);
+    else query.is("database_tables.row_access", null);
+    if (editorRead === "own" && scope !== "columns") {
       // The owner survives deletion and need not be the last editor.
       if (scope === "rows") query.eq("row_owner_id", options.userId);
       else
@@ -96,6 +115,7 @@ export async function readHistory(
     columns,
     entries: historyEntry.array().parse(data),
     revision,
+    rowAccess,
     workspaceAdmin,
   };
 }

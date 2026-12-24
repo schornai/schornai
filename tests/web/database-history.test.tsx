@@ -187,3 +187,58 @@ it("validates the target before reading history or undoing an edit", async () =>
   ).toBeTruthy();
   expect(io.context).not.toHaveBeenCalled();
 });
+
+it.each([
+  { mode: "none" as const },
+  {
+    mode: "filter" as const,
+    filters: [{ columnId: "$owner", operator: "isCurrentUser" as const }],
+  },
+])(
+  "reserves history for administrators when editors cannot read rows or use filtered reads",
+  async (editorRead) => {
+    const table = {
+      ...films,
+      rowAccess: {
+        editorRead,
+        editorWrite: { mode: "all" as const },
+        userRead: { mode: "all" as const },
+      },
+    };
+    const { rerender } = render(
+      <DatabaseHistory
+        databaseId={journal.id}
+        table={table}
+        canConfigure={false}
+      />,
+    );
+    expect(screen.queryByLabelText("labelHistory")).toBeNull();
+    expect(io.history).not.toHaveBeenCalled();
+    rerender(
+      <DatabaseHistory databaseId={journal.id} table={table} canConfigure />,
+    );
+    await userEvent.click(screen.getByLabelText("labelHistory"));
+    expect(await screen.findByText("Kinoassistent")).toBeTruthy();
+  },
+);
+
+it("allows ownership-scoped history without write controls when the editor write rule is none", async () => {
+  const table = {
+    ...films,
+    rowAccess: {
+      editorRead: { mode: "own" as const },
+      editorWrite: { mode: "none" as const },
+      userRead: { mode: "all" as const },
+    },
+  };
+  render(
+    <DatabaseHistory
+      databaseId={journal.id}
+      table={table}
+      canConfigure={false}
+    />,
+  );
+  await userEvent.click(screen.getByLabelText("labelHistory"));
+  expect(await screen.findByText("Kinoassistent")).toBeTruthy();
+  expect(screen.queryByText("labelUndo")).toBeNull();
+});

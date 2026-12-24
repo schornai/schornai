@@ -1,5 +1,13 @@
 import type { DatabaseAttachment, DatabaseOptions } from "./_types.ts";
-import { databaseTableSchema } from "./_schema.ts";
+import {
+  addRowSchema,
+  attachmentSchema,
+  databaseTableSchema,
+} from "./_schema.ts";
+import { createRowReader } from "./rowAccess.ts";
+import { getDatabaseRowAccess } from "./getDatabaseRowAccess.ts";
+import { isDeepStrictEqual } from "node:util";
+import { mapTableDefinition } from "./_mappers.ts";
 import { requireDatabaseAccess } from "./requireDatabaseAccess.ts";
 import { z } from "zod";
 
@@ -7,7 +15,10 @@ export const bucket = "database_attachments";
 export type AttachmentTarget = z.infer<typeof databaseTableSchema> & {
   path: string;
 };
-type AttachmentAccess = DatabaseOptions & { workspaceAdmin: boolean };
+type AttachmentAccess = DatabaseOptions & {
+  workspaceAdmin: boolean;
+  workspaceId: string;
+};
 
 export function checkAttachmentPath(
   path: string,
@@ -34,21 +45,49 @@ async function liveAttachmentRow(
   options: AttachmentAccess,
 ) {
   const { data, error } = await options.supabase
-    .from("database_rows")
-    .select("id,owner_id,database_tables!inner(database_id,own_rows_only)")
+    .from("visible_database_rows")
+    .select(
+      "id,owner_id,values,database_tables:visible_database_tables!inner(database_id,columns,own_rows_only,editors_read_only,row_access,access_modes)",
+    )
     .eq("table_id", tableId)
     .eq("database_tables.database_id", databaseId)
     .contains("values", { [columnId]: [{ path }] })
     .maybeSingle();
-  if (error || !data) return;
+  if (error || !data?.id || !data.database_tables) return;
   // Current roles may already be narrower than the session used by RLS.
-  if (
-    data.database_tables.own_rows_only &&
-    !options.workspaceAdmin &&
-    data.owner_id !== options.userId
-  )
-    return;
-  return data.id;
+  if (!options.workspaceAdmin) {
+    if (data.database_tables.row_access != null) {
+      const table = mapTableDefinition(data.database_tables);
+      const { readRule } = getDatabaseRowAccess(
+        options.workspaceId,
+        options.claims,
+        table,
+      );
+      if (!readRule) return;
+      const visible = createRowReader(table.columns, readRule, options.userId);
+      if (
+        !visible({
+          id: data.id,
+          owner: data.owner_id
+            ? { name: "", userId: data.owner_id }
+            : undefined,
+          values: addRowSchema.shape.values.parse(data.values),
+        })
+      )
+        return;
+    } else if (
+      data.database_tables.own_rows_only &&
+      data.owner_id !== options.userId
+    )
+      return;
+  }
+  const cells = z
+    .object({
+      [columnId]: z.array(attachmentSchema.strict()).max(10),
+    })
+    .safeParse(data.values);
+  const file = cells.data?.[columnId]?.find((item) => item.path === path);
+  return file ? { file, id: data.id } : undefined;
 }
 
 /** Recheck the live cell through RLS for every full or partial read. An
@@ -59,17 +98,29 @@ export async function requireLiveAttachment(
 ) {
   const { databaseId, tableId } = databaseTableSchema.parse(input);
   const columnId = checkAttachmentPath(input.path, databaseId, tableId);
-  const { workspaceAdmin } = await requireDatabaseAccess(
+  const { workspaceAdmin, organization_id } = await requireDatabaseAccess(
     databaseId,
     "user",
     options,
   );
-  const id = await liveAttachmentRow(input, columnId, {
+  const row = await liveAttachmentRow(input, columnId, {
     ...options,
     workspaceAdmin,
+    workspaceId: organization_id,
   });
-  if (!id) throw new Error("DATABASE_ATTACHMENT_DOWNLOAD_FAILED");
-  return id;
+  if (!row) throw new Error("DATABASE_ATTACHMENT_DOWNLOAD_FAILED");
+  // A detached file can still exist in Storage for undo. A live binding
+  // must match both the RLS-visible cell and the immutable upload metadata.
+  const { data, error } = await options.supabaseServiceRole
+    .from("database_attachments")
+    .select("metadata")
+    .eq("path", input.path)
+    .eq("row_id", row.id)
+    .eq("history_table_id", tableId)
+    .maybeSingle();
+  if (error || !isDeepStrictEqual(data?.metadata, row.file))
+    throw new Error("DATABASE_ATTACHMENT_DOWNLOAD_FAILED");
+  return row.file;
 }
 
 /** A staged file is private to the uploader. A committed file may only be
@@ -98,7 +149,8 @@ export async function verifyAttachment(
     columnId,
     options,
   );
-  if (bound !== rowId) throw new Error("DATABASE_ATTACHMENT_INVALID");
+  if (bound?.id !== rowId || !isDeepStrictEqual(bound.file, file))
+    throw new Error("DATABASE_ATTACHMENT_INVALID");
 }
 
 export async function isImage(file: File) {

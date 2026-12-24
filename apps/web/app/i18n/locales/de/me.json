@@ -26,8 +26,7 @@
       "tableColumnName": "Name",
       "tableColumnPermission": "Berechtigung",
       "tableColumnDescription": "Beschreibung",
-      "infoEmpty": "Keine Berechtiungen",
-      "infoEmptyDescription": "Keine Funktionen der schorn.ai Box stehen zur Verfügung.",
+      "infoEmpty": "Keine Arbeitsplatzberechtigungen",
       "infoEmptyAdminDescription": "Als Administrator:in können Sie den ersten Arbeitsplatz erstellen.",
       "infoEmptyAdminAction": "Ersten Arbeitsplatz erstellen",
       "infoUser": "Können Inhalte einer Organisation sehen (Chatbots, Transkriptoren, Dokumente, Ablagen, etc.), jedoch nicht bearbeiten.",
@@ -37,8 +36,6 @@
   },
   "page": {
     "title": "Profil",
-    "infoPersonalize": "Personalisieren",
-    "infoPersonalizeDescription": "Hier können Sie Ihr Profilbild hochladen und Ihren Namen anpassen.",
     "cardFavoritesLabel": "Favoriten",
     "cardFavoritesDescription": "Favoriten sortieren, entfernen und in der Seitenleiste anzeigen.",
     "cardPermissionsLabel": "Berechtigungen",
@@ -48,7 +45,7 @@
   },
   "resetPasswordSuccess.page": {
     "title": "Neues Passwort gesetzt",
-    "description": "Das Setzen des neuen Passworts war erfolgreich. Sie sind nun mit dem neuen Passwort angemeldet.",
+    "description": "Sie sind mit Ihrem neuen Passwort angemeldet.",
     "buttonBackToDashboard": "Zum Dashboard"
   },
   "connections": {
@@ -72,7 +69,7 @@
       "labelExpired": "Abgelaufen",
       "labelRevoke": "Zugriff widerrufen",
       "labelRevokeNamed": "Zugriff für {{name}} widerrufen",
-      "descriptionRevoke": "Möchtest du den Zugriff für „{{name}}“ widerrufen? Alle Zugriffs- und Refresh-Tokens dieser Freigabe werden ungültig. Bereits laufende Aufrufe können noch abschließen. Eine erneute Verbindung benötigt deine Freigabe.",
+      "descriptionRevoke": "„{{name}}“ verliert den Zugriff über diese Freigabe. Bereits laufende Anfragen können noch abgeschlossen werden. Eine erneute Verbindung benötigt deine Freigabe.",
       "labelCancel": "Abbrechen",
       "errorRevoke": "Der Zugriff konnte nicht widerrufen werden. Bitte erneut versuchen.",
       "labelApplication": "Anwendung",
@@ -96,10 +93,10 @@
     },
     "labelConnectTitle": "Deine Werkzeuge. Deine Freigabe.",
     "descriptionConnect": "Verbinde eine KI-Anwendung mit schorn.ai und entscheide, welchen Zugriff du ihr erlaubst.",
-    "descriptionPermissions": "Deine bestehenden Berechtigungen gelten weiterhin. Eine Freigabe erweitert deine Rechte nicht.",
-    "descriptionExpiry": "Die Freigabe gilt bis zu 30 Tage. Unterstützt die Anwendung Refresh-Tokens, verlängert sie den Zugriff automatisch im Hintergrund.",
+    "descriptionPermissions": "Die Freigabe ist auf deine bestehenden Berechtigungen beschränkt.",
+    "descriptionExpiry": "Die Freigabe gilt bis zu 30 Tage. Je nach Anwendung wird der Zugriff in dieser Zeit automatisch verlängert.",
     "labelPlatformAccess": "Plattformzugriff",
-    "descriptionLevel": "Wähle die höchste Zugriffsstufe, die du dieser Anwendung erlaubst. Verfügbar sind nur Stufen innerhalb deiner aktuellen Berechtigungen.",
+    "descriptionLevel": "Wähle die höchste Zugriffsstufe, die du dieser Anwendung erlaubst.",
     "descriptionNoAccess": "Dein Konto hat derzeit keine Berechtigung für den Plattformzugriff."
   },
   "favorites": {

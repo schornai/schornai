@@ -1,7 +1,9 @@
 import type { DatabaseReader, WorkspaceDatabase } from "./_types.ts";
-import { databaseColumnSchema } from "./_schema.ts";
 import { getDatabaseRows } from "./getDatabaseRows.ts";
 import { getDatabases } from "./getDatabases.ts";
+import { linkLabelColumn } from "./linkLabelColumn.ts";
+import { mapTableDefinition } from "./_mappers.ts";
+import { usesRowOwner } from "./rowAccess.ts";
 import { z } from "zod";
 
 export async function getDatabase(
@@ -21,22 +23,20 @@ export async function getDatabase(
   if (!database) throw new Error("NOT_AUTHORIZED");
   if (tableIds?.length === 0) return { ...database, tables: [] };
   const query = options.supabase
-    .from("database_tables")
-    .select("id,name,columns,own_rows_only,editors_read_only")
+    .from("visible_database_tables")
+    .select(
+      "id,name,columns,own_rows_only,editors_read_only,row_access,access_modes",
+    )
     .eq("database_id", id)
     .order("created_at")
     .order("id");
   if (tableIds) query.in("id", z.array(z.uuid()).parse(tableIds));
   const { data } = await query.throwOnError();
-  const definitions = data.map(
-    ({ id, name, columns, own_rows_only, editors_read_only }) => ({
-      columns: z.array(databaseColumnSchema).parse(columns),
-      editorsReadOnly: editors_read_only,
-      id,
-      name,
-      ownRowsOnly: own_rows_only,
-    }),
-  );
+  const definitions = data.map(({ id, name, ...definition }) => ({
+    ...mapTableDefinition(definition),
+    id: z.string().parse(id),
+    name: z.string().parse(name),
+  }));
   // Tabs and the column editor need all definitions. Only the active grid
   // and its direct link choices need records. Never widen a table allowlist.
   const active =
@@ -46,15 +46,27 @@ export async function getDatabase(
     if (column.type === "link") visible.add(column.targetTableId);
   }
   const tables = await Promise.all(
-    definitions.map(async (table) => ({
-      ...table,
-      rows:
-        schemaOnly || (view && !visible.has(table.id))
-          ? []
-          : await getDatabaseRows(table.id, options, {
-              includeOwner: table.ownRowsOnly,
-            }),
-    })),
+    definitions.map(async (table) => {
+      if (schemaOnly || (view && !visible.has(table.id)))
+        return { ...table, rows: [] };
+      const linkOnly = view && active?.id !== table.id;
+      const rows = await getDatabaseRows(table.id, options, {
+        includeOwner: !linkOnly && usesRowOwner(table),
+      });
+      if (!linkOnly) return { ...table, rows };
+      // Other tabs supply choices, not entire rows, identities or leases.
+      const label = linkLabelColumn(table.columns);
+      return {
+        ...table,
+        rows: rows.map(({ id, values }) => ({
+          id,
+          values:
+            label && values[label.id] != null
+              ? { [label.id]: values[label.id]! }
+              : {},
+        })),
+      };
+    }),
   );
   return { ...database, tables };
 }

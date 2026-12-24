@@ -7,6 +7,7 @@ import type { XRAGOptions } from "./authentication.ts";
 import {
   type databaseManifest,
   parseTables,
+  policyLinks,
   tableIdentity,
   validateSnapshot,
 } from "./_databaseSnapshot.ts";
@@ -100,6 +101,8 @@ export async function stageDatabaseImport(
     for (const column of table.columns) {
       if (column.type !== "link") continue;
       const targets = rowIds.get(column.targetTableId!)!;
+      for (const { filter, value } of policyLinks(table, column.id))
+        filter.value = targets.get(value)!;
       for (const row of table.rows) {
         const value = row.values[column.id];
         if (typeof value === "string")

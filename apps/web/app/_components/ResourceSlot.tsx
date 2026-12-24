@@ -34,7 +34,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from "@schornio/aibox-package-ui/components/dialog";
 import {
   InputGroup,
@@ -207,11 +206,11 @@ export function ResourceSlot(props: ResourceSlotProps) {
                 <EmptyTitle id={`${id}-empty`}>
                   {t("labelChooseResource", { resource: title })}
                 </EmptyTitle>
-                <EmptyDescription>
-                  {t(
-                    props.value ? "descriptionUnavailable" : "descriptionEmpty",
-                  )}
-                </EmptyDescription>
+                {props.value && (
+                  <EmptyDescription>
+                    {t("descriptionUnavailable")}
+                  </EmptyDescription>
+                )}
               </EmptyHeader>
               <Plus aria-hidden="true" />
             </Empty>
@@ -224,7 +223,6 @@ export function ResourceSlot(props: ResourceSlotProps) {
             <DialogTitle>
               {t("labelChooseResource", { resource: title })}
             </DialogTitle>
-            <DialogDescription>{t("descriptionDialog")}</DialogDescription>
           </DialogHeader>
           <InputGroup>
             <InputGroupInput

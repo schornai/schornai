@@ -6,6 +6,11 @@ export function importBackend() {
   const objects = new Map<string, Buffer>();
   const jobs = new Map<string, any>();
   const prepared = new Map<string, any>();
+  const roles = vi.fn(
+    (): { role: string; organization_id: string | null }[] => [
+      { role: "admin", organization_id: null },
+    ],
+  );
   let commitFailure: "before" | "after" | undefined;
   const upload = vi.fn(
     async (
@@ -64,8 +69,18 @@ export function importBackend() {
     })),
   };
   const client = {
+    auth: {
+      admin: {
+        getUserById: vi.fn(async (id: string) => ({
+          data: { user: { id, app_metadata: {} } },
+          error: null,
+        })),
+      },
+    },
     storage,
     from: vi.fn((table: string) => {
+      if (table === "user_roles") return query({ data: roles() });
+      if (table === "organizations") return query({ data: [] });
       if (
         !["xrag_import_transactions", "xrag_prepared_uploads"].includes(table)
       )
@@ -187,6 +202,7 @@ export function importBackend() {
   };
   return {
     client,
+    roles,
     objects,
     jobs,
     prepared,

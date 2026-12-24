@@ -1,5 +1,11 @@
 import { databaseColumnSchema } from "../../packages/database/src/database/_schema";
 import {
+  createRowReader,
+  createRowWriter,
+  rowAccessSchema,
+  validateRowAccess,
+} from "../../packages/database/src/database/rowAccess";
+import {
   validateCells,
   validateColumn,
   validateColumnSet,
@@ -164,6 +170,61 @@ describe("seed matches application schemas", () => {
     expect(sql).toContain(
       "'a1b00000-0000-4000-8000-000000000083', 'a1b00000-0000-4000-8000-000000000001', 'Demo Admin',",
     );
+  });
+  it("shares published film reviews but limits editor writes to their own drafts", () => {
+    const columns = databaseColumnSchema
+      .array()
+      .parse(JSON.parse(sql.split("$review_columns$")[1]!));
+    columns.forEach(validateColumn);
+    validateColumnSet(columns);
+    const rowAccess = rowAccessSchema.parse(
+      JSON.parse(sql.split("$review_access$")[1]!),
+    );
+    validateRowAccess(columns, rowAccess);
+    const table = { columns, rowAccess };
+    const owner = {
+      userId: "a1b00000-0000-4000-8000-000000000001",
+      name: "Demo Admin",
+    };
+    const other = crypto.randomUUID();
+    const reviews = ["$published_review$", "$draft_review$"].map((key) => ({
+      id: crypto.randomUUID(),
+      owner,
+      values: validateCells(columns, JSON.parse(sql.split(key)[1]!)),
+    }));
+    expect(sql).toContain(
+      "'a1b00000-0000-4000-8000-000000000050', 'Filmkritiken'",
+    );
+    expect(
+      sql.split(
+        "'a1b00000-0000-4000-8000-000000000090', 'a1b00000-0000-4000-8000-000000000001', 'Demo Admin'",
+      ),
+    ).toHaveLength(3);
+    expect(
+      reviews.map(createRowReader(columns, rowAccess.userRead, other)),
+    ).toEqual([true, false]);
+    expect(
+      reviews.map(createRowReader(columns, rowAccess.editorRead, other)),
+    ).toEqual([true, false]);
+    expect(
+      reviews.map(createRowReader(columns, rowAccess.editorRead, owner.userId)),
+    ).toEqual([true, true]);
+    const newDraft = {
+      id: crypto.randomUUID(),
+      owner,
+      values: { [columns[0]!.id]: "Am Fluss" },
+    };
+    const rows = [...reviews, newDraft];
+    expect(rows.map(createRowWriter(table, owner.userId))).toEqual([
+      false,
+      true,
+      true,
+    ]);
+    expect(rows.map(createRowWriter(table, other))).toEqual([
+      false,
+      false,
+      false,
+    ]);
   });
   it("validates the six additional suggestions against the seeded columns", () => {
     const columnId = (name: string) => columns.find((c) => c.name === name)!.id;

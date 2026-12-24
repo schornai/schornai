@@ -1,11 +1,11 @@
 "use client";
+import type { ObservedTable, Reply, SdkApproval } from "./dispatch";
 import {
   type RefObject,
   useEffectEvent,
   useLayoutEffect,
   useState,
 } from "react";
-import type { Reply, SdkApproval } from "./dispatch";
 import {
   type SdkDetails,
   type SdkLogEntry,
@@ -34,6 +34,84 @@ export function useHtmlSdk(
 ) {
   const [entries, setEntries] = useState<SdkLogEntry[]>([]);
   const [subscriptions, setSubscriptions] = useState<SdkSubscription[]>([]);
+  // An opaque HTML document may keep old values even after unsubscribing.
+  // Monitor every table whose values have crossed the message port.
+  const [delivered, setDelivered] = useState<Record<string, ObservedTable>>({});
+  const [revoked, setRevoked] = useState(false);
+  const [current, setCurrent] = useState<Record<string, string | null>>({});
+  const watched = new Map<string, ObservedTable>();
+  for (const { observed } of subscriptions)
+    if (observed) watched.set(observed.tableId, observed);
+  for (const observed of Object.values(delivered))
+    watched.set(observed.tableId, observed);
+  const snapshots = [...watched.values()];
+  function onRevision(
+    { tableId, revision }: ObservedTable,
+    next: string | null,
+  ) {
+    setCurrent((previous) =>
+      (previous[tableId] ?? null) === next
+        ? previous
+        : { ...previous, [tableId]: next },
+    );
+    if (!next || next === revision || next === current[tableId]) return;
+    const listeners = subscriptions.filter(
+      (s) => s.observed?.tableId === tableId,
+    );
+    // An opaque document cannot be trusted to purge cached values after
+    // an identity or policy change. Never replay scripts automatically.
+    if (
+      delivered[tableId] &&
+      (next.split(".")[0] !== revision.split(".")[0] || !listeners.length)
+    )
+      return setRevoked(true);
+    for (const listener of listeners) listener.notify();
+  }
+  const suspended = snapshots.some(
+    ({ tableId, revision }) => current[tableId] !== revision,
+  );
+  const waiting = Object.values(delivered).some(
+    ({ tableId, revision }) =>
+      current[tableId] && current[tableId] !== revision,
+  );
+  useLayoutEffect(() => {
+    if (!waiting || revoked) return;
+    // A changed row may no longer be readable. Give subscribed frames a
+    // bounded opportunity to replace their contents with a fresh read.
+    const timeout = setTimeout(() => setRevoked(true), 10_000);
+    return () => clearTimeout(timeout);
+  }, [waiting, revoked]);
+  const invalidate = useEffectEvent((tableId?: string) => {
+    if (tableId ? delivered[tableId] : Object.keys(delivered).length)
+      setRevoked(true);
+  });
+  const stillChanged = useEffectEvent((observed?: ObservedTable) => {
+    if (!observed) return true;
+    const { tableId, revision } = observed;
+    const next = current[tableId];
+    return !!next && next !== (delivered[tableId]?.revision ?? revision);
+  });
+  const acceptSnapshot = useEffectEvent((observed: ObservedTable) => {
+    const { tableId, revision } = observed;
+    const previous = delivered[tableId];
+    const live = current[tableId];
+    if (
+      previous &&
+      previous.revision.split(".")[0] !== revision.split(".")[0]
+    ) {
+      setRevoked(true);
+      return false;
+    }
+    // A late response cannot restore data after disconnect or replace
+    // an invalidated snapshot with another out-of-date read.
+    if (
+      (live === null && watched.has(tableId)) ||
+      (previous && live && live !== previous.revision && live !== revision)
+    )
+      return false;
+    setDelivered((prev) => ({ ...prev, [tableId]: observed }));
+    return true;
+  });
   const [pending, setPending] = useState<Pending>();
   const { executeAsync, isPending } = useAction(storageHtmlSdk);
   const run = useEffectEvent(
@@ -74,12 +152,16 @@ export function useHtmlSdk(
   const url = preview?.url;
   const expires = preview?.sdk?.expires;
   useLayoutEffect(() => {
-    if (!url) return;
+    if (!url || revoked) return;
     let ended = navigated;
     const ports = new Map<MessagePort, (error: string) => void>();
     const listeners = new Map<
       MessagePort,
-      { alias: string; changed: (since?: number) => void }
+      {
+        alias: string;
+        changed: (since?: number) => void;
+        observed?: ObservedTable;
+      }
     >();
     function dispose(error = "SESSION_EXPIRED") {
       ended = true;
@@ -105,6 +187,7 @@ export function useHtmlSdk(
               if (reply?.kind === "error") {
                 error = reply.error;
                 status = error === "DENIED" ? "denied" : "expired";
+                invalidate();
                 dispose(error);
                 return;
               }
@@ -199,6 +282,11 @@ export function useHtmlSdk(
           setSubscriptions((list) => list.filter((s) => s.id !== id));
       }
       function fail(error = "FAILED") {
+        if (!ended && error === "SESSION_EXPIRED") invalidate();
+        else if (!ended && subscribed && error === "DENIED") {
+          const observed = listeners.get(port)?.observed;
+          if (observed) invalidate(observed.tableId);
+        }
         record(
           error === "SESSION_EXPIRED"
             ? "expired"
@@ -261,7 +349,9 @@ export function useHtmlSdk(
       }
       let checking = false;
       let dirty = false;
+      let notificationPending = false;
       function changed(since = started) {
+        notificationPending = false;
         clearTimeout(timer);
         if (!ports.has(port)) return;
         started = since;
@@ -269,6 +359,7 @@ export function useHtmlSdk(
         port.postMessage({ changed: true });
       }
       function notify() {
+        notificationPending = true;
         if (checking) {
           dirty = true;
           return;
@@ -276,6 +367,7 @@ export function useHtmlSdk(
         clearTimeout(timer);
         timer = setTimeout(() => {
           if (!ports.has(port)) return;
+          if (!stillChanged(listeners.get(port)?.observed)) return;
           // A renewal rechecks all current listeners and emits a catch-up
           // signal itself, so no additional subscription call is needed.
           if (session?.ready() !== true) return;
@@ -288,6 +380,15 @@ export function useHtmlSdk(
               if (!reply) return session.recover();
               if (reply.kind === "error") return fail(reply.error);
               if (reply.kind !== "subscribed") return fail("DENIED");
+              if (!stillChanged(listeners.get(port)?.observed)) return;
+              if (reply.observed)
+                setSubscriptions((list) =>
+                  list.map((item) =>
+                    item.id === id
+                      ? { ...item, observed: reply.observed }
+                      : item,
+                  ),
+                );
               changed();
             })
             .catch(() => session.recover())
@@ -311,11 +412,28 @@ export function useHtmlSdk(
             if (!summary.resource) return fail("INVALID_REQUEST");
             record("subscribed");
             subscribed = true;
-            const { resource } = reply;
-            listeners.set(port, { alias: summary.resource, changed });
-            setSubscriptions((list) => [...list, { id, notify, resource }]);
+            const { resource, observed } = reply;
+            listeners.set(port, {
+              alias: summary.resource,
+              changed: (since) => {
+                // Renewing credentials is not a table change. Catch up only
+                // if a visible notification arrived during the renewal.
+                if (
+                  !observed ||
+                  (notificationPending && stillChanged(observed))
+                )
+                  changed(since);
+              },
+              observed,
+            });
+            setSubscriptions((list) => [
+              ...list,
+              { id, notify, observed, resource },
+            ]);
             port.postMessage({ subscribed: true });
           } else {
+            const { observed } = reply;
+            if (observed && !acceptSnapshot(observed)) return fail("DENIED");
             record("success");
             port.postMessage({ value: reply.value });
             close();
@@ -331,12 +449,16 @@ export function useHtmlSdk(
       session?.stop();
       dispose();
     };
-  }, [frame, url, expires, navigated]);
+  }, [frame, url, expires, navigated, revoked]);
   return {
     disable: () => setNavigated(true),
     entries,
     isPending,
+    onRevision,
     pending,
+    revoked,
+    snapshots,
     subscriptions,
+    suspended,
   };
 }

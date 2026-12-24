@@ -5,10 +5,11 @@ import {
 } from "./_schema.ts";
 import type { DatabaseOptions } from "./_types.ts";
 import { databaseError } from "./_errors.ts";
+import { getDatabaseRowPage } from "./getDatabaseRowPage.ts";
 import { requireDatabaseTableAccess } from "./requireDatabaseTableAccess.ts";
 import { validateCells } from "./_validation.ts";
 import { verifyAttachment } from "./_attachments.ts";
-import type { z } from "zod";
+import { z } from "zod";
 
 export async function changeDatabaseRow(
   operation: "add" | "update" | "delete" | "lock" | "release",
@@ -16,8 +17,11 @@ export async function changeDatabaseRow(
   options: DatabaseOptions,
 ) {
   const { databaseId, tableId, rowId, lockToken } = input;
-  const { workspaceAdmin, columns: definitions } =
-    await requireDatabaseTableAccess(input, "row-write", options);
+  const {
+    workspaceAdmin,
+    organization_id,
+    columns: definitions,
+  } = await requireDatabaseTableAccess(input, "row-write", options);
   const target = {
     p_database_id: databaseId,
     p_row_id: rowId,
@@ -25,13 +29,40 @@ export async function changeDatabaseRow(
     p_user_id: options.userId,
     p_workspace_admin: workspaceAdmin,
   };
+  // The privileged RPC returns the complete row. Use only its token for
+  // editors, since another transaction may have added a link column between
+  // reading the definition and obtaining the lease.
+  async function editorLease(result: unknown) {
+    const lease = z.object({ lockToken: z.uuid() }).parse(result);
+    try {
+      const [row] = await getDatabaseRowPage(
+        tableId,
+        { limit: 1, offset: 0, rowId },
+        options,
+      );
+      if (row?.lock?.userId !== options.userId || row.canWrite === false)
+        throw new Error("DATABASE_CHANGED");
+      return { data: { ...lease, values: row.values }, id: rowId };
+    } catch {
+      // The client has not received the token. Release exactly this lease.
+      // A revoked grant or network error leaves the normal expiry in place.
+      await options.supabaseServiceRole
+        .rpc("change_database_row", {
+          ...target,
+          p_operation: "release",
+          p_token: lease.lockToken,
+        })
+        .then(undefined, () => undefined);
+      throw new Error("DATABASE_CHANGED");
+    }
+  }
   if (operation === "lock" && lockToken) {
     const { data, error } = await options.supabaseServiceRole.rpc(
       "renew_database_row_lock",
       { ...target, p_token: lockToken },
     );
     if (error) throw databaseError(error);
-    return { data, id: rowId };
+    return workspaceAdmin ? { data, id: rowId } : editorLease(data);
   }
   const columns = "values" in input ? definitions : undefined;
   const values =
@@ -45,6 +76,7 @@ export async function changeDatabaseRow(
           await verifyAttachment(file, databaseId, tableId, id, rowId, {
             ...options,
             workspaceAdmin,
+            workspaceId: organization_id,
           });
       }
   }
@@ -61,5 +93,6 @@ export async function changeDatabaseRow(
     },
   );
   if (error) throw databaseError(error);
+  if (operation === "lock" && !workspaceAdmin) return editorLease(data);
   return { data, id: rowId };
 }

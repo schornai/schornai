@@ -5,7 +5,12 @@ import { expect, within, userEvent } from "storybook/test";
 const meta = {
   title: "Web/(main)/app/databases/[databaseId]/DatabaseView",
   component: DatabaseView,
-  args: { database: journal, canWrite: true, canConfigure: true },
+  args: {
+    database: journal,
+    userId: "max",
+    canWrite: true,
+    canConfigure: true,
+  },
   parameters: { serviceFixtures },
 } satisfies Meta<typeof DatabaseView>;
 export default meta;
@@ -68,17 +73,25 @@ export const NewTable: Story = {
       within(canvasElement).getByRole("button", { name: "Neue Tabelle" }),
     );
     const dialog = within(await within(document.body).findByRole("dialog"));
-    const ownRows = dialog.getByRole("switch", { name: "Nur eigene Zeilen" });
-    await expect(ownRows).not.toBeChecked();
-    await userEvent.click(ownRows);
-    await expect(ownRows).toBeChecked();
-    const readOnly = dialog.getByRole("switch", {
-      name: "Schreibschutz für Bearbeiter:innen",
-    });
-    await expect(readOnly).not.toBeChecked();
-    await userEvent.click(readOnly);
-    await expect(readOnly).toBeChecked();
-    await expect(ownRows).toBeChecked();
+    await userEvent.click(
+      dialog.getByRole("combobox", { name: "Benutzer:innen · Lesen" }),
+    );
+    await userEvent.click(
+      await within(document.body).findByRole("option", {
+        name: "Nur eigene Zeilen",
+      }),
+    );
+    await userEvent.click(
+      dialog.getByRole("combobox", { name: "Bearbeiter:innen · Schreiben" }),
+    );
+    await userEvent.click(
+      await within(document.body).findByRole("option", {
+        name: "Keine Zeilen",
+      }),
+    );
+    await expect(
+      dialog.getByRole("combobox", { name: "Bearbeiter:innen · Lesen" }),
+    ).toHaveTextContent("Alle Zeilen");
   },
 };
 export const EditCell: Story = {

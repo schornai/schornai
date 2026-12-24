@@ -5,6 +5,13 @@ import type {
 } from "@schornio/aibox-package-database/database/_types";
 import { database } from "../fixtures";
 
+const filmIds = {
+  moon: "05b5565f-5e2c-4a46-861c-d9926ef01ac4",
+  metropolis: "b556d65e-a3fc-4dcf-aa27-8dad0540f570",
+  general: "7d068d95-12b9-40c3-8b78-387213d9c364",
+  sunrise: "fd41eccb-a48b-4ee3-bf31-ebb8212bd6d1",
+};
+
 export const films: DatabaseTable = {
   id: "22222222-2222-4222-8222-222222222222",
   name: "Film",
@@ -23,7 +30,7 @@ export const films: DatabaseTable = {
   ],
   rows: [
     {
-      id: "first",
+      id: filmIds.moon,
       values: {
         title: "Die Reise zum Mond",
         year: 1902,
@@ -33,7 +40,7 @@ export const films: DatabaseTable = {
       },
     },
     {
-      id: "second",
+      id: filmIds.metropolis,
       values: {
         title: "Metropolis",
         year: 1927,
@@ -48,7 +55,7 @@ export const films: DatabaseTable = {
       },
     },
     {
-      id: "third",
+      id: filmIds.general,
       values: {
         title: "Der General",
         year: 1926,
@@ -56,7 +63,7 @@ export const films: DatabaseTable = {
         seen: false,
       },
     },
-    { id: "fourth", values: { title: "Sonnenaufgang", year: 1927 } },
+    { id: filmIds.sunrise, values: { title: "Sonnenaufgang", year: 1927 } },
   ],
 };
 export const reviews: DatabaseTable = {
@@ -78,7 +85,7 @@ export const reviews: DatabaseTable = {
     {
       id: "review1",
       values: {
-        film: "first",
+        film: filmIds.moon,
         review:
           "**Eine fantastische Reise!** Die handgemalten Kulissen haben mir besonders gut gefallen.",
         date: "2026-03-30",
@@ -100,7 +107,7 @@ export const showings: DatabaseTable = {
     {
       id: "evening",
       values: {
-        film: "first",
+        film: filmIds.moon,
         day: "2026-03-30",
         time: "19:30",
         venue: "Stadtkino",
@@ -108,12 +115,16 @@ export const showings: DatabaseTable = {
     },
     {
       id: "dayOnly",
-      values: { film: "second", day: "2026-03-30", venue: "Filmmuseum" },
+      values: {
+        film: filmIds.metropolis,
+        day: "2026-03-30",
+        venue: "Filmmuseum",
+      },
     },
     {
       id: "midnight",
       values: {
-        film: "third",
+        film: filmIds.general,
         day: "2026-03-31",
         time: "00:00",
         venue: "Stadtkino",
@@ -159,10 +170,27 @@ export const personalNotes: DatabaseTable = {
     },
   ],
 };
+export const teamNotes: DatabaseTable = {
+  ...personalNotes,
+  name: "Teamnotizen",
+  ownRowsOnly: false,
+  rowAccess: {
+    userRead: { mode: "own" },
+    editorRead: { mode: "all" },
+    editorWrite: {
+      mode: "filter",
+      filters: [
+        { columnId: "$owner", operator: "isCurrentUser" },
+        { columnId: "topic", operator: "equals", value: "Planung", join: "or" },
+      ],
+    },
+  },
+};
+
 export const editor = {
   database: journal,
   tableId: films.id,
-  rowId: "first",
+  rowId: filmIds.moon,
   lockToken: "lease",
   value: null,
 };
@@ -179,7 +207,7 @@ export const filmChanges: DatabaseChange[] = [
     userName: "Frida Wegner",
     agentId: "cinema",
     agentName: "Kinoassistent",
-    rowId: "first",
+    rowId: filmIds.moon,
     rowLabel: "Die Reise zum Mond",
     cells: [
       { columnId: "rating", name: "Bewertung", before: 4, after: 4.5 },
@@ -208,7 +236,7 @@ export const filmChanges: DatabaseChange[] = [
     userId: "frida",
     userName: "Frida Wegner",
     undoOf: "deletion",
-    rowId: "fourth",
+    rowId: filmIds.sunrise,
     rowLabel: "Sonnenaufgang",
     cells: [{ columnId: "year", name: "Jahr", before: null, after: 1927 }],
     columns: [],
@@ -220,7 +248,7 @@ export const filmChanges: DatabaseChange[] = [
     userId: "max",
     userName: "Max Meier",
     undoneBy: "restore",
-    rowId: "fourth",
+    rowId: filmIds.sunrise,
     rowLabel: "Sonnenaufgang",
     cells: [{ columnId: "year", name: "Jahr", before: 1927, after: null }],
     columns: [],

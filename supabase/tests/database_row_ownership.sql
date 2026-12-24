@@ -6,7 +6,9 @@ insert into auth.users(id,email) values
 insert into public.organizations(id,name,description) values ('own-rows','Times',
   '{"version":"workspace-config-v1","description":"","samlMappingWorkspaceAdmin":"Leads"}');
 insert into public.user_roles(user_id,role,organization_id)
- values ('eca10000-0000-4000-8000-000000000003','workspace-admin','own-rows');
+ values ('eca10000-0000-4000-8000-000000000003','workspace-admin','own-rows'),
+        ('eca10000-0000-4000-8000-000000000001','editor','own-rows'),
+        ('eca10000-0000-4000-8000-000000000002','editor','own-rows');
 insert into public.chatbots(id,organization_id,name,description,roles,config)
   values ('time-agent','own-rows','Time agent','','[]','{}');
 
@@ -82,7 +84,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"eca10000-0000-4000-8000-000000000001","organization_roles":[{"organization_id":"own-rows","role":"user"}]}',true);
 do $$ begin
-  assert (select count(id)=1 and bool_and(values::text like '%: 5}') from public.database_rows where table_id='eca10000-0000-4000-8000-000000000020');
+  assert (select count(id)=1 and bool_and(values::text like '%: 5}') from public.visible_database_rows where table_id='eca10000-0000-4000-8000-000000000020');
   assert not has_table_privilege('authenticated','public.database_rows','UPDATE');
   assert not has_table_privilege('authenticated','public.database_rows','INSERT');
   assert not has_table_privilege('authenticated','public.database_rows','DELETE');

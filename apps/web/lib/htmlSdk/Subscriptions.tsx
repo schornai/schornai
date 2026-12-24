@@ -1,37 +1,23 @@
 "use client";
 
 import { useEffect, useEffectEvent } from "react";
+import type { ObservedTable } from "./dispatch";
 import { RealtimeRoom } from "@/lib/RealtimeRoom";
 import type { SdkResource } from "./manifest";
 import type { StorageObjectLog } from "@schornio/aibox-realtime/documents/storage/_types";
 import type { YArrayEvent } from "yjs";
-import { getDatabaseDocumentName } from "@schornio/aibox-package-database/database/_realtime";
-import { getDatabaseUpdates } from "@schornio/aibox-realtime/documents/database/_schema";
 import { getStorageDocumentName } from "@schornio/aibox-realtime/documents/storage/_utils";
 import { getStorageLog } from "@schornio/aibox-realtime/documents/storage/getStorageLog";
 import { resolvePath } from "@schornio/aibox-package-utils/resolvePath";
 import { useHocuspocusProvider } from "@hocuspocus/provider-react";
-import { useRealtimeMap } from "@/lib/useRealtimeMap";
 import { useRealtimeRoomConnected } from "@/lib/useRealtimeRoomConnected";
 
 export type SdkSubscription = {
   id: string;
   resource: Exclude<SdkResource, { type: "user" }>;
   notify: () => void;
+  observed?: ObservedTable;
 };
-
-function TableChanges({ notify }: { notify: () => void }) {
-  const provider = useHocuspocusProvider();
-  const connected = useRealtimeRoomConnected();
-  const revision = useRealtimeMap(getDatabaseUpdates(provider.document)).get(
-    "revision",
-  );
-  const invalidate = useEffectEvent(notify);
-  useEffect(() => {
-    if (connected) invalidate();
-  }, [connected, revision]);
-  return null;
-}
 
 function FolderChanges({ notify, path }: { notify: () => void; path: string }) {
   const log = getStorageLog(useHocuspocusProvider().document);
@@ -71,24 +57,23 @@ export function Subscriptions({
 }: {
   subscriptions: SdkSubscription[];
 }) {
-  const rooms = Map.groupBy(subscriptions, ({ resource }) =>
-    resource.type === "table"
-      ? getDatabaseDocumentName(resource.databaseId)
-      : getStorageDocumentName({
-          documentRepositoryId: resource.documentRepositoryId,
-          type: "documentRepository",
-          workspaceId: resource.workspaceId,
-        }),
+  // Table subscriptions share the host's private revision rooms with
+  // one-off reads. Only folder subscriptions consume shared storage logs.
+  const folders = subscriptions.flatMap(({ id, notify, resource }) =>
+    resource.type === "folder" ? [{ id, notify, resource }] : [],
+  );
+  const rooms = Map.groupBy(folders, ({ resource }) =>
+    getStorageDocumentName({
+      documentRepositoryId: resource.documentRepositoryId,
+      type: "documentRepository",
+      workspaceId: resource.workspaceId,
+    }),
   );
   return Array.from(rooms, ([name, listeners]) => (
     <RealtimeRoom key={name} name={name}>
-      {listeners.map(({ id, notify, resource }) =>
-        resource.type === "table" ? (
-          <TableChanges key={id} notify={notify} />
-        ) : (
-          <FolderChanges key={id} notify={notify} path={resource.path} />
-        ),
-      )}
+      {listeners.map(({ id, notify, resource }) => (
+        <FolderChanges key={id} notify={notify} path={resource.path} />
+      ))}
     </RealtimeRoom>
   ));
 }

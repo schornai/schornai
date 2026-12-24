@@ -76,6 +76,7 @@ export type TaskTypeChat = {
     voice?: VoiceMessage;
     thinking?: boolean;
     userClaims: UserClaims;
+    databaseEditorWorkspaces?: string[];
     userId: string;
   };
 

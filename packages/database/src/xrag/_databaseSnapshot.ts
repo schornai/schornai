@@ -1,4 +1,8 @@
-import { z } from "zod";
+import {
+  accessForTable,
+  rowAccessSchema,
+  validateRowAccess,
+} from "../database/rowAccess.ts";
 import {
   addRowSchema,
   addTableSchema,
@@ -11,6 +15,7 @@ import {
   validateColumnSet,
 } from "../database/_validation.ts";
 import type { DatabaseAttachment } from "../database/_types.ts";
+import { z } from "zod";
 
 // Tables travel as a separate payload. Bound the JSON needed for the atomic
 // SQL write independently of streamed file bytes and the small XRAG header.
@@ -58,15 +63,18 @@ const snapshotTable = tableIdentity.extend({
   editorsReadOnly: z.boolean(),
   name: addTableSchema.shape.name,
   ownRowsOnly: z.boolean(),
+  rowAccess: z.never().optional(),
   // Only row and origin IDs are portable. Never transfer local account IDs,
   // owner names, or locks, even if an archive supplies them.
   rows: z.array(tableIdentity.extend({ values: addRowSchema.shape.values })),
 });
+const legacyTable = snapshotTable.extend({
+  editorsReadOnly: snapshotTable.shape.editorsReadOnly.default(false),
+  ownRowsOnly: snapshotTable.shape.ownRowsOnly.default(false),
+});
+const legacyTables = z.array(legacyTable);
 export const snapshotTables = z.array(
-  snapshotTable.extend({
-    editorsReadOnly: snapshotTable.shape.editorsReadOnly.default(false),
-    ownRowsOnly: snapshotTable.shape.ownRowsOnly.default(false),
-  }),
+  legacyTable.extend({ rowAccess: rowAccessSchema.optional() }),
 );
 
 type Tables = z.infer<typeof snapshotTables>;
@@ -83,9 +91,25 @@ const versionedTables = z.discriminatedUnion("version", [
     version: z.literal(2),
   }),
   z.strictObject({ tables: z.array(snapshotTable), version: z.literal(3) }),
+  z.strictObject({
+    tables: z.array(snapshotTable.extend({ rowAccess: rowAccessSchema })),
+    version: z.literal(4),
+  }),
 ]);
 
 export function serializeTables(tables: Tables) {
+  // Every v4 table must carry a complete policy. A missing policy must never
+  // make an imported table silently fall back to unrestricted access.
+  if (tables.some((table) => table.rowAccess))
+    return Buffer.from(
+      JSON.stringify({
+        tables: tables.map((table) => ({
+          ...table,
+          rowAccess: accessForTable(table),
+        })),
+        version: 4,
+      }),
+    );
   if (tables.some((table) => table.editorsReadOnly))
     return Buffer.from(JSON.stringify({ tables, version: 3 }));
   if (tables.some((table) => table.ownRowsOnly))
@@ -95,8 +119,19 @@ export function serializeTables(tables: Tables) {
 
 export function parseTables(payload: unknown): Tables {
   return Array.isArray(payload)
-    ? snapshotTables.parse(payload)
+    ? legacyTables.parse(payload)
     : versionedTables.parse(payload).tables;
+}
+
+/** Comparisons on links refer to target row IDs just like the cells do. */
+export function* policyLinks(table: Tables[number], columnId: string) {
+  if (!table.rowAccess) return;
+  for (const rule of Object.values(table.rowAccess)) {
+    if (rule.mode !== "filter") continue;
+    for (const filter of rule.filters)
+      if (filter.columnId === columnId && typeof filter.value === "string")
+        yield { filter, value: filter.value };
+  }
 }
 
 type Attachment = {
@@ -124,10 +159,14 @@ export function validateSnapshot(tables: Tables) {
     unique(table.rows.map((row) => row.originId));
     unique(table.columns.map((c) => c.id));
     validateColumnSet(table.columns);
+    if (table.rowAccess) validateRowAccess(table.columns, table.rowAccess);
     for (const column of table.columns) {
       validateColumn(column);
-      if (column.type === "link" && !rows.has(column.targetTableId!))
-        throw new Error("DATABASE_INVALID_LINK");
+      if (column.type !== "link") continue;
+      const targets = rows.get(column.targetTableId!);
+      if (!targets) throw new Error("DATABASE_INVALID_LINK");
+      for (const { value } of policyLinks(table, column.id))
+        if (!targets.has(value)) throw new Error("DATABASE_INVALID_LINK");
     }
     const columns = new Map(table.columns.map((c) => [c.id, c]));
     for (const row of table.rows) {

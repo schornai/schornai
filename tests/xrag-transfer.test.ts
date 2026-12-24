@@ -81,8 +81,24 @@ async function setup(role = "workspace-admin") {
     rpc: vi.fn(async () => ({ data: null, error: null })),
   };
   const service = {
+    auth: {
+      admin: {
+        getUserById: async () => ({
+          data: { user: { id: userId, app_metadata: {} } },
+          error: null,
+        }),
+      },
+    },
     storage: { from: vi.fn(() => bucket) },
-    from: vi.fn(() => query({ data: null, error: null })),
+    from: vi.fn((table: string) =>
+      query({
+        data:
+          table === "user_roles"
+            ? [{ organization_id: "workspace", role }]
+            : null,
+        error: null,
+      }),
+    ),
     rpc: vi.fn(),
   };
   const fetchMock = vi.fn(async (url: string) => {

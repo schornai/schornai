@@ -17,8 +17,10 @@ meta:
       "apps/realtime/src/chat/tools/documentRepository/storageWriteFile.ts",
       "apps/realtime/src/chat/tools/database/tools.ts",
       "supabase/migrations/20261221175316_database_editor_write_protection.sql",
+      "supabase/migrations/20261224181306_database_row_access_rules.sql",
+      "packages/database/src/database/rowAccess.ts",
       "apps/realtime/src/chat/worker.ts",
-      "packages/database/src/auth/getWorkerClaims.ts",
+      "packages/database/src/auth/getWorkerAuthorization.ts",
       "packages/realtime/src/platform/registry.ts",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatComposeMessageContext.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatCancelGeneration.tsx",
@@ -57,7 +59,7 @@ Die Rückfrage unten im Chat erscheint, sobald die laufende Generierung beendet 
 
 Ist bei einer [Datenbankverbindung der Rolle](../edit/rollen.md#datenbank-anbinden) **Vor Änderungen nachfragen** gewählt, erscheint vor jedem Anlegen, Ändern oder Löschen einer Zeile eine eigene Rückfrage. Prüfe Datenbank, Tabelle und bei bestehenden Zeilen die Zeilen-ID. Vergleiche beim Anlegen oder Ändern auch die vorgeschlagenen Spalten und Werte. Ein Löschauftrag betrifft die ganze Zeile. Öffne bei Unklarheiten die [Datenbank](../../app/databases.md), um den aktuellen Inhalt zu prüfen.
 
-Du brauchst mindestens die Rolle **Bearbeiter:in** im Arbeitsplatz der Datenbank. Ist der [Schreibschutz für Bearbeiter:innen](../../app/databases.md#den-zeilenzugriff-festlegen) aktiv, benötigst du Administrationsrechte im Arbeitsplatz der Datenbank. Beim Verarbeiten der Freigabe prüft schorn.ai deine Rechte erneut. Eine Änderung kann scheitern, wenn du inzwischen die Bearbeitungsrechte verloren hast oder jemand gerade die Zeile bearbeitet.
+Du brauchst mindestens die Rolle **Bearbeiter:in** im Arbeitsplatz der Datenbank. Die [Zugriffsregeln der Tabelle](../../app/databases.md#den-zeilenzugriff-festlegen) müssen das Lesen und Schreiben der betroffenen Zeile erlauben. Bei einer Änderung gilt das sowohl für die bisherigen als auch für die vorgeschlagenen Werte. Beim Verarbeiten der Freigabe prüft schorn.ai die Rechte erneut. Eine Änderung kann auch an einer zwischenzeitlichen Zeilensperre scheitern.
 
 ## Dokument speichern
 

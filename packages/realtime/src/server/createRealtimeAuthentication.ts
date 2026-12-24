@@ -1,4 +1,5 @@
 import type { Extension } from "@hocuspocus/server";
+import { parseDatabaseDocumentName } from "@schornio/aibox-database/database/_realtime";
 import { timingSafeEqual } from "node:crypto";
 
 export type UserDocumentAuthorization = {
@@ -119,6 +120,10 @@ export function createRealtimeAuthentication({
         ),
       );
       authorization.expiryTimer.unref();
+      // Database rooms receive live role/session invalidations. Their
+      // connection also has a separate session deadline and fails closed on
+      // feed loss, so no additional periodic authorization read is needed.
+      if (parseDatabaseDocumentName(documentName)) return;
       const schedule = () => {
         // Bound revoked-account/ACL exposure, and disconnect at JWT expiry even
         // when the client only listens and never sends another update.

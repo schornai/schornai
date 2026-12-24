@@ -11,10 +11,11 @@ export async function GET(
   request: Request,
   { params }: RouteContext<"/api/storage/[storage]/[...path]">,
 ) {
-  const [{ path, storage }, supabase] = await Promise.all([
-    params,
-    createSupabaseServerClient(),
-  ]);
+  const { path, storage } = await params;
+  // Only the database download route can verify a live cell and its file.
+  if (storage === "database_attachments")
+    return new Response(null, { status: 404 });
+  const supabase = await createSupabaseServerClient();
 
   // Logo policies allow downloads before sign-in, but not URL signing.
   // The bucket caps these blobs at 5 MB.

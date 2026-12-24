@@ -91,6 +91,27 @@ const mount = (
     </StorageViewProvider>,
   );
 describe("storage browser", () => {
+  it("only suggests uploading into a writable empty folder", () => {
+    const emptyFolder = (canWrite: boolean) => (
+      <StorageViewProvider
+        basePathApp="/files"
+        basePathStorage="/"
+        id="files"
+        storage={storage}
+        storageObjects={[]}
+        canWrite={canWrite}
+        userPreferences={{ view: "table" }}
+      >
+        <StorageView />
+      </StorageViewProvider>
+    );
+    const { rerender } = render(emptyFolder(false));
+    expect(screen.getByText("labelTitle")).toBeTruthy();
+    expect(screen.queryByText("labelDescription")).toBeNull();
+    rerender(emptyFolder(true));
+    expect(screen.getByText("labelDescription")).toBeTruthy();
+  });
+
   it.each([
     { query: "sort=name%3Adesc", expectedQuery: "?sort=name%3Adesc" },
     { query: "", expectedQuery: "" },

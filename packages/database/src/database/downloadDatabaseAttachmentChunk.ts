@@ -4,7 +4,6 @@ import {
   requireLiveAttachment,
 } from "./_attachments.ts";
 import type { DatabaseOptions } from "./_types.ts";
-import { attachmentSchema } from "./_schema.ts";
 
 const chunkSize = 48 * 1024;
 const unavailable = "DATABASE_ATTACHMENT_DOWNLOAD_FAILED";
@@ -16,17 +15,7 @@ export async function downloadDatabaseAttachmentChunk(
   options: DatabaseOptions,
 ) {
   const { path, offset = 0 } = input;
-  const rowId = await requireLiveAttachment(input, options);
-  const { data, error } = await options.supabaseServiceRole
-    .from("database_attachments")
-    .select("metadata")
-    .eq("path", path)
-    .eq("row_id", rowId)
-    .maybeSingle();
-  const attachment = attachmentSchema.safeParse(data?.metadata);
-  if (error || !attachment.success || attachment.data.path !== path)
-    throw new Error(unavailable);
-  const { size, type } = attachment.data;
+  const { size, type } = await requireLiveAttachment(input, options);
   if (!Number.isSafeInteger(offset) || offset < 0 || offset >= size)
     throw new Error("DATABASE_ATTACHMENT_INVALID");
   const end = Math.min(size, offset + chunkSize);

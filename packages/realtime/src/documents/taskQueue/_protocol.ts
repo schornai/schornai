@@ -15,6 +15,7 @@ export const taskCoordinatorRequestSchema = z.intersection(
       parameters: z.object({
         agentId: id,
         activityId: id,
+        databaseEditorWorkspaces: z.optional(z.array(id)),
         userId: id,
         userClaims: userClaimsSchema,
         voice: z.optional(voiceMessageSchema),

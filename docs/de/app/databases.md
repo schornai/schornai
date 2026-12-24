@@ -1,6 +1,6 @@
 ---
 title: "Datenbanken"
-description: "Tabellen gemeinsam bearbeiten, den Zeilenzugriff und Schreibschutz festlegen, Datensätze verknüpfen und Agenten anbinden."
+description: "Tabellen gemeinsam bearbeiten, Zeilen filtern, Lese- und Schreibregeln pro Rolle festlegen, Datensätze verknüpfen und Agenten anbinden."
 lang: de
 meta:
   app_urls:
@@ -11,9 +11,9 @@ meta:
     - "/app/databases/[databaseId]/info"
   required_role: "Ab Benutzer:in lesen, ab Bearbeiter:in freigegebene Zeilen ändern, ab Arbeitsplatzadministrator:in Datenbanken, Zugriffsregeln und Struktur verwalten."
   role_scope: "Arbeitsplatz der Datenbank"
-  prerequisites: "Zugriff auf den Arbeitsplatz. Für Live-Änderungen muss der Realtime-Dienst erreichbar sein."
+  prerequisites: "Zugriff auf den Arbeitsplatz und eine Verbindung zum Webserver und zum Realtime-Dienst."
   status: "verfügbar"
-  last_verified: "2026-12-21"
+  last_verified: "2026-12-24"
   source_files:
     - "apps/web/app/(main)/app/databases/page.tsx"
     - "apps/web/app/(main)/app/databases/_components/DatabaseList.tsx"
@@ -23,6 +23,8 @@ meta:
     - "apps/web/app/_components/xrag/XRAGIdentitySettings.tsx"
     - "apps/web/app/(main)/app/xrag/_components/XRAGTransfer.tsx"
     - "packages/database/src/xrag/getDatabaseExport.ts"
+    - "packages/database/src/xrag/_databaseSnapshot.ts"
+    - "packages/database/src/xrag/stageDatabaseImport.ts"
     - "packages/database/src/xrag/resolveDatabaseReferences.ts"
     - "packages/realtime/src/platform/xragTools.ts"
     - "packages/realtime/src/platform/automationTools.ts"
@@ -42,12 +44,14 @@ meta:
     - "apps/web/app/(main)/app/databases/[databaseId]/_actions/getDatabaseChanges.ts"
     - "apps/web/app/(main)/app/databases/[databaseId]/_actions/undoDatabaseChange.ts"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseGrid.tsx"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseFilters.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseRowAccess.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseTableAccessFields.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_actions/setTableRowAccess.ts"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseColumnView.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseColumnEditor.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseCellEditor.tsx"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/useCellLease.ts"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/tableDisplay.ts"
     - "apps/web/app/(main)/agent/_components/AgentEditorRoleDatabaseMounts.tsx"
     - "apps/web/app/_models/getDatabaseContext.ts"
@@ -59,6 +63,7 @@ meta:
     - "packages/database/src/database/addTable.ts"
     - "packages/database/src/database/setTableRowAccess.ts"
     - "packages/database/src/database/getDatabaseRowPage.ts"
+    - "packages/database/src/database/rowFilters.ts"
     - "packages/database/src/database/_history.ts"
     - "packages/database/src/database/changeDatabaseRow.ts"
     - "packages/database/src/database/downloadDatabaseAttachmentChunk.ts"
@@ -69,6 +74,7 @@ meta:
     - "packages/database/src/database/undoDatabaseChange.ts"
     - "packages/database/src/database/uploadDatabaseAttachment.ts"
     - "packages/realtime/src/platform/databaseTools.ts"
+    - "packages/realtime/src/tools/readDatabaseRows.ts"
     - "packages/utils/src/appPaths.ts"
     - "packages/realtime/src/platform/profileTools.ts"
     - "packages/realtime/src/platform/tools.ts"
@@ -81,6 +87,18 @@ meta:
     - "supabase/migrations/20261221100000_xrag_database_limits_and_drafts.sql"
     - "supabase/migrations/20261221172441_database_row_ownership.sql"
     - "supabase/migrations/20261221175316_database_editor_write_protection.sql"
+    - "supabase/migrations/20261224181306_database_row_access_rules.sql"
+    - "apps/web/lib/DatabaseRevisionRoom.tsx"
+    - "packages/database/src/database/_realtime.ts"
+    - "packages/database/src/database/watchDatabases.ts"
+    - "packages/database/src/database/getDatabaseSessionDeadline.ts"
+    - "packages/database/src/realtime/getRealtimeDocumentPermission.ts"
+    - "packages/realtime/src/server/createDatabaseExtension.ts"
+    - "supabase/migrations/20261224204611_database_notifications.sql"
+    - "packages/database/src/database/getDatabaseVisibleRevision.ts"
+    - "supabase/migrations/20261224201708_database_private_reads.sql"
+    - "supabase/migrations/20261224201715_xrag_authorization_and_access_links.sql"
+    - "packages/database/src/database/rowAccess.ts"
     - "supabase/migrations/20261221172442_database_admin_access.sql"
 ---
 
@@ -94,43 +112,51 @@ Suche nach Name oder Beschreibung. Unter **Optionen** wechselst du zwischen **Ka
 
 | Rolle im Arbeitsplatz        | Rechte                                                                                     |
 | ---------------------------- | ------------------------------------------------------------------------------------------ |
-| Benutzer:in                  | Tabellen und gespeicherte Anhänge lesen, eigene Ansichten speichern.                       |
-| Bearbeiter:in                | Ohne Schreibschutz zusätzlich Zeilen anlegen, ändern und löschen sowie Dateien anhängen.   |
+| Benutzer:in                  | Freigegebene Zeilen und Anhänge lesen, Zeilen filtern, eigene Ansichten speichern.         |
+| Bearbeiter:in                | Je nach Tabellenregeln Zeilen lesen, anlegen, ändern und löschen sowie Dateien anhängen.   |
 | Arbeitsplatzadministrator:in | Datenbanken, Tabellen und Spalten verwalten, Zugriff festlegen und alle Zeilen bearbeiten. |
 | Globale:r Administrator:in   | Dieselben Verwaltungsrechte in allen Arbeitsplätzen.                                       |
 
 ## Den Zeilenzugriff festlegen
 
-Du kannst für jede Tabelle unabhängig festlegen, **wer welche Zeilen sieht** und **wer schreiben darf**. Standardmäßig sind beide Schalter aus. Um sie zu ändern, brauchst du Administrationsrechte im Arbeitsplatz der Datenbank.
+Mit Administrationsrechten im Arbeitsplatz der Datenbank bestimmst du für jede Tabelle, welche Zeilen die einzelnen Rollen sehen und bearbeiten dürfen. Standardmäßig sind alle Zeilen freigegeben. Arbeitsplatzadministrator:innen und globale Administrator:innen können immer alle Zeilen lesen und bearbeiten.
 
-| Nur eigene Zeilen | Schreibschutz für Bearbeiter:innen | Benutzer:innen und Bearbeiter:innen sehen | Bearbeiter:innen dürfen                   |
-| ----------------- | ---------------------------------- | ----------------------------------------- | ----------------------------------------- |
-| Aus               | Aus                                | Alle Zeilen                               | Zeilen anlegen, ändern und löschen        |
-| Ein               | Aus                                | Eigene Zeilen                             | Eigene Zeilen anlegen, ändern und löschen |
-| Aus               | Ein                                | Alle Zeilen                               | Nur lesen                                 |
-| Ein               | Ein                                | Eigene Zeilen                             | Nur lesen                                 |
+| Regel                            | Wirkung                                                                                                 |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Benutzer:innen · Lesen**       | Welche Zeilen Benutzer:innen samt Anhängen lesen dürfen. Sie haben keine Schreibrechte.                 |
+| **Bearbeiter:innen · Lesen**     | Welche Zeilen Bearbeiter:innen sehen. Diese Regel gilt unabhängig von der Leseregel für Benutzer:innen. |
+| **Bearbeiter:innen · Schreiben** | Welche der lesbaren Zeilen Bearbeiter:innen anlegen, ändern und löschen dürfen.                         |
 
-**Arbeitsplatzadministrator:innen und globale Administrator:innen** können bei jeder Kombination alle Zeilen lesen und bearbeiten. Die Tabellenstruktur bleibt für alle mit Tabellenzugriff sichtbar.
+1. Öffne beim Anlegen **Neue Tabelle** oder wähle über einer bestehenden Tabelle **Zeilenzugriff**. Bei einer neuen Tabelle steht für Filter zunächst nur **Eigentümer:in** zur Verfügung. Weitere Bedingungen kannst du nach dem Anlegen der Spalten ergänzen.
+2. Wähle je Regel **Alle Zeilen**, **Nur eigene Zeilen**, **Keine Zeilen** oder **Nach Filter**. Für einen vollständigen Schreibschutz wählst du bei **Bearbeiter:innen · Schreiben** die Option **Keine Zeilen**.
+3. Bei **Nach Filter** legst du mindestens eine Bedingung fest. Kombiniere bei Bedarf mehrere Bedingungen mit [UND, ODER und Klammern](#zeilen-filtern). Wähle **Übernehmen**. Über **Filter** neben der Regel bearbeitest du die Bedingungen erneut.
+4. Bitte andere, offene Änderungen vorab zu speichern. Eine Regeländerung beendet laufende Zeilensperren. Prüfe, ob bisher private Zeilen oder Anhänge sichtbar werden. Bestätige angezeigte Hinweise. Wähle bei einer bestehenden Tabelle **Speichern**.
 
-1. Wähle die beiden Einstellungen beim Anlegen im Dialog **Neue Tabelle**. Für eine vorhandene Tabelle öffne den gewünschten Reiter und wähle neben **Ansicht** die Schaltfläche **Zeilenzugriff**.
-2. Schalte **Nur eigene Zeilen** und **Schreibschutz für Bearbeiter:innen** nach Bedarf ein oder aus. Bitte andere vor dem Einschalten, offene Änderungen zu speichern. Beim Aktivieren einer Einschränkung enden laufende Zeilensperren.
-3. Hebst du eine Einschränkung auf, bestätige den zugehörigen Hinweis über das Kontrollkästchen. Wenn du beide Schalter ausschaltest, bestätige beide Hinweise. Wähle bei einer bestehenden Tabelle **Speichern**. Die aktiven Einschränkungen siehst du über der Tabelle.
+![Zeilenzugriff mit getrennten Leseregeln für Benutzer:innen und Bearbeiter:innen sowie einer Schreibregel](../assets/datenbank-schreibschutz.png)
 
-![Alle können die Termine lesen. Der aktivierte Schreibschutz beschränkt Änderungen auf die Administration des Arbeitsplatzes.](../assets/datenbank-schreibschutz.png)
+**Beispiel für ein Filmtagebuch.** Benutzer:innen sollen veröffentlichte Kritiken lesen. Bearbeiter:innen sehen zusätzlich ihre eigenen Entwürfe. Nur eigene Entwürfe dürfen sie ändern. Lege dafür eine Kontrollkästchenspalte **Veröffentlicht** an und setze folgende Regeln.
 
-Schaltest du **Nur eigene Zeilen** aus, sehen alle mit Tabellenzugriff auch bisher private Zeilen und Anhänge. Bearbeiter:innen können dann den gesamten Verlauf einsehen. Schaltest du nur den **Schreibschutz für Bearbeiter:innen** aus, dürfen sie die für sie sichtbaren Zeilen wieder ändern und neue Zeilen anlegen.
+| Regel                        | Filter                                                                                              |
+| ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| Benutzer:innen · Lesen       | Veröffentlicht ist gleich Ja                                                                        |
+| Bearbeiter:innen · Lesen     | Veröffentlicht ist gleich Ja ODER Eigentümer:in ist aktuelles Konto                                 |
+| Bearbeiter:innen · Schreiben | Eigentümer:in ist aktuelles Konto UND (Veröffentlicht ist gleich Nein ODER Veröffentlicht ist leer) |
 
-Der Schreibschutz gilt auch für das Sperren von Zeilen, das Hochladen von Anhängen und das Rückgängigmachen von Zeilenänderungen. Er lässt die Leserechte unverändert. Bearbeiter:innen können weiterhin den Verlauf der für sie sichtbaren Zeilen lesen und zugehörige Anhänge herunterladen. Die Regeln gelten auch für Agenten, MCP und HTML-Seiten.
+Beim Anlegen müssen die neuen Werte sowohl die Lese- als auch die Schreibregel erfüllen. Im Beispiel lässt du **Veröffentlicht** beim Anlegen eines Entwurfs frei. Die Klammer sorgt dafür, dass auch für ein leeres Feld die Eigentümerschaft geprüft wird. Beim Ändern müssen **vorher und nachher** beide Regeln erfüllt sein. Deshalb kann nur die Administration eine Kritik veröffentlichen. Beim Löschen zählt der bisherige Zustand.
+
+**Nur die Administration sieht die Bedingungen und Vergleichswerte.** Andere Konten sehen, welche Einschränkungen gelten. Als Bearbeiter:in siehst du die verfügbaren Aktionen pro Zeile. Ob die neuen Werte zulässig sind, prüft der Server beim Speichern. Die Zugriffsregeln gelten auch für Agenten, MCP und HTML-Seiten. Persönliche Filter schränken lediglich die eigene Ansicht ein.
 
 ### Wem gehört eine Zeile?
 
-Bei **Nur eigene Zeilen** erscheint am Tabellenreiter ein Schloss. Die schreibgeschützte Spalte **Eigentümer:in** direkt nach **#** zeigt, wem eine Zeile gehört. schorn.ai ordnet jede neue Zeile automatisch dem Konto zu, das sie anlegt. Das gilt auch bei geteilten Tabellen und bei der Arbeit mit einem Agenten, dem HTML-SDK oder MCP. Eine spätere Bearbeitung durch eine andere Person ändert diese Zuordnung nicht.
+Berücksichtigt eine Regel die Eigentümerschaft, siehst du direkt nach **#** die schreibgeschützte Spalte **Eigentümer:in**. schorn.ai ordnet jede neue Zeile automatisch dem Konto zu, das sie anlegt. Das gilt auch bei geteilten Tabellen und bei der Arbeit mit einem Agenten, dem HTML-SDK oder MCP. Eine spätere Bearbeitung durch eine andere Person ändert diese Zuordnung nicht.
 
 ![Adminansicht einer eingeschränkten Tabelle mit der Spalte „Eigentümer:in“ und einer nicht zugeordneten Zeile](../assets/datenbank-zeilenzugriff.png)
 
-Bei älteren Zeilen zählt der erste Eintrag im Änderungsverlauf. Belegt er das ursprüngliche Anlegen, übernimmt schorn.ai das damalige Konto. Fehlt der Nachweis oder beginnt der Verlauf mit einer Bearbeitung oder Wiederherstellung, steht in der Spalte **Nicht zugeordnet**. In einer eingeschränkten Tabelle können nur Administrator:innen solche Zeilen sehen und bearbeiten. **Name unbekannt** bedeutet dagegen, dass die Zuordnung besteht, aber der Name fehlt.
+Bei älteren Zeilen zählt der erste Eintrag im Änderungsverlauf. Belegt er das ursprüngliche Anlegen, übernimmt schorn.ai das damalige Konto. Fehlt der Nachweis oder beginnt der Verlauf mit einer Bearbeitung oder Wiederherstellung, steht in der Spalte **Nicht zugeordnet**. Bei **Nur eigene Zeilen** bleiben solche Zeilen unsichtbar. Andere Regeln können sie freigeben. **Name unbekannt** bedeutet dagegen, dass die Zuordnung besteht, aber der Name fehlt.
 
-Der Zeilenzugriff gilt auch für Anhänge, Sperren und den Verlauf der Zeile. Du kannst nur sichtbare Datensätze als Ziel einer Verknüpfung auswählen. Wenn du eine verknüpfte Zeile nicht mehr sehen darfst, bleibt ihr Inhalt verborgen. Bereits gelesene Daten, heruntergeladene Dateien und frühere Chatnachrichten bleiben nach einer Einschränkung erhalten.
+In einem Zugriffsfilter vergleichst du **Eigentümer:in** oder eine Textspalte über **ist aktuelles Konto** oder **ist nicht aktuelles Konto** mit dem angemeldeten Konto. Bei einer Textspalte zählt die Konto-ID. Leere Werte und fehlende Zuordnungen erfüllen keinen der beiden Vergleiche. Verwende **Eigentümer:in**, wenn die Zuordnung vor Änderungen durch Bearbeiter:innen geschützt sein muss.
+
+Der Zeilenzugriff gilt auch für Anhänge und Sperren. Du kannst nur sichtbare Datensätze als Ziel einer Verknüpfung auswählen. Wenn du eine verknüpfte Zeile nicht mehr sehen darfst, erhältst du über die Verknüpfung weder ihren Inhalt noch ihre ID. Das gilt auch im Änderungsverlauf. Bereits gelesene Daten, heruntergeladene Dateien und frühere Chatnachrichten bleiben nach einer Einschränkung erhalten.
 
 ## Datenbank einrichten
 
@@ -142,6 +168,8 @@ Der Zeilenzugriff gilt auch für Anhänge, Sperren und den Verlauf der Zeile. Du
 6. Klicke zum nachträglichen Bearbeiten in eine Zelle, ändere den Wert und wähle **Speichern**.
 
 ![Filmtagebuch mit Tabellenreitern, Filmtiteln, Genres und einer gesperrten Zeile](../assets/datenbank-tabelle.png)
+
+Wird eine Spalte in einem Zugriffsfilter verwendet, passe die Regel an, bevor du diese Spalte löschst oder eine dort verwendete Auswahloption entfernst. Ungültige Zugriffsregeln verhindern das Speichern.
 
 Um die Einstellungen einer Spalte zu ändern, klicke auf die Spaltenüberschrift und wähle **Spalte bearbeiten** unter der Trennlinie. Diesen Eintrag siehst du nur mit Administrationsrechten. Vorhandene Werte müssen weiterhin zu den Regeln passen. Sind bereits Werte gespeichert, bleiben Spaltentyp, Zieltabelle und bei einer Auswahl der Wechsel zwischen Einzel- und Mehrfachauswahl gesperrt.
 
@@ -185,6 +213,34 @@ Ohne Uhrzeit gilt ein Datum als ganztägig. **00:00** bedeutet Mitternacht. Das 
 
 Die Verknüpfung gilt für die ganze Tabelle. Jede Uhrzeitspalte kann zu einer Datumsspalte gehören. Mit **Keine Uhrzeit** in den Einstellungen der Datumsspalte löst du die Verknüpfung und behältst beide Spalten mit ihren Werten. Löschst du eine der beiden Spalten, bleibt die andere samt ihren Werten erhalten.
 
+## Zeilen filtern
+
+Im Filmtagebuch möchtest du Dramen oder Abenteuerfilme mit mindestens vier Sternen sehen. Die Mindestbewertung soll für beide Genres gelten. Dazu genügt Lesezugriff auf die Tabelle.
+
+1. Öffne **Filter** über der Tabelle. Alternativ klickst du auf die Spaltenüberschrift **Bewertung** und wählst **Nach dieser Spalte filtern**.
+2. Wähle für Bedingung **1** die Spalte **Bewertung**, den Vergleich **größer oder gleich** und den Wert **4**.
+3. Klicke auf **Bedingung hinzufügen**. Lass vor Bedingung **2** das voreingestellte **UND** stehen und wähle **Genre enthält Drama**.
+4. Füge Bedingung **3** hinzu. Wähle davor **ODER** und stelle **Genre enthält Abenteuer** ein.
+5. Öffne **Klammern**. Wähle unter **Von Bedingung** die **2** und unter **Bis Bedingung** die **3**. Klicke auf **Einklammern**.
+6. Prüfe die Vorschau `1 UND (2 ODER 3)` und klicke auf **Übernehmen**. Über der Tabelle siehst du, wie viele Zeilen passen. Jeder Film zählt einmal, auch wenn er in mehreren Gruppen erscheint.
+
+![Filter für mindestens vier Sterne und eines der beiden Genres Drama oder Abenteuer. Die beiden Genrebedingungen stehen in Klammern.](../assets/datenbank-filter.png)
+
+**UND hat Vorrang vor ODER.** Ohne die Klammern im Beispiel würden auch Abenteuerfilme mit weniger als vier Sternen erscheinen. Bei vier Bedingungen kannst du so festlegen, welche davon immer gelten müssen.
+
+- `x UND y ODER z UND a` entspricht `(x UND y) ODER (z UND a)`. Mindestens eines der beiden Paare muss zutreffen.
+- `x UND (y ODER z) UND a` verlangt immer `x` und `a`. Zusätzlich muss mindestens eine der Bedingungen `y` oder `z` zutreffen.
+
+Du kannst bis zu 20 Bedingungen kombinieren, auch mehrere für dieselbe Spalte. Klammerbereiche dürfen ineinander liegen, sich aber nicht überkreuzen. Unter **Klammern** entfernst du über das Kreuz beim jeweiligen Bereich beide Klammern. Die Bedingungen bleiben erhalten.
+
+Die Tabelle filtert vor dem Sortieren und Gruppieren und berücksichtigt nur Zeilen, die du lesen darfst.
+
+Bei Text und Dateinamen spielt die Groß- und Kleinschreibung keine Rolle. Der Suchtext darf bis zu 500 Zeichen lang sein. Bei Zahlen zählt der vollständige gespeicherte Wert. Leere Zellen findest du nur mit der Bedingung **ist leer**. Die Zahl **0** und die Antwort **Nein** sind eigene Werte.
+
+Du kannst auch nach ausgeblendeten Spalten filtern. Datum und Uhrzeit wählst du getrennt aus, selbst wenn beide in einer Zelle stehen. Die Ansicht überspringt Bedingungen, die nach einer Änderung der Tabelle nicht mehr zur Spalte passen oder deren Spalte gelöscht wurde.
+
+Um wieder alle Zeilen zu sehen, wähle **Filter → Alle entfernen → Übernehmen**. Mit dem Kreuz kannst du auch einzelne Bedingungen entfernen. **Abbrechen** behält die bisherigen Filter bei.
+
 ## Tabellenansicht anpassen
 
 Klicke auf eine **Spaltenüberschrift**. Wähle unter **Sortieren** die Richtung **Aufsteigend** oder **Absteigend**. Mit **Sortierung aufheben** stellst du die Reihenfolge der Erstellung wieder her.
@@ -195,19 +251,29 @@ Unter **Ansicht** über der Tabelle blendest du Spalten mit den Schaltern ein od
 
 Um eine verknüpfte Uhrzeit nur in deiner Ansicht als eigene Spalte zu sehen, aktiviere unter **Ansicht** bei der Datumsspalte den Schalter **„Uhrzeit“ getrennt anzeigen**. Der Schalter zeigt den Namen der verknüpften Spalte. Wähle **Übernehmen**. Beide Spalten öffnen denselben Dialog. Ein Klick in die Uhrzeitspalte setzt den Fokus direkt ins Zeitfeld.
 
-Mit **Ansicht speichern** speicherst du die Darstellung verknüpfter Spalten, Sichtbarkeit, Spaltenreihenfolge, Sortierung und Gruppierung für dein Konto und den aktuellen Tabellenreiter. **Zurücksetzen** verwirft ungespeicherte Änderungen an der Ansicht. Neue Spalten erscheinen in gespeicherten Ansichten rechts und sind zunächst sichtbar. Verknüpfte Uhrzeiten erscheinen standardmäßig beim Datum.
+Mit **Ansicht speichern** speicherst du Filter, Sortierung, Gruppierung, Sichtbarkeit, Spaltenreihenfolge und die Darstellung verknüpfter Spalten für dein Konto und den aktuellen Tabellenreiter. **Zurücksetzen** verwirft ungespeicherte Änderungen an der Ansicht. Neue Spalten erscheinen in gespeicherten Ansichten rechts und sind zunächst sichtbar. Verknüpfte Uhrzeiten erscheinen standardmäßig beim Datum.
 
 ## Gemeinsam arbeiten
 
-Änderungen erscheinen bei bestehender Live-Verbindung automatisch. Sobald du eine Zelle zum Bearbeiten öffnest, sperrt die App die ganze Zeile. Schloss und Profilbild zeigen anderen, wer sie gerade bearbeitet. Andere Zeilen bleiben frei. **Speichern** oder **Abbrechen** gibt die Zeile wieder frei. Der Editor erneuert die Sperre alle 20 Sekunden. Nach einem Verbindungsabbruch läuft sie spätestens 60 Sekunden nach der letzten Erneuerung aus. Kopiere bei einer abgelaufenen Sperre deine Eingabe und öffne die Zelle erneut.
+Die App lädt Änderungen automatisch nach. Der Realtime-Dienst schickt deiner offenen Ansicht nur dann eine Aktualisierung, wenn sich der für dein Konto sichtbare Stand oder dein Zugriff geändert hat. Die Nachricht enthält keine Zeileninhalte. Änderungen und Sperren an verborgenen Zeilen lösen keine Meldung aus.
 
-Über das Kreuz am Zeilenende entfernst du den Datensatz. Löse zuerst Verknüpfungen, die aus anderen Zeilen auf ihn zeigen. **Spalte löschen** entfernt auch alle Werte dieser Spalte. Warte bei gesperrten Zeilen, bis die Bearbeitung beendet ist.
+Wenn du den Browser-Tab wechselst oder die Verbindung abbricht, blendet die App die Tabelle aus. Nach deiner Rückkehr prüft sie den Zugriff erneut und lädt verpasste Änderungen nach. Erst dann zeigt sie die Tabelle und deine Eingaben wieder an.
+
+Offene Entwürfe gehen verloren, wenn du den Tab schließt, die Seite neu lädst, das Konto wechselst oder Zugriffsrechte verlierst. Auch wenn jemand in derselben Datenbank eine Tabelle anlegt, entfernt oder ihre Zugriffsregeln ändert, können Entwürfe in anderen Tabellen verloren gehen.
+
+Sobald du eine Zelle zum Bearbeiten öffnest, sperrt die App die ganze Zeile. Schloss und Profilbild zeigen anderen, wer sie gerade bearbeitet. Andere Zeilen bleiben frei. **Speichern** oder **Abbrechen** gibt die Zeile wieder frei. Der aktive Editor erneuert die Sperre alle 20 Sekunden. In einem pausierten Tab oder bei einem Verbindungsabbruch läuft sie 60 Sekunden nach der letzten Erneuerung aus.
+
+Beim Fortsetzen prüft die App die Sperre und fordert bei Bedarf eine neue an. Bis dahin bleibt **Speichern** gesperrt. Bearbeitet gerade jemand anderes die Zeile, behältst du deinen Entwurf und kannst später **Erneut versuchen** wählen. Hat sich der Wert der Zelle oder die zugehörige Uhrzeit geändert, zeigt die App den aktuellen Wert an. Zum Überschreiben musst du **Aktuellen Wert mit meinem Entwurf überschreiben** bestätigen und anschließend **Speichern** wählen. Mit **Abbrechen** behältst du den gespeicherten Wert.
+
+Hat sich eine Spalte während der Eingabe geändert oder wurde sie entfernt, kann die App das Speichern einer Zelle oder das Anlegen einer Zeile blockieren. Kopiere deine Eingaben, bevor du den Dialog schließt. Öffne die Zelle oder das Formular für die neue Zeile erneut und prüfe, welche Eingaben noch zu den aktuellen Spalten passen.
+
+Über das Kreuz am Zeilenende entfernst du den Datensatz. Löse zuerst Verknüpfungen, die aus anderen Zeilen auf ihn zeigen. Verweist ein Zugriffsfilter auf die Zeile, muss die Administration zuerst den Filter anpassen. **Spalte löschen** entfernt auch alle Werte dieser Spalte. Warte bei gesperrten Zeilen, bis die Bearbeitung beendet ist.
 
 ## Eine Änderung rückgängig machen
 
 Ein Agent hat die Bewertung eines Films geändert und du hast danach den Titel korrigiert. Wenn du die Bewertung zurücknimmst, bleibt deine Korrektur am Titel erhalten.
 
-1. Öffne den gewünschten Tabellenreiter. Wähle oben rechts das Uhrsymbol **Änderungsverlauf**. Dafür brauchst du mindestens die Rolle **Bearbeiter:in**. Bei aktiviertem Schreibschutz kannst du den Verlauf als Bearbeiter:in lesen. Für die Rücknahme brauchst du dann Administrationsrechte.
+1. Öffne den gewünschten Tabellenreiter. Wähle oben rechts das Uhrsymbol **Änderungsverlauf**. Dafür brauchst du mindestens die Rolle **Bearbeiter:in**. Als Bearbeiter:in siehst du bei **Alle Zeilen** den gesamten Zeilenverlauf, bei **Nur eigene Zeilen** nur den deiner eigenen Zeilen. Bei **Nach Filter** oder **Keine Zeilen** bleibt der Zeilenverlauf der Administration vorbehalten, weil frühere Werte außerhalb deiner Leserechte liegen können. Für die Rücknahme brauchst du außerdem Schreibrechte.
 2. Suche die Änderung anhand von Zeitpunkt, Person und früheren Werten. Bei Änderungen durch einen schorn.ai-Agenten steht neben der Person auch der Agent. Unter **Ältere Änderungen** blätterst du zurück.
 3. Wähle beim passenden Eintrag **Rückgängig**, prüfe die Änderungen und bestätige. Hat ein Vorgang mehrere Zellen geändert, werden sie gemeinsam zurückgesetzt. Die Rücknahme erscheint als neuer Eintrag.
 
@@ -239,7 +305,7 @@ Solange eine Verbindung besteht, ersetzt sie für diese Rolle die allgemeinen Da
 
 ## Eine Automation mit einer Zeile starten
 
-Unter [Apps → Automationen → Auslöser → Datenbank](automation.md#zeilenereignisse) wählst du die Tabelle und bestimmst, ob neue, geänderte oder gelöschte Zeilen einen Chat starten. Deine Automation reagiert nur auf Zeilen, die du lesen darfst. Bei einer Löschung gilt die bisherige Zuordnung. Die Nachricht enthält die IDs des betroffenen Datensatzes und der Änderung. Damit der Agent die aktuellen Werte lesen kann, verbinde ihn mit der Tabelle. Auch Änderungen durch Agenten zählen. Damit keine Schleifen entstehen, lösen Änderungen in einem durch ein Zeilenereignis gestarteten Chat keine weiteren Zeilenautomationen aus. XRAG-Importe lösen ebenfalls keine Zeilenautomationen aus.
+Unter [Apps → Automationen → Auslöser → Datenbank](automation.md#zeilenereignisse) wählst du die Tabelle und bestimmst, ob neue, geänderte oder gelöschte Zeilen einen Chat starten. Deine Automation reagiert nur auf Zeilen, die du lesen darfst. Bei **Nur eigene Zeilen** gilt für Löschungen die bisherige Zuordnung. Bei **Nach Filter** muss die Zeile noch vorhanden sein und den Lesefilter erfüllen. Eine Löschung löst dann keinen Chat aus. Die Nachricht enthält die IDs des betroffenen Datensatzes und der Änderung. Damit der Agent die aktuellen Werte lesen kann, verbinde ihn mit der Tabelle. Auch Änderungen durch Agenten zählen. Damit keine Schleifen entstehen, lösen Änderungen in einem durch ein Zeilenereignis gestarteten Chat keine weiteren Zeilenautomationen aus. XRAG-Importe lösen ebenfalls keine Zeilenautomationen aus.
 
 ## Datenbank als XRAG übertragen
 
@@ -247,7 +313,7 @@ Als Arbeitsplatzadministrator:in kannst du über das Infosymbol **XRAG exportier
 
 Wähle **Zu XRAG-Paket hinzufügen**, um auch verbundene Agenten auszuwählen. Eine eigene Automation kannst du über ihre Infoansicht ergänzen. Beim [Import in einen gemeinsamen Arbeitsplatz](../settings/xrag.md#datenbanken-mit-agenten-und-automationen-übertragen) bleiben die Verbindungen und die Tabellenfreigaben erhalten. Importierst du einen Agenten oder eine Automation separat, müssen die zugehörige Datenbank und die ausgewählten Tabellen bereits am Ziel vorhanden sein.
 
-**Das Archiv enthält auch private Zeilen.** Der [XRAG-Import](../settings/xrag.md#datenbanken-mit-agenten-und-automationen-übertragen) übernimmt **Nur eigene Zeilen** und **Schreibschutz für Bearbeiter:innen**. Er überträgt keine Kontozuordnungen. Importierte Zeilen einer eingeschränkten Tabelle sehen deshalb zunächst nur Administrator:innen.
+**Das Archiv enthält auch private Zeilen.** Der [XRAG-Import](../settings/xrag.md#datenbanken-mit-agenten-und-automationen-übertragen) übernimmt alle Zugriffsregeln. Importierte Zeilen haben keine Eigentümer:innen. Bei **Nur eigene Zeilen** sind sie deshalb für die betroffene Rolle unsichtbar. Prüfe vor dem Import, welche anderen Regeln Zugriff gewähren.
 
 Alle Tabellendaten einschließlich Struktur dürfen zusammen höchstens 64 MiB je XRAG-Paket belegen. Anhänge zählen separat zum Archivlimit.
 
@@ -260,7 +326,7 @@ Der [Plattformzugriff](../agent/edit/plattformzugriff.md) über `/mcp` erfordert
 | Werkzeug                                                                                                                   | Mindeststufe | Zweck und Grenzen                                                                                                                                                       |
 | -------------------------------------------------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `platform_databases_list`, `platform_database_read`                                                                        | `user`       | Zugängliche Datenbanken auflisten und Tabellen, Spalten und IDs einer Datenbank lesen.                                                                                  |
-| `platform_database_rows`                                                                                                   | `user`       | Zeilen lesen, per ID auswählen oder nach Text suchen. Standardmäßig 25, höchstens 100 Zeilen pro Seite. Mit `nextOffset` fortsetzen.                                    |
+| `platform_database_rows`                                                                                                   | `user`       | Zeilen lesen, filtern, per ID auswählen oder nach Text suchen. Standardmäßig 25, höchstens 100 Zeilen pro Seite. Mit `nextOffset` fortsetzen.                           |
 | `platform_database_attachment_download`                                                                                    | `user`       | Noch verknüpften Anhang in Blöcken von bis zu 48 KiB laden. Jeden Block aus Base64 dekodieren und mit `nextOffset` in Bytes fortfahren.                                 |
 | `platform_database_attachment_upload`                                                                                      | `editor`     | Bis 1 MiB pro Datei hochladen. Die zurückgegebenen Dateiangaben anschließend mit einem Zeilenwerkzeug speichern.                                                        |
 | `platform_database_row_add`, `platform_database_row_update`, `platform_database_row_delete`                                | `editor`     | Eine Zeile anlegen, angegebene Zellen ändern oder die Zeile löschen. Sperren und Verknüpfungen gelten auch hier.                                                        |
@@ -268,17 +334,65 @@ Der [Plattformzugriff](../agent/edit/plattformzugriff.md) über `/mcp` erfordert
 | `platform_database_row_undo`                                                                                               | `editor`     | Einen Zeilenvorgang über die `changeId` aus dem Verlauf zurücknehmen. Spätere Änderungen an anderen Zellen bleiben erhalten.                                            |
 | `platform_database_column_undo`                                                                                            | `workspace`  | Einen Spaltenvorgang über die `changeId` zurücknehmen. Die wiederhergestellte Struktur muss zu den vorhandenen Daten passen.                                            |
 | `platform_database_save`, `platform_database_delete`                                                                       | `workspace`  | Datenbank anlegen, Einstellungen ändern oder die Datenbank samt Inhalt löschen. Der Arbeitsplatz bleibt fest.                                                           |
-| `platform_database_table_add`                                                                                              | `workspace`  | Leere Tabelle anlegen. `ownRowsOnly` und `editorsReadOnly` sind optional und standardmäßig `false`.                                                                     |
-| `platform_database_table_row_access`                                                                                       | `workspace`  | Für `databaseId` und `tableId` mindestens eine Einstellung ändern. Nicht angegebene Einstellungen bleiben erhalten.                                                     |
+| `platform_database_table_add`                                                                                              | `workspace`  | Leere Tabelle anlegen. Ohne Einschränkungen gelten alle Zeilen als freigegeben.                                                                                         |
+| `platform_database_table_row_access`                                                                                       | `workspace`  | Leseregeln beider Rollen und die Schreibregel für Bearbeiter:innen setzen.                                                                                              |
 | `platform_database_column_save`, `platform_database_column_delete`                                                         | `workspace`  | Spalten anlegen, kompatible Änderungen speichern oder die Spalte samt Werten löschen.                                                                                   |
 | `platform_chat_send`, `platform_chat_voice_send`, `platform_chat_submit_batch`, `platform_chat_retry`                      | `user`       | Text, Sprache oder einen Stapel an einen zugänglichen Agenten senden oder einen eigenen Chat erneut starten. Rollen mit Datenbankverbindung brauchen deine Bestätigung. |
 | `platform_agent_get`                                                                                                       | `user`       | Konfiguration eines zugänglichen Agenten einsehen.                                                                                                                      |
 | `platform_agent_create`, `platform_agent_update`                                                                           | `workspace`  | Verbindungen unter `roles[].databaseMounts` konfigurieren. Erfordert Administrationsrechte im Agenten-Arbeitsplatz und Zugriff auf die ausgewählten Tabellen.           |
 | `platform_favorites_get`, `platform_favorites_update`, `platform_view_preferences_get`, `platform_view_preferences_update` | `user`       | Eigene Favoriten und Ansichten lesen oder speichern. Dadurch entstehen keine zusätzlichen Rechte.                                                                       |
 
-Mit `platform_database_read` prüfst du `ownRowsOnly` und `editorsReadOnly` pro Tabelle. Setze bei `platform_database_table_row_access` etwa nur `editorsReadOnly: true`, um die Tabelle für Bearbeiter:innen zu sperren und den bisherigen Lesezugriff beizubehalten. `ownRowsOnly: false` gibt auch bisher private Zeilen für alle mit Tabellenzugriff frei.
+Mit `platform_database_read` siehst du bei Rollenregeln die Zugriffsarten unter `accessModes`. Die vollständigen Bedingungen unter `rowAccess` erhältst du nur mit Administrationsrechten und der passenden Werkzeugstufe. Übergib bei `platform_database_table_row_access` die `databaseId`, die `tableId` und alle drei Regeln in `rowAccess`. Du kannst die Regeln auch beim Anlegen mit `platform_database_table_add` setzen. Filter dürfen dann nur `$owner` verwenden, da die Tabelle noch keine Spalten hat. Das folgende Beispiel lässt Benutzer:innen alle Zeilen lesen und beschränkt Bearbeiter:innen beim Schreiben auf ihre eigenen Zeilen.
 
-Der Schreibschutz gilt auch für MCP. Bearbeiter:innen dürfen dann weder Zeilen anlegen, ändern oder löschen noch Anhänge hochladen oder Zeilenänderungen zurücknehmen. Der Zeilenzugriff gilt auch für Suche, Anhänge, Zeilenverlauf und Rücknahmen. Über die Werkzeuge kannst du die Eigentümer:innen einzelner Zeilen nicht festlegen oder ändern. Das Konto ergibt sich beim Anlegen aus der Anmeldung.
+```json
+{
+  "rowAccess": {
+    "userRead": { "mode": "all" },
+    "editorRead": { "mode": "all" },
+    "editorWrite": { "mode": "own" }
+  }
+}
+```
+
+Wähle für `mode` jeweils `all`, `own`, `none` oder `filter`. Bei `filter` gib zusätzlich `filters` mit einer bis 20 Bedingungen wie bei der Zeilenabfrage an. Nur in Zugriffsregeln kannst du für `columnId: "$owner"` oder eine Textspalte `isCurrentUser` oder `isNotCurrentUser` ohne `value` verwenden. Beide vergleichen mit der Konto-ID. Eigentümer:innen werden automatisch zugeordnet.
+
+Ältere Tabellen verwenden möglicherweise noch `ownRowsOnly` und `editorsReadOnly`. Die erste Einstellung beschränkt beide Rollen auf eigene Zeilen, die zweite sperrt Schreibvorgänge für Bearbeiter:innen. Beim nächsten Speichern mit `rowAccess` ersetzt du die bisherigen Einstellungen vollständig. Die alten Felder kannst du nur für Tabellen ohne gespeicherte Rollenregeln und ohne gleichzeitige Angabe von `rowAccess` setzen.
+
+Zeilenabfragen, Suche, Anhänge und Änderungen beachten die Zugriffsregeln. Nutzt du als Bearbeiter:in über MCP oder einen Agenten die niedrigere Stufe `user`, müssen beide Leseregeln die Zeile freigeben. Für Bearbeiter:innen ist der Zeilenverlauf bei `editorRead.mode` gleich `filter` oder `none` gesperrt. Die Schreibregel gilt auch für Rücknahmen.
+
+Bei `platform_database_rows` und bei `database-read` für direkt verbundene Agenten kannst du `filters` mit `search` und `rowId` kombinieren. Die Werkzeuge werten den Filter vor der Seiteneinteilung aus. Verwende beim Weiterblättern dieselben Bedingungen und übergib `nextOffset` als `offset`.
+
+Für das [Filmtagebuch](#zeilen-filtern) übergibst du die folgenden `filters` zusammen mit `databaseId` und `tableId`. Ersetze die Platzhalter durch die Spalten-IDs. Bei der Mehrfachauswahl prüft `equals`, ob die angegebene Option ausgewählt ist.
+
+```json
+{
+  "filters": [
+    { "columnId": "<Bewertung>", "operator": "gte", "value": 4 },
+    {
+      "open": 1,
+      "columnId": "<Genre>",
+      "operator": "equals",
+      "value": "Drama"
+    },
+    {
+      "join": "or",
+      "columnId": "<Genre>",
+      "operator": "equals",
+      "value": "Abenteuer",
+      "close": 1
+    }
+  ]
+}
+```
+
+Die Liste enthält bis zu 20 Bedingungen. Lass `join` bei der ersten Bedingung weg. Ab der zweiten wählst du mit `join` die Verknüpfung zur vorherigen Bedingung. Ohne Angabe gilt `"and"`. Für eine Alternative setzt du `"or"`. UND hat Vorrang vor ODER.
+
+`open` zählt die öffnenden Klammern nach der Verknüpfung und vor der Bedingung, `close` die schließenden Klammern danach. Gib jeweils eine positive ganze Zahl an oder lass das Feld weg. Die Klammern müssen paarweise zusammenpassen. Du kannst bis zu 20 Ebenen verschachteln.
+
+- `isEmpty` und `isNotEmpty` brauchen kein `value`. Nur `isEmpty` trifft auf leere Zellen zu.
+- `equals` und `notEquals` gelten für alle Spaltentypen. Verwende bei einer Auswahl eine einzelne Option, bei einer Verknüpfung die Zielzeilen-ID und bei einem Kontrollkästchen `true` oder `false`.
+- `contains` und `notContains` suchen nach einem Teil des Textes oder Dateinamens.
+- `gt`, `gte`, `lt` und `lte` vergleichen mit `>`, `≥`, `<` und `≤`. Übergib Zahlen, Geldbeträge, Prozentwerte, Sterne und Dauer in Sekunden als Zahl, Datumswerte als `YYYY-MM-DD` und Uhrzeiten als `HH:mm` oder `HH:mm:ss`.
 
 Lies vor dem Ändern oder Löschen einer Spalte mit `platform_database_read` die vollständige Spaltendefinition. Übergib diese unverändert als `expectedColumn` an `platform_database_column_save` oder `platform_database_column_delete`. Sende Änderungen separat in `column`. Bei einem Konflikt lies den aktuellen Stand erneut und prüfe die Unterschiede. Beim Anlegen einer Spalte lässt du `expectedColumn` und `column.id` weg.
 
@@ -290,9 +404,11 @@ Für Links liefern `platform_databases_list` und `platform_database_read` das Fe
 
 Nur für `platform_view_preferences_get` und `platform_view_preferences_update` verwendest du `/app/databases/{databaseId}/{tableId}` als internen Schlüssel der Tabellenansicht. Das Feld `columns` enthält je Spalte `id` und `hidden` in der gewünschten Reihenfolge. Mit `separateTime: true` am Eintrag der Datumsspalte erscheint die verknüpfte Uhrzeit separat. Andernfalls gilt die Sichtbarkeit der Datumsspalte für beide Werte. Fehlende eigenständige Spalten erscheinen rechts und sichtbar. Mit `columns: []` stellst du die ursprüngliche Spaltenansicht wieder her.
 
+Unter `preferences.filters` speicherst du dieselben Bedingungen für deine Tabellenansicht. Mit `filters: []` entfernst du sie. Nicht angegebene Einstellungen bleiben erhalten. Gespeicherte Filter wirken nur in deiner Ansicht. Werkzeuge und HTML-Dashboards lesen die für das Konto freigegebenen Zeilen unabhängig davon.
+
 In einer verbundenen Agentenrolle lesen `database-list` und `database-read` ab **Benutzer:in** die freigegebene Struktur und Zeilen. Ab **Bearbeiter:in** können `database-add-row`, `database-update-row` und `database-delete-row` je nach Regel Zeilen anlegen, ändern oder löschen. Bei **Vor Änderungen nachfragen** ist pro Schreibvorgang eine [Freigabe](../agent/chat/freigaben.md#datenbankzeilen) nötig. Diese Werkzeuge übertragen keine Dateien und ändern keine Tabellenstruktur. Die Rollenverbindung gibt nur aktuelle Zeilen frei. Frühere und gelöschte Werte bleiben damit geschützt. Die Änderungen des Agenten kannst du im Verlauf der App zurücknehmen.
 
-Die Zeilensperre gehört zur Bearbeitungssitzung im Browser. Werkzeuge schreiben jeweils in einem Vorgang und können fremde Sperren weder übernehmen noch freigeben. Die Live-Verbindung aktualisiert die App. [SDK-Abonnements und Freigabedialoge](documents/sdk.md#zugehörige-mcp-werkzeuge) benötigen eine geöffnete HTML-Vorschau. Externe MCP-Clients können Zeilen erneut abrufen, aber derzeit keine Änderungen abonnieren.
+Die Zeilensperre und ungespeicherte Entwürfe gehören zur Bearbeitungssitzung im Browser. Werkzeuge haben keinen Zugriff auf lokale Entwürfe. Sie schreiben jeweils in einem Vorgang und können fremde Sperren weder übernehmen noch freigeben. Der Realtime-Dienst benachrichtigt nur verbundene Ansichten. [SDK-Abonnements und Freigabedialoge](documents/sdk.md#zugehörige-mcp-werkzeuge) benötigen eine geöffnete HTML-Vorschau. Externe MCP-Clients können Zeilen erneut abrufen, aber derzeit keine Änderungen abonnieren.
 
 Mit `platform_automation_save` richtest du [Zeilenereignisse](automation.md#plattform-mcp-und-agentenwerkzeuge) ein. Dafür brauchst du die Stufe `editor`, Bearbeitungsrechte im Arbeitsplatz des Agenten und Lesezugriff auf die Tabelle. Wähle `trigger.type: "database"`, `databaseId`, `tableId` und unter `events` die passenden Werte `created`, `updated` und `deleted`. Ein schorn.ai-Agent braucht zum Speichern deine Bestätigung.
 

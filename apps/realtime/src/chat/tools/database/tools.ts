@@ -6,6 +6,7 @@ import type {
 import { type ToolApprovalConfiguration, type ToolSet, tool } from "ai";
 import {
   readDatabaseRows,
+  readDatabaseRowsHint,
   readDatabaseRowsSchema,
   tableLinkHint,
 } from "@schornio/aibox-realtime/tools/readDatabaseRows";
@@ -98,6 +99,7 @@ function cellValue(
 export async function databaseTools(
   mounts: DatabaseMount[] | undefined,
   options: DatabaseOptions,
+  authorize: () => Promise<Pick<DatabaseOptions, "claims" | "supabase">>,
 ): Promise<{
   tools: ToolSet;
   approvals: ToolApprovalConfiguration<ToolSet, unknown>;
@@ -145,8 +147,12 @@ export async function databaseTools(
     }
   }
   if (!accessible.length) return empty;
-  async function values(target: Target, inputs: z.infer<typeof cells>) {
-    const definitions = await getDatabaseColumns(target, options);
+  async function values(
+    target: Target,
+    inputs: z.infer<typeof cells>,
+    caller: DatabaseOptions,
+  ) {
+    const definitions = await getDatabaseColumns(target, caller);
     const result: Record<string, CellValue> = {};
     for (const cell of inputs) {
       const matches = definitions.filter(
@@ -163,7 +169,7 @@ export async function databaseTools(
   async function run<T>(
     target: Target,
     mode: "read" | "write",
-    operation: () => Promise<T>,
+    operation: (caller: DatabaseOptions) => Promise<T>,
   ) {
     const grant = permission(accessible, target);
     if (!grant || (mode === "write" && grant === "read-only"))
@@ -171,17 +177,17 @@ export async function databaseTools(
         "Database operation outside the connected tables or permissions.",
       );
     try {
-      return await operation();
+      return await operation({ ...options, ...(await authorize()) });
     } catch {
       throw new Error(
-        "Database operation failed. Check cell types, row locks, current IDs and workspace permissions before retrying.",
+        "Database operation failed. Check filters, cell types, row locks, current IDs and workspace permissions before retrying.",
       );
     }
   }
 
   async function write(
     target: Target,
-    operation: () => Promise<{ id: string }>,
+    operation: (caller: DatabaseOptions) => Promise<{ id: string }>,
   ) {
     const { id } = await run(target, "write", operation);
     return {
@@ -193,9 +199,10 @@ export async function databaseTools(
   const tools: ToolSet = {
     "database-list": tool({
       description:
-        "Start here. List connected databases, allowed tables, columns, data types and permissions for this role. ownRowsOnly restricts non-admin users to rows they created. Independently, editorsReadOnly allows writes only by workspace administrators. Use the returned databaseId and tableId for every call. For links, use the database or table appUrl unchanged.",
+        "Start here. List connected databases, allowed tables, columns, data types and permissions for this role. accessModes describes userRead, editorRead and editorWrite (all, none, own or filter). Only administrators see the full rowAccess rules. Editors must satisfy both editor rules on old and new values. Without custom rules, ownRowsOnly restricts non-admins to their own rows and editorsReadOnly reserves writes for administrators. Use the returned databaseId and tableId for every call. For links, use the database or table appUrl unchanged.",
       async execute() {
         try {
+          const caller = await authorize();
           return await Promise.all(
             databases
               .filter(({ id }) => ids.includes(id))
@@ -206,7 +213,7 @@ export async function databaseTools(
                 const tableIds = grants.some((mount) => !mount.tableId)
                   ? undefined
                   : grants.map((mount) => mount.tableId!);
-                const schema = await getDatabase(databaseId, options, {
+                const schema = await getDatabase(databaseId, caller, {
                   schemaOnly: true,
                   tableIds,
                 });
@@ -214,33 +221,32 @@ export async function databaseTools(
                   appUrl: databaseAppPath(databaseId),
                   databaseId,
                   name,
-                  tables: schema.tables.flatMap(
-                    ({
-                      id: tableId,
-                      name,
-                      columns,
-                      editorsReadOnly,
-                      ownRowsOnly,
-                    }) => {
-                      const grant = permission(accessible, {
-                        databaseId,
+                  tables: schema.tables.flatMap((table) => {
+                    const tableId = table.id;
+                    const grant = permission(accessible, {
+                      databaseId,
+                      tableId,
+                    });
+                    if (!grant) return [];
+                    const { canEdit } = getDatabaseRowAccess(
+                      schema.workspaceId,
+                      caller.claims,
+                      table,
+                    );
+                    return [
+                      {
+                        accessModes: table.accessModes,
+                        appUrl: databaseAppPath(databaseId, tableId),
+                        columns: table.columns,
+                        editorsReadOnly: table.editorsReadOnly,
+                        name: table.name,
+                        ownRowsOnly: table.ownRowsOnly,
+                        permission: canEdit ? grant : "read-only",
+                        rowAccess: table.rowAccess,
                         tableId,
-                      });
-                      return grant
-                        ? [
-                            {
-                              appUrl: databaseAppPath(databaseId, tableId),
-                              columns,
-                              editorsReadOnly,
-                              name,
-                              ownRowsOnly,
-                              permission: grant,
-                              tableId,
-                            },
-                          ]
-                        : [];
-                    },
-                  ),
+                      },
+                    ];
+                  }),
                 };
               }),
           );
@@ -251,9 +257,9 @@ export async function databaseTools(
       inputSchema: z.object({}),
     }),
     "database-read": tool({
-      description: `Read rows and column definitions for one connected table. Values are keyed by column UUID. Search values by case-insensitive substring or supply a rowId. Follow nextOffset to continue. ${tableLinkHint}`,
+      description: `Read rows and column definitions for one connected table. ${readDatabaseRowsHint}`,
       execute: (input) =>
-        run(input, "read", () => readDatabaseRows(input, options)),
+        run(input, "read", (caller) => readDatabaseRows(input, caller)),
       inputSchema: readDatabaseRowsSchema,
     }),
   };
@@ -267,28 +273,32 @@ export async function databaseTools(
       "database-add-row": tool({
         description: `Add one row. Omitted columns use their defaults. Returns the new row ID. ${tableLinkHint} ${cellInstructions}`,
         execute: ({ cells, ...target }) =>
-          write(target, async () =>
-            addRow({ ...target, values: await values(target, cells) }, options),
+          write(target, async (caller) =>
+            addRow(
+              { ...target, values: await values(target, cells, caller) },
+              caller,
+            ),
           ),
         inputSchema: tableSchema.extend({ cells }),
       }),
       "database-delete-row": tool({
         description: `Delete an unlocked row by its rowId. Read the row first to confirm the target. ${tableLinkHint}`,
-        execute: (target) => write(target, () => deleteRow(target, options)),
+        execute: (target) =>
+          write(target, (caller) => deleteRow(target, caller)),
         inputSchema: row,
       }),
       "database-update-row": tool({
         description: `Update only the named cells of an unlocked row. ${tableLinkHint} ${cellInstructions}`,
         execute: ({ cells, ...target }) =>
-          write(target, async () =>
+          write(target, async (caller) =>
             updateRow(
               {
                 databaseId: target.databaseId,
                 rowId: target.rowId,
                 tableId: target.tableId,
-                values: await values(target, cells),
+                values: await values(target, cells, caller),
               },
-              options,
+              caller,
             ),
           ),
         inputSchema: row.extend({ cells: cells.min(1) }),

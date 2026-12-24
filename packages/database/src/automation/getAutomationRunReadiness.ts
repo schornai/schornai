@@ -1,7 +1,6 @@
 import type { SupabaseClient, SupabaseDatabase } from "../_shared/_types.ts";
 import { automationTriggerSchema } from "./_schemas.ts";
 import { getAutomationOwner } from "./getAutomationOwner.ts";
-import { createClientWithClaims } from "../auth/createClientWithClaims.ts";
 import { requireStorageAccess } from "../storage/requireStorageAccess.ts";
 import { StorageSession } from "../storage/_utils/StorageSession.ts";
 import { getDocumentContent } from "../storage/getDocumentContent.ts";
@@ -24,6 +23,14 @@ export async function getAutomationRunReadiness(
     .maybeSingle();
   if (error) throw new Error("AUTOMATION_READ_FAILED");
   if (!run) return null;
+  // Database events are private until the owner can read the specific run.
+  // Classify them before the worker can publish even a pending notification.
+  if (run.occurrence.startsWith("database:"))
+    return {
+      automationId: run.automation_id,
+      databaseEvent: true,
+      ready: true,
+    };
   // Authorization and attachment read failures are recorded by the fenced run.
   const ready = await automationFileIsReady(run, supabase).catch(() => true);
   return { automationId: run.automation_id, ready };
@@ -78,8 +85,10 @@ async function automationFileIsReady(
         platformAccessLevels.indexOf(requestedLevel),
       )
     ]!;
-  const claims = await getAutomationOwner(a.user_id, { supabase, level });
-  const caller = await createClientWithClaims(a.user_id, claims);
+  const { supabase: caller } = await getAutomationOwner(a.user_id, {
+    supabase,
+    level,
+  });
   await requireStorageAccess(trigger.storage, "read", { supabase: caller });
   const session = new StorageSession({
     storage: trigger.storage,

@@ -1,6 +1,5 @@
 "use client";
 
-import { AlertDescription } from "@schornio/aibox-package-ui/components/alert";
 import { BotMessageSquare, FileHeadphone, Settings2 } from "lucide-react";
 import {
   Checklist,
@@ -55,7 +54,6 @@ export function TranscriberEditorOverview({
                 <BotMessageSquare />
               </EmptyMedia>
               <EmptyTitle>{t("emptyTitle")}</EmptyTitle>
-              <AlertDescription>{t("emptyDescription")}</AlertDescription>
             </EmptyHeader>
           </Empty>
 
@@ -93,7 +91,9 @@ export function TranscriberEditorOverview({
           view="prompt"
           icon={FileHeadphone}
           title={tab("tabPrompt")}
-          description={t("helpPromptDescription")}
+          description={
+            mode === "update" ? t("descriptionDefinePrompt") : undefined
+          }
         >
           {transcriber?.prompt && (
             <TranscriberInfoPrompt

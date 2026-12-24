@@ -146,6 +146,75 @@ async function fixture({
   };
   return { input, options, service, uploads, repo, transcriber, backend };
 }
+it("rechecks the destination before preparing an import with stale workspace claims", async () => {
+  const f = await fixture({
+    claims: [{ organization_id: "workspace", role: "workspace-admin" }],
+  });
+  f.backend.roles.mockReturnValue([
+    { organization_id: "other", role: "workspace-admin" },
+  ]);
+  await expect(importXRAGTransfer(f.input, f.options as any)).rejects.toThrow(
+    "NOT_AUTHORIZED",
+  );
+  expect(f.backend.jobs.size).toBe(0);
+  expect(f.backend.upload).not.toHaveBeenCalled();
+});
+
+it("rolls back a prepared import if the owner loses target access before commit", async () => {
+  const f = await fixture({
+    claims: [{ organization_id: "workspace", role: "workspace-admin" }],
+  });
+  f.backend.roles
+    .mockReturnValueOnce([
+      { organization_id: "workspace", role: "workspace-admin" },
+    ])
+    .mockReturnValue([
+      { organization_id: "workspace", role: "editor" },
+      { organization_id: "other", role: "workspace-admin" },
+    ]);
+  await expect(importXRAGTransfer(f.input, f.options as any)).rejects.toThrow(
+    "NOT_AUTHORIZED",
+  );
+  expect([...f.backend.jobs.values()]).toMatchObject([
+    { state: "rolled_back" },
+  ]);
+  expect(f.service.rpc).not.toHaveBeenCalledWith(
+    "commit_xrag_import",
+    expect.anything(),
+  );
+});
+
+it("does not commit an administrator plan after a downgrade to workspace administrator", async () => {
+  const f = await fixture({ distribution: true });
+  f.backend.roles
+    .mockReturnValueOnce([{ organization_id: null, role: "admin" }])
+    .mockReturnValue([
+      { organization_id: "workspace", role: "workspace-admin" },
+    ]);
+  await expect(importXRAGTransfer(f.input, f.options as any)).rejects.toThrow(
+    "NOT_AUTHORIZED",
+  );
+  expect([...f.backend.jobs.values()]).toMatchObject([
+    { state: "rolled_back" },
+  ]);
+});
+
+it("reports an authorization loss at the SQL commit and rolls back the import", async () => {
+  const f = await fixture();
+  const rpc = f.service.rpc.getMockImplementation()!;
+  f.service.rpc.mockImplementation(async (name, args) =>
+    name === "commit_xrag_import"
+      ? { data: null, error: new Error("NOT_AUTHORIZED") }
+      : rpc(name, args),
+  );
+  await expect(importXRAGTransfer(f.input, f.options as any)).rejects.toThrow(
+    "NOT_AUTHORIZED",
+  );
+  expect([...f.backend.jobs.values()]).toMatchObject([
+    { state: "rolled_back" },
+  ]);
+});
+
 it("previews conflicts and imports separately identified resources with preserved links", async () => {
   const f = await fixture({ existing: true });
   const preview = await previewXRAGImport(f.input, f.options as any);

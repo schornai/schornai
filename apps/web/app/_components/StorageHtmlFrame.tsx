@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
 } from "@schornio/aibox-package-ui/components/alert-dialog";
 import { useEffect, useRef, useState } from "react";
+import { DatabaseRevisionRoom } from "@/lib/DatabaseRevisionRoom";
 import { LoaderCircle } from "lucide-react";
 import type { Storage } from "@schornio/aibox-package-database/storage/_types";
 import { StorageHtmlSdkApproval } from "./StorageHtmlSdkApproval";
@@ -67,7 +68,7 @@ function Frame({ storage, path, className, toolbar }: FrameProps) {
     started.current = key;
     execute({ path, storage });
   }, [storage, path, execute]);
-  if (hasErrored)
+  if (hasErrored || sdk.revoked)
     return (
       <Alert variant="destructive">
         <AlertDescription>{t("errorLoad")}</AlertDescription>
@@ -84,6 +85,8 @@ function Frame({ storage, path, className, toolbar }: FrameProps) {
     <>
       <iframe
         ref={frame}
+        hidden={sdk.suspended}
+        style={sdk.suspended ? { display: "none" } : undefined}
         title={t("labelPreview", { name: path.split("/").at(-1) })}
         className={className}
         sandbox="allow-scripts"
@@ -94,13 +97,28 @@ function Frame({ storage, path, className, toolbar }: FrameProps) {
           loaded.current = true;
         }}
       />
-      {toolbar &&
+      {sdk.suspended && (
+        <LoaderCircle
+          className="m-auto animate-spin"
+          aria-label={t("labelLoading")}
+        />
+      )}
+      {!sdk.suspended &&
+        toolbar &&
         (result.data.sdk || sdk.entries.length > 0) &&
         createPortal(<StorageHtmlSdkLog entries={sdk.entries} />, toolbar)}
+      {sdk.snapshots.map((snapshot) => (
+        <DatabaseRevisionRoom
+          key={snapshot.tableId}
+          databaseId={snapshot.databaseId}
+          tableId={snapshot.tableId}
+          onRevision={(next) => sdk.onRevision(snapshot, next)}
+        />
+      ))}
       {sdk.subscriptions.length > 0 && (
         <Subscriptions subscriptions={sdk.subscriptions} />
       )}
-      {sdk.pending && (
+      {!sdk.suspended && sdk.pending && (
         <StorageHtmlSdkApproval
           {...sdk.pending}
           path={path}
@@ -108,7 +126,7 @@ function Frame({ storage, path, className, toolbar }: FrameProps) {
         />
       )}
       <AlertDialog
-        open={!!destination && !sdk.pending}
+        open={!sdk.suspended && !!destination && !sdk.pending}
         onOpenChange={(open) => {
           if (!open) setDestination(undefined);
         }}

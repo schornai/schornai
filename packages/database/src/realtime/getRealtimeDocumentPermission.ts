@@ -43,13 +43,21 @@ export async function getRealtimeDocumentPermission(
     return isAdmin ? "read" : undefined;
   }
 
-  const databaseId = parseDatabaseDocumentName(documentName);
-  if (databaseId) {
-    const { data, error } = await supabase
-      .from("workspace_databases")
-      .select("id")
-      .eq("id", databaseId)
-      .maybeSingle();
+  const view = parseDatabaseDocumentName(documentName);
+  if (view) {
+    // A view room has no row data. Check the exact parent through current
+    // RLS even when the viewer currently has zero matching rows.
+    const query = view.tableId
+      ? supabase
+          .from("database_tables")
+          .select("id")
+          .eq("database_id", view.databaseId)
+          .eq("id", view.tableId)
+      : supabase
+          .from("workspace_databases")
+          .select("id")
+          .eq("id", view.databaseId);
+    const { data, error } = await query.maybeSingle();
     return !error && data ? "read" : undefined;
   }
 

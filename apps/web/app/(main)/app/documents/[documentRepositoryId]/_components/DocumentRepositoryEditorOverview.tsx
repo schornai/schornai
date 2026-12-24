@@ -1,6 +1,5 @@
 "use client";
 
-import { AlertDescription } from "@schornio/aibox-package-ui/components/alert";
 import { BotMessageSquare, Zap, Settings2 } from "lucide-react";
 import {
   Checklist,
@@ -64,7 +63,6 @@ export function DocumentRepositoryEditorOverview({
                 <BotMessageSquare />
               </EmptyMedia>
               <EmptyTitle>{t("emptyTitle")}</EmptyTitle>
-              <AlertDescription>{t("emptyDescription")}</AlertDescription>
             </EmptyHeader>
           </Empty>
 
@@ -128,7 +126,7 @@ export function DocumentRepositoryEditorOverview({
             <>
               <p>{t("helpKeywordSearch")}</p>
               <p>{t("helpEmbeddingDescription")}</p>
-              <p>{t("helpTranscriberDescription")}</p>
+              {mode === "update" && <p>{t("helpTranscriberDescription")}</p>}
             </>
           }
         >

@@ -820,20 +820,33 @@ describe("platform management operations", () => {
       c,
     );
     const tableViewId = `/app/databases/${userId}/${userId}`;
+    const ratingId = crypto.randomUUID();
+    const genreId = crypto.randomUUID();
     const columns = [
-      { id: "rating", hidden: false },
-      { id: "genre", hidden: true },
+      { id: ratingId, hidden: false },
+      { id: genreId, hidden: true },
       { id: "date", hidden: false, separateTime: true },
+    ];
+    const filters = [
+      { columnId: ratingId, operator: "gte", value: 4.5 },
+      { columnId: genreId, operator: "equals", value: "Drama", open: 1 },
+      {
+        columnId: genreId,
+        operator: "equals",
+        value: "Comedy",
+        join: "or",
+        close: 1,
+      },
     ];
     await execute(
       "platform_view_preferences_update",
-      { id: tableViewId, preferences: { columns } },
+      { id: tableViewId, preferences: { columns, filters } },
       c,
     );
     expect(io.setUserConfig).toHaveBeenCalledWith(
       userId,
       `groupSortView-${tableViewId}`,
-      { columns },
+      { columns, filters },
       { supabase },
     );
     await execute(

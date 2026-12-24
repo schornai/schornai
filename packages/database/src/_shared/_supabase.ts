@@ -615,6 +615,13 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "database_attachments_history_table_id_fkey";
+            columns: ["history_table_id"];
+            isOneToOne: false;
+            referencedRelation: "visible_database_tables";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "database_attachments_pending_import_id_fkey";
             columns: ["pending_import_id"];
             isOneToOne: false;
@@ -626,6 +633,13 @@ export type Database = {
             columns: ["row_id"];
             isOneToOne: false;
             referencedRelation: "database_rows";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "database_attachments_row_id_fkey";
+            columns: ["row_id"];
+            isOneToOne: false;
+            referencedRelation: "visible_database_rows";
             referencedColumns: ["id"];
           },
         ];
@@ -712,7 +726,33 @@ export type Database = {
             referencedRelation: "database_tables";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "database_changes_table_id_fkey";
+            columns: ["table_id"];
+            isOneToOne: false;
+            referencedRelation: "visible_database_tables";
+            referencedColumns: ["id"];
+          },
         ];
+      };
+      database_notifications: {
+        Row: {
+          database_id: string | null;
+          generation: string;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          database_id?: string | null;
+          generation?: string;
+          id?: string;
+        };
+        Update: {
+          database_id?: string | null;
+          generation?: string;
+          id?: string;
+        };
+        Relationships: [];
       };
       database_removed_cells: {
         Row: {
@@ -759,6 +799,13 @@ export type Database = {
           revision?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "database_revisions_id_fkey";
+            columns: ["id"];
+            isOneToOne: true;
+            referencedRelation: "visible_workspace_databases";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "database_revisions_id_fkey";
             columns: ["id"];
@@ -820,10 +867,18 @@ export type Database = {
             referencedRelation: "database_tables";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "database_rows_table_id_fkey";
+            columns: ["table_id"];
+            isOneToOne: false;
+            referencedRelation: "visible_database_tables";
+            referencedColumns: ["id"];
+          },
         ];
       };
       database_tables: {
         Row: {
+          access_generation: string;
           columns: NonNullable<Json>;
           created_at: string;
           database_id: string;
@@ -831,10 +886,12 @@ export type Database = {
           id: string;
           name: string;
           own_rows_only: boolean;
+          row_access: Json | null;
           xrag_origin_id: string | null;
         };
         ComputedFields: never;
         Insert: {
+          access_generation?: string;
           columns?: NonNullable<Json>;
           created_at?: string;
           database_id: string;
@@ -842,9 +899,11 @@ export type Database = {
           id?: string;
           name: string;
           own_rows_only?: boolean;
+          row_access?: Json | null;
           xrag_origin_id?: string | null;
         };
         Update: {
+          access_generation?: string;
           columns?: NonNullable<Json>;
           created_at?: string;
           database_id?: string;
@@ -852,9 +911,17 @@ export type Database = {
           id?: string;
           name?: string;
           own_rows_only?: boolean;
+          row_access?: Json | null;
           xrag_origin_id?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "database_tables_database_id_fkey";
+            columns: ["database_id"];
+            isOneToOne: false;
+            referencedRelation: "visible_workspace_databases";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "database_tables_database_id_fkey";
             columns: ["database_id"];
@@ -2281,6 +2348,122 @@ export type Database = {
           },
         ];
       };
+      visible_database_rows: {
+        Row: {
+          can_write: boolean | null;
+          created_at: string | null;
+          database_id: string | null;
+          id: string | null;
+          lock_avatar_url: string | null;
+          lock_expires_at: string | null;
+          lock_name: string | null;
+          lock_user_id: string | null;
+          owner_id: string | null;
+          owner_name: string | null;
+          table_id: string | null;
+          values: Json | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "database_rows_table_id_fkey";
+            columns: ["table_id"];
+            isOneToOne: false;
+            referencedRelation: "database_tables";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "database_rows_table_id_fkey";
+            columns: ["table_id"];
+            isOneToOne: false;
+            referencedRelation: "visible_database_tables";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "database_tables_database_id_fkey";
+            columns: ["database_id"];
+            isOneToOne: false;
+            referencedRelation: "visible_workspace_databases";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "database_tables_database_id_fkey";
+            columns: ["database_id"];
+            isOneToOne: false;
+            referencedRelation: "workspace_databases";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      visible_database_tables: {
+        Row: {
+          access_modes: Json | null;
+          columns: Json | null;
+          created_at: string | null;
+          database_id: string | null;
+          editors_read_only: boolean | null;
+          id: string | null;
+          name: string | null;
+          own_rows_only: boolean | null;
+          row_access: Json | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "database_tables_database_id_fkey";
+            columns: ["database_id"];
+            isOneToOne: false;
+            referencedRelation: "visible_workspace_databases";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "database_tables_database_id_fkey";
+            columns: ["database_id"];
+            isOneToOne: false;
+            referencedRelation: "workspace_databases";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      visible_workspace_databases: {
+        Row: {
+          color: Json | null;
+          description: string | null;
+          icon: Json | null;
+          id: string | null;
+          name: string | null;
+          organization_id: string | null;
+          revision: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          color?: Json | null;
+          description?: string | null;
+          icon?: Json | null;
+          id?: string | null;
+          name?: string | null;
+          organization_id?: string | null;
+          revision?: never;
+        };
+        Update: {
+          color?: Json | null;
+          description?: string | null;
+          icon?: Json | null;
+          id?: string | null;
+          name?: string | null;
+          organization_id?: string | null;
+          revision?: never;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "workspace_databases_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Functions: {
       acquire_storage_file_lock: {
@@ -2525,6 +2708,14 @@ export type Database = {
         Returns: string;
       };
       custom_access_token_hook: { Args: { event: Json }; Returns: Json };
+      database_session_deadline: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
+      database_visible_revision: {
+        Args: { p_database_id: string; p_table_id?: string };
+        Returns: string;
+      };
       decrement_current_streams: {
         Args: { p_box_id: string; p_model_identifier: string };
         Returns: undefined;

@@ -15,6 +15,7 @@ import {
 } from "@schornio/aibox-database/database/_schema";
 import {
   readDatabaseRows,
+  readDatabaseRowsHint,
   readDatabaseRowsSchema,
   tableLinkHint,
 } from "../tools/readDatabaseRows.ts";
@@ -40,9 +41,9 @@ const cellFormat =
   "Values are keyed by column UUID. Use numbers for percentages (25 for 25%), duration in seconds and ratings. Use booleans for checkboxes, YYYY-MM-DD for dates, HH:mm or HH:mm:ss for times, option text or an array of option texts for select, target row UUID for links, uploaded attachment arrays for files, and null to clear. A date with timeColumnId uses two separate cells. To change both, send both values in one operation.";
 
 const rowAccess =
-  "ownRowsOnly restricts non-admins to their own rows. The creator is assigned automatically. Independently, editorsReadOnly reserves writes, attachment uploads and undo for workspace and global administrators. Reading rows, attachments and history keeps the existing visibility rules.";
+  'rowAccess requires userRead, editorRead and editorWrite. Each rule has mode "all", "none", "own" (creator) or "filter" with nonempty filters as in platform_database_rows. Only in access rules, use isCurrentUser/isNotCurrentUser without value on columnId "$owner" or a text column containing an account ID. Editor writes must also satisfy editorRead, both before and after the change. Administrators bypass row rules. Only administrators receive the full rules. Others receive accessModes without comparisons. Legacy ownRowsOnly and editorsReadOnly apply only without rowAccess.';
 const writeAccess =
-  "When editorsReadOnly is enabled in platform_database_read, only workspace and global administrators can write.";
+  "See platform_database_read for rowAccess. Editors must satisfy editorRead and editorWrite on old and new values. With editorsReadOnly only administrators can write.";
 
 async function rowResult(
   { databaseId, tableId }: z.infer<typeof databaseTableSchema>,
@@ -70,7 +71,7 @@ export function addDatabaseTools(
   );
   add(
     "platform_database_read",
-    `Get table IDs, row access settings, column IDs and definitions for a database. Use platform_database_rows for contents. For links, use the database or table appUrl unchanged. ${rowAccess}`,
+    `Get table IDs, access modes (full rules only for administrators), column IDs and definitions for a database. Use platform_database_rows for contents. For links, use the database or table appUrl unchanged. ${rowAccess}`,
     "user",
     true,
     deleteDatabaseSchema,
@@ -90,7 +91,7 @@ export function addDatabaseTools(
   );
   add(
     "platform_database_rows",
-    `Read a table page, optionally by rowId or case-insensitive substring search across values. Follow nextOffset to continue. ${tableLinkHint} ${cellFormat}`,
+    `Read a table page. ${readDatabaseRowsHint}`,
     "user",
     true,
     readDatabaseRowsSchema,
@@ -98,7 +99,7 @@ export function addDatabaseTools(
   );
   add(
     "platform_database_changes",
-    "Read changes to this table, newest first, including previous values, users and agents. Set offset and limit to page results. Use the change id to undo a single operation.",
+    "Read changes to this table, newest first, including previous values, users and agents. Editors can read history for all or own rows according to editorRead. Filtered or disabled editor reads reserve history and undo for administrators. Set offset and limit to page results. Use the change id to undo a single operation.",
     "editor",
     true,
     getDatabaseChangesSchema,
@@ -171,7 +172,7 @@ export function addDatabaseTools(
   );
   add(
     "platform_database_table_add",
-    `Create an empty table within a database. Both access settings default to false. ${rowAccess} ${tableLinkHint}`,
+    `Create an empty table. Defaults to shared access. Only $owner is available for filters before adding columns. ${rowAccess} ${tableLinkHint}`,
     "workspace",
     false,
     addTableSchema,
@@ -182,7 +183,7 @@ export function addDatabaseTools(
   );
   add(
     "platform_database_table_row_access",
-    `Change one or both table access settings. Omitted settings are unchanged. Disabling ownRowsOnly shares existing rows with the workspace. ${rowAccess} ${tableLinkHint}`,
+    `Replace rowAccess in full or patch legacy flags on a legacy table. Never mix the two formats. ${rowAccess} ${tableLinkHint}`,
     "workspace",
     false,
     setTableRowAccessSchema,

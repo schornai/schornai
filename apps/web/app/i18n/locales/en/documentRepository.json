@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Capabilities",
       "tableColumnNameActions": "Actions",
       "emptyTitle": "No document repositories",
-      "emptyDescription": "No document repositories have been created yet.",
       "labelOtherDocumentRepositories": "Other document repositories",
       "labelFavorites": "Favorites",
       "labelNoGroup": "No group",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "New document repository",
-      "emptyDescription": "Define the behavior and appearance of the document repository.",
       "checklistSemanticSearchTitle": "Enable semantic search",
-      "checklistSemanticSearchDescription": "Enable semantic search. This can improve the quality of search results.",
+      "checklistSemanticSearchDescription": "Find relevant documents even when the wording differs.",
       "checklistTranscriberTitle": "Select transcriber",
-      "checklistTranscriberDescription": "Select a transcriber that automatically transcribes all uploaded video and audio files.",
+      "checklistTranscriberDescription": "Uploaded audio and video files are transcribed automatically.",
       "helpTitle": "Help",
       "helpKeywordSearch": "Classic keyword search. Best suited for searching brand, person, and other names.",
-      "helpEmbeddingDescription": "Add an embedding model to enable semantic search. It finds similar documents based on their semantics.",
+      "helpEmbeddingDescription": "Select an embedding model for semantic search.",
       "helpTranscriberDescription": "Add a transcriber to the document repository and all video and audio files are transcribed automatically after upload."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "Search index",
-      "description": "Depending on the search index, different methods are used to provide the best results based on the search query.",
       "labelKeyword": "Keyword search",
       "descriptionKeyword": "When searching for precise expressions and sentences. (Names, designations, etc.)",
       "labelSemantic": "Semantic search",
-      "descriptionSemantic": "When the semantics of the data are in the foreground and not the exact wording. (Requires an embedding model)",
-      "labelEmbeddingModel": "Embedding model",
-      "descriptionEmbeddingModel": "The embedding model is the basis for semantic search."
+      "descriptionSemantic": "Finds relevant content even when the wording differs. Requires an embedding model.",
+      "labelEmbeddingModel": "Embedding model"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "No transcriber",
@@ -111,13 +107,11 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "Description",
-      "description": "Choose a suitable name for the document repository. In addition, a short description can also be saved.",
       "labelName": "Name",
-      "labelDescription": "Description"
+      "labelDescription": "Description (optional)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "Appearance",
-      "description": "Determine a color and an icon that best represent the document repository.",
       "labelIcon": "Icon",
       "labelColor": "Color"
     },
@@ -137,7 +131,6 @@
     },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Workspace",
-      "description": "Select the workspace in which the document repository should be created.",
       "labelName": "Workspace",
       "labelSelectWorkspace": "Select a workspace."
     },
@@ -159,11 +152,10 @@
   "page": {
     "labelTitle": "Document repositories",
     "emptyTitle": "No document repositories",
-    "emptyDescription": "No document repositories have been created yet.",
     "labelNewDocumentRepository": "New document repository",
     "helpTitle": "Help",
-    "helpSearchDescription": "You can search for document repositories. The search includes, among other things, the name and description of the document repository, as well as its transcriber.",
-    "helpSortDescription": "Document repositories can be sorted by name. They can be sorted into different groups. Document repositories can be displayed as cards or as a table.",
-    "helpTranscriberDescription": "You can select a transcriber for document repositories. When audio or video files are uploaded to the document repository, they are transcribed automatically."
+    "helpSearchDescription": "Search by name or description.",
+    "helpSortDescription": "Use Options to sort by name, group entries and switch between cards and a table.",
+    "helpTranscriberDescription": "With a transcriber selected, uploaded audio and video files are transcribed automatically."
   }
 }

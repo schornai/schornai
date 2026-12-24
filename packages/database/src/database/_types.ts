@@ -1,3 +1,4 @@
+import type { AccessModes, RowAccess } from "./rowAccess.ts";
 import type {
   attachmentSchema,
   cellValueSchema,
@@ -49,6 +50,7 @@ export type DatabaseChange = {
 };
 export type DatabaseRow = {
   id: string;
+  canWrite?: boolean;
   owner?: { userId: string; name: string };
   values: Record<string, CellValue>;
   lock?: {
@@ -61,6 +63,8 @@ export type DatabaseRow = {
 export type DatabaseTable = {
   id: string;
   name: string;
+  accessModes?: AccessModes;
+  rowAccess?: RowAccess;
   editorsReadOnly?: boolean;
   ownRowsOnly?: boolean;
   columns: DatabaseColumn[];

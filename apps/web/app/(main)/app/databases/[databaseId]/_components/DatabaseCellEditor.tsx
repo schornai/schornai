@@ -38,7 +38,6 @@ import {
   StarHalf,
   X,
 } from "lucide-react";
-import { isNumeric, linkOptions } from "./tableDisplay";
 import {
   type RefObject,
   useActionState,
@@ -49,8 +48,10 @@ import {
   useState,
   useTransition,
 } from "react";
+import { columnDisplay, isNumeric, linkOptions } from "./tableDisplay";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
+import type { CellEdit } from "./useCellLease";
 import { Checkbox } from "@schornio/aibox-package-ui/components/checkbox";
 import { DatabaseChoice } from "./DatabaseChoice";
 import { Input } from "@schornio/aibox-package-ui/components/input";
@@ -62,6 +63,7 @@ import { lockRow } from "../_actions/lockRow";
 import { updateRow } from "../_actions/updateRow";
 import { useAction } from "next-safe-action/hooks";
 import { useT } from "next-i18next/client";
+import { validateCells } from "@schornio/aibox-package-database/database/_validation";
 
 const images = [
   "image/jpeg",
@@ -499,22 +501,27 @@ export function DatabaseCellEditor({
   lockToken,
   value,
   timeValue,
+  recovery,
+  retry,
+  columnChanged,
+  conflict,
   focusTime = false,
+  acceptsValues,
   onClose,
-}: {
+}: CellEdit & {
   database: WorkspaceDatabase;
   tableId: string;
-  rowId: string;
-  column: DatabaseColumn;
-  lockToken: string;
-  value: CellValue;
-  timeValue?: CellValue;
-  focusTime?: boolean;
+  retry?: () => void;
+  columnChanged?: boolean;
+  acceptsValues?: (values: Record<string, CellValue>) => boolean;
   onClose: (saved: boolean) => void;
 }) {
-  const { t } = useT("databaseTable");
+  const { t, i18n } = useT("databaseTable");
   const [uploading, startUpload] = useTransition();
   const [draft, setDraft] = useState(value);
+  const [confirmed, setConfirmed] = useState(false);
+  if (recovery && confirmed) setConfirmed(false);
+  const confirmId = useId();
   const timeColumnId = column.type === "date" ? column.timeColumnId : undefined;
   const timeInput = useRef<HTMLInputElement>(null);
   // null hides the time field. An empty string keeps it open while typing.
@@ -526,14 +533,45 @@ export function DatabaseCellEditor({
   const save = useAction(updateRow, { onSuccess: () => onClose(true) });
   const renew = useAction(lockRow);
   const heartbeat = useEffectEvent(() => {
-    if (!renew.isPending && !save.isPending && !renew.hasErrored)
+    if (
+      !columnChanged &&
+      !recovery &&
+      !renew.isPending &&
+      !save.isPending &&
+      !renew.hasErrored
+    )
       renew.execute({ ...lease, columnId: column.id });
   });
+  const resetRenewal = renew.reset;
   useEffect(() => {
+    if (recovery) {
+      resetRenewal();
+      return;
+    }
     const timer = setInterval(heartbeat, 20000);
     return () => clearInterval(timer);
-  }, []);
+  }, [recovery, resetRenewal]);
   const busy = save.isPending || uploading;
+  const values = { [column.id]: draft };
+  if (timeColumnId) values[timeColumnId] = time || null;
+  const allowed = !acceptsValues || acceptsValues(values);
+  const lockedOut = recovery === "failed" || renew.hasErrored;
+  const canSave =
+    allowed &&
+    !recovery &&
+    !lockedOut &&
+    !columnChanged &&
+    (!conflict || confirmed);
+  const currentValue =
+    conflict && !columnChanged
+      ? columnDisplay(
+          column,
+          database.tables,
+          i18n.language,
+          [t("labelNo"), t("labelYes")],
+          t("labelUnavailable"),
+        )(conflict.value)
+      : undefined;
   return (
     <Dialog
       open
@@ -555,9 +593,7 @@ export function DatabaseCellEditor({
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            if (busy || renew.hasErrored) return;
-            const values = { [column.id]: draft };
-            if (timeColumnId) values[timeColumnId] = time || null;
+            if (busy || !canSave) return;
             save.execute({ ...lease, values });
           }}
           className="flex flex-col gap-5"
@@ -577,7 +613,50 @@ export function DatabaseCellEditor({
             busy={busy}
             startUpload={startUpload}
           />
-          {renew.hasErrored && <FieldError>{t("errorLease")}</FieldError>}
+          {!allowed && <FieldError>{t("errorRowRule")}</FieldError>}
+          {columnChanged ? (
+            <FieldError>{t("errorCellColumnChanged")}</FieldError>
+          ) : lockedOut ? (
+            <Field>
+              <FieldError>{t("errorLease")}</FieldError>
+              {retry && (
+                <ButtonAction
+                  type="button"
+                  variant="outline"
+                  onClick={retry}
+                  disabled={busy}
+                >
+                  <RotateCcw />
+                  {t("labelRetry")}
+                </ButtonAction>
+              )}
+            </Field>
+          ) : recovery ? (
+            <p role="status" className="text-muted-foreground text-sm">
+              {t("descriptionCheckingLease")}
+            </p>
+          ) : (
+            conflict && (
+              <Field>
+                <FieldError>{t("errorCellConflict")}</FieldError>
+                <div className="bg-muted max-h-32 overflow-auto rounded-md p-3 text-sm wrap-anywhere whitespace-pre-wrap">
+                  {currentValue || t("labelEmpty")}
+                  {typeof conflict.timeValue === "string" &&
+                    ` · ${conflict.timeValue}`}
+                </div>
+                <Field orientation="horizontal">
+                  <Checkbox
+                    id={confirmId}
+                    checked={confirmed}
+                    onCheckedChange={setConfirmed}
+                  />
+                  <FieldLabel htmlFor={confirmId}>
+                    {t("labelOverwriteCell")}
+                  </FieldLabel>
+                </Field>
+              </Field>
+            )
+          )}
           {save.hasErrored && <FieldError>{t("errorCell")}</FieldError>}
           <DialogFooter>
             <Button
@@ -592,7 +671,7 @@ export function DatabaseCellEditor({
               type="submit"
               isPending={busy}
               hasErrored={save.hasErrored}
-              disabled={renew.hasErrored}
+              disabled={!canSave}
             >
               <Save />
               {t("labelSave")}
@@ -609,33 +688,35 @@ export function DatabaseNewRow({
   database,
   tableId,
   columns,
+  columnChanged,
+  acceptsValues,
   onClose,
 }: {
   database: WorkspaceDatabase;
   tableId: string;
   columns: DatabaseColumn[];
+  columnChanged?: boolean;
+  acceptsValues?: (values: Record<string, CellValue>) => boolean;
   onClose: () => void;
 }) {
   const { t } = useT("databaseTable");
   const [values, setValues] = useState<Record<string, CellValue>>(() =>
-    Object.fromEntries(
-      columns.flatMap((column) =>
-        column.defaultValue === undefined
-          ? []
-          : [[column.id, column.defaultValue]],
-      ),
-    ),
+    validateCells(columns, {}, true),
   );
   const [uploading, startUpload] = useTransition();
   const create = useAction(addRow, { onSuccess: onClose });
   const busy = uploading || create.isPending;
-  const canCreate = Object.values(values).some((value) =>
-    typeof value === "string"
-      ? value.trim().length > 0
-      : Array.isArray(value)
-        ? value.length > 0
-        : value !== null,
-  );
+  const allowed = !acceptsValues || acceptsValues(values);
+  const canCreate =
+    !columnChanged &&
+    allowed &&
+    Object.values(values).some((value) =>
+      typeof value === "string"
+        ? value.trim().length > 0
+        : Array.isArray(value)
+          ? value.length > 0
+          : value !== null,
+    );
   function change(id: string, next: CellValue) {
     setValues((current) => ({ ...current, [id]: next }));
   }
@@ -696,6 +777,10 @@ export function DatabaseNewRow({
               );
             })}
           </FieldGroup>
+          {columnChanged && (
+            <FieldError>{t("errorRowColumnChanged")}</FieldError>
+          )}
+          {!allowed && <FieldError>{t("errorRowRule")}</FieldError>}
           {create.hasErrored && <FieldError>{t("errorRow")}</FieldError>}
           <DialogFooter>
             <Button

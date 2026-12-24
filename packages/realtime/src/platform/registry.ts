@@ -31,6 +31,8 @@ export type PlatformContext = {
   approvals?: PlatformApprovalPolicy;
   userId: string;
   claims: UserClaims;
+  /** Additional restrictions only, retained for nested chat delegations. */
+  databaseEditorWorkspaces?: string[];
   level: PlatformAccessLevel;
   supabase: SupabaseClient;
   /** Server-only; tool handlers must authorize the exact resource before use. */
@@ -48,7 +50,10 @@ export type PlatformTool = {
   execute: (input: unknown) => Promise<unknown>;
 };
 
-export function platformRegistry(context: PlatformContext) {
+export function platformRegistry(
+  context: PlatformContext,
+  selectedTool?: string,
+) {
   const tools: PlatformTool[] = [];
   function add<T>(
     name: string,
@@ -59,6 +64,7 @@ export function platformRegistry(context: PlatformContext) {
     run: (input: T) => Promise<unknown>,
   ) {
     if (
+      (selectedTool !== undefined && selectedTool !== name) ||
       context.approvals?.[level] === "off" ||
       !includesPlatformAccess(context.level, level)
     )

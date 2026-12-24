@@ -39,9 +39,39 @@ describe("scoped Supabase tokens", () => {
       role: "authenticated",
       organization_roles: claims,
     });
+    expect(payload).not.toHaveProperty("database_editor_workspaces");
     expect(payload.exp).toBeGreaterThan(Math.floor(Date.now() / 1000) + 3500);
     expect(payload.iat).toBeGreaterThanOrEqual(issued);
     expect(payload.iat).toBeLessThanOrEqual(Math.floor(Date.now() / 1000));
+  });
+  it("signs only actual editors capped to users as additional row restrictions", async () => {
+    const secret = "local-worker-claims-test";
+    vi.stubEnv("SUPABASE_JWT_SECRET", secret);
+    const editor = { organization_id: "limited", role: "editor" as const };
+    const normal = { organization_id: "normal", role: "editor" as const };
+    const reader = { organization_id: "reader", role: "user" as const };
+    const claims = [{ ...editor, role: "user" as const }, normal, reader];
+    const currentClaims = [
+      editor,
+      normal,
+      reader,
+      { ...editor, organization_id: "outside" },
+    ];
+    for (const current of [currentClaims, claims, "admin" as const]) {
+      await createClientWithClaims("user", claims, { currentClaims: current });
+      const token =
+        state.createClient.mock.lastCall![2].global.headers.Authorization.slice(
+          7,
+        );
+      const { payload } = await jwtVerify(
+        token,
+        new TextEncoder().encode(secret),
+      );
+      expect(payload.organization_roles).toEqual(claims);
+      if (current === currentClaims)
+        expect(payload.database_editor_workspaces).toEqual(["limited"]);
+      else expect(payload).not.toHaveProperty("database_editor_workspaces");
+    }
   });
   it("supports custom environment keys and rejects missing secrets", async () => {
     const keys = {
@@ -61,6 +91,29 @@ describe("scoped Supabase tokens", () => {
     await expect(
       createClientWithClaims("user", {}, { environmentKeys: keys }),
     ).rejects.toThrow("TEST_JWT");
+  });
+
+  it("only carries inherited editor restrictions for workspaces still delegated as user", async () => {
+    const secret = "local-worker-claims-test";
+    vi.stubEnv("SUPABASE_JWT_SECRET", secret);
+    const claims = [
+      { organization_id: "limited", role: "user" as const },
+      { organization_id: "current", role: "editor" as const },
+    ];
+    await createClientWithClaims("user", claims, {
+      currentClaims: "admin",
+      databaseEditorWorkspaces: ["limited", "current", "outside", "limited"],
+    });
+    const token =
+      state.createClient.mock.lastCall![2].global.headers.Authorization.slice(
+        7,
+      );
+    const { payload } = await jwtVerify(
+      token,
+      new TextEncoder().encode(secret),
+    );
+    expect(payload.organization_roles).toEqual(claims);
+    expect(payload.database_editor_workspaces).toEqual(["limited"]);
   });
 });
 describe("SSO administration", () => {

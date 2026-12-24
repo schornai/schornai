@@ -1,5 +1,5 @@
 import type { CellValue, DatabaseColumn } from "./_types.ts";
-import { attachmentSchema } from "./_schema.ts";
+import { attachmentSchema } from "./_attachmentSchema.ts";
 import { z } from "zod";
 
 const numeric = new Set(["currency", "number", "percent"]);
@@ -50,7 +50,7 @@ export function validateColumnSet(columns: DatabaseColumn[]) {
   }
 }
 
-function validValue(column: DatabaseColumn, value: CellValue) {
+export function validValue(column: DatabaseColumn, value: CellValue) {
   if (value === null) return true;
   switch (column.type) {
     case "number":

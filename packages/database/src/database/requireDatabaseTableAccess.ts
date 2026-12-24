@@ -1,4 +1,5 @@
 import type { DatabaseOptions } from "./_types.ts";
+import { getDatabaseRowAccess } from "./getDatabaseRowAccess.ts";
 import { getDatabaseTableDefinition } from "./getDatabaseTableDefinition.ts";
 import { requireDatabaseAccess } from "./requireDatabaseAccess.ts";
 
@@ -17,8 +18,7 @@ export async function requireDatabaseTableAccess(
   const table = await getDatabaseTableDefinition(target, options);
   if (
     operation === "row-write" &&
-    table.editorsReadOnly &&
-    !access.workspaceAdmin
+    !getDatabaseRowAccess(access.organization_id, options.claims, table).canEdit
   )
     throw new Error("NOT_AUTHORIZED");
   return { ...access, ...table };

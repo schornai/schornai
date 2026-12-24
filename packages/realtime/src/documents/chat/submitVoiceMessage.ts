@@ -37,12 +37,14 @@ export async function submitVoiceMessage(
     supabase,
     userId,
     userClaims,
+    databaseEditorWorkspaces,
     serverToken,
     websocketProvider,
   }: {
     supabase: SupabaseClient;
     userId: string;
     userClaims: UserClaims;
+    databaseEditorWorkspaces?: string[];
     serverToken: `Worker ${string}`;
     websocketProvider: ServerRealtimeWebsocketProvider;
   },
@@ -82,7 +84,14 @@ export async function submitVoiceMessage(
     throw new Error("TOOL_APPROVAL_REQUIRED");
   await requireTranscriber(agent.transcriberIdentifier, { supabase });
   await queueChat(
-    { ...ids, userId, userClaims, voice: { ...voice, path }, thinking },
+    {
+      ...ids,
+      databaseEditorWorkspaces,
+      userId,
+      userClaims,
+      voice: { ...voice, path },
+      thinking,
+    },
     { chat, taskQueue },
   );
 }

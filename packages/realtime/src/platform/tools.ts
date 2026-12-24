@@ -48,8 +48,11 @@ import { requireDatabaseMounts } from "@schornio/aibox-database/agent/requireDat
 import { updateUserPermission } from "@schornio/aibox-database/user/updateUserPermission";
 import { addStorageTools } from "./storageTools.ts";
 
-export function createPlatformTools(context: PlatformContext) {
-  const registry = platformRegistry(context);
+export function createPlatformTools(
+  context: PlatformContext,
+  selectedTool?: string,
+) {
+  const registry = platformRegistry(context, selectedTool);
   addAutomationTools(context, registry);
   if (!context.hasDatabaseMounts) addDatabaseTools(context, registry);
   addXRAGTools(context, registry);

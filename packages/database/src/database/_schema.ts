@@ -1,4 +1,6 @@
 import { appColorSchema, appIconSchema } from "../_shared/_schema.ts";
+import { attachmentSchema } from "./_attachmentSchema.ts";
+import { rowAccessSchema } from "./rowAccess.ts";
 import { z } from "zod";
 
 const name = z.string().trim().min(1).max(200);
@@ -17,22 +19,38 @@ export const rowAutomationActivityIdSchema = z
   .uuid()
   .optional()
   .catch(undefined);
-const rowAccess = {
+const tableSettings = z.object({
   editorsReadOnly: z.boolean().optional(),
   ownRowsOnly: z.boolean().optional(),
-};
-export const addTableSchema = deleteDatabaseSchema.extend({
-  ...rowAccess,
-  name,
+  rowAccess: rowAccessSchema.optional(),
 });
+function singleAccessFormat({
+  editorsReadOnly,
+  ownRowsOnly,
+  rowAccess,
+}: z.infer<typeof tableSettings>) {
+  return (
+    rowAccess === undefined ||
+    (editorsReadOnly === undefined && ownRowsOnly === undefined)
+  );
+}
+export const addTableSchema = deleteDatabaseSchema
+  .extend({
+    ...tableSettings.shape,
+    name,
+  })
+  .refine(singleAccessFormat);
 export const databaseTableSchema = deleteDatabaseSchema.extend({
   tableId: z.uuid(),
 });
 export const setTableRowAccessSchema = databaseTableSchema
-  .extend(rowAccess)
+  .extend(tableSettings.shape)
+  .refine(singleAccessFormat)
   .refine(
-    ({ editorsReadOnly, ownRowsOnly }) =>
-      editorsReadOnly !== undefined || ownRowsOnly !== undefined,
+    ({ editorsReadOnly, ownRowsOnly, rowAccess }) =>
+      editorsReadOnly !== undefined ||
+      ownRowsOnly !== undefined ||
+      rowAccess !== undefined,
   );
 const changeScope = z.enum(["rows", "columns"]);
 export const getDatabaseChangesSchema = databaseTableSchema.extend({
@@ -104,20 +122,7 @@ export const databaseColumnTargetSchema = databaseTableSchema.extend({
 export const deleteColumnSchema = databaseColumnTargetSchema.extend({
   expectedColumn: databaseColumnSchema,
 });
-export const attachmentSchema = z.object({
-  name: z
-    .string()
-    .min(1)
-    .max(255)
-    .regex(/^[^/\\\r\n]+$/),
-  path: z.string().max(160),
-  size: z
-    .number()
-    .int()
-    .positive()
-    .max(20 * 1024 * 1024),
-  type: z.string().max(255),
-});
+export { attachmentSchema };
 export const cellValueSchema = z.union([
   z.number(),
   z.boolean(),

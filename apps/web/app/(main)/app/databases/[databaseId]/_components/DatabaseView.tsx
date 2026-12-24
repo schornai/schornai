@@ -1,5 +1,6 @@
 "use client";
 
+import { Activity, useEffect, useEffectEvent, useId, useState } from "react";
 import {
   Database,
   Info,
@@ -8,14 +9,6 @@ import {
   Plus,
   Table2,
 } from "lucide-react";
-import type {
-  DatabaseTable,
-  WorkspaceDatabase,
-} from "@schornio/aibox-package-database/database/_types";
-import {
-  DatabaseTableAccessFields,
-  type TableAccess,
-} from "./DatabaseTableAccessFields";
 import {
   Dialog,
   DialogContent,
@@ -45,56 +38,25 @@ import {
   TabsMainList,
   TabsMainTriggerBase,
 } from "../../../../../_components/TabsMain";
-import { useEffect, useEffectEvent, useId, useState } from "react";
+import {
+  accessForTable,
+  accessModesForTable,
+} from "@schornio/aibox-package-database/database/rowAccess";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
 import { DatabaseGrid } from "./DatabaseGrid";
 import { DatabaseHistory } from "./DatabaseHistory";
+import { DatabaseRevisionRoom } from "@/lib/DatabaseRevisionRoom";
+import { DatabaseTableAccessFields } from "./DatabaseTableAccessFields";
 import { Input } from "@schornio/aibox-package-ui/components/input";
 import Link from "next/link";
 import type { Preferences } from "@/lib/groupSortView/types";
-import { RealtimeRoom } from "@/lib/RealtimeRoom";
+import type { WorkspaceDatabase } from "@schornio/aibox-package-database/database/_types";
 import { addTable } from "../_actions/addTable";
 import { databaseAppPath } from "@schornio/aibox-package-utils/appPaths";
-import { getDatabaseDocumentName } from "@schornio/aibox-package-database/database/_realtime";
-import { getDatabaseUpdates } from "@schornio/aibox-realtime/documents/database/_schema";
 import { useAction } from "next-safe-action/hooks";
-import { useHocuspocusProvider } from "@hocuspocus/provider-react";
-import { useRealtimeMap } from "@/lib/useRealtimeMap";
-import { useRealtimeRoomConnected } from "@/lib/useRealtimeRoomConnected";
 import { useRouter } from "next/navigation";
 import { useT } from "next-i18next/client";
-
-function Updates({ table }: { table?: DatabaseTable }) {
-  const provider = useHocuspocusProvider();
-  const revision = useRealtimeMap(getDatabaseUpdates(provider.document)).get(
-    "revision",
-  );
-  const connected = useRealtimeRoomConnected();
-  const router = useRouter();
-  const { t } = useT("databaseTable");
-  const refresh = useEffectEvent(() => router.refresh());
-  useEffect(() => {
-    if (connected) refresh();
-  }, [connected, revision]);
-  // A closed browser cannot release a lease. Its expiry does not itself produce a realtime event.
-  useEffect(() => {
-    let expiry = Infinity;
-    for (const { lock } of table?.rows ?? [])
-      if (lock) expiry = Math.min(expiry, Date.parse(lock.expiresAt));
-    if (!Number.isFinite(expiry)) return;
-    const timer = setTimeout(
-      () => refresh(),
-      Math.min(120000, Math.max(1000, expiry - Date.now() + 500)),
-    );
-    return () => clearTimeout(timer);
-  }, [table]);
-  return connected ? null : (
-    <p role="status" className="text-muted-foreground text-center text-sm">
-      {t("descriptionConnecting")}
-    </p>
-  );
-}
 
 function NewTable({
   databaseId,
@@ -105,10 +67,7 @@ function NewTable({
 }) {
   const { t } = useT("databaseTable");
   const id = useId();
-  const [access, setAccess] = useState<TableAccess>({
-    editorsReadOnly: false,
-    ownRowsOnly: false,
-  });
+  const [access, setAccess] = useState(() => accessForTable({}));
   const router = useRouter();
   const create = useAction(addTable, {
     onSuccess: ({ data }) => {
@@ -123,7 +82,7 @@ function NewTable({
         if (!open && !create.isPending) onClose();
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto data-nested-dialog-open:opacity-40 data-nested-dialog-open:blur-xs sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t("labelNewTable")}</DialogTitle>
         </DialogHeader>
@@ -133,7 +92,7 @@ function NewTable({
             event.preventDefault();
             const name = new FormData(event.currentTarget).get("name");
             if (typeof name === "string" && !create.isPending)
-              create.execute({ databaseId, name, ...access });
+              create.execute({ databaseId, name, rowAccess: access });
           }}
         >
           <FieldGroup>
@@ -182,13 +141,17 @@ function NewTable({
 
 export function DatabaseView({
   database,
+  revision,
   tableId,
+  userId,
   canWrite,
   canConfigure,
   preferences,
 }: {
   database: WorkspaceDatabase;
+  revision?: string;
   tableId?: string;
+  userId: string;
   canWrite: boolean;
   canConfigure: boolean;
   preferences?: Preferences;
@@ -197,58 +160,105 @@ export function DatabaseView({
   const [creating, setCreating] = useState(false);
   const table =
     database.tables.find(({ id }) => id === tableId) ?? database.tables[0];
+  const router = useRouter();
+  const [current, setCurrent] = useState<string | null>(null);
+  const visible = !revision || current === revision;
+  const refresh = useEffectEvent(() => router.refresh());
+  useEffect(() => {
+    if (current && current !== revision) refresh();
+  }, [current, revision]);
+  let expiry = Infinity;
+  for (const { lock } of table?.rows ?? [])
+    if (lock) expiry = Math.min(expiry, Date.parse(lock.expiresAt));
+  // Lease expiry is time-based. A renewal can extend it without changing
+  // the visible lock holder or emitting another database notification.
+  useEffect(() => {
+    if (!visible || !Number.isFinite(expiry)) return;
+    const timer = setTimeout(
+      () => refresh(),
+      Math.min(120000, Math.max(1000, expiry - Date.now() + 500)),
+    );
+    return () => clearTimeout(timer);
+  }, [expiry, visible]);
   // Discard cached history and open editors when a refresh changes access.
-  const viewKey =
-    table &&
-    [
-      table.id,
-      !!table.ownRowsOnly,
-      !!table.editorsReadOnly,
-      canWrite,
-      canConfigure,
-    ].join(":");
+  const viewKey = [
+    database.id,
+    table?.id,
+    userId,
+    table && JSON.stringify(accessModesForTable(table)),
+    revision?.split(".")[0],
+    canWrite,
+    canConfigure,
+  ].join(":");
+  // Only a previously verified view may keep its drafts in memory. An
+  // interruption hides it until the complete revision matches again.
+  const [verifiedView, setVerifiedView] = useState<string>();
+  const changedAccess =
+    current && current.split(".")[0] !== revision?.split(".")[0];
+  const keepDraft = !changedAccess && viewKey === verifiedView;
+  function discardDrafts() {
+    setVerifiedView(undefined);
+    setCreating(false);
+  }
+  if (verifiedView && (changedAccess || viewKey !== verifiedView))
+    discardDrafts();
+  if (visible && verifiedView !== viewKey) setVerifiedView(viewKey);
   const path = databaseAppPath(database.id);
   return (
     <>
-      <HeaderMain appColor={database.color}>
-        <HeaderMainContent>
-          <Database />
-          {database.name}
-        </HeaderMainContent>
-        <HeaderMainAsideContent>
-          {table && canWrite && (
-            <DatabaseHistory
-              key={viewKey}
-              databaseId={database.id}
-              table={table}
-              canConfigure={canConfigure}
-            />
-          )}
-          {canConfigure && (
+      {revision && (
+        <DatabaseRevisionRoom
+          databaseId={database.id}
+          onRevision={setCurrent}
+          onDenied={discardDrafts}
+        />
+      )}
+      {!visible && (
+        <p role="status" className="text-muted-foreground text-center text-sm">
+          {t("descriptionConnecting")}
+        </p>
+      )}
+      {visible && (
+        <HeaderMain appColor={database.color}>
+          <HeaderMainContent>
+            <Database />
+            {database.name}
+          </HeaderMainContent>
+          <HeaderMainAsideContent>
+            {table && canWrite && (
+              <DatabaseHistory
+                key={viewKey}
+                databaseId={database.id}
+                table={table}
+                canConfigure={canConfigure}
+              />
+            )}
+            {canConfigure && (
+              <Button
+                nativeButton={false}
+                render={<Link href={path + "/edit"} />}
+                variant="ghost"
+                size="icon"
+                aria-label={t("labelEditDatabase")}
+                title={t("labelEditDatabase")}
+              >
+                <Pencil />
+              </Button>
+            )}
             <Button
               nativeButton={false}
-              render={<Link href={path + "/edit"} />}
+              render={<Link href={path + "/info"} />}
               variant="ghost"
               size="icon"
-              aria-label={t("labelEditDatabase")}
-              title={t("labelEditDatabase")}
+              aria-label={t("labelInfo")}
+              title={t("labelInfo")}
             >
-              <Pencil />
+              <Info />
             </Button>
-          )}
-          <Button
-            nativeButton={false}
-            render={<Link href={path + "/info"} />}
-            variant="ghost"
-            size="icon"
-            aria-label={t("labelInfo")}
-            title={t("labelInfo")}
-          >
-            <Info />
-          </Button>
-        </HeaderMainAsideContent>
-      </HeaderMain>
-      {table && (
+          </HeaderMainAsideContent>
+        </HeaderMain>
+      )}
+      {visible && table && (
         <TabsMainList stickyTop className="mb-3">
           {database.tables.map((item) => (
             <TabsMainTriggerBase
@@ -257,8 +267,9 @@ export function DatabaseView({
               nativeButton={false}
               render={<Link href={databaseAppPath(database.id, item.id)} />}
             >
-              {item.ownRowsOnly ? (
-                <LockKeyhole aria-label={t("labelOwnRowsOnly")} />
+              {accessModesForTable(item).userRead !== "all" ||
+              accessModesForTable(item).editorRead !== "all" ? (
+                <LockKeyhole aria-label={t("labelReadRules")} />
               ) : (
                 <Table2 />
               )}
@@ -276,19 +287,19 @@ export function DatabaseView({
           )}
         </TabsMainList>
       )}
-      <RealtimeRoom name={getDatabaseDocumentName(database.id)}>
-        <Updates table={table} />
-      </RealtimeRoom>
-      {table ? (
+      {(visible || keepDraft) && table && (
         <DatabaseGrid
           key={viewKey}
           database={database}
           table={table}
+          userId={userId}
           canWrite={canWrite}
           canConfigure={canConfigure}
           preferences={preferences}
+          suspended={visible ? undefined : current ? "refresh" : "interrupted"}
         />
-      ) : (
+      )}
+      {visible && !table && (
         <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
@@ -307,8 +318,13 @@ export function DatabaseView({
           )}
         </Empty>
       )}
-      {canConfigure && creating && (
-        <NewTable databaseId={database.id} onClose={() => setCreating(false)} />
+      {(visible || keepDraft) && canConfigure && creating && (
+        <Activity mode={visible ? "visible" : "hidden"}>
+          <NewTable
+            databaseId={database.id}
+            onClose={() => setCreating(false)}
+          />
+        </Activity>
       )}
     </>
   );

@@ -1,15 +1,57 @@
 import type { DatabaseRow, DatabaseSummary } from "./_types.ts";
-import { addRowSchema, saveDatabaseSchema } from "./_schema.ts";
+import {
+  accessModesSchema,
+  rowAccessSchema,
+  validateRowAccess,
+} from "./rowAccess.ts";
+import {
+  addRowSchema,
+  databaseColumnSchema,
+  saveDatabaseSchema,
+} from "./_schema.ts";
 import type { SupabaseDatabase } from "../_shared/_types.ts";
+import { z } from "zod";
 
 type Tables = SupabaseDatabase["public"]["Tables"];
+type Views = SupabaseDatabase["public"]["Views"];
+
+export function mapTableDefinition({
+  columns: rawColumns,
+  editors_read_only: editorsReadOnly,
+  own_rows_only: ownRowsOnly,
+  row_access,
+  access_modes,
+}: Pick<
+  Views["visible_database_tables"]["Row"],
+  | "columns"
+  | "editors_read_only"
+  | "own_rows_only"
+  | "row_access"
+  | "access_modes"
+>) {
+  const columns = databaseColumnSchema.array().parse(rawColumns);
+  const rowAccess =
+    row_access == null ? undefined : rowAccessSchema.parse(row_access);
+  if (rowAccess) validateRowAccess(columns, rowAccess);
+  const accessModes =
+    !rowAccess && access_modes != null
+      ? accessModesSchema.parse(access_modes)
+      : undefined;
+  return {
+    accessModes,
+    columns,
+    editorsReadOnly: editorsReadOnly ?? false,
+    ownRowsOnly: ownRowsOnly ?? false,
+    rowAccess,
+  };
+}
 
 export function mapDatabase({
   organization_id,
   icon,
   color,
   ...row
-}: Tables["workspace_databases"]["Row"]): DatabaseSummary {
+}: Omit<Tables["workspace_databases"]["Row"], "revision">): DatabaseSummary {
   return saveDatabaseSchema.required({ id: true }).parse({
     ...row,
     color: color ?? undefined,
@@ -18,11 +60,11 @@ export function mapDatabase({
   });
 }
 
-type Row = Tables["database_rows"]["Row"];
+type Row = Views["visible_database_rows"]["Row"];
 type OwnerFields = "owner_id" | "owner_name";
 
 export function mapRow(
-  row: Omit<Row, "lock_token" | "created_at" | "xrag_origin_id" | OwnerFields> &
+  row: Omit<Row, "database_id" | "created_at" | OwnerFields> &
     Partial<Pick<Row, OwnerFields>>,
 ): DatabaseRow {
   const {
@@ -36,7 +78,8 @@ export function mapRow(
     lock_avatar_url,
   } = row;
   return {
-    id,
+    id: z.string().parse(id),
+    ...(row.can_write != null && { canWrite: row.can_write }),
     lock:
       lock_user_id &&
       lock_expires_at &&

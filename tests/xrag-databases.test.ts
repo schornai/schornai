@@ -23,6 +23,7 @@ import {
   parseTables,
   serializeTables,
   snapshotTables,
+  validateSnapshot,
 } from "../packages/database/src/xrag/_databaseSnapshot.ts";
 import type { XRAGOptions } from "../packages/database/src/xrag/authentication.ts";
 vi.mock("../packages/database/src/xrag/createImportStorageClient.ts", () => ({
@@ -147,10 +148,10 @@ const automation = () =>
 function exporter({ ownRowsOnly = false, editorsReadOnly = false } = {}) {
   const data = snapshot();
   Object.assign(data.tables[0]!, { ownRowsOnly, editorsReadOnly });
-  const single = query({ data: db });
   const cell = query({
     data: {
       id: rowId,
+      values: { [fileId]: [attachment] },
       owner_id: userId,
       database_tables: { database_id: databaseId, own_rows_only: ownRowsOnly },
     },
@@ -165,18 +166,18 @@ function exporter({ ownRowsOnly = false, editorsReadOnly = false } = {}) {
       if (table === "database_tables")
         return query({ data: [{ id: tableId, xrag_origin_id: original }] });
       if (table === "chatbots") return query({ data: bot });
-      if (table === "database_rows") return cell;
-      if (table === "workspace_databases") {
-        const q = query({ data: [db] });
-        q.maybeSingle = () => single;
-        return q;
-      }
+      if (table === "visible_database_rows") return cell;
+      if (table === "visible_workspace_databases")
+        return query({ data: { ...db, revision: uuid() } });
+      if (table === "workspace_databases") return query({ data: [db] });
       throw new Error(table);
     },
   };
   const service = {
     storage: { from: () => ({ download: read }) },
-    from: () => {
+    from: (table: string) => {
+      if (table === "database_attachments")
+        return query({ data: { metadata: attachment } });
       const q = query({ data: null });
       q.single = () =>
         query({
@@ -211,18 +212,43 @@ function destination() {
   return { backend, options };
 }
 
+function policies(filmId: string) {
+  return {
+    userRead: { mode: "none" },
+    editorRead: {
+      mode: "filter",
+      filters: [
+        { columnId: "$owner", operator: "isCurrentUser" },
+        { columnId: link, operator: "equals", value: filmId, join: "or" },
+      ],
+    },
+    editorWrite: {
+      mode: "filter",
+      filters: [{ columnId: link, operator: "notEquals", value: filmId }],
+    },
+  };
+}
+
 it.each([
   { collection: false, ownRowsOnly: false, editorsReadOnly: false },
   { collection: false, ownRowsOnly: true, editorsReadOnly: false },
   { collection: true, ownRowsOnly: true, editorsReadOnly: false },
   { collection: false, ownRowsOnly: false, editorsReadOnly: true },
   { collection: true, ownRowsOnly: true, editorsReadOnly: true },
+  {
+    collection: true,
+    ownRowsOnly: true,
+    editorsReadOnly: true,
+    withRules: true,
+  },
 ])(
   "round-trips an XRAG database through the real archive, preview and import coordinator (%j)",
-  async ({ collection, ownRowsOnly, editorsReadOnly }) => {
+  async ({ collection, ownRowsOnly, editorsReadOnly, withRules }) => {
     const root = await mkdtemp(join(tmpdir(), "xrag-database-"));
     roots.push(root);
     const source = exporter({ ownRowsOnly, editorsReadOnly });
+    if (withRules)
+      Object.assign(source.data.tables[1]!, { rowAccess: policies(rowId) });
     Object.assign(source.data.tables[0]!.rows[0]!, {
       owner: { userId, name: "Original user" },
       owner_id: userId,
@@ -304,6 +330,17 @@ it.each([
     expect(films.rows[0].id).not.toBe(rowId);
     expect(shows.columns[0].targetTableId).toBe(films.id);
     expect(shows.rows[0].values[link]).toBe(films.rows[0].id);
+    if (withRules) {
+      expect(shows.rowAccess).toEqual(policies(films.rows[0].id));
+      expect(films.rowAccess).toEqual({
+        userRead: { mode: "own" },
+        editorRead: { mode: "own" },
+        editorWrite: { mode: "none" },
+      });
+    } else {
+      expect(shows.rowAccess).toBeUndefined();
+      expect(films.rowAccess).toBeUndefined();
+    }
     const saved = films.rows[0].values[fileId][0];
     const draftIndex = backend.client.from.mock.calls.findIndex(
       ([table]) => table === "database_attachments",
@@ -389,6 +426,32 @@ it("requires a newer format for write protection even on shared tables and valid
       expect(() => parseTables(bad)).toThrow();
     }
   }
+});
+
+it("requires complete policies on every v4 table and rejects downgrading or broken access conditions", () => {
+  const tables = parseTables(snapshot().tables);
+  Object.assign(tables[1]!, { rowAccess: policies(rowId) });
+  const payload = JSON.parse(serializeTables(tables).toString());
+  expect(payload.version).toBe(4);
+  expect(parseTables(payload)[1]!.rowAccess).toEqual(policies(rowId));
+  expect(() => parseTables(payload.tables)).toThrow();
+  for (const version of [2, 3])
+    expect(() => parseTables({ ...payload, version })).toThrow();
+  const missing = structuredClone(payload);
+  delete missing.tables[1].rowAccess;
+  expect(() => parseTables(missing)).toThrow();
+  const incomplete = structuredClone(payload);
+  delete incomplete.tables[1].rowAccess.editorRead;
+  expect(() => parseTables(incomplete)).toThrow();
+  const invalid = structuredClone(payload);
+  invalid.tables[1].rowAccess.editorWrite.filters[0].columnId = text;
+  expect(() => validateSnapshot(parseTables(invalid))).toThrow(
+    "DATABASE_INVALID_ROW_ACCESS",
+  );
+  payload.tables[1].rowAccess = policies(secondRow);
+  expect(() => validateSnapshot(parseTables(payload))).toThrow(
+    "DATABASE_INVALID_LINK",
+  );
 });
 
 it("resolves an earlier table import and refuses to widen a missing table grant", async () => {

@@ -1,4 +1,6 @@
 begin;
+insert into auth.users(id) values ('fc7a0000-0000-4000-8000-000000000002');
+insert into public.user_roles(user_id,role) values ('fc7a0000-0000-4000-8000-000000000002','admin');
 insert into public.organizations(id,name,description) values ('revision-test','Test','');
 insert into public.databases(id,name,description,organization_id,config) values ('revision-files','Files','','revision-test','{}');
 set local role service_role;
@@ -8,7 +10,7 @@ declare
   job uuid := gen_random_uuid();
   lease uuid := gen_random_uuid();
   author uuid := gen_random_uuid();
-  editor uuid := gen_random_uuid();
+  editor uuid := 'fc7a0000-0000-4000-8000-000000000002';
   version_id uuid := gen_random_uuid();
   base text := 'revision-test/revision-files/file.txt';
   sidecar text := '.__xrag_content.mdc';

@@ -3,7 +3,7 @@
     "Actions": {
       "copyFeedbackToClipboard": "Feedback-Text in die Zischenablage kopieren",
       "feedbackText": "Feedback-Text",
-      "feedbackTextRecommendation": "Am besten Sie schicken uns diesen Text einfach an ",
+      "feedbackTextRecommendation": "Senden Sie den Text an ",
       "sendFeedback": "Feedback per Email verschicken",
       "showFeedbackText": "Feedback-Text anzeigen",
       "thankYou": "Danke, dass Sie sich die Zeit nehmen für ein Feedback"
@@ -15,8 +15,8 @@
       "actionDeleteAllShort": "Fehlermeldungen löschen",
       "actionDeselectAll": "Alle Fehlermeldungen abwählen",
       "actionSelectAll": "Alle Fehlermeldungen auswählen",
-      "explainer": "Teil des Feedbacks sind auch Fehlermeldungen. Manche Fehler behebt das System von selbst und Sie blieben im Normalbetrieb davon ungestört. Für uns ist es jedoch hilfreich, wenn wir selbst über diese Fehler bescheid wissen, damit wir sie beheben können.",
-      "explainerSecrecy": "Bitte achten Sie, dass Fehler keine geheimen und/oder personenbezogene Daten enthalten. Grundsätzlich ist das System so gestaltet, dass Fehlermeldungen keinerlei solcher Daten enthalten. Jedoch in der Natur von Fehlermeldungen liegt, dass es um unvorhergesehene Umstände geht. Also bitte sicherheitshalber das Feedback persönlich kontrollieren.",
+      "explainer": "Ihr Feedback enthält die ausgewählten Fehlermeldungen.",
+      "explainerSecrecy": "Prüfen Sie die Fehlermeldungen vor dem Senden. Wählen Sie Meldungen mit vertraulichen oder personenbezogenen Daten ab.",
       "explainerSecrecyHeading": "Keine geheimen Daten",
       "heading": "Fehler",
       "tableColumnPartOfFeedback": "Teil des Feedbacks",

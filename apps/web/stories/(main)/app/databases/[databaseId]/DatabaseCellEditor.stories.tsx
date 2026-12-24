@@ -32,7 +32,11 @@ export const WholeStars: Story = {
   args: { column: { ...films.columns[3]!, halfStars: false }, value: 2 },
 };
 export const Link: Story = {
-  args: { column: reviews.columns[0]!, value: "first", tableId: reviews.id },
+  args: {
+    column: reviews.columns[0]!,
+    value: films.rows[0]!.id,
+    tableId: reviews.id,
+  },
 };
 export const UnavailableLink: Story = {
   args: { ...Link.args, value: "unavailable-row" },
@@ -70,3 +74,26 @@ export const Attachment: Story = {
   },
 };
 export const Error: Story = { parameters: { scenario: "error" } };
+export const ResumeConflict: Story = {
+  args: {
+    column: films.columns[0]!,
+    value: "Mondreise",
+    conflict: { value: "Die Reise zum Mond" },
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(await body.findByDisplayValue("Mondreise")).toBeVisible();
+    await expect(body.getByText("Die Reise zum Mond")).toBeVisible();
+    await expect(
+      body.getByRole("button", { name: "Speichern" }),
+    ).toBeDisabled();
+  },
+};
+export const ResumeLocked: Story = {
+  args: {
+    column: films.columns[0]!,
+    value: "Mondreise",
+    recovery: "failed",
+    retry: fn(),
+  },
+};

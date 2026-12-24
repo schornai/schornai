@@ -24,8 +24,8 @@ export function createSupabaseExtension({
       // jetzt nur mal für storage ... hardcoded
       // (black,statt whitelist)
       if (
-        parseDatabaseDocumentName(documentName) ||
         parseAutomationRunsDocumentName(documentName) ||
+        parseDatabaseDocumentName(documentName) ||
         documentName.startsWith("storage___") ||
         documentName.startsWith("model_do_stream__") ||
         documentName.startsWith("embeddings__")
@@ -58,8 +58,8 @@ export function createSupabaseExtension({
       // jetzt nur mal für storage hardcoded
       // (black,statt whitelist)
       if (
-        parseDatabaseDocumentName(documentName) ||
         parseAutomationRunsDocumentName(documentName) ||
+        parseDatabaseDocumentName(documentName) ||
         documentName.startsWith("storage___") ||
         documentName.startsWith("model_do_stream__") ||
         documentName.startsWith("embeddings__")

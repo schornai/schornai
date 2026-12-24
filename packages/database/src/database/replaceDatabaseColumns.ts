@@ -9,6 +9,7 @@ import { databaseError } from "./_errors.ts";
 import { getDatabaseRows } from "./getDatabaseRows.ts";
 import { isDeepStrictEqual } from "node:util";
 import { requireDatabaseTableAccess } from "./requireDatabaseTableAccess.ts";
+import { validateRowAccess } from "./rowAccess.ts";
 import type { z } from "zod";
 
 export async function replaceDatabaseColumns(
@@ -16,11 +17,12 @@ export async function replaceDatabaseColumns(
   options: DatabaseOptions,
 ) {
   const { databaseId, tableId, expectedColumn } = change;
-  const { columns, revision } = await requireDatabaseTableAccess(
+  const { columns, revision, rowAccess } = await requireDatabaseTableAccess(
     change,
     "column-write",
     options,
   );
+  if (!revision) throw new Error("NOT_AUTHORIZED");
   const existingId = "column" in change ? change.column.id : change.columnId;
   const id = existingId ?? crypto.randomUUID();
   const index = columns.findIndex((c) => c.id === id);
@@ -64,6 +66,7 @@ export async function replaceDatabaseColumns(
     for (const column of columns)
       if (column.timeColumnId === id) delete column.timeColumnId;
   }
+  if (rowAccess) validateRowAccess(columns, rowAccess);
   const { error } = await options.supabaseServiceRole.rpc(
     "replace_database_columns",
     {

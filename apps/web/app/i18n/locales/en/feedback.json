@@ -3,7 +3,7 @@
     "Actions": {
       "copyFeedbackToClipboard": "Copy feedback text to clipboard",
       "feedbackText": "Feedback text",
-      "feedbackTextRecommendation": "Best of luck, just send us this text at ",
+      "feedbackTextRecommendation": "Send this text to ",
       "sendFeedback": "Send feedback via email",
       "showFeedbackText": "Show feedback text",
       "thankYou": "Thank you for taking the time to provide feedback"
@@ -15,8 +15,8 @@
       "actionDeleteAllShort": "Delete error messages",
       "actionDeselectAll": "Deselect all error messages",
       "actionSelectAll": "Select all error messages",
-      "explainer": "Error messages are also part of the feedback. Some issues are automatically resolved by the system, and your operations continue uninterrupted. However, it is helpful for us to be informed about these errors ourselves so we can resolve them.",
-      "explainerSecrecy": "Please ensure that error messages do not contain confidential and/or personal data. The system is designed in principle to ensure that error messages do not include such data. However, the nature of error messages relates to unforeseen circumstances. Therefore, please personally review the feedback for security reasons.",
+      "explainer": "Your feedback includes the selected error messages.",
+      "explainerSecrecy": "Review the error messages before sending. Deselect any that contain confidential or personal data.",
       "explainerSecrecyHeading": "No confidential data",
       "heading": "Errors",
       "tableColumnPartOfFeedback": "Part of feedback",

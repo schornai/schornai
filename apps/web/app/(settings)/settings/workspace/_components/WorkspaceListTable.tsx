@@ -4,7 +4,6 @@ import { CirclePlus, Library, Pencil } from "lucide-react";
 import {
   Empty,
   EmptyContent,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -53,9 +52,6 @@ export function WorkspaceListTable() {
                         <Library />
                       </EmptyMedia>
                       <EmptyTitle>{t("emptyTitle")}</EmptyTitle>
-                      <EmptyDescription>
-                        {t("emptyDescription")}
-                      </EmptyDescription>
                     </EmptyHeader>
                     <EmptyContent>
                       <Button

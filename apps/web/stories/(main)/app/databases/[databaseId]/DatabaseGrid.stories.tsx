@@ -4,6 +4,7 @@ import {
   journal,
   films,
   personalNotes,
+  teamNotes,
   serviceFixtures,
   showings,
 } from "./fixtures";
@@ -14,6 +15,7 @@ const meta = {
   args: {
     database: journal,
     table: films,
+    userId: "max",
     canWrite: true,
     canConfigure: false,
   },
@@ -151,5 +153,67 @@ export const RemoveRow: Story = {
     await expect(
       await within(document.body).findByRole("alertdialog"),
     ).toBeVisible();
+  },
+};
+
+export const FilterFromHeader: Story = {
+  args: { canWrite: false, preferences: { group: "genre" } },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByRole("button", { name: "Jahr" }));
+    await userEvent.click(
+      await body.findByRole("menuitem", { name: "Nach dieser Spalte filtern" }),
+    );
+    const dialog = within(await body.findByRole("dialog"));
+    await userEvent.type(dialog.getByRole("spinbutton"), "1927");
+    await userEvent.click(dialog.getByRole("button", { name: "Übernehmen" }));
+    await expect(await canvas.findByText("2 von 4 Zeilen")).toBeVisible();
+    await expect(canvas.getAllByText("Metropolis")).toHaveLength(2);
+    await expect(canvas.queryByText("Der General")).toBeNull();
+  },
+};
+
+export const NoMatches: Story = {
+  args: {
+    preferences: {
+      filters: [{ columnId: "title", operator: "contains", value: "Atlantis" }],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("0 von 4 Zeilen")).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Alle Zeilen anzeigen" }),
+    ).toBeVisible();
+  },
+};
+
+export const EditorWriteRules: Story = {
+  args: { table: teamNotes },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Schreibregeln aktiv")).toBeVisible();
+    await expect(
+      canvas.getAllByRole("button", { name: "Zeile löschen" }),
+    ).toHaveLength(2);
+    await expect(
+      canvas.queryByRole("button", { name: "Thema in Zeile 3 bearbeiten" }),
+    ).toBeNull();
+  },
+};
+
+export const FilteredReadOnlyRows: Story = {
+  args: {
+    table: teamNotes,
+    preferences: {
+      filters: [{ columnId: "topic", operator: "equals", value: "Archiv" }],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Ältere Unterlagen sichten")).toBeVisible();
+    await expect(canvas.getAllByRole("columnheader").at(-1)).toHaveTextContent(
+      "Notiz",
+    );
+    await expect(
+      canvas.queryByRole("button", { name: "Zeile löschen" }),
+    ).toBeNull();
   },
 };

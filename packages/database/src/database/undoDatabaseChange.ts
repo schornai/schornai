@@ -4,6 +4,7 @@ import { validateCells, validateColumnSet } from "./_validation.ts";
 import { databaseError } from "./_errors.ts";
 import { getDatabaseRows } from "./getDatabaseRows.ts";
 import { isDeepStrictEqual } from "node:util";
+import { validateRowAccess } from "./rowAccess.ts";
 import {
   rowAutomationActivityIdSchema,
   undoDatabaseChangeSchema,
@@ -77,6 +78,7 @@ export async function undoDatabaseChange(
     entries: [entry],
     revision,
     columns,
+    rowAccess,
     workspaceAdmin,
   } = await readHistory(request, options);
   if (!entry || (scope === "columns") !== (entry.operation === "columns"))
@@ -90,7 +92,9 @@ export async function undoDatabaseChange(
     p_undo_of: changeId,
   };
   if (entry.operation === "columns") {
+    if (!revision) throw new Error("NOT_AUTHORIZED");
     const next = await invertColumns(tableId, columns, entry, options);
+    if (rowAccess) validateRowAccess(next, rowAccess);
     const { data, error } = await options.supabaseServiceRole.rpc(
       "replace_database_columns",
       {

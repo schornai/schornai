@@ -27,8 +27,10 @@ DO $$ BEGIN
  IF EXISTS(SELECT 1 FROM public.xrag_prepared_uploads WHERE source_path='test/source.tar') THEN RAISE EXCEPTION 'cross-owner inventory leak'; END IF;
 END $$;
 RESET ROLE;
+INSERT INTO auth.users(id) VALUES ('11111111-1111-4111-8111-111111111111');
+INSERT INTO public.user_roles(user_id,role) VALUES ('11111111-1111-4111-8111-111111111111','admin');
 INSERT INTO public.xrag_import_transactions(id,user_id,token,plan)
-VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','11111111-1111-4111-8111-111111111111',gen_random_uuid(),'{"source":{"path":"test/source.tar"}}');
+VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','11111111-1111-4111-8111-111111111111',gen_random_uuid(),'{"claims":"admin","source":{"path":"test/source.tar"}}');
 DO $$ BEGIN
  IF EXISTS(SELECT 1 FROM public.expired_xrag_prepared_uploads() WHERE source_path='test/source.tar') THEN RAISE EXCEPTION 'active selection expires'; END IF;
  IF EXISTS(SELECT 1 FROM public.expired_xrag_prepared_objects() WHERE name='test-prefix/child.tar') THEN RAISE EXCEPTION 'active child expires'; END IF;

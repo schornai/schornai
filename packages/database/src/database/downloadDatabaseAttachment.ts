@@ -9,10 +9,11 @@ export async function downloadDatabaseAttachment(
   input: AttachmentTarget,
   options: DatabaseOptions,
 ) {
-  await requireLiveAttachment(input, options);
+  const file = await requireLiveAttachment(input, options);
   const { data, error } = await options.supabaseServiceRole.storage
     .from(bucket)
-    .download(input.path);
-  if (error || !data) throw new Error("DATABASE_ATTACHMENT_DOWNLOAD_FAILED");
+    .download(file.path);
+  if (error || !data || data.size !== file.size)
+    throw new Error("DATABASE_ATTACHMENT_DOWNLOAD_FAILED");
   return data;
 }

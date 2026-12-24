@@ -121,6 +121,42 @@ INSERT INTO public.database_rows (id, table_id, owner_id, owner_name, values)
 VALUES ('a1b00000-0000-4000-8000-000000000085', 'a1b00000-0000-4000-8000-000000000083', 'a1b00000-0000-4000-8000-000000000001', 'Demo Admin',
 $programme_cells${"a1b00000-0000-4000-8000-000000000084":"Begrüßung und Filmvorstellung"}$programme_cells$::jsonb);
 
+-- Editors can read published reviews and their own drafts. Only administrators publish.
+INSERT INTO public.database_tables (id, database_id, name, columns, row_access)
+VALUES ('a1b00000-0000-4000-8000-000000000090', 'a1b00000-0000-4000-8000-000000000050', 'Filmkritiken',
+$review_columns$[
+  {"id":"a1b00000-0000-4000-8000-000000000091","type":"text","name":"Film"},
+  {"id":"a1b00000-0000-4000-8000-000000000092","type":"markdown","name":"Kritik"},
+  {"id":"a1b00000-0000-4000-8000-000000000093","type":"checkbox","name":"Veröffentlicht"}
+]$review_columns$::jsonb,
+$review_access${
+  "userRead":{"mode":"filter","filters":[
+    {"columnId":"a1b00000-0000-4000-8000-000000000093","operator":"equals","value":true}
+  ]},
+  "editorRead":{"mode":"filter","filters":[
+    {"columnId":"a1b00000-0000-4000-8000-000000000093","operator":"equals","value":true},
+    {"join":"or","columnId":"$owner","operator":"isCurrentUser"}
+  ]},
+  "editorWrite":{"mode":"filter","filters":[
+    {"columnId":"$owner","operator":"isCurrentUser"},
+    {"join":"and","open":1,"columnId":"a1b00000-0000-4000-8000-000000000093","operator":"equals","value":false},
+    {"join":"or","columnId":"a1b00000-0000-4000-8000-000000000093","operator":"isEmpty","close":1}
+  ]}
+}$review_access$::jsonb);
+INSERT INTO public.database_rows (id, table_id, owner_id, owner_name, values) VALUES
+('a1b00000-0000-4000-8000-000000000094', 'a1b00000-0000-4000-8000-000000000090', 'a1b00000-0000-4000-8000-000000000001', 'Demo Admin',
+$published_review${
+  "a1b00000-0000-4000-8000-000000000091":"Ein Sommer in den Bergen",
+  "a1b00000-0000-4000-8000-000000000092":"Die Szene im Sessellift hat den ganzen Saal zum Lachen gebracht.",
+  "a1b00000-0000-4000-8000-000000000093":true
+}$published_review$::jsonb),
+('a1b00000-0000-4000-8000-000000000095', 'a1b00000-0000-4000-8000-000000000090', 'a1b00000-0000-4000-8000-000000000001', 'Demo Admin',
+$draft_review${
+  "a1b00000-0000-4000-8000-000000000091":"Nachtzug nach Wien",
+  "a1b00000-0000-4000-8000-000000000092":"Der Abschied am Bahnhof wirkt besonders durch die lange Stille.",
+  "a1b00000-0000-4000-8000-000000000093":false
+}$draft_review$::jsonb);
+
 INSERT INTO public.chatbots (id, name, description, organization_id, visibility, roles, config)
 VALUES ('a1b00000-0000-4000-8000-000000000056', 'Filmabend planen', 'Vorschläge lesen und nach Freigabe bearbeiten', 'a1b00000-0000-4000-8000-000000000010', 'public', '{}',
 $film${

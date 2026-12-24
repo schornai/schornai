@@ -141,9 +141,12 @@ export async function buildAccessToken(
   const { groups } = tryGetGroups(samlClaims?.groups);
 
   if (groups && groups.length > 0) {
-    const { data: dbOrganizations } = await supabaseServiceRole
+    const { data: dbOrganizations, error } = await supabaseServiceRole
       .from("organizations")
       .select();
+    // A missing editor mapping can expose a broader user read rule through
+    // auto-join. Never sign a partial set of permissions.
+    if (error) throw new Error("Unable to verify workspace permissions");
 
     for (const organization of dbOrganizations ?? []) {
       const workspace = mapWorkspace(organization);
@@ -171,10 +174,11 @@ export async function buildAccessToken(
 
   // --- Roles in Database ---
 
-  const { data: dbRoles } = await supabaseServiceRole
+  const { data: dbRoles, error: roleError } = await supabaseServiceRole
     .from("user_roles")
     .select()
     .eq("user_id", accessToken.user_id);
+  if (roleError) throw new Error("Unable to verify workspace permissions");
 
   if (dbRoles?.some((role) => role.role === "admin" && !role.organization_id)) {
     return "admin";
@@ -193,10 +197,13 @@ export async function buildAccessToken(
 
   // --- Auto join ---
 
-  const { data: autoJoinOrganizations } = await supabaseServiceRole
-    .from("organizations")
-    .select("*")
-    .eq("auto_join", true);
+  const { data: autoJoinOrganizations, error: membershipError } =
+    await supabaseServiceRole
+      .from("organizations")
+      .select("*")
+      .eq("auto_join", true);
+  if (membershipError)
+    throw new Error("Unable to verify workspace permissions");
 
   for (const autoJoinOrganizationItem of autoJoinOrganizations ?? []) {
     if (!organizationRoleMap.has(autoJoinOrganizationItem.id)) {

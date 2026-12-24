@@ -48,13 +48,14 @@ function setup({
     },
   };
   return {
+    builders,
+    event,
+    getUserById,
     run: () =>
       buildAccessToken(event, {
         supabaseServiceRole: client as unknown as SupabaseClient,
       }),
-    event,
     user,
-    getUserById,
   };
 }
 
@@ -99,6 +100,32 @@ describe("access-token role aggregation", () => {
     } as never);
     await expect(test.run()).rejects.toThrow("Unable to verify SSO identity");
   });
+
+  it.each(["mapping", "role", "auto-join"])(
+    "never signs partial permissions after a failed %s lookup",
+    async (source) => {
+      const { builders, run } = setup({
+        organizations: [
+          { auto_join: true, id: "shared", saml_mapping_editor: "writers" },
+        ],
+        roles: [{ organization_id: "shared", role: "user" }],
+        trusted: { groups: ["writers"] },
+      });
+      const failed = {
+        data: null,
+        error: { message: "private backend error" },
+      };
+      if (source === "mapping")
+        builders.organizations!.select.mockResolvedValueOnce(failed);
+      if (source === "role")
+        builders.user_roles!.eq.mockResolvedValueOnce(failed);
+      if (source === "auto-join")
+        builders.organizations!.eq.mockResolvedValueOnce(failed);
+      await expect(run()).rejects.toThrow(
+        "Unable to verify workspace permissions",
+      );
+    },
+  );
 
   it("honors a database administrator independently of SAML groups", async () => {
     expect(await setup({ sso: false, roles: [{ role: "admin" }] }).run()).toBe(

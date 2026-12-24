@@ -149,7 +149,7 @@ it("saves database events only for a readable table using the caller's client", 
     },
     options,
   );
-  expect(caller.supabase.from).toHaveBeenCalledWith("database_tables");
+  expect(caller.supabase.from).toHaveBeenCalledWith("visible_database_tables");
   expect(caller.q.eq).toHaveBeenCalledWith("id", databaseTrigger.tableId);
   expect(caller.q.eq).toHaveBeenCalledWith(
     "database_id",
@@ -242,6 +242,7 @@ it("verifies the table again before a manual run and never waits on files for a 
   );
   expect(await getAutomationRunReadiness(id, f.options)).toEqual({
     automationId: id,
+    databaseEvent: true,
     ready: true,
   });
   expect(mocks.client).not.toHaveBeenCalled();
@@ -399,7 +400,7 @@ it("wraps fenced begin/completion and never leaks database errors", async () => 
 });
 it("refreshes permissions from trusted app metadata and rejects banned or absent owners", async () => {
   const f = fixture();
-  expect(await getAutomationOwner(id, f.options)).toEqual([]);
+  expect((await getAutomationOwner(id, f.options)).claims).toEqual([]);
   expect(mocks.claims).toHaveBeenCalledWith(
     { user_id: id, claims: { app_metadata: {} } },
     { supabaseServiceRole: f.supabase },
@@ -481,17 +482,17 @@ it("limits fresh administrative and workspace roles before any automated attachm
   const f = fixture();
   mocks.claims.mockResolvedValue("admin");
   expect(
-    await getAutomationOwner(id, { ...f.options, level: "editor" }),
+    (await getAutomationOwner(id, { ...f.options, level: "editor" })).claims,
   ).toEqual([{ organization_id: "workspace", role: "editor" }]);
-  expect(await getAutomationOwner(id, { ...f.options, level: "admin" })).toBe(
-    "admin",
-  );
+  expect(
+    (await getAutomationOwner(id, { ...f.options, level: "admin" })).claims,
+  ).toBe("admin");
   mocks.claims.mockResolvedValue([
     { organization_id: "workspace", role: "workspace-admin" },
     { organization_id: "other", role: "user" },
   ]);
   expect(
-    await getAutomationOwner(id, { ...f.options, level: "editor" }),
+    (await getAutomationOwner(id, { ...f.options, level: "editor" })).claims,
   ).toEqual([
     { organization_id: "workspace", role: "editor" },
     { organization_id: "other", role: "user" },
@@ -565,9 +566,11 @@ it("uses a manual run's narrower ceiling during readiness checks for paused auto
     automationId: id,
     ready: false,
   });
-  expect(mocks.client).toHaveBeenCalledWith(id, [
-    { organization_id: "workspace", role: "editor" },
-  ]);
+  expect(mocks.client).toHaveBeenCalledWith(
+    id,
+    [{ organization_id: "workspace", role: "editor" }],
+    { currentClaims: "admin" },
+  );
 });
 
 it("runs only owned saved definitions and atomically queues an idempotent manual request", async () => {

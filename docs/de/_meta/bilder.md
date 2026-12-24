@@ -8,13 +8,16 @@ meta:
   role_scope: "Dokumentation"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-12-21"
+  last_verified: "2026-12-24"
   source_files:
     [
       "tests/visual/storybook.visual.spec.mjs",
       "tests/visual/playwright.config.mjs",
       "apps/web/.storybook/context-fixtures.ts",
       "apps/web/.storybook/storage-html-preview-fixtures.ts",
+      "apps/web/stories/(main)/app/databases/[databaseId]/DatabaseFilters.stories.tsx",
+      "apps/web/stories/(main)/app/databases/[databaseId]/DatabaseGrid.stories.tsx",
+      "apps/web/stories/(main)/app/databases/[databaseId]/DatabaseView.stories.tsx",
       "apps/web/stories/(main)/app/documents/[documentRepositoryId]/_components/DocumentRepositoryEditorSettingsHtmlPreview.DocumentRepositoryEditorSettingsHtmlPreview.stories.tsx",
       "apps/web/stories/(main)/app/documents/[documentRepositoryId]/files/_components/File.File.stories.tsx",
       "apps/web/stories/_components/StorageHistoryDialog.StorageFileHistory.stories.tsx",
@@ -28,7 +31,7 @@ meta:
 
 Die Abbildungen zeigen die deutsche Oberfläche im hellen Modus mit Beispieldaten aus dem lokalen Storybook. Die Bildausschnitte zeigen die beschriebenen Bedienelemente mit einem kleinen Rand.
 
-Die Datenbankabbildungen einschließlich Zeilenereignissen und XRAG-Ersetzung entstanden am 19. und 20. Dezember 2026 in Chromium unter Linux ARM64. Im selben System entstanden die Aufnahmen der Einstellungen für die HTML-Vorschau, der Dateioptionen und des Papierkorbs am 20. Dezember sowie der HTML-Datei, ihres Quelltexts, der SDK-Freigabe und des SDK-Protokolls am 21. Dezember 2026, jeweils mit zweifacher Pixeldichte. Die Abbildungen zum Versionsverlauf und Versionsvergleich stammen vom 21. Dezember 2026 aus demselben System. Die übrigen schorn.ai-Abbildungen stammen vom 15. Dezember 2026 aus Chromium auf macOS mit zweifacher Pixeldichte.
+Die Aufnahmen der Filmtabelle, der Vorstellungen, des Zeilenzugriffs und des Filterdialogs entstanden am 24. Dezember 2026 in Chromium unter Linux ARM64. Die weiteren Datenbankabbildungen einschließlich Zeilenereignissen und XRAG-Ersetzung stammen vom 19. und 20. Dezember 2026. Im selben System entstanden die Aufnahmen der Einstellungen für die HTML-Vorschau, der Dateioptionen und des Papierkorbs am 20. Dezember sowie der HTML-Datei, ihres Quelltexts, der SDK-Freigabe und des SDK-Protokolls am 21. Dezember 2026, jeweils mit zweifacher Pixeldichte. Die Abbildungen zum Versionsverlauf und Versionsvergleich stammen vom 21. Dezember 2026 aus demselben System. Die übrigen schorn.ai-Abbildungen stammen vom 15. Dezember 2026 aus Chromium auf macOS mit zweifacher Pixeldichte.
 
 Die Aufnahmen der HTML-Vorschau, des Quelltexteditors, des Versionsvergleichs und der SDK-Dialoge verwenden eine Aufgabenliste als Beispieldaten. Die beiden Freigabedialoge zeigen dieselbe Story mit unterschiedlichen Anfragen.
 
@@ -74,7 +77,8 @@ Namen wie „Beispiel“, unbekannte Modelle und Uploadstände stammen aus den T
 | [farbvorschau.png](../assets/farbvorschau.png)                         | `web-settings-settings-theme-themecoloreditor--cobalt`                                             | Kobaltblau mit RGB-Farbwahl und Regler für die Deckkraft.            |
 | [datenbank-agent.png](../assets/datenbank-agent.png)                   | `web-main-agent-agenteditorroledatabasemounts--tables`                                             | Unterschiedliche Berechtigungen pro Tabelle.                         |
 | [datenbank-beginn.png](../assets/datenbank-beginn.png)                 | `web-main-app-databases-databaseid-databasegrid--linked-date`                                      | Verknüpfte Datums- und Uhrzeitspalten.                               |
-| [datenbank-schreibschutz.png](../assets/datenbank-schreibschutz.png)   | `web-main-app-databases-databaseid-databaserowaccess--protect`                                     | Schreibschutz bei unverändertem Lesezugriff.                         |
+| [datenbank-filter.png](../assets/datenbank-filter.png)                 | `web-main-app-databases-databaseid-databasefilters--multiple`                                      | Filter für Dramen oder Abenteuerfilme mit mindestens vier Sternen.   |
+| [datenbank-schreibschutz.png](../assets/datenbank-schreibschutz.png)   | `web-main-app-databases-databaseid-databaserowaccess--custom`                                      | Getrennte Leseregeln und ein Schreibfilter für Teamnotizen.          |
 | [datenbank-tabelle.png](../assets/datenbank-tabelle.png)               | `web-main-app-databases-databaseid-databaseview--default`                                          | Filmtagebuch mit Tabellenreitern und Zeilensperre.                   |
 | [datenbank-zeilenzugriff.png](../assets/datenbank-zeilenzugriff.png)   | `web-main-app-databases-databaseid-databaseview--own-rows-only`                                    | Eingeschränkte Tabelle aus Sicht der Administration.                 |
 | [datenbank-verlauf.png](../assets/datenbank-verlauf.png)               | `web-main-app-databases-databaseid-databasehistory--editor`                                        | Tabellenverlauf mit Bearbeiter:innen, Agent und Rücknahme.           |

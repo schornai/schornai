@@ -3,6 +3,8 @@ insert into auth.users(id,email) values
  ('eca00000-0000-4000-8000-000000000001','database-editor@example.test'),
  ('eca00000-0000-4000-8000-000000000002','database-other@example.test');
 insert into public.organizations(id,name,description) values ('database-test','Test','');
+insert into public.user_roles(user_id,role,organization_id)
+ values ('eca00000-0000-4000-8000-000000000001','user','database-test');
 insert into public.workspace_databases(id,name,organization_id)
  values ('eca00000-0000-4000-8000-000000000010','Test','database-test');
 insert into public.database_tables(id,database_id,name,columns) values

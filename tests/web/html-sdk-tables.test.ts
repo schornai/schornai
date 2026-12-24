@@ -53,8 +53,9 @@ const call = (op: string, input = {}) =>
 function setup(role: "user" | "editor" | "workspace-admin" = "user") {
   const { supabase, builders } = database({
     workspace_databases: { data: [db] },
-    database_tables: { data: [table] },
-    database_rows: {
+    visible_workspace_databases: { data: db },
+    visible_database_tables: { data: [table] },
+    visible_database_rows: {
       data: [
         {
           id: rowId,
@@ -69,10 +70,12 @@ function setup(role: "user" | "editor" | "workspace-admin" = "user") {
       ],
     },
   });
-  builders.workspace_databases!.maybeSingle.mockReturnValue(
-    query({ data: db }),
+  builders.visible_workspace_databases!.maybeSingle.mockReturnValue(
+    query({ data: { ...db, revision: crypto.randomUUID() } }),
   );
-  builders.database_tables!.maybeSingle.mockReturnValue(query({ data: table }));
+  builders.visible_database_tables!.maybeSingle.mockReturnValue(
+    query({ data: table }),
+  );
   io.client.mockResolvedValue(supabase);
   io.service.mockReturnValue({ rpc: io.rpc });
   io.rpc.mockResolvedValue({ data: {} });
@@ -95,24 +98,27 @@ it("returns only the requested page and omits editor metadata and other table ID
     rows: [{ id: rowId, values }],
     nextOffset: 3,
   });
-  expect(db.database_tables!.eq).toHaveBeenCalledWith(
+  expect(db.visible_database_tables!.eq).toHaveBeenCalledWith(
     "database_id",
     databaseId,
   );
-  expect(db.database_tables!.in).toHaveBeenCalledWith("id", [tableId]);
-  expect(db.database_rows!.eq).toHaveBeenCalledWith("table_id", tableId);
-  expect(db.database_rows!.select.mock.calls[0][0]).not.toMatch(
+  expect(db.visible_database_tables!.in).toHaveBeenCalledWith("id", [tableId]);
+  expect(db.visible_database_rows!.eq).toHaveBeenCalledWith(
+    "table_id",
+    tableId,
+  );
+  expect(db.visible_database_rows!.select.mock.calls[0][0]).not.toMatch(
     /owner_id|owner_name/,
   );
-  expect(db.database_rows!.range).toHaveBeenCalledWith(2, 3);
+  expect(db.visible_database_rows!.range).toHaveBeenCalledWith(2, 3);
   await call("table.list");
-  expect(db.database_rows!.range).toHaveBeenLastCalledWith(0, 100);
+  expect(db.visible_database_rows!.range).toHaveBeenLastCalledWith(0, 100);
   await expect(call("table.get", { rowId })).resolves.toEqual({
     id: rowId,
     values,
   });
-  expect(db.database_rows!.eq).toHaveBeenCalledWith("id", rowId);
-  db.database_rows!.throwOnError.mockResolvedValueOnce({ data: [] });
+  expect(db.visible_database_rows!.eq).toHaveBeenCalledWith("id", rowId);
+  db.visible_database_rows!.throwOnError.mockResolvedValueOnce({ data: [] });
   await expect(call("table.get", { rowId })).resolves.toBeNull();
   expect(io.rpc).not.toHaveBeenCalled();
 });
@@ -121,7 +127,7 @@ it.each(["user", "editor"] as const)(
   "reports the %s's private row permissions without loading owner profiles",
   async (role) => {
     const db = setup(role);
-    db.database_tables!.throwOnError.mockResolvedValue({
+    db.visible_database_tables!.throwOnError.mockResolvedValue({
       data: [{ ...table, own_rows_only: true }],
     });
     const row = { id: rowId, values, isMine: true };
@@ -136,8 +142,11 @@ it.each(["user", "editor"] as const)(
       nextOffset: 1,
     });
     expect(await call("table.get", { rowId })).toEqual(row);
-    expect(db.database_rows!.eq).toHaveBeenCalledWith("owner_id", user.id);
-    expect(db.database_rows!.select.mock.calls[0][0]).not.toMatch(
+    expect(db.visible_database_rows!.eq).toHaveBeenCalledWith(
+      "owner_id",
+      user.id,
+    );
+    expect(db.visible_database_rows!.select.mock.calls[0][0]).not.toMatch(
       /owner_id|owner_name/,
     );
     expect(JSON.stringify(page)).not.toContain(user.id);
@@ -156,10 +165,10 @@ it("returns only other owners' display names to the target workspace administrat
     owner_id: otherOwner,
     owner_name: "Ada",
   };
-  db.database_tables!.throwOnError.mockResolvedValue({
+  db.visible_database_tables!.throwOnError.mockResolvedValue({
     data: [{ ...table, own_rows_only: true }],
   });
-  db.database_rows!.throwOnError.mockResolvedValueOnce({
+  db.visible_database_rows!.throwOnError.mockResolvedValueOnce({
     data: [
       { id: rowId, values, owner_id: user.id, owner_name: "private" },
       other,
@@ -179,13 +188,18 @@ it("returns only other owners' display names to the target workspace administrat
       { id: legacyId, values, isMine: false },
     ],
   });
-  expect(db.database_rows!.eq).not.toHaveBeenCalledWith("owner_id", user.id);
-  expect(db.database_rows!.select.mock.calls[0][0]).toContain(
+  expect(db.visible_database_rows!.eq).not.toHaveBeenCalledWith(
+    "owner_id",
+    user.id,
+  );
+  expect(db.visible_database_rows!.select.mock.calls[0][0]).toContain(
     "owner_id,owner_name",
   );
   expect(JSON.stringify(page)).not.toContain(otherOwner);
   expect(JSON.stringify(page)).not.toContain(user.id);
-  db.database_rows!.throwOnError.mockResolvedValueOnce({ data: [other] });
+  db.visible_database_rows!.throwOnError.mockResolvedValueOnce({
+    data: [other],
+  });
   expect(await call("table.get", { rowId: otherId })).toEqual({
     id: otherId,
     values,
@@ -193,7 +207,7 @@ it("returns only other owners' display names to the target workspace administrat
     ownerName: "Ada",
   });
   io.auth.mockResolvedValue({ user, claims: "admin" });
-  db.database_rows!.throwOnError.mockResolvedValueOnce({
+  db.visible_database_rows!.throwOnError.mockResolvedValueOnce({
     data: [{ ...other, owner_name: null }],
   });
   expect(await call("table.get", { rowId: otherId })).toEqual({
@@ -207,7 +221,7 @@ it.each(["user", "editor", "workspace-admin"] as const)(
   "returns accurate access on shared write-protected tables without owner data for %s",
   async (role) => {
     const db = setup(role);
-    db.database_tables!.throwOnError.mockResolvedValue({
+    db.visible_database_tables!.throwOnError.mockResolvedValue({
       data: [{ ...table, editors_read_only: true }],
     });
     expect(await call("table.list", { limit: 1 })).toEqual({
@@ -220,8 +234,11 @@ it.each(["user", "editor", "workspace-admin"] as const)(
       nextOffset: 1,
     });
     expect(await call("table.get", { rowId })).toEqual({ id: rowId, values });
-    expect(db.database_rows!.eq).not.toHaveBeenCalledWith("owner_id", user.id);
-    expect(db.database_rows!.select.mock.calls[0][0]).not.toMatch(
+    expect(db.visible_database_rows!.eq).not.toHaveBeenCalledWith(
+      "owner_id",
+      user.id,
+    );
+    expect(db.visible_database_rows!.select.mock.calls[0][0]).not.toMatch(
       /owner_id|owner_name/,
     );
   },
@@ -234,10 +251,12 @@ it("rechecks write protection at execution while preserving an editor's private 
     own_rows_only: true,
     editors_read_only: true,
   };
-  db.database_tables!.throwOnError.mockResolvedValue({
+  db.visible_database_tables!.throwOnError.mockResolvedValue({
     data: [protectedTable],
   });
-  db.database_tables!.maybeSingle.mockResolvedValue({ data: protectedTable });
+  db.visible_database_tables!.maybeSingle.mockResolvedValue({
+    data: protectedTable,
+  });
   expect(await call("table.list", { limit: 1 })).toEqual({
     canEdit: false,
     canViewAll: false,
@@ -258,14 +277,68 @@ it("rechecks write protection at execution while preserving an editor's private 
   io.auth.mockResolvedValue({ user, claims: "admin" });
   expect(await call("table.delete", { rowId })).toEqual({ id: rowId });
 });
+it("applies the current role filter rather than an implicit owner constraint for SDK reads", async () => {
+  const db = setup("editor");
+  const rowAccess = {
+    userRead: { mode: "none" },
+    editorRead: {
+      mode: "filter",
+      filters: [
+        { columnId: column.id, operator: "equals", value: "Metropolis" },
+      ],
+    },
+    editorWrite: { mode: "own" },
+  };
+  db.visible_database_tables!.throwOnError.mockResolvedValue({
+    data: [{ ...table, row_access: rowAccess }],
+  });
+  const foreign = {
+    id: rowId,
+    values,
+    owner_id: crypto.randomUUID(),
+    owner_name: "private",
+  };
+  db.visible_database_rows!.throwOnError.mockResolvedValue({
+    data: [
+      {
+        id: crypto.randomUUID(),
+        values: { [column.id]: "Other" },
+        owner_id: user.id,
+      },
+      foreign,
+    ],
+  });
+  expect(await call("table.list")).toEqual({
+    canEdit: true,
+    canViewAll: false,
+    editorsReadOnly: false,
+    ownRowsOnly: false,
+    columns: [column, link],
+    rows: [{ id: rowId, values }],
+  });
+  expect(db.visible_database_rows!.eq).not.toHaveBeenCalledWith(
+    "owner_id",
+    user.id,
+  );
+  io.auth.mockResolvedValue({
+    user,
+    claims: [{ organization_id: "a", role: "user" }],
+  });
+  expect(await call("table.list")).toMatchObject({
+    canEdit: false,
+    canViewAll: false,
+    rows: [],
+  });
+  expect(db.visible_database_rows!.select).toHaveBeenCalledTimes(1);
+});
 
 it("checks table membership for reads, and rejects revoked roles", async () => {
   const db = setup();
-  db.database_tables!.throwOnError.mockResolvedValueOnce({ data: [] });
+  db.visible_database_tables!.throwOnError.mockResolvedValueOnce({ data: [] });
   await expect(call("table.list")).rejects.toThrow("TABLE_UNAVAILABLE");
   io.auth.mockResolvedValue({ user, claims: [] });
   await expect(call("table.get", { rowId })).rejects.toThrow("NOT_AUTHORIZED");
-  expect(db.database_rows!.select).not.toHaveBeenCalled();
+  expect(db.visible_database_rows!.select).not.toHaveBeenCalled();
 });
 
 it("rejects write attempts by readers, including administrators of another workspace", async () => {

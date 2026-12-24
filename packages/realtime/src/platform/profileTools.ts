@@ -17,7 +17,7 @@ import { deleteMCPOAuthConnection } from "@schornio/aibox-database/mcp/deleteMCP
 import { createAssetUpload } from "@schornio/aibox-database/storage/createAssetUpload";
 
 const tablePreferenceHint =
-  "For a database table, pass /app/databases/{databaseId}/{tableId} as the preference key id. Never use this key as a URL. For links, use the table's appUrl unchanged.";
+  "For a database table, pass /app/databases/{databaseId}/{tableId} as the preference key id. Never use this key as a URL. For links, use the table's appUrl unchanged. The optional filters array uses the same conditions, joins and parentheses (open/close) as platform_database_rows. Saved filters apply to the grid only.";
 
 export function addProfileTools(
   context: PlatformContext,
@@ -183,7 +183,7 @@ export function addProfileTools(
   );
   add(
     "platform_view_preferences_update",
-    `Save your grouping, sorting and layout. ${tablePreferenceHint} Set columns to an ordered array of {id, hidden, separateTime?}. Unlisted columns appear last and visible. Linked times share their date's cell and visibility by default. Set separateTime to true on a date to display its time independently. Use [] to restore the default columns. Only your view changes.`,
+    `Update your saved view. Omitted settings are preserved. ${tablePreferenceHint} Set filters to [] to clear them. Set columns to an ordered array of {id, hidden, separateTime?}. Unlisted columns appear last and visible. Linked times share their date's cell and visibility by default. Set separateTime to true on a date to display its time independently. Use [] to restore the default columns. Only your view changes.`,
     "user",
     false,
     z.object({

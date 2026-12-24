@@ -2,7 +2,6 @@
 
 import {
   Field,
-  FieldDescription,
   FieldLegend,
   FieldSet,
 } from "@schornio/aibox-package-ui/components/field";
@@ -27,7 +26,6 @@ export function SSOSignIn({
   return (
     <FieldSet className="mx-auto w-full max-w-sm p-3">
       <FieldLegend>{t("header")}</FieldLegend>
-      <FieldDescription>{t("headerSub")}</FieldDescription>
 
       <Field>
         <ButtonAction

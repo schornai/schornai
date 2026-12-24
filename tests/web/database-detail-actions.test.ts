@@ -36,6 +36,8 @@ const io = vi.hoisted(() => ({
   getDatabase: vi.fn(),
   context: vi.fn(),
   claims: vi.fn(),
+  signed: vi.fn(),
+  rpc: vi.fn(),
   preferences: vi.fn(),
 }));
 vi.mock("@schornio/aibox-package-database/database/addTable", () => ({
@@ -76,8 +78,11 @@ vi.mock(
 vi.mock("@schornio/aibox-package-database/database/getDatabase", () => ({
   getDatabase: io.getDatabase,
 }));
+vi.mock("@schornio/aibox-package-database/user/getCurrentUserClaims", () => ({
+  getCurrentUserClaims: io.signed,
+}));
 vi.mock("@/lib/supabase/createSupabaseServerClient", () => ({
-  createSupabaseServerClient: async () => ({}),
+  createSupabaseServerClient: async () => ({ rpc: io.rpc }),
 }));
 vi.mock("@/lib/groupSortView/model", () => ({
   getGroupSortViewPreferences: io.preferences,
@@ -85,8 +90,8 @@ vi.mock("@/lib/groupSortView/model", () => ({
 vi.mock("../../apps/web/app/_models/getDatabaseContext", () => ({
   getDatabaseContext: io.context,
 }));
-vi.mock("../../apps/web/app/_models/getWorkspaceClaims", () => ({
-  getWorkspaceClaims: io.claims,
+vi.mock("@/lib/platformMcp/getAuthorizationUser", () => ({
+  getAuthorizationUser: io.claims,
 }));
 
 const table = { databaseId: journal.id, tableId: films.id };
@@ -103,11 +108,14 @@ const params = Promise.resolve(table);
 beforeEach(() => {
   vi.clearAllMocks();
   io.getDatabase.mockResolvedValue(journal);
+  io.signed.mockResolvedValue("admin");
+  io.rpc.mockResolvedValue({ data: "scope.first" });
   io.context.mockResolvedValue(auth);
   io.saveColumn.mockResolvedValue({ id: columnId });
   io.deleteColumn.mockResolvedValue({ id: columnId });
   io.claims.mockResolvedValue({
-    claims: [{ id: journal.workspaceId, claim: "editor" }],
+    user: { id: auth.userId },
+    claims: [{ organization_id: journal.workspaceId, role: "editor" }],
   });
   vi.mocked(notFound).mockImplementation(() => {
     throw new Error("NOT_FOUND");
@@ -117,20 +125,54 @@ it("loads only an authorized database, falling back to the first table and check
   const searchParams = Promise.resolve({ table: reviews.id });
   expect((await Page({ params, searchParams })).props).toMatchObject({
     tableId: reviews.id,
+    revision: "scope.first",
+    userId: auth.userId,
     canConfigure: false,
     canWrite: true,
   });
   expect(io.preferences).toHaveBeenCalledWith(
     `/app/databases/${journal.id}/${reviews.id}`,
   );
-  io.claims.mockResolvedValueOnce({ claims: [], isAdmin: true });
+  io.claims.mockResolvedValueOnce({
+    claims: "admin",
+    user: { id: auth.userId },
+  });
   expect(
     (await Page({ params, searchParams: Promise.resolve({}) })).props,
   ).toMatchObject({ tableId: films.id, canConfigure: true, canWrite: true });
+  io.claims.mockResolvedValueOnce({
+    claims: "admin",
+    user: { id: auth.userId },
+  });
+  io.signed.mockResolvedValueOnce([
+    { organization_id: journal.workspaceId, role: "editor" },
+  ]);
+  expect((await Page({ params, searchParams })).props.canConfigure).toBe(false);
   io.claims.mockResolvedValueOnce({ claims: [] });
   await expect(Page({ params, searchParams })).rejects.toThrow("NOT_FOUND");
   io.getDatabase.mockRejectedValueOnce(new Error("not available"));
   await expect(Page({ params, searchParams })).rejects.toThrow("NOT_FOUND");
+});
+it("renders an empty filtered table for a user and denies access when the visibility check fails", async () => {
+  const searchParams = Promise.resolve({});
+  const claims = [{ organization_id: journal.workspaceId, role: "user" }];
+  io.claims.mockResolvedValueOnce({ claims, user: { id: auth.userId } });
+  io.signed.mockResolvedValueOnce(claims);
+  io.getDatabase.mockResolvedValueOnce({
+    ...journal,
+    tables: [{ ...films, rows: [] }],
+  });
+  expect((await Page({ params, searchParams })).props).toMatchObject({
+    tableId: films.id,
+    canConfigure: false,
+    canWrite: false,
+    database: { tables: [{ rows: [] }] },
+  });
+  for (const result of [{ data: null }, { error: "unavailable" }]) {
+    io.rpc.mockResolvedValueOnce(result);
+    await expect(Page({ params, searchParams })).rejects.toThrow("NOT_FOUND");
+  }
+  expect(io.getDatabase).toHaveBeenCalledTimes(1);
 });
 it("authorizes structure changes separately from row operations and refreshes the database", async () => {
   io.addTable.mockResolvedValue({ id: reviews.id });
@@ -214,6 +256,41 @@ it("passes just the requested access changes, including explicit false", async (
     expect(revalidatePath).toHaveBeenCalledWith(`/app/databases/${journal.id}`);
   }
 });
+it("validates access filters before creating or changing tables and preserves role boundaries", async () => {
+  const rowAccess = {
+    userRead: { mode: "none" as const },
+    editorRead: { mode: "own" as const },
+    editorWrite: {
+      mode: "filter" as const,
+      filters: [{ columnId: "$owner", operator: "isCurrentUser" as const }],
+    },
+  };
+  const target = { databaseId: table.databaseId, name: "Team", rowAccess };
+  const invalid = {
+    ...rowAccess,
+    editorWrite: { mode: "filter" as const, filters: [] },
+  };
+  expect(
+    (await addTable({ ...target, rowAccess: invalid }))?.validationErrors,
+  ).toBeTruthy();
+  expect(
+    (await setTableRowAccess({ ...table, rowAccess, ownRowsOnly: false }))
+      ?.validationErrors,
+  ).toBeTruthy();
+  expect(io.context).not.toHaveBeenCalled();
+  io.addTable.mockResolvedValueOnce({ id: table.tableId });
+  await addTable(target);
+  expect(io.addTable).toHaveBeenLastCalledWith(target, auth);
+  await setTableRowAccess({ ...table, rowAccess });
+  expect(io.setTableRowAccess).toHaveBeenLastCalledWith(
+    { ...table, rowAccess },
+    auth,
+  );
+  expect(io.context.mock.calls).toEqual([
+    [{ databaseId: table.databaseId }, "workspace"],
+    [{ databaseId: table.databaseId }, "workspace"],
+  ]);
+});
 it("rejects malformed or unauthorized row access changes without touching the table", async () => {
   const invalid = await setTableRowAccess({
     ...table,
@@ -241,6 +318,115 @@ it("renews an existing lease without revalidating the whole page", async () => {
   expect(io.lockRow).toHaveBeenCalledWith({ ...row, lockToken }, auth);
   expect(revalidatePath).not.toHaveBeenCalled();
 });
+const resumeAs = "00000000-0000-4000-8000-000000000005";
+const returningEditor = { ...auth, userId: resumeAs };
+const resume = { ...row, columnId, lockToken, resumeAs };
+it("rechecks the returning editor and renews only the existing lease without refreshing the page", async () => {
+  io.context.mockResolvedValue(returningEditor);
+  io.lockRow.mockResolvedValueOnce({
+    lockToken,
+    values: { [columnId]: "Original", private: "another cell" },
+  });
+  expect((await lockRow(resume))?.data).toStrictEqual({
+    lockToken,
+    value: "Original",
+  });
+  expect(io.context).toHaveBeenCalledWith({ databaseId: journal.id }, "editor");
+  expect(io.lockRow).toHaveBeenCalledExactlyOnceWith(
+    { ...row, lockToken },
+    returningEditor,
+  );
+  expect(revalidatePath).not.toHaveBeenCalled();
+});
+it("reacquires an expired lease for the same editor once and returns only the selected date and time", async () => {
+  const replacement = "00000000-0000-4000-8000-000000000006";
+  const timeColumnId = "00000000-0000-4000-8000-000000000004";
+  io.context.mockResolvedValue(returningEditor);
+  io.lockRow
+    .mockRejectedValueOnce(new Error("DATABASE_ROW_LOCKED"))
+    .mockResolvedValueOnce({
+      lockToken: replacement,
+      values: {
+        [columnId]: "2026-03-30",
+        [timeColumnId]: "12:45",
+        private: "another cell",
+      },
+    });
+  expect((await lockRow({ ...resume, timeColumnId }))?.data).toStrictEqual({
+    lockToken: replacement,
+    value: "2026-03-30",
+    timeValue: "12:45",
+  });
+  expect(io.lockRow.mock.calls).toEqual([
+    [{ ...row, lockToken }, returningEditor],
+    [row, returningEditor],
+  ]);
+  expect(revalidatePath).toHaveBeenCalledExactlyOnceWith(
+    `/app/databases/${journal.id}`,
+  );
+});
+it("rejects malformed, missing or unauthorized resume credentials before touching a lease", async () => {
+  expect(
+    (await lockRow({ ...resume, resumeAs: "invalid" }))?.validationErrors,
+  ).toBeTruthy();
+  expect(io.context).not.toHaveBeenCalled();
+  io.context.mockResolvedValue({ ...auth, userId: crypto.randomUUID() });
+  expect((await lockRow(resume))?.serverError).toBe("INTERNAL_SERVER_ERROR");
+  io.context.mockResolvedValue(returningEditor);
+  expect((await lockRow({ ...row, columnId, resumeAs }))?.serverError).toBe(
+    "INTERNAL_SERVER_ERROR",
+  );
+  io.context.mockRejectedValueOnce(new Error("private authorization detail"));
+  expect((await lockRow(resume))?.serverError).toBe("INTERNAL_SERVER_ERROR");
+  expect(io.lockRow).not.toHaveBeenCalled();
+  expect(revalidatePath).not.toHaveBeenCalled();
+});
+it.each([
+  [
+    "ordinary heartbeat",
+    { ...row, columnId, lockToken },
+    new Error("DATABASE_ROW_LOCKED"),
+  ],
+  ["changed row", resume, new Error("DATABASE_CHANGED")],
+  ["denied write", resume, new Error("NOT_AUTHORIZED")],
+  [
+    "unrelated backend failure",
+    resume,
+    new Error("private DATABASE_ROW_LOCKED detail"),
+  ],
+  ["untyped backend response", resume, { message: "DATABASE_ROW_LOCKED" }],
+] as const)(
+  "never starts another lease after a failed %s",
+  async (_reason, input, error) => {
+    io.context.mockResolvedValue(returningEditor);
+    io.lockRow.mockRejectedValueOnce(error);
+    const result = await lockRow(input);
+    expect(result?.data).toBeUndefined();
+    expect(result?.serverError).toBe("INTERNAL_SERVER_ERROR");
+    expect(io.lockRow).toHaveBeenCalledExactlyOnceWith(
+      { ...row, lockToken },
+      returningEditor,
+    );
+    expect(revalidatePath).not.toHaveBeenCalled();
+  },
+);
+it.each(["DATABASE_ROW_LOCKED", "private holder details"])(
+  "stops after one replacement request and hides the failure (%s)",
+  async (reason) => {
+    io.context.mockResolvedValue(returningEditor);
+    io.lockRow
+      .mockRejectedValueOnce(new Error("DATABASE_ROW_LOCKED"))
+      .mockRejectedValueOnce(new Error(reason));
+    const result = await lockRow(resume);
+    expect(result?.data).toBeUndefined();
+    expect(result?.serverError).toBe("INTERNAL_SERVER_ERROR");
+    expect(io.lockRow.mock.calls).toEqual([
+      [{ ...row, lockToken }, returningEditor],
+      [row, returningEditor],
+    ]);
+    expect(revalidatePath).not.toHaveBeenCalled();
+  },
+);
 it("reports column conflicts while keeping unexpected errors private", async () => {
   const update = {
     ...table,

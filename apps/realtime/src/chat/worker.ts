@@ -7,6 +7,10 @@ import { getDocumentRepositories } from "@schornio/aibox-database/documentReposi
 import { requireStorageAccess } from "@schornio/aibox-database/storage/requireStorageAccess";
 import { storageToAgentPath } from "@schornio/aibox-database/storage/_utils/storageToAgentPath";
 import {
+  type PlatformAccessLevel,
+  requirePlatformAccess,
+} from "@schornio/aibox-database/mcp/platformAccess";
+import {
   ServerBatchRealtimeProvider,
   ServerRealtimeProvider,
 } from "@schornio/aibox-realtime/server/ServerRealtimeProvider";
@@ -29,7 +33,6 @@ import { addChatMessage } from "@schornio/aibox-realtime/documents/chat/addChatM
 import { getChatModel } from "@schornio/aibox-realtime/models/getChatModel";
 import { claimNextChatCurrentMessage } from "@schornio/aibox-realtime/documents/chatCurrentMessage/claimNextChatCurrentMessage";
 import { convertToModelMessages } from "ai";
-import { createClientWithClaims } from "@schornio/aibox-database/auth/createClientWithClaims";
 import { getActivitiesDocumentName } from "@schornio/aibox-realtime/documents/activity/_utils";
 import { getAgentById } from "@schornio/aibox-database/agent/getAgentById";
 import { getAllowedUserIdsByDocumentName } from "@schornio/aibox-realtime/_lib/getAllowedUserIdsByDocumentName";
@@ -39,9 +42,9 @@ import { getChatCurrentMessageDocumentName } from "@schornio/aibox-realtime/docu
 import { getChatDocumentName } from "@schornio/aibox-realtime/documents/chat/_utils";
 import { getChatInteraction } from "@schornio/aibox-realtime/documents/chat/getChatInteraction";
 import { getReasoning } from "../_utils/getReasoning.ts";
-import { getWorkerClaims } from "@schornio/aibox-database/auth/getWorkerClaims";
+import { getWorkerAuthorization } from "@schornio/aibox-database/auth/getWorkerAuthorization";
+import { isDeepStrictEqual } from "node:util";
 import { loadMessageFiles } from "@schornio/aibox-database/chat/loadMessageFiles";
-import { requirePlatformAccess } from "@schornio/aibox-database/mcp/platformAccess";
 import { respondToToolApproval } from "@schornio/aibox-realtime/documents/chat/respondToToolApproval";
 import { selectRole } from "./selectRole.ts";
 import { setChatState } from "@schornio/aibox-realtime/documents/chat/setChatState";
@@ -136,16 +139,27 @@ export async function chatWorker({
         };
         // Check before consuming a draft. Use the same reduced claims for RLS,
         // voice tasks, mounted tools and delegated platform operations.
-        const authorizeInput = async () => {
+        const authorizeInput = async (
+          saved = claimedTask.parameters.userClaims,
+          inherited = claimedTask.parameters.databaseEditorWorkspaces,
+          ceiling?: PlatformAccessLevel,
+        ) => {
           assertGenerationActive();
-          const { userId, userClaims: saved, agentId } = claimedTask.parameters;
+          const { userId, agentId } = claimedTask.parameters;
           if (!allowedUserIds.includes(userId))
             throw new Error("NOT_AUTHORIZED");
           try {
-            const userClaims = await getWorkerClaims(userId, saved, {
+            const {
+              claims: userClaims,
+              createClient,
+              level,
+              databaseEditorWorkspaces,
+            } = await getWorkerAuthorization(userId, saved, {
+              ceiling,
+              databaseEditorWorkspaces: inherited,
               supabaseServiceRole,
             });
-            const supabase = await createClientWithClaims(userId, userClaims);
+            const supabase = await createClient();
             const agent = await getAgentById(agentId, {
               abortSignal,
               supabase,
@@ -156,7 +170,13 @@ export async function chatWorker({
               "user",
               agent.workspaceId,
             );
-            return { agent, supabase, userClaims };
+            return {
+              agent,
+              databaseEditorWorkspaces,
+              level,
+              supabase,
+              userClaims,
+            };
           } catch {
             abortSignal.throwIfAborted();
             throw new Error("NOT_AUTHORIZED");
@@ -263,7 +283,8 @@ export async function chatWorker({
 
         while (claimedCurrentChatMessage) {
           abortSignal.throwIfAborted();
-          const { userClaims, supabase, agent } = access;
+          const { userClaims, supabase, agent, databaseEditorWorkspaces } =
+            access;
           const { content: messageContent } = claimedCurrentChatMessage;
 
           if (messageContent.type === "text") {
@@ -486,6 +507,45 @@ export async function chatWorker({
                 selectedRole,
                 {
                   abortSignal,
+                  authorizeTools: async (ceiling) => {
+                    // A long generation may outlive access to the chat, the
+                    // agent's mounts, or a workspace. Start with this input's
+                    // grants so a later promotion cannot widen the delegation.
+                    const members = await getAllowedUserIdsByDocumentName(
+                      chatDocumentName,
+                      { abortSignal, supabase: supabaseServiceRole },
+                    );
+                    if (!members.includes(claimedTask.parameters.userId))
+                      throw new Error("NOT_AUTHORIZED");
+                    const fresh = await authorizeInput(
+                      userClaims,
+                      databaseEditorWorkspaces,
+                      ceiling,
+                    );
+                    const role = fresh.agent.roles.find(
+                      ({ id }) => id === selectedRole.id,
+                    );
+                    if (
+                      !role ||
+                      fresh.agent.workspaceId !== agent.workspaceId ||
+                      !isDeepStrictEqual(
+                        role.databaseMounts,
+                        selectedRole.databaseMounts,
+                      ) ||
+                      !isDeepStrictEqual(
+                        role.toolPlatformAccess,
+                        selectedRole.toolPlatformAccess,
+                      )
+                    )
+                      throw new Error("NOT_AUTHORIZED");
+                    assertGenerationActive();
+                    return {
+                      claims: fresh.userClaims,
+                      databaseEditorWorkspaces: fresh.databaseEditorWorkspaces,
+                      level: fresh.level,
+                      supabase: fresh.supabase,
+                    };
+                  },
                   serverToken,
                   supabase,
                   supabaseServiceRole,

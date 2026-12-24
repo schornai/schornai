@@ -10,7 +10,9 @@ import {
   requireXRAGArchiveAccess,
   requireImportAccess,
 } from "./requireImportAccess.ts";
+import { getWorkerClaims } from "../auth/getWorkerClaims.ts";
 import { getXRAGClaims } from "./authentication.ts";
+import { requirePlatformAccess } from "../mcp/platformAccess.ts";
 import type { XRAGOptions } from "./authentication.ts";
 import { prepareXRAGTransfer } from "./prepareXRAGTransfer.ts";
 import {
@@ -56,12 +58,25 @@ export async function importXRAGTransfer(
     modelSelections,
     selectedEntries,
   } = importTransferInputSchema.parse(input);
-  const { entries: allArchives } = await prepareXRAGTransfer(source, options);
   const userId = await getXRAGUserId(options);
+  // Use the intersection with live roles for all planning, including the
+  // access level assigned to imported automations. Never widen a tool grant.
+  const claims = await getWorkerClaims(
+    userId,
+    await getXRAGClaims(options),
+    options,
+  );
+  requirePlatformAccess(
+    claims,
+    "admin",
+    target?.newWorkspaceName === undefined ? "workspace" : "admin",
+    target?.workspaceId,
+  );
+  options = { ...options, authenticated: { claims, userId } };
+  const { entries: allArchives } = await prepareXRAGTransfer(source, options);
   const directory = await mkdtemp(join(tmpdir(), "xrag-install-"));
   let reserved = false;
   try {
-    const claims = await getXRAGClaims(options);
     requireXRAGArchiveAccess(
       allArchives.map((a) => a.xrag),
       claims,
@@ -298,11 +313,23 @@ export async function importXRAGTransfer(
                 throw new Error("XRAG_FILE_IMPORT_FAILED");
             }
           }
+          // A prepared plan can contain administrator-level automations or
+          // distribution files. A downgrade must roll it back, never republish
+          // it under a different role. SQL fences changes during the commit.
+          const current = await getWorkerClaims(userId, claims, options);
+          requirePlatformAccess(
+            current,
+            "admin",
+            claims === "admin" ? "admin" : "workspace",
+            target?.workspaceId,
+          );
           signal.throwIfAborted();
           const committed = await supabase.rpc("commit_xrag_import", {
             p_id: id,
             p_token: token,
           });
+          if (committed.error?.message === "NOT_AUTHORIZED")
+            throw new Error("NOT_AUTHORIZED");
           if (committed.error) throw new Error("XRAG_IMPORT_COMMIT_UNCERTAIN");
           return importResultSchema.parse(committed.data);
         },

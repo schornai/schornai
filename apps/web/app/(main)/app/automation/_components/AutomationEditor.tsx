@@ -815,7 +815,6 @@ export function AutomationEditor({
         <ContainerMain>
           <FieldSet disabled={pending}>
             <FieldLegend>{t("labelStartChat")}</FieldLegend>
-            <FieldDescription>{t("descriptionStartChat")}</FieldDescription>
             <FieldGroup>
               <Field
                 data-invalid={hasError("agentId")}

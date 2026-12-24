@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Fähigkeiten",
       "tableColumnNameActions": "Aktionen",
       "emptyTitle": "Keine Dokumentenablagen",
-      "emptyDescription": "Es wurden noch keine Dokumentenablagen angelegt.",
       "labelOtherDocumentRepositories": "Weitere Dokumentenablagen",
       "labelFavorites": "Favoriten",
       "labelNoGroup": "Keine Gruppe",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "Neue Dokumentenablage",
-      "emptyDescription": "Definieren Sie das Verhalten und das Aussehen der Dokumentenablage.",
       "checklistSemanticSearchTitle": "Semantische Suche aktivieren",
-      "checklistSemanticSearchDescription": "Aktivieren Sie die semantische Suche. Dadurch kann sich die Qualität der Suchergebnisse verbessern.",
+      "checklistSemanticSearchDescription": "So finden Sie passende Dokumente auch bei abweichendem Wortlaut.",
       "checklistTranscriberTitle": "Transkriptor auswählen",
-      "checklistTranscriberDescription": "Wählen Sie einen Transkriptor aus, der automatisch alle hochgeladenen Video- und Audiodateien transkribiert.",
+      "checklistTranscriberDescription": "Hochgeladene Audio- und Videodateien werden automatisch transkribiert.",
       "helpTitle": "Hilfe",
       "helpKeywordSearch": "Klassische Schlüsselwort-Suche. Am besten geeignet für Suchen nach Marken-, Personen- und sonstigen Namen.",
-      "helpEmbeddingDescription": "Fügen Sie ein Embedding-Modell hinzu, um die semantische Suche zu aktivieren. Diese findet ähnliche Dokumente aufgrund ihrer Semantik.",
+      "helpEmbeddingDescription": "Wählen Sie für die semantische Suche ein Embedding-Modell aus.",
       "helpTranscriberDescription": "Fügen Sie einen Transkriptor zur Dokumentenablage hinzu und alle Video- und Audiodateien werden nach dem Upload automatisch damit transkribiert."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "Suchindex",
-      "description": "Je nach Suchindex werden unterschiedliche Verfahren eingesetzt, um aufgrund der Suchanfrage die besten Ergebnisse zu liefern.",
       "labelKeyword": "Schlüsselwortsuche",
       "descriptionKeyword": "Wenn nach präzisen Ausdrücken und Sätzen gesucht werden soll. (Namen, Bezeichnungen, etc.)",
       "labelSemantic": "Semantische Suche",
-      "descriptionSemantic": "Wenn die Semantik der Daten im Vordergrund steht und nicht der genaue Wortlaut. (Benötigt ein Embedding-Modell)",
-      "labelEmbeddingModel": "Embedding-Modell",
-      "descriptionEmbeddingModel": "Das Embedding-Modell ist die Basis für die semantische Suche."
+      "descriptionSemantic": "Findet passende Inhalte auch bei abweichendem Wortlaut. Erfordert ein Embedding-Modell.",
+      "labelEmbeddingModel": "Embedding-Modell"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "Kein Transkriptor",
@@ -111,13 +107,11 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "Beschreibung",
-      "description": "Wählen Sie einen passenden Namen für die Dokumentenablage. Darüber hinaus kann auch noch eine kurze Beschreibung dazu gespeichert werden.",
       "labelName": "Name",
-      "labelDescription": "Beschreibung"
+      "labelDescription": "Beschreibung (optional)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "Aussehen",
-      "description": "Bestimmen Sie eine Farbe und ein Icon, welches die Dokumentenablage am besten repräsentiert.",
       "labelIcon": "Icon",
       "labelColor": "Farbe"
     },
@@ -137,7 +131,6 @@
     },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Arbeitsplatz",
-      "description": "Wählen Sie den Arbeitsplatz aus, in dem die Dokumentenablage erstellt werden soll.",
       "labelName": "Arbeitsplatz",
       "labelSelectWorkspace": "Wählen Sie einen Arbeitsplatz."
     },
@@ -159,11 +152,10 @@
   "page": {
     "labelTitle": "Dokumentenablagen",
     "emptyTitle": "Keine Dokumentenablagen",
-    "emptyDescription": "Es wurden noch keine Dokumentenablagen angelegt.",
     "labelNewDocumentRepository": "Neue Dokumentenablage",
     "helpTitle": "Hilfe",
-    "helpSearchDescription": "Sie können nach Dokumentenablagen suchen. In die Suche einbezogen werden, unter anderem, Name und Beschreibung der Dokumentenablage, so wie der Transkriptor der Dokumentenablage.",
-    "helpSortDescription": "Dokumentenablagen können nach Namen sortiert werden. Können in verschiedene Gruppen sortiert werden. Dokumentenablagen können als Kacheln oder als Tabelle angezeigt werden.",
-    "helpTranscriberDescription": "Es können für Dokumentenablagen ein Transkriptor ausgewählt werden. Werden dann Audio- oder Video-Dateien in die Dokumentenablage hochgeladen, werden sie automatisch transkribiert."
+    "helpSearchDescription": "Die Suche berücksichtigt Namen und Beschreibungen.",
+    "helpSortDescription": "Unter „Optionen“ können Sie die Liste nach Namen sortieren, gruppieren und zwischen Kacheln und Tabelle wechseln.",
+    "helpTranscriberDescription": "Mit einem Transkriptor werden hochgeladene Audio- und Videodateien automatisch transkribiert."
   }
 }

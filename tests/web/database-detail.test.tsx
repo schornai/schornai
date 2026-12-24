@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 import { client } from "./client-setup";
-import { EventEmitter } from "node:events";
-import { Doc } from "yjs";
-import type { ReactNode } from "react";
+import {
+  rooms,
+  latestRoom,
+  initialRevision,
+  changedRevision,
+  newAccess,
+} from "./database-revision-room";
 import { beforeEach, afterEach, vi, it, expect } from "vitest";
 import {
   act,
@@ -20,7 +24,6 @@ import type {
   DatabaseColumn,
   CellValue,
 } from "@schornio/aibox-package-database/database/_types";
-import { getDatabaseUpdates } from "@schornio/aibox-realtime/documents/database/_schema";
 import {
   tableDisplay,
   columnLayout,
@@ -41,11 +44,12 @@ import {
   showings,
   journal,
   personalNotes,
+  teamNotes,
   editor,
 } from "../../apps/web/stories/(main)/app/databases/[databaseId]/fixtures";
 
-vi.mock("@/lib/RealtimeRoom", () => ({
-  RealtimeRoom: ({ children }: { children: ReactNode }) => children,
+vi.mock("@/lib/RealtimeRoom", async () => ({
+  RealtimeRoom: (await import("./database-revision-room")).TestRevisionRoom,
 }));
 vi.doUnmock("@schornio/aibox-package-ui/components/markdown-prose");
 vi.doUnmock("@schornio/aibox-package-ui/components/markdown");
@@ -53,18 +57,12 @@ const { DatabaseGrid } =
   await import("../../apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseGrid");
 const { DatabaseView } =
   await import("../../apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseView");
-vi.mock("@hocuspocus/provider-react", () => ({
-  useHocuspocusProvider: () => provider,
-}));
 vi.mock("../../apps/web/app/_models/getDatabaseContext", () => ({
   getDatabaseContext: vi.fn(),
 }));
-const provider = Object.assign(new EventEmitter(), {
-  document: new Doc(),
-  isSynced: true,
-});
 const grid = {
   database: journal,
+  userId: "max",
   table: films,
   canWrite: true,
   canConfigure: true,
@@ -121,12 +119,11 @@ beforeEach(() => {
   client.refresh.mockClear();
   client.push.mockClear();
   client.pending = false;
-  provider.document = new Doc();
 });
 afterEach(() => {
   cleanup();
-  provider.document.destroy();
-  provider.removeAllListeners();
+  rooms.clear();
+  vi.useRealTimers();
 });
 
 it("renders Markdown formatting in cells without requesting images", () => {
@@ -262,13 +259,16 @@ it("renders dates without timezone shifts, links, durations and multi-value grou
       "en",
       ["No", "Yes"],
     ).map((item) => item.label),
-  ).toEqual(["Die Reise zum Mond · first", "Die Reise zum Mond · copy"]);
+  ).toEqual([
+    `Die Reise zum Mond · ${films.rows[0]!.id.slice(0, 8)}`,
+    "Die Reise zum Mond · copy",
+  ]);
   expect(
     linkOptions({ ...films, columns: [], rows: [films.rows[0]!] }, "en", [
       "No",
       "Yes",
     ]),
-  ).toEqual([{ value: "first", label: "first" }]);
+  ).toEqual([{ value: films.rows[0]!.id, label: films.rows[0]!.id }]);
 });
 
 it("keeps daily groups and sorts linked dates by day, then time, including midnight and seconds", () => {
@@ -409,15 +409,575 @@ it("uses the combined header and chronological order when a previously separate 
   expect(titles()).toEqual(["2", "3", "1"]);
 });
 
-it("refreshes on revisions and reconnection, and navigates to the new table after success", async () => {
-  render(<DatabaseView {...grid} />, { wrapper: SidebarProvider });
+it("waits for a private handshake and refreshes only on visible changes", async () => {
+  vi.useFakeTimers();
+  const view = render(<DatabaseView {...grid} revision={initialRevision} />, {
+    wrapper: SidebarProvider,
+  });
+  const room = latestRoom();
+  expect(room.target).toMatchObject({
+    databaseId: journal.id,
+    subscriptionId: expect.any(String),
+  });
+  expect(room.target.tableId).toBeUndefined();
+  expect(room.sendStateless).toHaveBeenCalledExactlyOnceWith("subscribe");
+  expect(screen.queryByRole("table")).toBeNull();
+  room.receive(initialRevision);
+  expect(screen.getByText("Metropolis")).toBeTruthy();
+  await act(() => vi.advanceTimersByTimeAsync(30000));
+  expect(room.sendStateless).toHaveBeenCalledTimes(1);
+  expect(client.execute).not.toHaveBeenCalled();
+  expect(client.refresh).not.toHaveBeenCalled();
+  room.receive(changedRevision);
   expect(client.refresh).toHaveBeenCalledTimes(1);
-  act(() => getDatabaseUpdates(provider.document).set("revision", "updated"));
+  expect(screen.queryByRole("table")).toBeNull();
+  view.rerender(<DatabaseView {...grid} revision={changedRevision} />);
+  expect(screen.getByRole("table")).toBeTruthy();
+  room.receive(changedRevision);
+  expect(client.refresh).toHaveBeenCalledTimes(1);
+  room.receive("unavailable");
+  expect(screen.queryByRole("table")).toBeNull();
+  room.receive("bogus");
+  expect(screen.queryByRole("table")).toBeNull();
+  room.receive(changedRevision);
+  expect(screen.getByRole("table")).toBeTruthy();
+  expect(client.refresh).toHaveBeenCalledTimes(1);
+  room.receive(newAccess);
+  expect(screen.queryByText("Metropolis")).toBeNull();
   expect(client.refresh).toHaveBeenCalledTimes(2);
-  act(() => provider.emit("status", { status: "disconnected" }));
-  expect(screen.getByText("descriptionConnecting")).toBeTruthy();
-  act(() => provider.emit("synced", { state: true }));
-  expect(client.refresh).toHaveBeenCalledTimes(3);
+  expect(rooms.size).toBe(1);
+});
+
+it("keeps an editor draft and lease hidden until the refresh completes", async () => {
+  const view = render(<DatabaseView {...grid} revision={initialRevision} />, {
+    wrapper: SidebarProvider,
+  });
+  const room = latestRoom();
+  room.receive(initialRevision);
+  fireEvent.click(screen.getAllByLabelText("labelEditCell")[0]!);
+  const input = client.execute.mock.lastCall![0];
+  act(() =>
+    client.actionOptionsByAction
+      .get(lockRow)
+      .onSuccess({ input, data: { value: "Title", lockToken: "lease" } }),
+  );
+  const field = await screen.findByDisplayValue("Title");
+  fireEvent.change(field, { target: { value: "Draft title" } });
+  room.receive(changedRevision);
+  expect(screen.queryByRole("table")).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(client.execute).toHaveBeenCalledTimes(1);
+  view.rerender(<DatabaseView {...grid} revision={changedRevision} />);
+  expect(await screen.findByDisplayValue("Draft title")).toBeTruthy();
+  room.receive(newAccess);
+  expect(screen.queryByDisplayValue("Draft title")).toBeNull();
+  expect(client.execute).toHaveBeenLastCalledWith(
+    expect.objectContaining({ lockToken: "lease" }),
+  );
+});
+
+it("blocks the view after disconnect and rejects late responses until a new sync", () => {
+  vi.useFakeTimers();
+  const view = render(<DatabaseView {...grid} revision={initialRevision} />, {
+    wrapper: SidebarProvider,
+  });
+  const room = latestRoom();
+  room.receive(initialRevision);
+  for (const event of ["authenticationFailed", "close", "status"]) {
+    act(() => {
+      room.emit(event, { status: "disconnected" });
+    });
+    room.receive(initialRevision);
+    expect(screen.queryByRole("table")).toBeNull();
+    act(() => {
+      room.emit("synced", { state: true });
+    });
+    expect(screen.queryByRole("table")).toBeNull();
+    room.receive(initialRevision);
+    expect(screen.getByRole("table")).toBeTruthy();
+  }
+  expect(room.sendStateless).toHaveBeenCalledTimes(4);
+  fireEvent(window, new Event("offline"));
+  expect(screen.queryByRole("table")).toBeNull();
+  expect(room.listenerCount("stateless")).toBe(0);
+  fireEvent(window, new Event("online"));
+  room.receive(initialRevision);
+  expect(screen.queryByRole("table")).toBeNull();
+  const fresh = latestRoom();
+  expect(fresh.target.subscriptionId).not.toBe(room.target.subscriptionId);
+  fresh.receive(initialRevision);
+  expect(screen.getByRole("table")).toBeTruthy();
+  expect(client.refresh).not.toHaveBeenCalled();
+  view.unmount();
+  expect(fresh.listenerCount("stateless")).toBe(0);
+});
+
+const interruptions = ["switching tabs", "a lost connection"] as const;
+function expectDraftHidden() {
+  expect(screen.queryByRole("table")).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("textbox")).toBeNull();
+}
+
+function interruptDraft(reason: (typeof interruptions)[number]) {
+  const previous = latestRoom();
+  const subscriptions = previous.sendStateless.mock.calls.length;
+  const calls = client.execute.mock.calls.length;
+  if (reason === "switching tabs") {
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    try {
+      fireEvent(document, new Event("visibilitychange"));
+      expectDraftHidden();
+      hidden.mockReturnValue(false);
+      fireEvent(document, new Event("visibilitychange"));
+      expect(latestRoom().target.subscriptionId).not.toBe(
+        previous.target.subscriptionId,
+      );
+      // A late reply to the old subscription cannot restore a draft.
+      previous.receive(initialRevision);
+      expect(latestRoom().sendStateless).toHaveBeenCalledExactlyOnceWith(
+        "subscribe",
+      );
+    } finally {
+      hidden.mockRestore();
+    }
+  } else {
+    act(() => {
+      previous.isSynced = false;
+      previous.emit("close");
+    });
+    expectDraftHidden();
+    previous.receive(initialRevision);
+    expectDraftHidden();
+    act(() => {
+      previous.isSynced = true;
+      previous.emit("synced", { state: true });
+    });
+    expect(previous.sendStateless).toHaveBeenCalledTimes(subscriptions + 1);
+  }
+  expectDraftHidden();
+  expect(client.execute).toHaveBeenCalledTimes(calls);
+  return latestRoom();
+}
+
+async function editFilmTitle() {
+  fireEvent.click(screen.getAllByLabelText("labelEditCell")[0]!);
+  const input = client.execute.mock.lastCall![0];
+  const data = { value: "Die Reise zum Mond", lockToken: "film-lease" };
+  act(() =>
+    client.actionOptionsByAction.get(lockRow).onSuccess({ input, data }),
+  );
+  fireEvent.change(await screen.findByDisplayValue(data.value), {
+    target: { value: "My private edit" },
+  });
+  return data;
+}
+
+it.each(interruptions)(
+  "restores a cell draft after %s and waits for the existing lease before saving",
+  async (reason) => {
+    render(<DatabaseView {...grid} revision={initialRevision} />, {
+      wrapper: SidebarProvider,
+    });
+    latestRoom().receive(initialRevision);
+    const data = await editFilmTitle();
+    const resumed = interruptDraft(reason);
+    const renewal = Promise.withResolvers<{ data: typeof data }>();
+    client.execute.mockReturnValueOnce(renewal.promise);
+    resumed.receive(initialRevision);
+    const target = {
+      databaseId: journal.id,
+      tableId: films.id,
+      rowId: films.rows[0]!.id,
+      lockToken: data.lockToken,
+    };
+    await waitFor(() =>
+      expect(client.execute).toHaveBeenLastCalledWith({
+        ...target,
+        columnId: "title",
+        resumeAs: grid.userId,
+      }),
+    );
+    const form = within(await screen.findByRole("dialog"));
+    expect(form.getByDisplayValue("My private edit")).toBeTruthy();
+    const save = form.getByText("labelSave").closest("button")!;
+    expect(save.disabled).toBe(true);
+    fireEvent.click(save);
+    expect(client.execute).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      renewal.resolve({ data });
+      await renewal.promise;
+    });
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+    expect(client.execute).toHaveBeenLastCalledWith({
+      ...target,
+      values: { title: "My private edit" },
+    });
+    expect(client.refresh).not.toHaveBeenCalled();
+  },
+);
+
+it.each(interruptions)(
+  "keeps a new row private after %s until the refreshed revision matches",
+  async (reason) => {
+    const view = render(<DatabaseView {...grid} revision={initialRevision} />, {
+      wrapper: SidebarProvider,
+    });
+    latestRoom().receive(initialRevision);
+    fireEvent.click(screen.getByText("labelNewRow"));
+    const form = within(await screen.findByRole("dialog"));
+    fireEvent.change(form.getByLabelText("Titel"), {
+      target: { value: "Private proposal" },
+    });
+    fireEvent.change(form.getByLabelText("Jahr"), {
+      target: { value: "1984" },
+    });
+    const resumed = interruptDraft(reason);
+    resumed.receive(changedRevision);
+    expect(client.refresh).toHaveBeenCalledTimes(1);
+    expectDraftHidden();
+    view.rerender(<DatabaseView {...grid} revision={initialRevision} />);
+    expectDraftHidden();
+    view.rerender(<DatabaseView {...grid} revision={changedRevision} />);
+    const restored = within(await screen.findByRole("dialog"));
+    expect(restored.getByDisplayValue("Private proposal")).toBeTruthy();
+    expect(restored.getByDisplayValue("1984")).toBeTruthy();
+    expect(client.execute).not.toHaveBeenCalled();
+    fireEvent.click(restored.getByText("labelCreate"));
+    expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+      databaseId: journal.id,
+      tableId: films.id,
+      values: { title: "Private proposal", year: 1984 },
+    });
+  },
+);
+
+it.each(["cell", "new row"])(
+  "discards the private %s draft when write access was revoked while away",
+  async (kind) => {
+    const props = { ...grid, canConfigure: false };
+    const view = render(
+      <DatabaseView {...props} revision={initialRevision} />,
+      {
+        wrapper: SidebarProvider,
+      },
+    );
+    latestRoom().receive(initialRevision);
+    if (kind === "cell") await editFilmTitle();
+    else {
+      fireEvent.click(screen.getByText("labelNewRow"));
+      fireEvent.change(await screen.findByLabelText("Titel"), {
+        target: { value: "My private edit" },
+      });
+    }
+    const resumed = interruptDraft(
+      kind === "cell" ? "switching tabs" : "a lost connection",
+    );
+    resumed.receive(newAccess);
+    expectDraftHidden();
+    view.rerender(
+      <DatabaseView {...props} canWrite={false} revision={newAccess} />,
+    );
+    expect(screen.getByRole("table")).toBeTruthy();
+    expect(screen.queryByText("labelNewRow")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByDisplayValue("My private edit")).toBeNull();
+    if (kind === "cell") {
+      expect(client.execute).toHaveBeenCalledTimes(2);
+      expect(client.execute).toHaveBeenLastCalledWith({
+        databaseId: journal.id,
+        tableId: films.id,
+        rowId: films.rows[0]!.id,
+        lockToken: "film-lease",
+      });
+    } else expect(client.execute).not.toHaveBeenCalled();
+    resumed.receive(initialRevision);
+    view.rerender(<DatabaseView {...props} revision={initialRevision} />);
+    expect(screen.getByText("labelNewRow")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  },
+);
+
+it("keeps the draft on a busy row and uses only the replacement lease after retry", async () => {
+  render(<DatabaseView {...grid} revision={initialRevision} />, {
+    wrapper: SidebarProvider,
+  });
+  const room = latestRoom();
+  room.receive(initialRevision);
+  const data = await editFilmTitle();
+  room.receive("unavailable");
+  expectDraftHidden();
+  client.execute.mockResolvedValueOnce({
+    serverError: "INTERNAL_SERVER_ERROR",
+  });
+  room.receive(initialRevision);
+  const retry = await screen.findByText("labelRetry");
+  expect(screen.getByText("errorLease")).toBeTruthy();
+  const save = screen.getByText("labelSave").closest("button")!;
+  expect(save.disabled).toBe(true);
+  fireEvent.submit(save.form!);
+  expect(client.execute).toHaveBeenCalledTimes(2);
+  client.execute.mockResolvedValueOnce({
+    data: { ...data, lockToken: "replacement" },
+  });
+  fireEvent.click(retry);
+  await waitFor(() => expect(save.disabled).toBe(false));
+  expect(screen.queryByText("errorCellConflict")).toBeNull();
+  fireEvent.click(save);
+  expect(client.execute).toHaveBeenCalledTimes(4);
+  expect(client.execute).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      lockToken: "replacement",
+      values: { title: "My private edit" },
+    }),
+  );
+  act(() => client.actionOptionsByAction.get(updateRow).onSuccess());
+  expect(client.execute).toHaveBeenCalledTimes(4);
+});
+
+it("warns before overwriting a concurrent change and resets approval on the next interruption", async () => {
+  render(<DatabaseView {...grid} revision={initialRevision} />, {
+    wrapper: SidebarProvider,
+  });
+  latestRoom().receive(initialRevision);
+  await editFilmTitle();
+  for (const value of ["First change", "Another change"]) {
+    const resumed = interruptDraft("a lost connection");
+    client.execute.mockResolvedValueOnce({ data: { value, lockToken: value } });
+    resumed.receive(initialRevision);
+    expect(await screen.findByText("errorCellConflict")).toBeTruthy();
+    const form = within(screen.getByRole("dialog"));
+    expect(form.getByText(value)).toBeTruthy();
+    expect(form.getByDisplayValue("My private edit")).toBeTruthy();
+    const save = form.getByText("labelSave").closest("button")!;
+    expect(save.disabled).toBe(true);
+    const calls = client.execute.mock.calls.length;
+    fireEvent.submit(save.form!);
+    expect(client.execute).toHaveBeenCalledTimes(calls);
+    fireEvent.click(form.getByText("labelOverwriteCell"));
+    expect(save.disabled).toBe(false);
+  }
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      lockToken: "Another change",
+      values: { title: "My private edit" },
+    }),
+  );
+});
+
+it("checks both date and time after an expired lease even when only the time changed", async () => {
+  render(
+    <DatabaseView
+      {...grid}
+      database={{ ...journal, tables: [showings] }}
+      revision={initialRevision}
+    />,
+    { wrapper: SidebarProvider },
+  );
+  latestRoom().receive(initialRevision);
+  fireEvent.click(screen.getAllByLabelText("labelEditCell")[1]!);
+  const input = client.execute.mock.lastCall![0];
+  const data = {
+    value: "2026-03-30",
+    timeValue: "19:30",
+    lockToken: "evening",
+  };
+  act(() =>
+    client.actionOptionsByAction.get(lockRow).onSuccess({ input, data }),
+  );
+  fireEvent.change(await screen.findByDisplayValue("19:30"), {
+    target: { value: "20:15" },
+  });
+  const resumed = interruptDraft("switching tabs");
+  client.execute.mockResolvedValueOnce({
+    data: { ...data, timeValue: "20:00", lockToken: "new" },
+  });
+  resumed.receive(initialRevision);
+  expect(await screen.findByText("errorCellConflict")).toBeTruthy();
+  expect(client.execute).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      columnId: "day",
+      timeColumnId: "time",
+      lockToken: "evening",
+    }),
+  );
+  expect(screen.getByDisplayValue("20:15")).toBeTruthy();
+  expect(within(screen.getByRole("dialog")).getByText(/20:00/)).toBeTruthy();
+  fireEvent.click(screen.getByText("labelCancel"));
+  expect(client.execute).toHaveBeenLastCalledWith(
+    expect.objectContaining({ lockToken: "new", rowId: "evening" }),
+  );
+});
+
+it("releases a late replacement lock and never restores a draft after explicit denial", async () => {
+  render(<DatabaseView {...grid} revision={initialRevision} />, {
+    wrapper: SidebarProvider,
+  });
+  latestRoom().receive(initialRevision);
+  const data = await editFilmTitle();
+  const resumed = interruptDraft("switching tabs");
+  const pending = Promise.withResolvers<{ data: typeof data }>();
+  client.execute.mockReturnValueOnce(pending.promise);
+  resumed.receive(initialRevision);
+  await waitFor(() => expect(client.execute).toHaveBeenCalledTimes(2));
+  resumed.receive("denied");
+  expectDraftHidden();
+  await act(async () => {
+    pending.resolve({ data: { ...data, lockToken: "late" } });
+    await pending.promise;
+  });
+  expect(client.execute).toHaveBeenLastCalledWith({
+    databaseId: journal.id,
+    tableId: films.id,
+    rowId: films.rows[0]!.id,
+    lockToken: "late",
+  });
+  resumed.receive(initialRevision);
+  expect(screen.getByRole("table")).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("preserves an unsaved table form through an interruption and removes it on failed authentication", async () => {
+  render(<DatabaseView {...grid} revision={initialRevision} />, {
+    wrapper: SidebarProvider,
+  });
+  latestRoom().receive(initialRevision);
+  fireEvent.click(screen.getByLabelText("labelNewTable"));
+  fireEvent.change(await screen.findByLabelText("labelName"), {
+    target: { value: "Unpublished table" },
+  });
+  const room = interruptDraft("switching tabs");
+  room.receive(initialRevision);
+  expect(await screen.findByDisplayValue("Unpublished table")).toBeTruthy();
+  act(() => {
+    room.emit("authenticationFailed");
+  });
+  expectDraftHidden();
+  act(() => {
+    room.emit("synced", { state: true });
+  });
+  room.receive(initialRevision);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(client.execute).not.toHaveBeenCalled();
+});
+
+it.each(["cell", "new row"])(
+  "keeps a %s draft for copying without writing into a changed column",
+  async (kind) => {
+    const view = render(<DatabaseView {...grid} revision={initialRevision} />, {
+      wrapper: SidebarProvider,
+    });
+    latestRoom().receive(initialRevision);
+    if (kind === "cell") await editFilmTitle();
+    else {
+      fireEvent.click(screen.getByText("labelNewRow"));
+      fireEvent.change(await screen.findByLabelText("Titel"), {
+        target: { value: "My private edit" },
+      });
+    }
+    const before = client.execute.mock.calls.length;
+    interruptDraft("switching tabs").receive(changedRevision);
+    const database = {
+      ...journal,
+      tables: [{ ...films, columns: films.columns.slice(1) }],
+    };
+    view.rerender(
+      <DatabaseView {...grid} database={database} revision={changedRevision} />,
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByDisplayValue("My private edit")).toBeTruthy();
+    expect(
+      dialog.getByText(
+        kind === "cell" ? "errorCellColumnChanged" : "errorRowColumnChanged",
+      ),
+    ).toBeTruthy();
+    const save = dialog
+      .getByText(kind === "cell" ? "labelSave" : "labelCreate")
+      .closest("button")!;
+    expect(save.disabled).toBe(true);
+    fireEvent.submit(save.form!);
+    expect(client.execute).toHaveBeenCalledTimes(before);
+  },
+);
+
+it("discards a draft before re-locking if a refreshed row no longer passes its write filter", async () => {
+  const props = { ...grid, canConfigure: false };
+  const view = render(<DatabaseView {...props} revision={initialRevision} />, {
+    wrapper: SidebarProvider,
+  });
+  latestRoom().receive(initialRevision);
+  await editFilmTitle();
+  interruptDraft("a lost connection").receive(changedRevision);
+  const database = {
+    ...journal,
+    tables: [
+      {
+        ...films,
+        rows: films.rows.map((row) => ({ ...row, canWrite: false })),
+      },
+    ],
+  };
+  view.rerender(
+    <DatabaseView {...props} database={database} revision={changedRevision} />,
+  );
+  expect(screen.getByRole("table")).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(client.execute).toHaveBeenCalledTimes(2);
+  expect(client.execute).toHaveBeenLastCalledWith({
+    databaseId: journal.id,
+    tableId: films.id,
+    rowId: films.rows[0]!.id,
+    lockToken: "film-lease",
+  });
+});
+
+it("checks a resumed tab, rejects a stalled handshake and catches changes during initial loading", async () => {
+  vi.useFakeTimers();
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  try {
+    const view = render(<DatabaseView {...grid} revision={initialRevision} />, {
+      wrapper: SidebarProvider,
+    });
+    expect(rooms.size).toBe(0);
+    expect(screen.queryByRole("table")).toBeNull();
+    hidden.mockReturnValue(false);
+    fireEvent(document, new Event("visibilitychange"));
+    const room = latestRoom();
+    expect(room.sendStateless).toHaveBeenCalledExactlyOnceWith("subscribe");
+    await act(() => vi.advanceTimersByTimeAsync(20000));
+    room.receive(initialRevision);
+    expect(screen.queryByRole("table")).toBeNull();
+    fireEvent(window, new Event("pagehide"));
+    fireEvent(window, new Event("pageshow"));
+    latestRoom().receive(changedRevision);
+    expect(client.refresh).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByText("Metropolis")).toBeNull();
+    view.rerender(<DatabaseView {...grid} revision={changedRevision} />);
+    expect(screen.getByRole("table")).toBeTruthy();
+  } finally {
+    hidden.mockRestore();
+  }
+});
+
+it("refreshes once when a visible lease expires without polling the database", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2030-01-02T09:59:58Z"));
+  render(<DatabaseView {...grid} revision={initialRevision} />, {
+    wrapper: SidebarProvider,
+  });
+  latestRoom().receive(initialRevision);
+  await act(() => vi.advanceTimersByTimeAsync(2499));
+  expect(client.refresh).not.toHaveBeenCalled();
+  await act(() => vi.advanceTimersByTimeAsync(30000));
+  expect(client.refresh).toHaveBeenCalledTimes(1);
+  expect(latestRoom().sendStateless).toHaveBeenCalledTimes(1);
+});
+
+it("navigates to the new table after success", async () => {
+  render(<DatabaseView {...grid} />, { wrapper: SidebarProvider });
   fireEvent.click(screen.getByLabelText("labelNewTable"));
   const dialog = within(await screen.findByRole("dialog"));
   fireEvent.change(dialog.getByLabelText("labelName"), {
@@ -427,8 +987,11 @@ it("refreshes on revisions and reconnection, and navigates to the new table afte
   expect(client.execute).toHaveBeenCalledWith({
     databaseId: journal.id,
     name: "Second",
-    editorsReadOnly: false,
-    ownRowsOnly: false,
+    rowAccess: {
+      userRead: { mode: "all" },
+      editorRead: { mode: "all" },
+      editorWrite: { mode: "all" },
+    },
   });
   act(() =>
     client.actionOptionsByAction
@@ -440,6 +1003,19 @@ it("refreshes on revisions and reconnection, and navigates to the new table afte
   );
 });
 
+async function chooseAccess(
+  user: ReturnType<typeof userEvent.setup>,
+  field: string,
+  mode: string,
+) {
+  await user.click(
+    screen.getByRole("combobox", { name: "accessRules." + field }),
+  );
+  await user.click(
+    await screen.findByRole("option", { name: "accessModes." + mode }),
+  );
+}
+
 it("creates a restricted table and preserves the draft after an error", async () => {
   const user = userEvent.setup();
   const result = render(<DatabaseView {...grid} />, {
@@ -447,27 +1023,27 @@ it("creates a restricted table and preserves the draft after an error", async ()
   });
   await user.click(screen.getByLabelText("labelNewTable"));
   const dialog = within(await screen.findByRole("dialog"));
-  const toggle = dialog.getByRole("switch", { name: "labelOwnRowsOnly" });
-  const readOnly = dialog.getByRole("switch", { name: "labelEditorsReadOnly" });
   const name = dialog.getByLabelText("labelName");
-  expect(toggle.getAttribute("aria-checked")).toBe("false");
-  expect(readOnly.getAttribute("aria-checked")).toBe("false");
+  expect(dialog.getAllByText("accessModes.all")).toHaveLength(3);
   await user.type(name, "Personal notes");
-  await user.click(readOnly);
-  await user.click(toggle);
+  await chooseAccess(user, "editorWrite", "none");
+  await chooseAccess(user, "userRead", "own");
   await user.click(dialog.getByText("labelCreate"));
   expect(client.execute).toHaveBeenCalledExactlyOnceWith({
     databaseId: journal.id,
     name: "Personal notes",
-    editorsReadOnly: true,
-    ownRowsOnly: true,
+    rowAccess: {
+      userRead: { mode: "own" },
+      editorRead: { mode: "all" },
+      editorWrite: { mode: "none" },
+    },
   });
   client.actionErrored = true;
   result.rerender(<DatabaseView {...grid} />);
   expect(dialog.getByText("errorTable")).toBeTruthy();
   expect((name as HTMLInputElement).value).toBe("Personal notes");
-  expect(toggle.getAttribute("aria-checked")).toBe("true");
-  expect(readOnly.getAttribute("aria-checked")).toBe("true");
+  expect(dialog.getByText("accessModes.own")).toBeTruthy();
+  expect(dialog.getByText("accessModes.none")).toBeTruthy();
   expect(client.push).not.toHaveBeenCalled();
 });
 
@@ -555,6 +1131,7 @@ it.each([false, true])(
       ],
     };
     const props = {
+      userId: "max",
       database: { ...journal, tables: [table] },
       canWrite: true,
       canConfigure: false,
@@ -614,16 +1191,18 @@ it.each([false, true])(
     const save = dialog.getByRole("button", { name: "labelSave" });
     await user.click(save);
     expect(client.execute).not.toHaveBeenCalled();
-    await user.click(
-      dialog.getByRole("switch", { name: "labelEditorsReadOnly" }),
-    );
+    await chooseAccess(user, "editorWrite", "none");
     expect(dialog.queryByRole("checkbox")).toBeNull();
-    expect(dialog.getByText("descriptionEditorsReadOnly")).toBeTruthy();
+    expect(dialog.getByText("descriptionAccessRules")).toBeTruthy();
     await user.click(save);
     expect(client.execute).toHaveBeenCalledExactlyOnceWith({
       databaseId: journal.id,
       tableId: table.id,
-      editorsReadOnly: true,
+      rowAccess: {
+        userRead: { mode: ownRowsOnly ? "own" : "all" },
+        editorRead: { mode: ownRowsOnly ? "own" : "all" },
+        editorWrite: { mode: "none" },
+      },
     });
   },
 );
@@ -639,9 +1218,7 @@ it("requires both confirmations when granting editors write access and opening o
   await user.click(screen.getByText("labelRowAccess"));
   const dialog = within(await screen.findByRole("dialog"));
   const save = dialog.getByRole("button", { name: "labelSave" });
-  await user.click(
-    dialog.getByRole("switch", { name: "labelEditorsReadOnly" }),
-  );
+  await chooseAccess(user, "editorWrite", "all");
   const confirmWrites = dialog.getByRole("checkbox", {
     name: "labelConfirmWrites",
   });
@@ -649,7 +1226,7 @@ it("requires both confirmations when granting editors write access and opening o
   expect(client.execute).not.toHaveBeenCalled();
   await user.click(confirmWrites);
   expect((save as HTMLButtonElement).disabled).toBe(false);
-  await user.click(dialog.getByRole("switch", { name: "labelOwnRowsOnly" }));
+  await chooseAccess(user, "editorRead", "all");
   expect(confirmWrites.getAttribute("aria-checked")).toBe("false");
   await user.click(
     dialog.getByRole("checkbox", { name: "labelConfirmVisibility" }),
@@ -661,8 +1238,11 @@ it("requires both confirmations when granting editors write access and opening o
   expect(client.execute).toHaveBeenCalledExactlyOnceWith({
     databaseId: journal.id,
     tableId: personalNotes.id,
-    editorsReadOnly: false,
-    ownRowsOnly: false,
+    rowAccess: {
+      userRead: { mode: "own" },
+      editorRead: { mode: "all" },
+      editorWrite: { mode: "all" },
+    },
   });
 });
 
@@ -673,7 +1253,7 @@ it("requires a fresh confirmation for sharing and never sends the owner field", 
   const open = async () => {
     await user.click(screen.getByRole("button", { name: "labelRowAccess" }));
     const dialog = within(await screen.findByRole("dialog"));
-    await user.click(dialog.getByRole("switch", { name: "labelOwnRowsOnly" }));
+    await chooseAccess(user, "userRead", "all");
     return dialog;
   };
   const first = await open();
@@ -690,7 +1270,11 @@ it("requires a fresh confirmation for sharing and never sends the owner field", 
   expect(client.execute).toHaveBeenCalledExactlyOnceWith({
     databaseId: journal.id,
     tableId: personalNotes.id,
-    ownRowsOnly: false,
+    rowAccess: {
+      userRead: { mode: "all" },
+      editorRead: { mode: "own" },
+      editorWrite: { mode: "all" },
+    },
   });
   client.pending = true;
   result.rerender(<DatabaseGrid {...props} />);
@@ -716,14 +1300,18 @@ it("confirms the restriction for the selected table and closes stale prompts aft
   });
   await user.click(screen.getByText("labelRowAccess"));
   const dialog = within(await screen.findByRole("dialog"));
-  await user.click(dialog.getByRole("switch", { name: "labelOwnRowsOnly" }));
+  await chooseAccess(user, "editorRead", "own");
   expect(dialog.getByText("descriptionExistingRows")).toBeTruthy();
   expect(client.execute).not.toHaveBeenCalled();
   await user.click(dialog.getByText("labelSave"));
   expect(client.execute).toHaveBeenCalledExactlyOnceWith({
     databaseId: journal.id,
     tableId: reviews.id,
-    ownRowsOnly: true,
+    rowAccess: {
+      userRead: { mode: "all" },
+      editorRead: { mode: "own" },
+      editorWrite: { mode: "all" },
+    },
   });
   result.rerender(
     <DatabaseView
@@ -760,7 +1348,12 @@ it("renders each selected group and omits write actions for readers", () => {
     />,
   );
   expect(screen.getAllByText("Die Reise zum Mond")).toHaveLength(2);
-  expect(screen.getByText("labelEmpty")).toBeTruthy();
+  const width = films.columns.length + 1;
+  expect(screen.getAllByRole("columnheader")).toHaveLength(width);
+  expect(screen.getByText("Der General").closest("tr")!.cells).toHaveLength(
+    width,
+  );
+  expect(screen.getByText("labelEmpty").closest("td")?.colSpan).toBe(width);
   expect(screen.queryByLabelText("labelNewColumn")).toBeNull();
   expect(screen.queryByLabelText("labelEditCell")).toBeNull();
   expect(screen.queryByText("labelNewRow")).toBeNull();
@@ -772,6 +1365,87 @@ it("renders each selected group and omits write actions for readers", () => {
   expect(screen.getAllByLabelText("labelEditCell")).toHaveLength(
     reviews.columns.length,
   );
+});
+
+it("keeps mixed rows aligned and hides the action column when the filter leaves only read-only rows", () => {
+  const props = { ...grid, table: teamNotes, canConfigure: false };
+  const { rerender } = render(<DatabaseGrid {...props} />);
+  const width = teamNotes.columns.length + 2; // Row number and owner
+  const cells = (topic: string) => screen.getByText(topic).closest("tr")!.cells;
+  expect(screen.getAllByRole("columnheader")).toHaveLength(width + 1);
+  expect(cells("Planung")).toHaveLength(width + 1);
+  expect(
+    within(cells("Planung")[width]!).getByLabelText("labelDeleteRow"),
+  ).toBeTruthy();
+  expect(cells("Archiv")).toHaveLength(width + 1);
+  expect(cells("Archiv")[width]!.childElementCount).toBe(0);
+
+  rerender(
+    <DatabaseGrid
+      {...props}
+      preferences={{
+        filters: [{ columnId: "topic", operator: "equals", value: "Archiv" }],
+      }}
+    />,
+  );
+  expect(screen.queryByText("Planung")).toBeNull();
+  expect(screen.queryByLabelText("labelDeleteRow")).toBeNull();
+  expect(screen.getAllByRole("columnheader")).toHaveLength(width);
+  expect(cells("Archiv")).toHaveLength(width);
+  expect(screen.getByText("labelNewRow").closest("td")?.colSpan).toBe(width);
+});
+
+it("requires a server write grant per row when rule values are private", () => {
+  const table = {
+    ...teamNotes,
+    rowAccess: undefined,
+    accessModes: {
+      userRead: "filter",
+      editorRead: "filter",
+      editorWrite: "filter",
+      showOwner: true,
+    } as const,
+    rows: teamNotes.rows.map((row, i) => ({
+      ...row,
+      canWrite: i === 0 ? undefined : i === 1,
+    })),
+  };
+  const props = { ...grid, table, canConfigure: false };
+  const { rerender } = render(<DatabaseGrid {...props} />);
+  expect(screen.getByText("labelReadRules")).toBeTruthy();
+  expect(screen.getByText("labelWriteRules")).toBeTruthy();
+  expect(screen.getAllByLabelText("labelDeleteRow")).toHaveLength(1);
+  expect(screen.getAllByLabelText("labelEditCell")).toHaveLength(
+    table.columns.length,
+  );
+  rerender(<DatabaseGrid {...props} canWrite={false} />);
+  expect(screen.queryByLabelText("labelDeleteRow")).toBeNull();
+  expect(screen.queryByLabelText("labelEditCell")).toBeNull();
+});
+
+it("restores the action column when the last visible row is unlocked", () => {
+  const props = { ...grid, canConfigure: false };
+  const rows = films.rows.filter((row) => row.lock);
+  const { rerender } = render(
+    <DatabaseGrid {...props} table={{ ...films, rows }} />,
+  );
+  expect(screen.getAllByRole("columnheader")).toHaveLength(
+    films.columns.length + 1,
+  );
+  expect(screen.queryByLabelText("labelDeleteRow")).toBeNull();
+  rerender(
+    <DatabaseGrid
+      {...props}
+      table={{
+        ...films,
+        rows: rows.map((row) => ({ ...row, lock: undefined })),
+      }}
+    />,
+  );
+  expect(screen.getAllByRole("columnheader")).toHaveLength(
+    films.columns.length + 2,
+  );
+  expect(screen.getByLabelText("labelDeleteRow")).toBeTruthy();
 });
 
 it("sorts and groups by selected columns with table-specific preferences", async () => {
@@ -837,6 +1511,262 @@ it("lets readers clear active sorting and grouping from a header without editing
   );
 });
 
+it("lets readers filter from a header, combine conditions, save their view and clear it", async () => {
+  const user = userEvent.setup();
+  const props = { ...grid, canConfigure: false, canWrite: false };
+  const { rerender } = render(<DatabaseGrid {...props} />);
+  await user.click(screen.getByRole("button", { name: "Jahr" }));
+  await user.click(await screen.findByText("labelFilterColumn"));
+  const dialog = within(await screen.findByRole("dialog"));
+  const choose = async (label: string, value: string) => {
+    await user.click(dialog.getAllByRole("combobox", { name: label }).at(-1)!);
+    await user.click(await screen.findByRole("option", { name: value }));
+  };
+  expect(dialog.getByText("Jahr")).toBeTruthy();
+  expect((dialog.getByText("labelApply") as HTMLButtonElement).disabled).toBe(
+    true,
+  );
+  await choose("labelCondition", "filterOperators.gte");
+  await user.type(dialog.getByRole("spinbutton"), "1926");
+  await user.click(dialog.getByText("labelAddCondition"));
+  await choose("labelColumn", "Genre");
+  await choose("labelValue", "Komödie");
+  await user.click(dialog.getByText("labelApply"));
+  expect(screen.queryByText("Metropolis")).toBeNull();
+  expect(
+    screen.getByText("Der General").closest("tr")!.children[0]!.textContent,
+  ).toBe("3");
+  expect(screen.getByText("labelFilteredRows")).toBeTruthy();
+  expect(client.execute).not.toHaveBeenCalled();
+  await user.click(screen.getByText("labelSaveView"));
+  const preferences = client.execute.mock.calls[0]![0].preferences;
+  expect(preferences.filters).toEqual([
+    { columnId: "year", operator: "gte", value: 1926 },
+    { columnId: "genre", operator: "equals", value: "Komödie" },
+  ]);
+  expect(preferences.columns).toEqual(columnLayout(films.columns));
+  rerender(<DatabaseGrid {...props} preferences={preferences} />);
+  expect(screen.queryByText("labelSaveView")).toBeNull();
+  await user.click(screen.getByText("labelFilter"));
+  await user.click(screen.getAllByLabelText("labelRemoveCondition")[1]!);
+  await user.click(screen.getByText("labelCancel"));
+  expect(screen.queryByText("Metropolis")).toBeNull();
+  await user.click(screen.getByText("labelFilter"));
+  await user.click(screen.getByText("labelClearFilters"));
+  await user.click(screen.getByText("labelApply"));
+  expect(screen.getByText("Metropolis")).toBeTruthy();
+  await user.click(screen.getByText("labelSaveView"));
+  expect(client.execute.mock.lastCall![0].preferences.filters).toEqual([]);
+  await user.click(screen.getByText("labelReset"));
+  expect(screen.queryByText("Metropolis")).toBeNull();
+});
+
+it("saves changes to joins and parentheses separately and keeps the original precedence on reset", async () => {
+  const user = userEvent.setup();
+  const filters = [
+    { columnId: "seen", operator: "equals" as const, value: true },
+    { columnId: "genre", operator: "equals" as const, value: "Drama" },
+    { columnId: "genre", operator: "equals" as const, value: "Komödie" },
+    { columnId: "year", operator: "gte" as const, value: 1926 },
+  ];
+  const { rerender } = render(
+    <DatabaseGrid {...grid} preferences={{ filters }} />,
+  );
+  const choose = async (label: string, value: string, index = 0) => {
+    await user.click(screen.getAllByRole("combobox", { name: label })[index]!);
+    await user.click(await screen.findByRole("option", { name: value }));
+  };
+  expect(screen.getByText("descriptionNoMatches")).toBeTruthy();
+  await user.click(screen.getByText("labelFilter"));
+  await choose("labelJoin", "labelOr", 1);
+  expect(screen.getByRole("status").textContent).toBe(
+    "1 labelAnd 2 labelOr 3 labelAnd 4",
+  );
+  await user.click(screen.getByText("labelApply"));
+  expect(screen.getByText("Metropolis")).toBeTruthy();
+  expect(screen.getByText("Der General")).toBeTruthy();
+  await user.click(screen.getByText("labelSaveView"));
+  const saved = client.execute.mock.lastCall![0].preferences;
+  expect(saved.filters[2].join).toBe("or");
+  rerender(<DatabaseGrid {...grid} preferences={saved} />);
+  expect(screen.queryByText("labelSaveView")).toBeNull();
+  await user.click(screen.getByText("labelFilter"));
+  await user.click(screen.getByText("labelParentheses"));
+  await choose("labelFromCondition", "2 · Genre");
+  await choose("labelToCondition", "3 · Genre");
+  await user.click(screen.getByText("labelAddGroup"));
+  expect(screen.getByRole("status").textContent).toBe(
+    "1 labelAnd (2 labelOr 3) labelAnd 4",
+  );
+  await user.click(screen.getByText("labelApply"));
+  expect(screen.getByText("Metropolis")).toBeTruthy();
+  expect(screen.queryByText("Der General")).toBeNull();
+  await user.click(screen.getByText("labelSaveView"));
+  const grouped = client.execute.mock.lastCall![0].preferences;
+  expect(grouped.filters).toEqual([
+    filters[0],
+    { ...filters[1], open: 1 },
+    { ...filters[2], close: 1, join: "or" },
+    filters[3],
+  ]);
+  await user.click(screen.getByText("labelReset"));
+  expect(screen.getByText("Der General")).toBeTruthy();
+  rerender(<DatabaseGrid {...grid} preferences={grouped} />);
+  expect(screen.queryByText("Der General")).toBeNull();
+
+  await user.click(screen.getByText("labelFilter"));
+  await user.click(screen.getByText("labelParentheses"));
+  await user.click(screen.getByLabelText("labelRemoveGroup"));
+  await user.click(screen.getByText("labelApply"));
+  expect(screen.getByText("Der General")).toBeTruthy();
+});
+
+it("nests only compatible ranges and retains their joins when editing or removing fields", async () => {
+  const user = userEvent.setup();
+  const filters = [
+    { columnId: "title", operator: "isNotEmpty" as const },
+    { columnId: "genre", operator: "isNotEmpty" as const, open: 1 },
+    {
+      columnId: "rating",
+      operator: "isEmpty" as const,
+      close: 1,
+      join: "or" as const,
+    },
+    { columnId: "year", operator: "isNotEmpty" as const },
+  ];
+  render(<DatabaseGrid {...grid} preferences={{ filters }} />);
+  await user.click(screen.getByText("labelFilter"));
+  await user.click(screen.getByText("labelParentheses"));
+  await user.click(screen.getByRole("combobox", { name: "labelToCondition" }));
+  expect(screen.queryByRole("option", { name: "2 · Genre" })).toBeNull();
+  await user.click(
+    await screen.findByRole("option", { name: "3 · Bewertung" }),
+  );
+  await user.click(screen.getByText("labelAddGroup"));
+  await user.click(
+    screen.getAllByRole("combobox", { name: "labelColumn" })[2]!,
+  );
+  await user.click(await screen.findByRole("option", { name: "Gesehen" }));
+  await user.click(
+    screen.getAllByRole("combobox", { name: "labelCondition" })[2]!,
+  );
+  await user.click(
+    await screen.findByRole("option", { name: "filterOperators.isEmpty" }),
+  );
+  expect(screen.getByRole("status").textContent).toBe(
+    "(1 labelAnd (2 labelOr 3)) labelAnd 4",
+  );
+  await user.click(screen.getAllByLabelText("labelRemoveCondition")[1]!);
+  expect(screen.getByRole("status").textContent).toBe(
+    "(1 labelAnd 2) labelAnd 3",
+  );
+  await user.click(screen.getByText("labelApply"));
+  expect(screen.getByText("Sonnenaufgang")).toBeTruthy();
+  expect(screen.queryByText("Metropolis")).toBeNull();
+});
+
+it("keeps an empty filter result distinct from an empty table and restores the original rows", async () => {
+  const user = userEvent.setup();
+  render(<DatabaseGrid {...grid} />);
+  await user.click(screen.getByText("labelFilter"));
+  const dialog = within(await screen.findByRole("dialog"));
+  await user.type(dialog.getByRole("textbox"), "atlantis");
+  await user.click(dialog.getByText("labelApply"));
+  expect(screen.getByText("descriptionNoMatches")).toBeTruthy();
+  expect(screen.queryByText("descriptionFirstRow")).toBeNull();
+  expect(screen.queryByLabelText("labelDeleteRow")).toBeNull();
+  await user.click(screen.getByText("labelShowAllRows"));
+  expect(screen.getByText("Metropolis")).toBeTruthy();
+  expect(screen.queryByText("labelSaveView")).toBeNull();
+});
+
+it("keeps a negative checkbox answer separate from a missing value and rechecks edited rows", async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(<DatabaseGrid {...grid} />);
+  await user.click(screen.getByText("Gesehen"));
+  await user.click(await screen.findByText("labelFilterColumn"));
+  const dialog = within(await screen.findByRole("dialog"));
+  await user.click(dialog.getByRole("combobox", { name: "labelValue" }));
+  await user.click(await screen.findByRole("option", { name: "labelNo" }));
+  await user.click(dialog.getByText("labelApply"));
+  expect(screen.getByText("Der General")).toBeTruthy();
+  expect(screen.queryByText("Sonnenaufgang")).toBeNull();
+  const rows = films.rows.map((row) => ({
+    ...row,
+    values: { ...row.values, seen: true },
+  }));
+  rerender(<DatabaseGrid {...grid} table={{ ...films, rows }} />);
+  expect(screen.getByText("descriptionNoMatches")).toBeTruthy();
+  await user.click(screen.getByText("labelFilter"));
+  await user.click(screen.getByRole("combobox", { name: "labelCondition" }));
+  await user.click(
+    await screen.findByRole("option", { name: "filterOperators.isEmpty" }),
+  );
+  expect(screen.queryByText("labelValue")).toBeNull();
+  await user.click(screen.getByText("labelApply"));
+  rerender(<DatabaseGrid {...grid} />);
+  expect(screen.getByText("Sonnenaufgang")).toBeTruthy();
+  expect(screen.queryByText("Der General")).toBeNull();
+});
+
+it("filters hidden fields before grouping and drops stale rules after live changes", () => {
+  const preferences = {
+    group: "genre",
+    columns: [{ id: "seen", hidden: true }],
+    filters: [
+      { columnId: "seen", operator: "equals" as const, value: true },
+      { columnId: "removed", operator: "isNotEmpty" as const },
+    ],
+  };
+  const { rerender } = render(
+    <DatabaseGrid {...grid} preferences={preferences} />,
+  );
+  expect(screen.queryByText("Gesehen")).toBeNull();
+  expect(screen.getAllByText("Metropolis")).toHaveLength(2);
+  expect(screen.queryByText("Der General")).toBeNull();
+  const table = {
+    ...films,
+    columns: films.columns.filter(({ id }) => id !== "seen"),
+  };
+  rerender(<DatabaseGrid {...grid} table={table} preferences={preferences} />);
+  expect(screen.getByText("Der General")).toBeTruthy();
+  expect(screen.queryByText("labelFilteredRows")).toBeNull();
+  expect(screen.queryByText("labelSaveView")).toBeNull();
+});
+
+it("filters links by record and checks a merged time for emptiness without exposing hidden targets", async () => {
+  const user = userEvent.setup();
+  const hiddenId = crypto.randomUUID();
+  const filters = [
+    { columnId: "film", operator: "equals" as const, value: hiddenId },
+    { columnId: "time", operator: "isNotEmpty" as const },
+  ];
+  render(<DatabaseGrid {...grid} table={showings} preferences={{ filters }} />);
+  const dateHeader = screen.getByRole("columnheader", { name: /Beginn/ });
+  expect(within(dateHeader).getByLabelText("labelFiltered")).toBeTruthy();
+  await user.click(screen.getByText("labelFilter"));
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByText("labelUnavailable")).toBeTruthy();
+  expect(dialog.getByText("Uhrzeit")).toBeTruthy();
+  expect(document.body.textContent).not.toContain(hiddenId);
+  await user.click(dialog.getByRole("combobox", { name: "labelValue" }));
+  await user.click(
+    await screen.findByRole("option", { name: "Die Reise zum Mond" }),
+  );
+  await user.click(
+    dialog.getAllByRole("combobox", { name: "labelCondition" })[1]!,
+  );
+  await user.click(
+    await screen.findByRole("option", { name: "filterOperators.gte" }),
+  );
+  fireEvent.change(dialog.getByLabelText("labelValue", { selector: "input" }), {
+    target: { value: "19:30" },
+  });
+  await user.click(dialog.getByText("labelApply"));
+  expect(screen.getByText("Stadtkino")).toBeTruthy();
+  expect(screen.queryByText("Metropolis")).toBeNull();
+});
+
 it("reconciles column preferences with added, removed and duplicate IDs", () => {
   expect(
     columnLayout(films.columns, [
@@ -877,7 +1807,7 @@ it("previews, saves and resets a personal column order and visibility without ch
   await user.click(dialog.getByText("labelApply"));
   const headers = () =>
     screen.getAllByRole("columnheader").map((h) => h.textContent);
-  expect(headers()).toEqual(["#", "Jahr", "Titel", "Bewertung", "Gesehen", ""]);
+  expect(headers()).toEqual(["#", "Jahr", "Titel", "Bewertung", "Gesehen"]);
   expect(screen.getAllByRole("row")[1]!.children[1]!.textContent).toContain(
     "1902",
   );
@@ -903,7 +1833,6 @@ it("previews, saves and resets a personal column order and visibility without ch
     "Genre",
     "Bewertung",
     "Gesehen",
-    "",
   ]);
 });
 
@@ -972,7 +1901,11 @@ it("keeps all-hidden views recoverable and supports canceling the draft", async 
 });
 
 it("requires a row lock before editing, uses the latest value and saves only the edited cell", async () => {
-  const target = { databaseId: journal.id, tableId: films.id, rowId: "first" };
+  const target = {
+    databaseId: journal.id,
+    tableId: films.id,
+    rowId: films.rows[0]!.id,
+  };
   const inputLock = { ...target, columnId: "title" };
   render(<DatabaseGrid {...grid} />);
   expect(screen.getAllByLabelText("labelEditCell")).toHaveLength(15);
@@ -1098,7 +2031,10 @@ it("confirms removal of rows and columns separately", async () => {
   const target = { databaseId: journal.id, tableId: films.id };
   fireEvent.click(screen.getAllByLabelText("labelDeleteRow")[0]!);
   fireEvent.click(await screen.findByText("labelDelete"));
-  expect(client.execute).toHaveBeenCalledWith({ ...target, rowId: "first" });
+  expect(client.execute).toHaveBeenCalledWith({
+    ...target,
+    rowId: films.rows[0]!.id,
+  });
   act(() => client.actionOptionsByAction.get(deleteRow).onSuccess());
   fireEvent.click(screen.getByLabelText("labelNewColumn"));
   fireEvent.click(await screen.findByText("labelCancel"));
@@ -1283,7 +2219,7 @@ it("conceals the ID of an inaccessible linked row in the grid, grouping and edit
   await user.click(await screen.findByRole("option", { name: "Metropolis" }));
   await user.click(screen.getByText("labelSave"));
   expect(client.execute).toHaveBeenCalledWith(
-    expect.objectContaining({ values: { test: "second" } }),
+    expect.objectContaining({ values: { test: films.rows[1]!.id } }),
   );
 });
 it("edits choices, checkboxes and linked records", async () => {
@@ -1308,7 +2244,7 @@ it("edits choices, checkboxes and linked records", async () => {
   await user.click(await screen.findByRole("option", { name: "Metropolis" }));
   fireEvent.click(screen.getByText("labelSave"));
   expect(client.execute).toHaveBeenCalledWith(
-    expect.objectContaining({ values: { test: "second" } }),
+    expect.objectContaining({ values: { test: films.rows[1]!.id } }),
   );
 });
 it("renews the lease during editing and surfaces a lost lease", () => {
@@ -1318,7 +2254,7 @@ it("renews the lease during editing and surfaces a lost lease", () => {
   expect(client.execute).toHaveBeenCalledWith({
     databaseId: journal.id,
     tableId: films.id,
-    rowId: "first",
+    rowId: films.rows[0]!.id,
     lockToken: "lease",
     columnId: "test",
   });
@@ -1537,7 +2473,13 @@ it("distinguishes empty views, pending and failed mutations, and keeps failed re
   );
   expect(screen.getByText("descriptionFirstColumn")).toBeTruthy();
   result.rerender(<DatabaseGrid {...grid} table={table} />);
-  expect(screen.getByText("descriptionFirstRow")).toBeTruthy();
+  const width = table.columns.length + 1;
+  const headers = screen.getAllByRole("columnheader");
+  expect(headers).toHaveLength(width + 1);
+  expect(within(headers[width]!).getByLabelText("labelNewColumn")).toBeTruthy();
+  expect(screen.getByText("descriptionFirstRow").closest("td")?.colSpan).toBe(
+    width + 1,
+  );
   result.rerender(
     <DatabaseGrid
       {...grid}
@@ -1546,7 +2488,10 @@ it("distinguishes empty views, pending and failed mutations, and keeps failed re
       table={table}
     />,
   );
-  expect(screen.getByText("descriptionEmptyTable")).toBeTruthy();
+  expect(screen.getAllByRole("columnheader")).toHaveLength(width);
+  expect(screen.getByText("descriptionEmptyTable").closest("td")?.colSpan).toBe(
+    width,
+  );
   client.pending = true;
   result.rerender(<DatabaseGrid {...grid} />);
   expect((screen.getByText("labelNewRow") as HTMLButtonElement).disabled).toBe(
@@ -1582,7 +2527,11 @@ it("distinguishes empty views, pending and failed mutations, and keeps failed re
   expect(await screen.findByText("errorDeleteColumn")).toBeTruthy();
 });
 it("releases leases when the column disappeared or the user navigates away mid-edit", () => {
-  const target = { databaseId: journal.id, tableId: films.id, rowId: "first" };
+  const target = {
+    databaseId: journal.id,
+    tableId: films.id,
+    rowId: films.rows[0]!.id,
+  };
   const result = render(<DatabaseGrid {...grid} />);
   const options = client.actionOptionsByAction.get(lockRow);
   act(() =>
@@ -1605,5 +2554,214 @@ it("releases leases when the column disappeared or the user navigates away mid-e
   expect(client.execute).toHaveBeenLastCalledWith({
     ...target,
     lockToken: "new",
+  });
+});
+
+it("creates an owner filter in a new table without submitting the outer form or accepting an empty rule", async () => {
+  const user = userEvent.setup();
+  render(<DatabaseView {...grid} />, { wrapper: SidebarProvider });
+  await user.click(screen.getByLabelText("labelNewTable"));
+  const outer = within(await screen.findByRole("dialog"));
+  await user.type(outer.getByLabelText("labelName"), "Office");
+  await chooseAccess(user, "editorRead", "filter");
+  const modal = within(
+    await screen.findByRole("dialog", { name: "labelEditAccessFilter" }),
+  );
+  expect(modal.getByText("labelOwner")).toBeTruthy();
+  expect(modal.getByText("filterOperators.isCurrentUser")).toBeTruthy();
+  expect(modal.queryByLabelText("labelValue")).toBeNull();
+  await user.click(modal.getByText("labelClearFilters"));
+  expect(
+    (modal.getByRole("button", { name: "labelApply" }) as HTMLButtonElement)
+      .disabled,
+  ).toBe(true);
+  await user.click(modal.getByText("labelAddCondition"));
+  await user.click(modal.getByText("labelApply"));
+  expect(client.execute).not.toHaveBeenCalled();
+  expect(outer.getByText("descriptionRestrictedHistory")).toBeTruthy();
+  await user.click(outer.getByText("labelCreate"));
+  expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+    name: "Office",
+    databaseId: journal.id,
+    rowAccess: {
+      editorRead: {
+        mode: "filter",
+        filters: [{ columnId: "$owner", operator: "isCurrentUser" }],
+      },
+      userRead: { mode: "all" },
+      editorWrite: { mode: "all" },
+    },
+  });
+});
+
+it("edits a role filter with current-account and nested comparisons independently of personal filters", async () => {
+  const user = userEvent.setup();
+  render(<DatabaseGrid {...grid} table={teamNotes} />);
+  await user.click(screen.getByText("labelRowAccess"));
+  const outer = within(await screen.findByRole("dialog"));
+  await user.click(outer.getByLabelText("labelEditAccessFilter"));
+  const modal = within(
+    await screen.findByRole("dialog", { name: "labelEditAccessFilter" }),
+  );
+  expect(modal.getByRole("status").textContent).toBe("1 labelOr 2");
+  await user.click(modal.getByText("labelAddCondition"));
+  await user.click(
+    modal.getAllByRole("combobox", { name: "labelCondition" })[2]!,
+  );
+  await user.click(
+    await screen.findByRole("option", {
+      name: "filterOperators.isNotCurrentUser",
+    }),
+  );
+  await user.click(modal.getByText("labelParentheses"));
+  await user.click(await screen.findByText("labelAddGroup"));
+  expect(modal.getByRole("status").textContent).toBe(
+    "(1 labelOr 2 labelAnd 3)",
+  );
+  await user.click(modal.getByText("labelApply"));
+  expect(client.execute).not.toHaveBeenCalled();
+  await user.click(outer.getByRole("checkbox", { name: "labelConfirmWrites" }));
+  await user.click(outer.getByText("labelSave"));
+  expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+    databaseId: journal.id,
+    tableId: teamNotes.id,
+    rowAccess: {
+      ...teamNotes.rowAccess,
+      editorWrite: {
+        mode: "filter",
+        filters: [
+          { columnId: "$owner", operator: "isCurrentUser", open: 1 },
+          {
+            columnId: "topic",
+            operator: "equals",
+            value: "Planung",
+            join: "or",
+          },
+          { columnId: "topic", operator: "isNotCurrentUser", close: 1 },
+        ],
+      },
+    },
+  });
+});
+
+it("applies write rules per row and validates the edited values without restricting admins", async () => {
+  const props = { ...grid, table: teamNotes, canConfigure: false };
+  const { rerender } = render(<DatabaseGrid {...props} />);
+  const editable = () => screen.getAllByLabelText("labelEditCell");
+  expect(editable()).toHaveLength(4);
+  expect(screen.getAllByLabelText("labelDeleteRow")).toHaveLength(2);
+  expect(
+    within(screen.getByText("Archiv").closest("tr")!).queryByRole("button"),
+  ).toBeNull();
+  fireEvent.click(editable()[2]!);
+  const input = client.execute.mock.lastCall![0];
+  expect(input.rowId).toBe("plan");
+  act(() =>
+    client.actionOptionsByAction
+      .get(lockRow)
+      .onSuccess({ input, data: { value: "Planung", lockToken: "lease" } }),
+  );
+  const field = await screen.findByDisplayValue("Planung");
+  fireEvent.change(field, { target: { value: "Archiv" } });
+  expect(screen.getByText("errorRowRule")).toBeTruthy();
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenCalledTimes(1);
+  fireEvent.change(field, { target: { value: "PLANUNG" } });
+  expect(screen.queryByText("errorRowRule")).toBeNull();
+  fireEvent.click(screen.getByText("labelSave"));
+  expect(client.execute).toHaveBeenLastCalledWith({
+    databaseId: journal.id,
+    tableId: teamNotes.id,
+    rowId: "plan",
+    lockToken: "lease",
+    values: { topic: "PLANUNG" },
+  });
+  act(() => client.actionOptionsByAction.get(updateRow).onSuccess());
+  rerender(<DatabaseGrid {...props} canConfigure />);
+  expect(editable()).toHaveLength(6);
+  rerender(<DatabaseGrid {...props} canWrite={false} />);
+  expect(screen.queryByLabelText("labelEditCell")).toBeNull();
+  expect(screen.queryByText("labelNewRow")).toBeNull();
+});
+
+it("checks creation against read and write rules including the new owner and hidden defaults", async () => {
+  const table: DatabaseTable = {
+    ...teamNotes,
+    columns: [
+      ...teamNotes.columns,
+      { id: "version", name: "Version", type: "number", defaultValue: 1 },
+    ],
+    rowAccess: {
+      userRead: { mode: "none" },
+      editorRead: {
+        mode: "filter",
+        filters: [{ columnId: "topic", operator: "equals", value: "Planung" }],
+      },
+      editorWrite: {
+        mode: "filter",
+        filters: [
+          { columnId: "$owner", operator: "isCurrentUser" },
+          { columnId: "version", operator: "equals", value: 1 },
+        ],
+      },
+    },
+  };
+  render(
+    <DatabaseGrid
+      {...grid}
+      table={table}
+      canConfigure={false}
+      preferences={{ columns: [{ id: "version", hidden: true }] }}
+    />,
+  );
+  expect(screen.queryByLabelText("labelEditCell")).toBeNull();
+  fireEvent.click(screen.getByText("labelNewRow"));
+  const dialog = within(await screen.findByRole("dialog"));
+  fireEvent.change(dialog.getByLabelText("Thema"), {
+    target: { value: "Archiv" },
+  });
+  expect(dialog.getByText("errorRowRule")).toBeTruthy();
+  fireEvent.click(dialog.getByText("labelCreate"));
+  expect(client.execute).not.toHaveBeenCalled();
+  fireEvent.change(dialog.getByLabelText("Thema"), {
+    target: { value: "Planung" },
+  });
+  expect(dialog.queryByText("errorRowRule")).toBeNull();
+  fireEvent.click(dialog.getByText("labelCreate"));
+  expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+    databaseId: journal.id,
+    tableId: teamNotes.id,
+    values: { topic: "Planung" },
+  });
+});
+
+it("closes stale prompts and releases the lease when refreshed values leave the editor write scope", async () => {
+  const props = { ...grid, table: teamNotes, canConfigure: false };
+  const removed = {
+    ...teamNotes,
+    rows: teamNotes.rows.filter(({ id }) => id !== "plan"),
+  };
+  const result = render(<DatabaseGrid {...props} />);
+  fireEvent.click(screen.getAllByLabelText("labelDeleteRow")[1]!);
+  expect(await screen.findByRole("alertdialog")).toBeTruthy();
+  result.rerender(<DatabaseGrid {...props} table={removed} />);
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  result.rerender(<DatabaseGrid {...props} />);
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  fireEvent.click(screen.getAllByLabelText("labelEditCell")[2]!);
+  const input = client.execute.mock.lastCall![0];
+  act(() =>
+    client.actionOptionsByAction
+      .get(lockRow)
+      .onSuccess({ input, data: { value: "Planung", lockToken: "lease" } }),
+  );
+  expect(await screen.findByDisplayValue("Planung")).toBeTruthy();
+  result.rerender(<DatabaseGrid {...props} table={removed} />);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(client.execute).toHaveBeenLastCalledWith({
+    databaseId: journal.id,
+    tableId: teamNotes.id,
+    rowId: "plan",
+    lockToken: "lease",
   });
 });

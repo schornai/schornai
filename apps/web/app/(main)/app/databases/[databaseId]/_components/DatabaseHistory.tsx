@@ -44,6 +44,7 @@ import {
 import { Badge } from "@schornio/aibox-package-ui/components/badge";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
+import { accessModesForTable } from "@schornio/aibox-package-database/database/rowAccess";
 import { getDatabaseChanges } from "../_actions/getDatabaseChanges";
 import { undoDatabaseChange } from "../_actions/undoDatabaseChange";
 import { useAction } from "next-safe-action/hooks";
@@ -198,13 +199,22 @@ export function DatabaseHistory({
   canConfigure,
 }: {
   databaseId: string;
-  table: Pick<DatabaseTable, "id" | "name" | "editorsReadOnly">;
+  table: Pick<
+    DatabaseTable,
+    | "id"
+    | "name"
+    | "rowAccess"
+    | "accessModes"
+    | "ownRowsOnly"
+    | "editorsReadOnly"
+  >;
   canConfigure: boolean;
 }) {
   const { t } = useT("databaseTable");
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<DatabaseChange>();
-  const canUndo = canConfigure || !table.editorsReadOnly;
+  const { editorRead, editorWrite } = accessModesForTable(table);
+  const canUndo = canConfigure || editorWrite !== "none";
   const target = { databaseId, tableId: table.id };
   const history = useAction(getDatabaseChanges);
   const load = (offset = 0) => history.execute({ ...target, offset });
@@ -216,6 +226,8 @@ export function DatabaseHistory({
     },
   });
   const issue = undo.result.validationErrors?.changeId?._errors?.[0];
+  if (!canConfigure && (editorRead === "none" || editorRead === "filter"))
+    return null;
   return (
     <>
       <Dialog

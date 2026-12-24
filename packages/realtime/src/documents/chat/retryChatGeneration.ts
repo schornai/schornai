@@ -17,6 +17,7 @@ export async function retryChatGeneration(
   options: {
     userId: string;
     userClaims: UserClaims;
+    databaseEditorWorkspaces?: string[];
     supabase: SupabaseClient;
     serverToken: `Worker ${string}`;
     websocketProvider: ServerRealtimeWebsocketProvider;
@@ -52,7 +53,13 @@ export async function retryChatGeneration(
   if (getChatInteraction(messages).type === "tool-approval")
     throw new Error("TOOL_APPROVAL_REQUIRED");
   await queueChat(
-    { ...input, userId, userClaims, retry: true },
+    {
+      ...input,
+      databaseEditorWorkspaces: options.databaseEditorWorkspaces,
+      userId,
+      userClaims,
+      retry: true,
+    },
     { chat, taskQueue },
   );
 }

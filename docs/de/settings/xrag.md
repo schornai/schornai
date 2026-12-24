@@ -20,7 +20,7 @@ meta:
   role_scope: "Jeweiliger Arbeitsplatz für Ressourcen; gesamte Instanz für Modelle und Plattformupdates."
   prerequisites: "Vertrauenswürdiges XRAG-Paket; Service mit passender Dienstkonfiguration und Freigabetoken."
   status: "verfügbar"
-  last_verified: "2026-12-21"
+  last_verified: "2026-12-24"
   source_files:
     [
       "apps/web/app/(main)/app/xrag/page.tsx",
@@ -60,6 +60,10 @@ meta:
       "supabase/migrations/20261221100000_xrag_database_limits_and_drafts.sql",
       "supabase/migrations/20261221172441_database_row_ownership.sql",
       "supabase/migrations/20261221175316_database_editor_write_protection.sql",
+      "supabase/migrations/20261224181306_database_row_access_rules.sql",
+      "supabase/migrations/20261224201708_database_private_reads.sql",
+      "supabase/migrations/20261224201715_xrag_authorization_and_access_links.sql",
+      "packages/database/src/database/rowAccess.ts",
       "supabase/migrations/20261221172442_database_admin_access.sql",
       "packages/database/src/xrag/resource.ts",
       "packages/xrag/src/resourceArchive.ts",
@@ -167,7 +171,11 @@ Der Einzelexport einer Datenbank enthält alle aktuellen Tabellen, Spalten, Zeil
 
 **Ein Datenbankexport enthält auch private Zeilen und ihre Anhänge.** Gib das Archiv und den Downloadlink nur an Personen weiter, die diese Daten sehen dürfen. Für einen neuen Downloadlink zu einem Paket mit Datenbanken brauchst du weiterhin Administrationsrechte in den jeweiligen Arbeitsplätzen.
 
-Beim Import bleiben die Einstellungen [Nur eigene Zeilen und Schreibschutz für Bearbeiter:innen](../app/databases.md#den-zeilenzugriff-festlegen) für jede Tabelle erhalten. XRAG überträgt keine Kontozuordnungen. Auch bei identischen Kontokennungen am Ziel erscheinen importierte Zeilen in privaten Tabellen als **Nicht zugeordnet**. Nur Administrator:innen sehen und bearbeiten sie. Wenn du **Nur eigene Zeilen** ausschaltest, werden auch diese Daten für alle mit Tabellenzugriff sichtbar. Ein aktiver Schreibschutz bleibt dabei erhalten.
+Die App prüft deine Administrationsrechte beim Start und beim endgültigen Speichern des Imports erneut. Verlierst du die erforderlichen Rechte, wird die Ersetzung abgebrochen.
+
+Der Import übernimmt die [Lese- und Schreibregeln](../app/databases.md#den-zeilenzugriff-festlegen) jeder Tabelle. Enthält eine Datenbank Regeln für einzelne Rollen, brauchst du am Ziel eine Version, die diese Regeln unterstützt. Bei Verknüpfungen passt XRAG auch die in Zugriffsfiltern verwendeten Zielzeilen-IDs an. Fehlt eine solche Zeile, schlägt die Übertragung fehl. Prüfe vor dem Export, ob die Zielzeilen noch existieren.
+
+XRAG überträgt keine Eigentümerzuordnungen. Bei **Nur eigene Zeilen** sieht die betroffene Rolle daher keine importierten Zeilen. Andere Bedingungen können auch nicht zugeordnete Zeilen freigeben. Konto-IDs, die als normaler Text in Zellen stehen, bleiben unverändert. Prüfe vorab, welche Personen am Ziel dadurch Zugriff erhalten.
 
 Beim Ersetzen gelten die Einstellungen aus dem Archiv. Fehlt in einem älteren Archiv eine der beiden Einschränkungen, bleibt sie nach dem Import ausgeschaltet. Aktualisiere das Ziel vor dem Import, wenn die Installation die im Archiv verwendeten Einschränkungen noch nicht unterstützt. Ältere Versionen lehnen solche Tabellendaten ab.
 
