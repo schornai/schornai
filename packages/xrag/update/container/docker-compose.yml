@@ -4,7 +4,7 @@ services:
   web:
     container_name: aibox-web
     image: aibox-web:latest
-    restart: on-failure
+    restart: unless-stopped
     ports:
       - 127.0.0.1:3001:3000
     volumes:
@@ -30,7 +30,26 @@ services:
   realtimeyjs:
     container_name: aibox-realtime
     image: aibox-realtime:latest
-    restart: on-failure
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - |
+          const fail = (reason) => { console.error(reason); process.exit(1); };
+          setTimeout(() => fail("WebSocket timeout"), 3000);
+          const port = process.env.PORT || 9000;
+          const socket = new WebSocket("ws://127.0.0.1:" + port + "/v2/realtime");
+          socket.onerror = () => fail("WebSocket upgrade failed");
+          socket.onopen = () => {
+            socket.onclose = () => process.exit(0);
+            socket.close();
+          };
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     ports:
       - 127.0.0.1:${SERVICE_REALTIME_PORT:-9001}:9000
     depends_on:
@@ -56,7 +75,7 @@ services:
   proxy:
     container_name: aibox-proxy
     image: aibox-proxy:latest
-    restart: on-failure
+    restart: unless-stopped
     depends_on:
       web:
         condition: service_started

@@ -8,7 +8,8 @@ import type { ServiceStatus } from "@schornio/aibox-realtime/documents/services/
 import { loadConfig, type Context } from "./config.ts";
 import type { Log } from "./log.ts";
 import { completion, launch, run, terminate, type Command } from "./process.ts";
-import { binary, ensureDocker } from "./docker.ts";
+import { binary, composeContainers, ensureDocker } from "./docker.ts";
+import { canRecoverRealtime, watchRealtime } from "./realtimeWatchdog.ts";
 import { serviceCommands } from "./serviceCommands.ts";
 
 const supabaseStartupTimeoutSeconds = 30 * 60;
@@ -141,29 +142,50 @@ export class Services {
             "100",
           ],
         });
-        await run(
-          {
-            ...spec,
-            args: [
-              ...spec.args,
-              "up",
-              "-d",
-              "--wait",
-              "--wait-timeout",
-              String(
-                !this.context.config.development && spec.name === "supabase"
-                  ? supabaseStartupTimeoutSeconds
-                  : composeStartupTimeoutSeconds,
-              ),
-              ...(this.context.config.development && spec.name === "core"
-                ? ["--build"]
-                : []),
-              ...services,
-            ],
-          },
-          this.log,
-          signal,
-        );
+        const installedCore = services.includes("realtimeyjs");
+        const up = {
+          ...spec,
+          args: [
+            ...spec.args,
+            "up",
+            "-d",
+            "--wait",
+            "--wait-timeout",
+            String(
+              !this.context.config.development && spec.name === "supabase"
+                ? supabaseStartupTimeoutSeconds
+                : composeStartupTimeoutSeconds,
+            ),
+            ...(this.context.config.development && spec.name === "core"
+              ? ["--build"]
+              : []),
+            ...services,
+          ],
+        };
+        try {
+          await run(up, this.log, signal);
+        } catch (error) {
+          if (
+            !installedCore ||
+            !(await canRecoverRealtime(spec, services, signal))
+          )
+            throw error;
+          this.log(
+            "core",
+            "Realtime started unhealthy. Keeping Core running for recovery",
+            "stderr",
+          );
+        }
+        if (installedCore) {
+          this.loops.push(
+            watchRealtime(
+              spec,
+              binary(this.context.root, "docker"),
+              this.log,
+              parentSignal ? AbortSignal.any([signal, parentSignal]) : signal,
+            ),
+          );
+        }
         if (
           spec.name === "supabase" &&
           this.context.config.services.includes("supabase")
@@ -295,43 +317,23 @@ export class Services {
     const compose = await Promise.all(
       this.activeCompose.map(async (spec): Promise<ServiceStatus[]> => {
         try {
-          const { stdout } = await promisify(execFile)(
-            spec.command,
-            [...spec.args, "ps", "--all", "--format", "json"],
-            {
-              env: spec.env,
-              cwd: spec.cwd,
-              timeout: 3000,
-              maxBuffer: 1024 * 1024,
-            },
-          );
-          const source = stdout.trim();
-          const rows = source.startsWith("[")
-            ? JSON.parse(source)
-            : source
-                .split("\n")
-                .filter(Boolean)
-                .map((line) => JSON.parse(line));
-          return rows.map(
-            (row: { Service: string; State: string; Health?: string }) => ({
-              name: `${spec.name}:${row.Service}`,
-              state:
-                row.State === "running"
-                  ? "running"
-                  : row.State === "restarting"
-                    ? "restarting"
-                    : row.State === "created"
-                      ? "starting"
-                      : row.State === "exited" || row.State === "dead"
-                        ? "stopped"
-                        : "unknown",
-              ...(["healthy", "unhealthy", "starting"].includes(
-                row.Health ?? "",
-              )
-                ? { health: row.Health as ServiceStatus["health"] }
-                : {}),
-            }),
-          );
+          const rows = await composeContainers(spec);
+          return rows.map((row) => ({
+            name: `${spec.name}:${row.Service}`,
+            state:
+              row.State === "running"
+                ? "running"
+                : row.State === "restarting"
+                  ? "restarting"
+                  : row.State === "created"
+                    ? "starting"
+                    : row.State === "exited" || row.State === "dead"
+                      ? "stopped"
+                      : "unknown",
+            ...(["healthy", "unhealthy", "starting"].includes(row.Health ?? "")
+              ? { health: row.Health as ServiceStatus["health"] }
+              : {}),
+          }));
         } catch {
           return [{ name: spec.name, state: "unknown" }];
         }
