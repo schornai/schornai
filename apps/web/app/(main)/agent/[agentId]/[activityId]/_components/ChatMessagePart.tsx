@@ -63,6 +63,8 @@ export function ChatMessagePartIcon({
   switch (partType) {
     case "data-contextCompression":
       return <Summary />;
+    case "tool-agent-search":
+      return <Search />;
     case "tool-agent-ask":
       return <UsersRound />;
     case "data-agentHandoff":
@@ -116,6 +118,7 @@ export function ChatMessagePart({
     case "data-agentHandoff":
     case "tool-agent-handoff":
       return <ChatMessagePartHandoff part={part} />;
+    case "tool-agent-search":
     case "tool-agent-ask":
     case "tool-calculator":
     case "tool-chat-set-label":

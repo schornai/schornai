@@ -391,6 +391,8 @@
       "labelSelectFile": "Choose an existing file"
     },
     "ChatToolApproval": {
+      "labelLoadingTable": "Loading database and table…",
+      "errorLoadTable": "Could not load the database and table.",
       "labelTitle": "Allow this action?",
       "descriptionAction": "The agent needs your approval to continue.",
       "labelApprove": "Allow",
@@ -476,6 +478,7 @@
       "labelDenied": "Declined",
       "labelDone": "Completed",
       "errorRequest": "Request failed",
+      "errorAgentSearch": "Could not search for agents.",
       "errorConsultation": "The agent could not answer the question."
     },
     "ChatMessagePartToolWebSearch": {
@@ -903,6 +906,9 @@
       "tool-chat-response-suggestions": "Reply suggestions",
       "labelInput": "Input",
       "labelManualTitlePreserved": "Manual title preserved",
+      "tool-agent-search": "Search for agents",
+      "labelBrowseAgents": "Available agents",
+      "labelNoAgentsFound": "No matching agents found.",
       "tool-agent-ask": "Ask agent",
       "labelAgentAnswer": "Answer from {{name}}",
       "labelQuestion": "Question"

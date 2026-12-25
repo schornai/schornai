@@ -16,7 +16,9 @@ meta:
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadAgentInfo.ts",
       "apps/web/app/(main)/agent/_components/AgentInfo.tsx",
       "apps/web/app/_models/getChatAgents.ts",
+      "packages/database/src/agent/getChatAgentStyles.ts",
       "apps/realtime/src/chat/agentDelegation.ts",
+      "packages/database/src/agent/getAgentChoices.ts",
       "packages/database/src/auth/getWorkerAuthorization.ts",
       "packages/database/src/agent/getAgentDatabases.ts",
       "packages/realtime/src/documents/chat/resolveChatAgent.ts",
@@ -148,6 +150,7 @@ Chat Support kann außerdem einen sprechenden Namen im Verlauf setzen und die ak
 
 Wenn die aktive [Agentenrolle](../edit/rollen.md#agenten-einbinden) weitere Agenten einbinden darf, kannst du zum Beispiel schreiben „Prüfe den Nachtrag und lass das Rechenbüro nur bei einer Abweichung die Endabrechnung übernehmen.“ Du bleibst im selben Gespräch. Auch nach mehreren Werkzeugschritten kann der Hauptagent noch entscheiden, ob er Hilfe braucht.
 
+- **Agenten suchen** erscheint, wenn der Agent eine größere Auswahl nach Namen oder Beschreibung durchsucht. Klappe den Schritt auf, um die Treffer zu sehen. Bei einer kurzen Liste kann der Agent direkt auswählen.
 - **Rückfrage im Hintergrund** erscheint in der Schrittliste. Klappe den Eintrag auf, um die Frage und die erhaltene Antwort zu lesen. Der Hauptagent verarbeitet das Ergebnis und arbeitet weiter.
 - **Übergabe der aktuellen Antwort** erscheint als Linie mit Symbol und Namen des anderen Agenten. Die bisherigen Schritte, Kopieren und Statistik des Hauptagenten stehen darüber. Darunter beendet der andere Agent die Antwort. Aufgeklappte Werkzeugergebnisse verwenden die jeweilige Agentenfarbe.
 
@@ -231,7 +234,7 @@ Wiederherstellung erhalten.
 
 ## Zugehörige MCP-Werkzeuge
 
-Bei `platform_chat_send` und `platform_chat_read` bleiben `agentId` und `activityId` die des ursprünglichen Gesprächs. Beide Werkzeuge benötigen mindestens **Benutzer:in** und Zugriff auf Agent und Gespräch. Eine Rückfrage erscheint als `tool-agent-ask`. Der Eintrag `data-agentHandoff` enthält Zielagent und übergebenen Kontext im gespeicherten Verlauf. Wer den Verlauf lesen darf, kann auch diesen Kontext lesen. Die Aufrufe `agent-ask` und `agent-handoff` sind an den Antwortdurchlauf der gewählten Rolle gebunden und daher keine eigenständigen externen MCP-Werkzeuge.
+Bei `platform_chat_send` und `platform_chat_read` bleiben `agentId` und `activityId` die des ursprünglichen Gesprächs. Beide Werkzeuge benötigen mindestens **Benutzer:in** und Zugriff auf Agent und Gespräch. Eine Suche erscheint als `tool-agent-search`, eine Rückfrage als `tool-agent-ask`. Der Eintrag `data-agentHandoff` enthält Zielagent und übergebenen Kontext im gespeicherten Verlauf. Wer den Verlauf lesen darf, kann auch die Suchergebnisse und den übergebenen Kontext lesen. Die Aufrufe `agent-search`, `agent-ask` und `agent-handoff` sind an den Antwortdurchlauf der gewählten Rolle gebunden und daher keine eigenständigen externen MCP-Werkzeuge.
 
 `platform_agent_get` liefert die Details eines zugänglichen Agenten. Die Namen verbundener Datenbanken und Tabellen erhältst du über `platform_databases_list` ab **Benutzer:in** mit Lesezugriff im jeweiligen Arbeitsplatz. `platform_favorites_get` und `platform_favorites_update` lesen beziehungsweise ersetzen die Favoriten und die Seitenleisteneinstellung des eigenen Kontos. Dafür genügt Stufe **Benutzer:in**. Ein Favorit verleiht keine Zugriffsrechte. Das Aufklappen der Karte ist eine Browserfunktion.
 

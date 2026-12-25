@@ -1,6 +1,7 @@
 "use client";
 import { useChatAgent } from "./chatAgents";
 import {
+  Search,
   UsersRound,
   Calculator,
   Clock,
@@ -21,6 +22,7 @@ export function ChatMessagePartToolSupport({
     ChatMessage["parts"][number],
     {
       type:
+        | "tool-agent-search"
         | "tool-agent-ask"
         | "tool-calculator"
         | "tool-chat-set-label"
@@ -39,6 +41,24 @@ export function ChatMessagePartToolSupport({
   let content;
   let icon;
   switch (part.type) {
+    case "tool-agent-search":
+      input = part.input?.query || t("labelBrowseAgents");
+      icon = <Search />;
+      content =
+        part.output?.ok &&
+        (part.output.agents.length ? (
+          <ul className="space-y-2">
+            {part.output.agents.map((agent) => (
+              <li key={agent.agentId}>
+                <strong>{agent.name}</strong>
+                {agent.description && <p>{agent.description}</p>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>{t("labelNoAgentsFound")}</p>
+        ));
+      break;
     case "tool-agent-ask":
       input = part.input?.question ?? "";
       icon = <UsersRound />;

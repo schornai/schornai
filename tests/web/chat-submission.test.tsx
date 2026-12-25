@@ -12,6 +12,7 @@ import {
 import { Collapsible } from "../../packages/ui/src/components/collapsible";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChatComposeMessageSelected } from "../../apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatComposeMessageSelected";
+import { loadApprovalTable } from "../../apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadApprovalTable";
 import { ChatToolApproval } from "../../apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApproval";
 import { ChatComposeMessage } from "../../apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatComposeMessage";
 import {
@@ -186,6 +187,76 @@ it("names the connected database and table and shows the cell changes before app
   );
   expect(mocks.approve).toHaveBeenCalledWith({
     approvalId: "database",
+    approved: false,
+  });
+});
+
+it("resolves only missing handoff tables and clears the display on a new approval or cancellation", () => {
+  const request = {
+    approvalId: "first",
+    agentId: "expert",
+    toolName: "database-add-row",
+    input: databaseRowInput,
+  };
+  mocks.context.interaction = { type: "tool-approval", request };
+  const view = render(<ChatComposeMessage databases={databaseCatalog} />);
+  expect(screen.getByText("Filmtagebuch · Filme")).toBeTruthy();
+  expect(client.execute).not.toHaveBeenCalled();
+
+  view.rerender(<ChatComposeMessage databases={[]} />);
+  const { databaseId, tableId } = databaseRowInput;
+  expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+    databaseId,
+    tableId,
+  });
+  expect(screen.getByText("labelLoadingTable")).toBeTruthy();
+  expect(screen.getByText("Die Reise zum Mond")).toBeTruthy();
+  client.actionResultByAction.set(loadApprovalTable, {
+    databaseName: "Filmabend",
+    tableName: "Vorschläge",
+  });
+  view.rerender(<ChatComposeMessage databases={[]} />);
+  expect(screen.getByText("Filmabend · Vorschläge")).toBeTruthy();
+  expect(client.execute).toHaveBeenCalledOnce();
+  client.actionResultByAction.delete(loadApprovalTable);
+
+  const next = { databaseId, tableId: crypto.randomUUID() };
+  mocks.context.interaction.request = {
+    ...request,
+    approvalId: "second",
+    toolName: "platform_database_row_add",
+    input: next,
+  };
+  view.rerender(<ChatComposeMessage />);
+  expect(screen.queryByText("Filmabend · Vorschläge")).toBeNull();
+  expect(client.execute).toHaveBeenLastCalledWith(next);
+  mocks.context.interaction = { type: "message-batch" };
+  view.rerender(<ChatComposeMessage />);
+  expect(screen.queryByText("labelLoadingTable")).toBeNull();
+  expect(mocks.approve).not.toHaveBeenCalled();
+});
+
+it("keeps the raw table IDs and rejection available if the lookup fails and lets the user retry", async () => {
+  const request = {
+    approvalId: "failed",
+    agentId: "expert",
+    toolName: "database-update-row",
+    input: databaseRowInput,
+  };
+  client.actionErrored = true;
+  const view = render(<ChatToolApproval request={request} />);
+  client.actionErrored = false;
+  expect(screen.getByText("errorLoadTable")).toBeTruthy();
+  expect(screen.getByText(databaseRowInput.tableId)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "labelRetry" }));
+  expect(client.execute).toHaveBeenCalledTimes(2);
+  expect(mocks.approve).not.toHaveBeenCalled();
+  view.rerender(<ChatToolApproval request={request} />);
+  await act(async () =>
+    fireEvent.click(screen.getByRole("button", { name: "labelReject" })),
+  );
+  expect(mocks.approve).toHaveBeenCalledWith({
+    approvalId: "failed",
     approved: false,
   });
 });

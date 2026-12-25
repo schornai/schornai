@@ -104,6 +104,33 @@ export const Suggestions: Story = {
   play: openDisclosure,
 };
 
+export const AgentSearch: Story = {
+  args: {
+    part: {
+      type: "tool-agent-search",
+      toolCallId: "search",
+      state: "output-available",
+      input: { query: "Reise" },
+      output: {
+        ok: true,
+        agents: [
+          {
+            agentId: "planner",
+            name: "Reiseplanung",
+            description: "Vergleicht Zugverbindungen und plant die Anreise.",
+          },
+          {
+            agentId: "expenses",
+            name: "Reisekosten",
+            description: "Prüft Belege und berechnet die Erstattung.",
+          },
+        ],
+      },
+    },
+  },
+  play: openDisclosure,
+};
+
 export const Consultation: Story = {
   decorators: [
     (Story) => (

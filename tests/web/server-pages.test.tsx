@@ -125,9 +125,9 @@ vi.mock(
 vi.mock("@schornio/aibox-package-database/agent/getAgentById", () => ({
   getAgentById: vi.fn(async () => state.entity),
 }));
-import { getAgentChoices } from "@schornio/aibox-package-database/agent/getAgentChoices";
-vi.mock("@schornio/aibox-package-database/agent/getAgentChoices", () => ({
-  getAgentChoices: vi.fn(async () => state.agents),
+import { getChatAgentStyles } from "@schornio/aibox-package-database/agent/getChatAgentStyles";
+vi.mock("@schornio/aibox-package-database/agent/getChatAgentStyles", () => ({
+  getChatAgentStyles: vi.fn(async () => state.agents),
 }));
 vi.mock("@schornio/aibox-package-database/agent/getAgents", () => ({
   getAgents: vi.fn(async () => state.agents),
@@ -846,7 +846,7 @@ describe("server storage views and application composition", () => {
       const result = await chatPage({
         params: Promise.resolve({ agentId: "agent", activityId: "activity" }),
       } as any);
-      expect(getAgentChoices).toHaveBeenLastCalledWith({
+      expect(getChatAgentStyles).toHaveBeenLastCalledWith({
         supabase: state.supabase,
         workspaceId: scope === "user" ? undefined : "workspace",
       });

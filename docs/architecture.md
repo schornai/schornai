@@ -109,7 +109,10 @@ See [behavior tests](../tests/chat-support-calculator.test.ts) and
 
 [Role settings](<../apps/web/app/(main)/agent/_components/AgentEditorRoleDelegation.tsx>)
 enable both calls with one scope. [Agent choices](../packages/database/src/agent/getAgentChoices.ts)
-use the caller's row-level permissions. [Delegation tools](../apps/realtime/src/chat/agentDelegation.ts)
+use the caller's row-level permissions. Small directories fit directly in the tool descriptions.
+For larger directories, `agent-search` returns short pages of names, IDs and descriptions
+within the role's scope. [Context budget tests](../tests/agent-directory.test.ts) exercise
+a 4096-token model with up to 2000 agents. [Delegation tools](../apps/realtime/src/chat/agentDelegation.ts)
 recheck the target and use [the same role and model selection](../apps/realtime/src/chat/prepareAgentRun.ts)
 for consultations as for normal replies. Background calls expose only noninteractive read tools.
 
@@ -118,7 +121,11 @@ the sending message and continues the same task and activity. [Agent resolution]
 uses that marker only until the next user message. The recipient starts with the prepared
 context and keeps its own tools and credentials during approval or retry. A subsequent
 user input restores the main agent with the visible reply text. The [handoff marker](<../apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartHandoff.tsx>)
+uses [icons and colors](../packages/database/src/agent/getChatAgentStyles.ts) loaded in pages and
 loads [current details](<../apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadAgentInfo.ts>) on demand.
+[Approval previews](<../apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApproval.tsx>)
+[resolve missing table names](<../apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadApprovalTable.ts>)
+with the viewer's database permissions after a handoff.
 See [permission and recovery tests](../tests/agent-delegation.test.ts),
 [worker tests](../tests/chat-worker.test.ts) and [chat rendering tests](../tests/web/chat-rendering.test.tsx).
 
@@ -627,7 +634,13 @@ catalog for the web application's single [MCP route](../apps/web/app/mcp/route.t
 and handlers authorize the exact workspace before privileged operations.
 [Chat queueing](../packages/realtime/src/documents/chat/queueChat.ts) is shared
 with the existing web submission and OAuth-resumption entry points through their
-compatibility export. Delegated chats receive claims limited to the tool's level.
+compatibility export. [Chat task authorization](../packages/realtime/src/platform/getChatTaskAuthorization.ts)
+uses the [worker's rechecked job grants](../packages/database/src/auth/getWorkerAuthorization.ts)
+when a native agent dispatches a chat. The sender's platform level controls its own
+operations, including sending. The recipient applies its own tool and approval
+rules within the user's current permissions and the original job's OAuth or
+automation ceiling. See [chat dispatch tests](../tests/platform-chat-operations.test.ts)
+and [worker authorization tests](../tests/chat-worker.test.ts).
 
 [Platform OAuth](../apps/web/lib/platformMcp/oauth.ts) uses separate opaque tokens,
 S256 PKCE and exact resource binding. [Database operations](../packages/database/src/platformMcp)

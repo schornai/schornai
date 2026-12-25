@@ -54,6 +54,9 @@
       "platform_workspaces_list"
     ]
   },
+  "apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadApprovalTable.ts": {
+    "tools": ["platform_databases_list", "platform_database_read"]
+  },
   "apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/submitVoiceMessage.ts": {
     "tools": ["platform_chat_voice_send"]
   },

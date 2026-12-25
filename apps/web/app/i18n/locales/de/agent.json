@@ -362,6 +362,8 @@
       "labelSelectFile": "Vorhandene Datei auswählen"
     },
     "ChatToolApproval": {
+      "labelLoadingTable": "Datenbank und Tabelle werden geladen …",
+      "errorLoadTable": "Datenbank und Tabelle konnten nicht geladen werden.",
       "labelTitle": "Aktion erlauben?",
       "descriptionAction": "Der Agent benötigt deine Freigabe, um fortzufahren.",
       "labelApprove": "Erlauben",
@@ -447,6 +449,7 @@
       "labelDenied": "Abgelehnt",
       "labelDone": "Abgeschlossen",
       "errorRequest": "Anfrage fehlgeschlagen",
+      "errorAgentSearch": "Die Agentensuche ist fehlgeschlagen.",
       "errorConsultation": "Der Agent konnte die Frage nicht beantworten."
     },
     "ChatMessagePartToolWebSearch": {
@@ -903,6 +906,9 @@
       "tool-chat-response-suggestions": "Antwortvorschläge",
       "labelInput": "Eingabe",
       "labelManualTitlePreserved": "Manueller Titel beibehalten",
+      "tool-agent-search": "Agenten suchen",
+      "labelBrowseAgents": "Verfügbare Agenten",
+      "labelNoAgentsFound": "Keine passenden Agenten gefunden.",
       "tool-agent-ask": "Agent fragen",
       "labelAgentAnswer": "Antwort von {{name}}",
       "labelQuestion": "Frage"

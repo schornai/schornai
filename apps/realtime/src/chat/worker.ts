@@ -151,6 +151,7 @@ export async function chatWorker({
           try {
             const {
               claims: userClaims,
+              taskAuthorization,
               createClient,
               level,
               databaseEditorWorkspaces,
@@ -172,6 +173,7 @@ export async function chatWorker({
             );
             return {
               agent,
+              taskAuthorization,
               databaseEditorWorkspaces,
               level,
               supabase,
@@ -569,6 +571,7 @@ export async function chatWorker({
                   assertGenerationActive();
                   return {
                     claims: fresh.userClaims,
+                    chatTaskAuthorization: fresh.taskAuthorization,
                     databaseEditorWorkspaces: fresh.databaseEditorWorkspaces,
                     level: fresh.level,
                     supabase: fresh.supabase,

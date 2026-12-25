@@ -8,7 +8,7 @@ meta:
   role_scope: "Eigenes Konto, berechtigte Arbeitsplätze oder ganze Instanz."
   prerequisites: "Aktuelle Datenbankmigrationen und SUPABASE_JWT_SECRET im Webserver; für Chats und Dateioperationen ein erreichbarer Realtime-Dienst und passende Worker. Externe Clients benötigen Streamable HTTP und OAuth mit PKCE (S256)."
   status: "verfügbar"
-  last_verified: "2026-12-24"
+  last_verified: "2026-12-25"
   source_files:
     - "apps/web/app/(main)/agent/_components/AgentEditorRolePlatformAccess.tsx"
     - "apps/web/app/(main)/agent/_components/AgentEditorRoleTools.tsx"
@@ -52,6 +52,8 @@ meta:
     - "packages/realtime/src/tools/readDatabaseRows.ts"
     - "apps/realtime/src/chat/AgentToolSession.ts"
     - "packages/realtime/src/platform/chatTools.ts"
+    - "packages/realtime/src/platform/getChatTaskAuthorization.ts"
+    - "packages/realtime/src/platform/sendChatMessage.ts"
     - "packages/realtime/src/platform/adminTools.ts"
     - "packages/realtime/src/platform/settingsTools.ts"
     - "packages/realtime/src/platform/profileTools.ts"
@@ -86,11 +88,15 @@ Die Regeln gelten pro Stufe unabhängig und auch für lesende Aktionen. **Automa
 
 Bestehende Agenten ohne diese Regeln behalten ihre bisherige Zugriffsgrenze; die bisher verfügbaren Stufen verlangen eine Freigabe. Es werden keine zusätzlichen automatischen Schreibrechte vergeben. Die Regeln kannst du jederzeit im Plattformzugriff-Tab anpassen.
 
-schorn.ai prüft bei jedem Aufruf die Rechte des ausführenden Kontos für die jeweilige Ressource. Eine Freigabe erweitert diese Rechte nicht. Bei wartenden Nachrichten prüft schorn.ai das Konto und die Arbeitsplatzrechte vor der Verarbeitung erneut. Entzogene Rechte entfallen. Die beim Auftrag geltenden Rechte und die Zugriffsstufe bleiben die Obergrenze.
+schorn.ai prüft bei jedem Aufruf die Rechte des ausführenden Kontos für die jeweilige Ressource. Eine Freigabe erweitert diese Rechte nicht. Bei wartenden Nachrichten prüft schorn.ai das Konto und die Arbeitsplatzrechte vor der Verarbeitung erneut. Entzogene Rechte entfallen. Die beim Start des Auftrags geltenden Benutzerrechte und die Zugriffsstufe eines externen MCP-Clients oder einer Automation bleiben auch bei der Weitergabe die Obergrenze.
 
 Das Speichern und Starten von Automationen über `platform_automation_save` und `platform_automation_run` benötigt bei schorn.ai-Agenten immer deine Bestätigung, auch bei automatischen Aktionen der Stufe **Bearbeiter:in**. Diese Werkzeuge delegieren spätere Ausführungen an den Zielagenten mit dessen eigenen Werkzeugregeln. Die Bestätigung hebt keine deaktivierte Stufe auf. Auch die XRAG-Importwerkzeuge verlangen eine Bestätigung, da sie aktive Automationen übernehmen können. Für externe MCP-Clients gilt ihre OAuth-Freigabe.
 
-Eine [direkte Datenbankverbindung](rollen.md#datenbank-anbinden) ersetzt für diese Rolle alle Datenbankwerkzeuge des Plattformzugriffs. Nach Entfernen der letzten Verbindung gelten wieder die allgemeinen Plattformregeln. Die OAuth-Freigabe externer MCP-Clients bleibt davon unabhängig. Mit direkter Verbindung erfordern `platform_chat_send`, `platform_chat_voice_send`, `platform_chat_submit_batch` und `platform_chat_retry` deine Bestätigung, weil der Zielagent andere Tabellenrechte haben kann.
+Eine [direkte Datenbankverbindung](rollen.md#datenbank-anbinden) ersetzt für diese Rolle alle Datenbankwerkzeuge des Plattformzugriffs. Nach Entfernen der letzten Verbindung gelten wieder die allgemeinen Plattformregeln. Die OAuth-Freigabe externer MCP-Clients bleibt davon unabhängig.
+
+Für `platform_chat_send`, `platform_chat_voice_send`, `platform_chat_submit_batch` und `platform_chat_retry` gilt beim Absenden die Regel der sendenden Rolle für **Benutzer:in**. Eine Datenbankverbindung löst keine zusätzliche Rückfrage aus.
+
+Der beauftragte Agent verwendet seine eigenen Werkzeuge, Zugriffsstufen und Freigaberegeln wie im direkten Chat. Ein Hauptagent mit Plattformzugriff nur auf Stufe **Benutzer:in** kann so eine Tabellenänderung weitergeben. Darfst du die Zeile bearbeiten, kann der Zielagent sie je nach seiner Konfiguration automatisch oder nach deiner Bestätigung ändern.
 
 Im Chat zeigen [aufklappbare Vorschauen](../chat/freigaben.md#plattformaktionen) vor der Freigabe die geplante Aktion und danach das Ergebnis. Agenten- und Ablagekarten dienen der Information. Für Dateiaktionen gelten die jeweiligen Zugriffsrechte. Zur interaktiven HTML-Ansicht und zum Bearbeiten des Quelltexts öffne die [Datei in der Ablage](../../app/documents/files.md#vorschau-und-dateitypen). Passwörter und Zugangsdaten sind in den Vorschauen ausgeblendet. Einmalige Reset-Schlüssel und Zugangsmails bleiben zur Übergabe sichtbar.
 
@@ -156,7 +162,7 @@ Für Tabellen enthält der Link bereits die Auswahl über `?table=…`. Der Schl
 
 ## Zugehörige Werkzeuge
 
-`platform_agent_create` und `platform_agent_update` konfigurieren über `roles[].toolDelegation` die Reichweite für beide internen Aufrufe. Es gelten die in der Tabelle angegebenen Administratorrechte. `agent-ask` und `agent-handoff` gehören zur Ausführung der ausgewählten Rolle und können von externen Clients nicht direkt aufgerufen werden. `platform_chat_read` liefert Rückfragen und Übergaben im Verlauf des zugänglichen Chats.
+`platform_agent_create` und `platform_agent_update` konfigurieren über `roles[].toolDelegation` die Reichweite für die Suche, Rückfragen und Übergaben. Es gelten die in der Tabelle angegebenen Administratorrechte. `agent-search`, `agent-ask` und `agent-handoff` gehören zur Ausführung der ausgewählten Rolle und können von externen Clients nicht direkt aufgerufen werden. `platform_chat_read` liefert Suchergebnisse, Rückfragen und Übergaben im Verlauf des zugänglichen Chats.
 
 Die folgenden Namen sind die tatsächlichen MCP-Werkzeugnamen. Jede höhere Stufe enthält auch alle Werkzeuge der niedrigeren Stufen. Der jeweilige Arbeitsplatz muss zusätzlich zugänglich sein.
 

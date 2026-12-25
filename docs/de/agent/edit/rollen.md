@@ -13,9 +13,11 @@ meta:
     [
       "apps/web/app/(main)/agent/_components/AgentEditorRoleDelegation.tsx",
       "apps/realtime/src/chat/agentDelegation.ts",
+      "packages/database/src/agent/getAgentChoices.ts",
       "packages/realtime/src/documents/chat/resolveChatAgent.ts",
       "packages/database/src/agent/_schemas.ts",
       "packages/realtime/src/platform/tools.ts",
+      "packages/realtime/src/platform/registry.ts",
       "apps/web/app/(main)/agent/_components/AgentEditorRole.tsx",
       "apps/web/app/(main)/agent/_components/AgentEditorRoleSettings.tsx",
       "apps/web/app/(main)/agent/_components/AgentEditorRoleTools.tsx",
@@ -79,6 +81,8 @@ Die Reiter für **Chat Support**, **Taschenrechner**, **Agenten einbinden** und 
 
 Der ausführende Benutzer braucht Zugriff auf beide Agenten. Die Einstellung erteilt keine zusätzlichen Rechte. Die Rolle kann sich nicht selbst aufrufen. Gibt es keinen passenden anderen Agenten, stehen beide Aufrufe für diese Nachricht nicht zur Verfügung.
 
+Bei einer größeren Auswahl sucht die Rolle nach Namen oder Beschreibung und erhält die Treffer seitenweise. Beschreibe daher den Aufgabenbereich jedes Agenten möglichst konkret.
+
 Beschreibe im Prompt, wann die Rolle selbst weiterarbeiten und wann sie eine Antwort übergeben soll. Zum Beispiel „Lies den Lieferschein und prüfe die Menge. Bei einer Abweichung übergib die Schlussprüfung mit den ermittelten Werten an das Rechenbüro. Bei einer reinen Preisfrage hole dort eine Auskunft ein und antworte selbst.“
 
 Die Rolle benötigt ein Modell, das Werkzeuge aufrufen kann. Der andere Agent wählt seine eigene Rolle und verwendet das dafür konfigurierte Modell. Bei einer Rückfrage erhält er die formulierte Frage. Bei einer Übergabe erhält er den zusammengestellten Kontext und beendet die aktuelle Antwort. Beide Aufrufe bleiben [im selben Chat](../chat/index.md#andere-agenten-im-chat). Mit **Werkzeug entfernen** und anschließendem Speichern schaltest du beide Möglichkeiten aus.
@@ -101,7 +105,7 @@ Für den Agenten gelten die [Zugriffsregeln der Tabelle](../../app/databases.md#
 
 Die Rollenwerkzeuge zeigen bei Anhängen die Dateiangaben an. Sie unterstützen weder Dateiübertragungen noch Änderungen an der Tabellenstruktur.
 
-Die erste Verbindung ersetzt für diese Rolle alle Datenbankwerkzeuge des [Plattformzugriffs](plattformzugriff.md). Das Senden von Nachrichten und das Fortsetzen fehlgeschlagener Chats über den Plattformzugriff erfordern dann eine Bestätigung, weil der Zielagent andere Tabellenrechte haben kann.
+Die erste Verbindung ersetzt für diese Rolle alle Datenbankwerkzeuge des [Plattformzugriffs](plattformzugriff.md). Bei einer Übergabe oder einem [Auftrag an einen anderen Chat](plattformzugriff.md) gelten für die Bearbeitung die Tabellenrechte und Freigaberegeln der Zielrolle. So kann ein Hauptagent mit **Nur lesen** eine Änderung an einen Schreibagenten weitergeben. Die Änderung setzt deine eigenen Schreibrechte voraus.
 
 **Verbindung entfernen** löscht nach Bestätigung und Speichern nur die Verbindung. Entfernst du die letzte, können die allgemeinen Plattformrechte wieder Zugriff auf weitere Datenbanken erlauben.
 
@@ -135,7 +139,7 @@ Eine gute Kontrolle ist ein neuer Chat mit einer passenden und einer unpassenden
 
 `platform_agents_list` und `platform_agent_get` lesen ab Stufe **Benutzer:in** die zugänglichen Agenten und ihre Konfiguration. `platform_agent_create` und `platform_agent_update` speichern Rollen einschließlich `toolCalculator`, `toolChatAwareness`, `databaseMounts` und `toolDelegation` ab Stufe **Arbeitsplatzadministrator:in**. Du brauchst Administratorrechte im Zielarbeitsplatz und beim Ändern oder Kopieren auch im bisherigen Arbeitsplatz. In `toolDelegation` aktiviert `active: true` beide Aufrufe. `scope` ist entweder `workspace` oder `user`.
 
-Die internen Werkzeuge `agent-ask` und `agent-handoff` setzen eine aktive Rolle im laufenden Chat voraus. Externe MCP-Clients können sie nicht direkt ausführen, weil die Rollenauswahl und die Entscheidung zur Übergabe Teil der Modellantwort sind. Mit `platform_chat_send` und `platform_chat_read` kannst du als **Benutzer:in** mit Zugriff auf das Gespräch eine Anfrage stellen und das Ergebnis abrufen.
+Die internen Werkzeuge `agent-search`, `agent-ask` und `agent-handoff` setzen eine aktive Rolle im laufenden Chat voraus. Externe MCP-Clients können sie nicht direkt ausführen, weil die Rollenauswahl und die Entscheidung zur Übergabe Teil der Modellantwort sind. Mit `platform_agents_list` findest du ab **Benutzer:in** die für dich zugänglichen Agenten. Mit `platform_chat_send` und `platform_chat_read` kannst du als **Benutzer:in** mit Zugriff auf das Gespräch eine Anfrage stellen und das Ergebnis abrufen.
 
 `platform_calculate` und `platform_current_date_time` sind ab Stufe **Benutzer:in** verfügbar und verwenden dieselbe Berechnung beziehungsweise Uhrzeitfunktion wie die Rollenwerkzeuge. `platform_activity_update` benennt eigene Aktivitäten um; solche expliziten Namen gelten als manuell gesetzt. `platform_chat_read` liest Nachrichten einschließlich Antwortvorschlägen nur für berechtigte Chats; `platform_chat_send` sendet eine ausgewählte oder frei formulierte Antwort. Vorschläge werden über `chat-response-suggestions` im laufenden Agentenantwortdurchlauf erzeugt, nicht als externer MCP-Schreibzugriff: Sie sind Teil der Modellantwort und dürfen keine Nutzernachricht oder Freigabe vortäuschen.
 

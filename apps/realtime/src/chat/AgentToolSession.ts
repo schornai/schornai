@@ -44,7 +44,11 @@ type AuthorizeTools = (
 ) => Promise<
   Pick<
     PlatformContext,
-    "claims" | "level" | "supabase" | "databaseEditorWorkspaces"
+    | "claims"
+    | "level"
+    | "supabase"
+    | "databaseEditorWorkspaces"
+    | "chatTaskAuthorization"
   >
 >;
 

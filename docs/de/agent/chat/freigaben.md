@@ -8,10 +8,12 @@ meta:
   role_scope: "Gespräch und Zielressource"
   prerequisites: "Für die Anzeige einer Freigabe: ein Werkzeug mit aktivierter Bestätigung in der Agentenrolle."
   status: "verfügbar"
-  last_verified: "2026-12-24"
+  last_verified: "2026-12-25"
   source_files:
     [
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApproval.tsx",
+      "apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadApprovalTable.ts",
+      "packages/database/src/database/getDatabaseCatalog.ts",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/PlatformToolPreview.tsx",
       "apps/web/app/_components/StorageFilePreview.tsx",
       "apps/realtime/src/chat/tools/documentRepository/storageWriteFile.ts",
@@ -73,7 +75,9 @@ Bei einer [Datenbankverbindung](../edit/rollen.md#datenbank-anbinden) mit **Vor 
 
 Du brauchst mindestens die Rolle **Bearbeiter:in** im Arbeitsplatz der Datenbank. Die [Lese- und Schreibregeln](../../app/databases.md#den-zeilenzugriff-festlegen) müssen bei Änderungen sowohl die bisherigen als auch die neuen Werte erlauben. schorn.ai prüft die Rechte bei der Freigabe erneut. Eine inzwischen gesperrte Zeile kann der Agent nicht ändern.
 
-Bei direkter Datenbankverbindung fragt die Rolle auch im Modus **Automatisch** nach, bevor sie über den Plattformzugriff Text, Sprachaufnahmen oder mehrere Entwürfe sendet oder einen fehlgeschlagenen Chat fortsetzt. Prüfe den Zielagenten, da er andere Tabellenrechte haben kann.
+Übernimmt ein anderer Agent die Antwort, gelten seine eigenen Freigaberegeln. Bei einer [Übergabe](index.md#andere-agenten-im-chat) bestätigst du seine Aktionen im laufenden Chat. Wenn der Hauptagent einen anderen Chat beauftragt, findest du offene Freigaben dort. Eine Bestätigung zum Absenden der Nachricht gibt keine spätere Tabellenänderung frei.
+
+Bei einer Übergabe zeigt die Freigabe den Namen der Datenbank und der Tabelle an. Fehlen die Namen, kannst du sie mit **Erneut versuchen** laden. Die IDs und die geplante Änderung bleiben sichtbar. Wenn du das Ziel nicht sicher zuordnen kannst, wähle **Ablehnen**.
 
 ## Konto für ein externes Werkzeug verbinden
 
@@ -99,9 +103,10 @@ Die einzelne Freigabe ändert keine Arbeitsplatzrechte. Bei automatisch erlaubte
 
 ## Zugehörige MCP-Werkzeuge
 
+- `platform_databases_list` und `platform_database_read` zeigen ab **Benutzer:in** Namen und IDs der Datenbanken und Tabellen, die du im jeweiligen Arbeitsplatz lesen darfst.
 - `platform_chat_tool_approval`: Exakte offene Werkzeuganfrage freigeben oder ablehnen. Mindeststufe: **Benutzer:in**.
 - `platform_chat_read`: Chatnachrichten und Zustand lesen. Mindeststufe: **Benutzer:in**.
-- `platform_chat_submit_batch` sendet ab **Benutzer:in** die pausierten Textentwürfe eines zugänglichen Chats. Der Chat muss bereit sein. Eine Agentenrolle mit direkter Datenbankverbindung braucht dafür deine Freigabe.
+- `platform_chat_submit_batch` sendet ab **Benutzer:in** die pausierten Textentwürfe eines zugänglichen Chats. Der Chat muss bereit sein. Für das Absenden gilt die [Plattformregel](../edit/plattformzugriff.md) der sendenden Rolle.
 - `platform_file_write` speichert ab **Bearbeiter:in** mit Schreibrechten ein vollständiges Text- oder Codeoriginal bis 1 MiB UTF-8. Für eigene oder freigegebene Aktivitätsdateien gibt es `platform_activity_file_write` ab **Benutzer:in** mit Schreibzugriff. Beachte die [Hinweise zur Konfliktprüfung](../edit/plattformzugriff.md#voraussetzungen-und-grenzen).
 
 Die Freigabe einer offenen Anfrage von `database-add-row`, `database-update-row` oder `database-delete-row` gilt jeweils für die angezeigte Zeile und Aktion. Die Ausführung setzt die entsprechende Rollenverbindung und Bearbeitungsrechte im Zielarbeitsplatz voraus.

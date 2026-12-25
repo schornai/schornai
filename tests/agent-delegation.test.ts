@@ -6,6 +6,7 @@ import {
   createDelegationTools,
   finishHandoff,
 } from "../apps/realtime/src/chat/agentDelegation";
+import { getChatAgentStyles } from "../packages/database/src/agent/getChatAgentStyles";
 import { resolveChatAgent } from "../packages/realtime/src/documents/chat/resolveChatAgent";
 import { getChatInteraction } from "../packages/realtime/src/documents/chat/getChatInteraction";
 import { finalizeInterruptedToolInputs } from "../packages/realtime/src/documents/chat/finalizeInterruptedToolInputs";
@@ -95,6 +96,11 @@ const options = {
 const query = {
   select: vi.fn().mockReturnThis(),
   order: vi.fn().mockReturnThis(),
+  gt: vi.fn().mockReturnThis(),
+  limit: vi.fn().mockReturnThis(),
+  neq: vi.fn().mockReturnThis(),
+  range: vi.fn().mockReturnThis(),
+  or: vi.fn().mockReturnThis(),
   eq: vi.fn().mockReturnThis(),
   abortSignal: vi.fn().mockReturnThis(),
   throwOnError: vi.fn(),
@@ -150,6 +156,31 @@ beforeEach(() => {
 });
 
 describe("role delegation", () => {
+  it("keeps handoff cards and colors beyond the first 1000 agents without loading their configurations", async () => {
+    const icon = { type: "icon-lucide", iconName: "bot" };
+    const color = { type: "color-oklch-hue", oklchHue: 42 };
+    const rows = Array.from({ length: 1001 }, (_, index) => ({
+      id: String(index).padStart(4, "0"),
+      icon,
+      color,
+    }));
+    query.throwOnError
+      .mockResolvedValueOnce({ data: rows.slice(0, 500) })
+      .mockResolvedValueOnce({ data: rows.slice(500, 1000) })
+      .mockResolvedValueOnce({ data: rows.slice(1000) });
+    const styles = await getChatAgentStyles({ supabase, workspaceId: "home" });
+    expect(query.select).toHaveBeenCalledWith(
+      "id, icon:config->icon, color:config->color",
+    );
+    expect(query.eq).toHaveBeenCalledTimes(3);
+    expect(query.gt.mock.calls).toEqual([
+      ["id", "0499"],
+      ["id", "0999"],
+    ]);
+    expect(styles).toHaveLength(1001);
+    expect(styles.at(-1)).toEqual(rows.at(-1));
+  });
+
   it("omits both tools when disabled or when no other agent is visible", async () => {
     expect(await tools("workspace", true, false)).toEqual({});
     expect(supabase.from).not.toHaveBeenCalled();
@@ -188,6 +219,87 @@ describe("role delegation", () => {
     ).toEqual({ ok: false, error: "AGENT_CONSULTATION_FAILED" });
     expect(options.onHandoff).not.toHaveBeenCalled();
     expect(mocks.generate).not.toHaveBeenCalled();
+  });
+
+  it("pages a large directory, scopes each lookup and rechecks the selected target", async () => {
+    const choices = Array.from({ length: 5 }, (_, i) => ({
+      ...expert,
+      id: "agent-" + i,
+    }));
+    query.throwOnError
+      .mockResolvedValueOnce({ data: choices })
+      .mockResolvedValueOnce({ data: choices })
+      .mockResolvedValueOnce({ data: [expert] });
+    const available = await tools();
+    const search = available["agent-search"]!;
+    expect(available["agent-ask"]?.description).not.toContain("Plans trips");
+    expect(await search.execute!({}, call)).toMatchObject({
+      ok: true,
+      agents: choices.slice(0, 4).map(({ id }) => ({ agentId: id })),
+      nextOffset: 4,
+    });
+    expect(await search.execute!({ offset: 4 }, call)).toEqual({
+      ok: true,
+      agents: [
+        {
+          agentId: expert.id,
+          name: expert.name,
+          description: expert.description,
+        },
+      ],
+    });
+    expect(query.neq).toHaveBeenLastCalledWith("id", source.id);
+    expect(query.eq).toHaveBeenCalledTimes(3);
+    expect(query.range).toHaveBeenLastCalledWith(4, 8);
+    expect(query.order).toHaveBeenLastCalledWith("id");
+    expect(
+      await available["agent-ask"]!.execute!(
+        { agentId: outside.id, question: "test" },
+        call,
+      ),
+    ).toMatchObject({ ok: false });
+    expect(
+      await available["agent-handoff"]!.execute!(input, call),
+    ).toMatchObject({ ok: true });
+  });
+
+  it("keeps Unicode search results bounded and never forwards query errors", async () => {
+    const long = {
+      ...expert,
+      name: "旅".repeat(100),
+      description: "🧾".repeat(200),
+    };
+    const data = [long, { ...long, id: "other" }];
+    query.throwOnError
+      .mockResolvedValueOnce({ data })
+      .mockResolvedValueOnce({ data })
+      .mockRejectedValueOnce(new Error("internal"));
+    const search = (await tools("workspace", false))["agent-search"]!;
+    expect(
+      await search.execute!({ query: 'Reise*, "東京" (2)' }, call),
+    ).toEqual({
+      ok: true,
+      agents: [
+        {
+          agentId: expert.id,
+          name: "旅".repeat(64),
+          description: "🧾".repeat(140),
+        },
+      ],
+      nextOffset: 1,
+    });
+    const term = JSON.stringify('***=Reise*, "東京" (2)');
+    expect(query.or).toHaveBeenCalledWith(
+      `name.imatch.${term},description.imatch.${term}`,
+    );
+    expect(await search.execute!({}, call)).toEqual({
+      ok: false,
+      error: "AGENT_SEARCH_FAILED",
+    });
+    controller.abort();
+    await expect(search.execute!({}, call)).rejects.toMatchObject({
+      name: "AbortError",
+    });
   });
 
   it("consults across workspaces with only the question, target role model and noninteractive tools", async () => {
@@ -364,6 +476,12 @@ describe("role delegation", () => {
       parts: [
         { type: "reasoning", text: "unfinished" },
         {
+          type: "tool-agent-search",
+          state: "input-available",
+          toolCallId: "search",
+          input: { query: "trip" },
+        },
+        {
           type: "tool-agent-ask",
           state: "input-available",
           toolCallId: "question",
@@ -379,6 +497,7 @@ describe("role delegation", () => {
       ],
     });
     expect(aborted.parts.map((part) => "state" in part && part.state)).toEqual([
+      "output-error",
       "output-error",
       "output-error",
       "output-error",

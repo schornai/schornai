@@ -55,6 +55,16 @@ export async function getWorkerAuthorization(
   const prior = databaseEditorWorkspaces(claims, saved, inherited);
   return {
     claims,
+    // A receiving agent applies its own tool policy to the original job's
+    // current grants. These already include any OAuth or automation ceiling.
+    taskAuthorization: {
+      userClaims: delegated,
+      databaseEditorWorkspaces: databaseEditorWorkspaces(
+        delegated,
+        current,
+        inherited,
+      ),
+    },
     createClient: () =>
       createClientWithClaims(userId, claims, {
         currentClaims: current,

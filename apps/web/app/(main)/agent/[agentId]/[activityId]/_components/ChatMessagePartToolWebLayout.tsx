@@ -61,6 +61,7 @@ export function ChatMessagePartToolWebLayout({
       type:
         | "tool-web-fetch"
         | "tool-web-search"
+        | "tool-agent-search"
         | "tool-agent-ask"
         | "tool-calculator"
         | "tool-chat-set-label"
@@ -109,7 +110,9 @@ export function ChatMessagePartToolWebLayout({
               <AlertDescription>
                 {part.type === "tool-agent-ask"
                   ? t("errorConsultation")
-                  : error}
+                  : part.type === "tool-agent-search"
+                    ? t("errorAgentSearch")
+                    : error}
               </AlertDescription>
             </Alert>
           )}

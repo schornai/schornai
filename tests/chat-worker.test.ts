@@ -342,13 +342,35 @@ describe("chat worker orchestration", () => {
         claims: [chatRole, { ...tableRole, role: "user" }],
         databaseEditorWorkspaces: ["table"],
         level: "user",
+        chatTaskAuthorization: {
+          userClaims: [chatRole, tableRole],
+          databaseEditorWorkspaces: [],
+        },
       },
-      { claims: [chatRole] },
+      { claims: [chatRole], chatTaskAuthorization: { userClaims: [chatRole] } },
     ]);
     expect(mocks.client.mock.calls[1]?.[2]).toEqual({
       currentClaims: "admin",
       databaseEditorWorkspaces: ["table"],
     });
+  });
+  it("keeps an incoming user-only grant and its editor read restriction across native delegation", async () => {
+    const userClaims = [chatRole, { ...tableRole, role: "user" as const }];
+    const databaseEditorWorkspaces = ["table"];
+    mocks.claims.mockResolvedValue([chatRole, tableRole]);
+    const grants: unknown[] = [];
+    mocks.tools.mockImplementation(async () => {
+      const { authorizeTools } = mocks.session.mock.lastCall![3];
+      grants.push((await authorizeTools("user")).chatTaskAuthorization);
+      return {};
+    });
+    queue({ type: "text", text: "Delegate" });
+    await run(undefined, {
+      ...task.parameters,
+      userClaims,
+      databaseEditorWorkspaces,
+    });
+    expect(grants).toEqual([{ userClaims, databaseEditorWorkspaces }]);
   });
   it("retains a delegated editor's restriction even after another job has been queued as a user", async () => {
     const parameters = {
@@ -410,7 +432,11 @@ describe("chat worker orchestration", () => {
     await run();
     expect(checks).toMatchObject([
       "expert",
-      { claims: [chatRole, { ...tableRole, role: "user" }], level: "user" },
+      {
+        claims: [chatRole, { ...tableRole, role: "user" }],
+        level: "user",
+        chatTaskAuthorization: { userClaims: [chatRole, tableRole] },
+      },
     ]);
   });
   it.each([

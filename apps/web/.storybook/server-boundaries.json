@@ -56,6 +56,10 @@
     "apps/web/.storybook/server-mocks/app/(main)/agent/[agentId]/[activityId]/_actions/loadAgentInfo.ts"
   ],
   [
+    "apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadApprovalTable.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/agent/[agentId]/[activityId]/_actions/loadApprovalTable.ts"
+  ],
+  [
     "apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/submitCurrentMessage.ts",
     "apps/web/.storybook/server-mocks/app/(main)/agent/[agentId]/[activityId]/_actions/submitCurrentMessage.ts"
   ],

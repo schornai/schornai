@@ -6,8 +6,7 @@ import { getAgentById } from "@schornio/aibox-database/agent/getAgentById";
 import { getTranscriberById } from "@schornio/aibox-database/transcriber/getTranscriberById";
 import { ensureRealtimeDocument } from "@schornio/aibox-database/realtime/ensureRealtimeDocument";
 import { getRealtimeDocumentPermission } from "@schornio/aibox-database/realtime/getRealtimeDocumentPermission";
-import { getWorkspaces } from "@schornio/aibox-database/workspace/getWorkspaces";
-import { limitPlatformClaims } from "@schornio/aibox-database/mcp/platformAccess";
+import { getChatTaskAuthorization } from "./getChatTaskAuthorization.ts";
 import { ServerRealtimeProvider } from "../server/ServerRealtimeProvider.ts";
 import { getChatDocumentName } from "../documents/chat/_utils.ts";
 import { getTranscribeDocumentName } from "../documents/transcribe/_utils.ts";
@@ -88,16 +87,11 @@ export function addWorkflowTools(
   ) {
     assertChatIdle(input, p);
     await p.draft.waitForSynced();
-    const ids =
-      context.claims === "admin" && context.level !== "admin"
-        ? (await getWorkspaces({ supabase })).map((w) => w.id)
-        : [];
     await queueChat(
       {
         ...input,
-        databaseEditorWorkspaces: context.databaseEditorWorkspaces,
         userId: context.userId,
-        userClaims: limitPlatformClaims(context.claims, context.level, ids),
+        ...(await getChatTaskAuthorization(context)),
       },
       p,
     );

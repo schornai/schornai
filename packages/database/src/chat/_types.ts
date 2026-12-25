@@ -154,6 +154,13 @@ export type ToolCalculator = ToolHelper<
   { expression: string },
   { expression: string; result: number }
 >;
+export type ToolAgentSearch = ToolHelper<
+  { query?: string; offset?: number },
+  {
+    agents: { agentId: string; name: string; description: string }[];
+    nextOffset?: number;
+  }
+>;
 export type ToolAgentAsk = ToolHelper<
   { agentId: string; question: string },
   { agentName: string; answer: string }

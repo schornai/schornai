@@ -5,6 +5,7 @@ import type { LanguageModelUsage, UIMessage } from "ai";
 import type {
   ToolCalculator,
   ToolAgentAsk,
+  ToolAgentSearch,
   ToolAgentHandoff,
   ToolChatSetLabel,
   ToolChatResponseSuggestions,
@@ -79,6 +80,7 @@ export async function validateChatMessages(messages: unknown) {
           output: unknown;
         };
         calculator: ToolCalculator;
+        "agent-search": ToolAgentSearch;
         "agent-ask": ToolAgentAsk;
         "agent-handoff": ToolAgentHandoff;
         "chat-set-label": ToolChatSetLabel;

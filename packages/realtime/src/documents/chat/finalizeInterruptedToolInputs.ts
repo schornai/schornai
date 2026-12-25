@@ -5,7 +5,9 @@ import type { ChatMessage } from "@schornio/aibox-package-database/chat/_types";
 // still be in the stream when cancellation or worker recovery takes over.
 function unfinishedDelegation(part: ChatMessage["parts"][number]) {
   if (
-    (part.type === "tool-agent-ask" || part.type === "tool-agent-handoff") &&
+    (part.type === "tool-agent-search" ||
+      part.type === "tool-agent-ask" ||
+      part.type === "tool-agent-handoff") &&
     part.state === "input-available"
   )
     return part;

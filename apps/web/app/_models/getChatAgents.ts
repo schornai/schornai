@@ -1,5 +1,5 @@
 import "server-only";
-import { getAgentChoices } from "@schornio/aibox-package-database/agent/getAgentChoices";
+import { getChatAgentStyles } from "@schornio/aibox-package-database/agent/getChatAgentStyles";
 import type { Agent } from "@schornio/aibox-package-database/agent/_types";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
 import type { ChatAgents } from "../(main)/agent/[agentId]/[activityId]/_components/chatAgents";
@@ -14,7 +14,7 @@ export async function getChatAgents(
   if (!scopes.length) return undefined;
   const supabase = await createSupabaseServerClient();
   const [agents, { favorites, showInSidebar, version }] = await Promise.all([
-    getAgentChoices({
+    getChatAgentStyles({
       supabase,
       workspaceId: scopes.includes("user") ? undefined : main.workspaceId,
     }),

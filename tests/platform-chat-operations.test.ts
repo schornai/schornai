@@ -1,5 +1,6 @@
 import { TranscriberConfigurationError } from "../packages/database/src/transcriber/requireTranscriber";
 import { Doc } from "yjs";
+import { AgentToolSession } from "../apps/realtime/src/chat/AgentToolSession";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const io = vi.hoisted(() => ({
   docs: new Map<string, any>(),
@@ -288,12 +289,79 @@ describe("platform chat and monitoring integration", () => {
     });
     expect(io.remove).toHaveBeenCalledWith(created.activityId, c);
   });
+  it("queues the person's current editor grant for the recipient while keeping the sender's own operations at user level", async () => {
+    const userClaims = [
+      { organization_id: "workspace", role: "editor" as const },
+    ];
+    const sender = {
+      claims: [{ organization_id: "workspace", role: "user" as const }],
+      level: "user" as const,
+      supabase: c.supabase,
+      databaseEditorWorkspaces: ["workspace"],
+      chatTaskAuthorization: { userClaims, databaseEditorWorkspaces: [] },
+    };
+    const authorizeTools = vi.fn().mockResolvedValue(sender);
+    await using session = new AgentToolSession(
+      activityId,
+      "dispatcher",
+      {
+        id: "relay",
+        prompt: "",
+        documentRepositoryMounts: [],
+        toolPlatformAccess: {
+          active: true,
+          level: "user",
+          approvals: {
+            user: "auto",
+            editor: "off",
+            workspace: "off",
+            admin: "off",
+          },
+        },
+      },
+      {
+        ...c,
+        userClaims,
+        authorizeTools,
+        abortSignal: new AbortController().signal,
+      },
+    );
+    const tools = await session.tools();
+    expect(tools.platform_file_write).toBeUndefined();
+    const executeTool = (name: string, args: unknown) =>
+      tools[name]!.execute!(args, { toolCallId: name, messages: [] });
+    expect(await executeTool("platform_permissions_get", {})).toEqual({
+      claims: sender.claims,
+      accessLevel: "user",
+    });
+    await executeTool("platform_chat_send", {
+      ...input,
+      text: "Please update the row",
+    });
+    expect(authorizeTools).toHaveBeenCalledWith("user");
+    expect(io.permission).toHaveBeenCalledWith(
+      getChatDocumentName(input),
+      expect.objectContaining({ isAdmin: false, supabase: sender.supabase }),
+    );
+    expect(
+      getTaskQueue(io.docs.get("taskQueue")).tasks.toArray()[0],
+    ).toMatchObject({
+      parameters: {
+        ...input,
+        userId,
+        userClaims,
+        databaseEditorWorkspaces: [],
+      },
+    });
+  });
   it("sends a new chat with scoped claims and selected attachments, then exposes queued state", async () => {
     const result = await execute(
       "platform_chat_send",
       {
         agentId: "agent",
         text: "Read this",
+        // An external tool argument cannot supply trusted worker grants.
+        chatTaskAuthorization: { userClaims: "admin" },
         files: [{ storage, path: "file.md" }],
       },
       { ...c, level: "user" },
