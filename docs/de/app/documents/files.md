@@ -130,22 +130,22 @@ Ein Rechtsklick auf eine freie Fläche der Dateiansicht öffnet dieselben Aktion
 
 ## Vorschau und Dateitypen
 
-Die Reiter über der geöffneten Datei richten sich nach dem Dateityp. Rechts in derselben Leiste findest du den Dateipfad, **Vollbild** und je nach Ansicht **Neu laden**. Klicke im Pfad auf einen Ordnernamen, um seine Dateiliste zu öffnen. Bei wenig Platz steht das Ordnersymbol für **Hauptverzeichnis** und die Reiter zeigen nur ihre Symbole. **Vollbild** nutzt die ganze Seite im aktuellen Browser-Tab. Mit **Vollbild beenden** kehrst du zur normalen Ansicht zurück.
+Welche Reiter du siehst, hängt vom Dateityp ab. Über den Pfad rechts in der Leiste kehrst du zur Dateiliste zurück. Bei wenig Platz steht das Ordnersymbol für **Hauptverzeichnis**. Mit **Vollbild** nutzt du den ganzen Browser-Tab, mit **Vollbild beenden** kehrst du zur normalen Ansicht zurück.
 
-Um einen **Reiter zu teilen**, wähle ihn aus und kopiere die Adresse aus dem Browser. Wer den Link öffnet, sieht denselben Reiter, sofern die eigenen Rechte dafür ausreichen. Für den **Versionsverlauf** enthält die Adresse zum Beispiel `?view=history` oder bei aktiver Spaltenansicht `?view=columns&tab=history`. Der Link erteilt keine zusätzlichen Rechte und enthält weder ungespeicherte Änderungen noch die Auswahl der verglichenen Versionen. Ist der Reiter nicht verfügbar, öffnet sich die Standardansicht der Datei. Mit **Zurück** und **Vorwärts** im Browser wechselst du auch zwischen den besuchten Reitern.
-
-Auf breiten Bildschirmen kannst du Texte in zwei Breiten anzeigen. **Lesebreite** zeigt den Text auf einem zentrierten Blatt mit Seitenrändern und abgesetztem Hintergrund. Mit **Volle Breite** nutzt du wieder die gesamte Fläche. Dein Browser merkt sich die letzte Auswahl für alle Dateien in Ablagen, Chats und Transkriptionen. Sie gilt für die formatierte Markdown-Vorschau, **Quelltext** und **Text für KI**, auch im Vollbild. HTML-Seiten, Bilder und Medien behalten ihre volle Fläche.
-
-| Datei                                              | Was du siehst                                                                                                                                                                                                                                                                                          |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Text und Code, etwa `.txt`, `.js` oder `.json`     | **Quelltext** öffnet das Original. **Text für KI** zeigt den Text, den die KI liest.                                                                                                                                                                                                                   |
-| Markdown, etwa `.md`                               | **Vorschau** zeigt den formatierten Text. Unter **Quelltext** siehst du die Markdown-Zeichen.                                                                                                                                                                                                          |
-| HTML in Dokumentenablagen                          | **Vorschau** öffnet die Seite. **Quelltext** enthält das HTML und **Text für KI** den extrahierten Text.                                                                                                                                                                                               |
-| PDF, Office-Dokumente, Tabellen und Präsentationen | **Text für KI** zeigt den extrahierten Text mit den Markdown-Zeichen. Zum Prüfen des Seitenlayouts oder einzelner Tabellenwerte lade das Original herunter. Bei CSV kannst du zusätzlich den **Quelltext** öffnen.                                                                                     |
-| Bilder                                             | **Vorschau** zeigt das Bild, sofern der Browser das Format unterstützt. **Text für KI** zeigt den von Apache Tika erkannten Text, falls vorhanden. Bei SVG gibt es zusätzlich **Quelltext**.                                                                                                           |
-| Audio und Video                                    | **Vorschau** spielt die Aufnahme ab. Bei reinen Audiodateien, auch WebM-Aufnahmen ohne Bild, erscheint während der Wiedergabe ein Frequenzspektrum, sofern der Browser es unterstützt. Unter **Transkription** kannst du [einzelne Abschnitte prüfen und korrigieren](../transcribe/transkription.md). |
+| Datei                                              | Was du siehst                                                                                                                                                                                                      |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Text und Code, etwa `.txt`, `.js` oder `.json`     | **Quelltext** öffnet das Original. **Text für KI** zeigt den Text, den die KI liest.                                                                                                                               |
+| Markdown, etwa `.md`                               | **Vorschau** zeigt den formatierten Text. Unter **Quelltext** siehst du die Markdown-Zeichen.                                                                                                                      |
+| HTML in Dokumentenablagen                          | **Vorschau** öffnet die Seite. **Quelltext** enthält das HTML und **Text für KI** den extrahierten Text.                                                                                                           |
+| PDF, Office-Dokumente, Tabellen und Präsentationen | **Text für KI** zeigt den extrahierten Text mit den Markdown-Zeichen. Zum Prüfen des Seitenlayouts oder einzelner Tabellenwerte lade das Original herunter. Bei CSV kannst du zusätzlich den **Quelltext** öffnen. |
+| Bilder                                             | **Vorschau** zeigt das Bild, sofern der Browser das Format unterstützt. **Text für KI** zeigt den von Apache Tika erkannten Text, falls vorhanden. Bei SVG gibt es zusätzlich **Quelltext**.                       |
+| Audio und Video                                    | **Vorschau** spielt die Aufnahme ab. Unter **Transkription** kannst du [einzelne Abschnitte prüfen und korrigieren](../transcribe/transkription.md).                                                               |
 
 **Text für KI** ist schreibgeschützt. Bei HTML, XHTML, CSV, SVG und anderen Formaten mit Textextraktion kann dieser Inhalt vom Original abweichen. Warte gegebenenfalls das Ende der Verarbeitung ab und wähle **Neu laden**. Für eine Transkription brauchst du einen zugeordneten Transkriptor. Fehlt bei einer unbekannten Dateiendung der Reiter **Quelltext**, prüfe die [Voraussetzungen für Textdateien](#neue-datei-und-text-bearbeiten).
+
+Auf breiten Bildschirmen wechselst du bei Markdown, **Quelltext** und **Text für KI** zwischen **Lesebreite** mit Seitenrändern und **Volle Breite**. Dein Browser merkt sich die Auswahl für Ablagen, Chats und Transkriptionen, auch im Vollbild. HTML-Seiten, Bilder und Medien nutzen immer die volle Fläche. Bei reinen Audiodateien einschließlich WebM ohne Bild zeigt die Vorschau während der Wiedergabe ein Frequenzspektrum, sofern der Browser es unterstützt.
+
+Um einen **Reiter zu teilen**, wähle ihn aus und kopiere die Adresse aus dem Browser. Für den **Versionsverlauf** enthält sie etwa `?view=history` oder in der Spaltenansicht `?view=columns&tab=history`. Der Link erteilt keine zusätzlichen Rechte und enthält weder Entwürfe noch die Auswahl verglichener Versionen. Ist der Reiter nicht verfügbar, öffnet sich die Standardansicht der Datei. **Zurück** und **Vorwärts** wechseln auch zwischen den besuchten Reitern.
 
 ### HTML-Seiten und Startdateien
 
@@ -156,27 +156,25 @@ Bei aktivierter [HTML-Vorschau für Ordner](edit.md#html-vorschau-für-ordner-ei
 - **Zur Dateiliste** gelangst du über den Ordnernamen oder **Hauptverzeichnis** rechts in der Reiterleiste. Für einen direkten Link zur Liste hängst du `?preview=off` an die Ordneradresse, etwa `/app/documents/ID/files/Berichte?preview=off`. Auch eine ausdrücklich gewählte Ansicht wie `?view=columns` öffnet die Liste.
 - **Zur Startdatei** gelangst du über **Vorschau** links neben **Dateien**. In der Dateiliste führt dieser Reiter zur Startdatei des aktuellen Ordners. Unter **Info** und **Volltextsuche** bezieht er sich auf das Hauptverzeichnis.
 
-![Die Vorschau von index.html zeigt eine Aufgabenübersicht mit zwölf Aufgaben, davon fünf erledigt.](../../assets/datei-html-vorschau.png)
+![Vorschau einer HTML-Startdatei mit Reiterleiste und Verzeichnispfad](../../assets/datei-html-vorschau.png)
 
 Lege die benötigten Dateien im Ordner der HTML-Datei oder in dessen Unterordnern ab. Verwende relative Pfade für verlinkte HTML-Seiten, Skripte, Stylesheets, Bilder, Schriftarten und Medien. So kann `index.html` etwa `./style.css` und `./scripts/app.js` laden. Die Vorschau blockiert externe Skripte, Stylesheets und Bilder, direkte Dateiabrufe außerhalb des Startordners, Formularübermittlungen, Pop-ups und die Steuerung der App.
 
-Solange du angemeldet bleibst, [erneuert die App den SDK-Zugriff automatisch](sdk.md#automatische-sitzungserneuerung). Die Seite bleibt geöffnet und die Live-Abonnements laufen weiter. Die Adresse zum Nachladen von Dateien über relative Pfade gilt höchstens 15 Minuten. Kann die Seite etwa ein Bild nicht mehr nachladen oder hast du die HTML-Datei oder das Manifest geändert, öffne die Vorschau über **Neu laden** in der Reiterleiste erneut.
+Die Adresse zum Nachladen von Dateien über relative Pfade gilt höchstens 15 Minuten. Kann die Seite eine Datei nicht mehr laden oder hast du die HTML-Datei oder das Manifest geändert, wähle **Neu laden**. Die [SDK-Sitzung](sdk.md#automatische-sitzungserneuerung) erneuert die App unabhängig davon.
 
 ### Daten für eine HTML-Seite freigeben
 
-Über das [schorn.ai SDK](sdk.md) kann eine Seite Dateien aus ausgewählten Ordnern und Zeilen aus ausgewählten Tabellen lesen und bearbeiten, Live-Änderungen abonnieren und Transkriptionen starten oder lesen. Die App liefert das Skript `./schornai-sdk.js` selbst aus. In `schornai-manifest.json` neben der HTML-Datei legst du für jedes Ziel fest, ob die Seite nur lesen, vor jeder Änderung fragen oder nach einmaliger Freigabe automatisch schreiben darf. Die [Anleitung für eine eigene Seite](sdk.md#eine-eigene-seite-anlegen) enthält HTML und Manifest zum Kopieren.
+Eine HTML-Seite kann über das [schorn.ai SDK](sdk.md) auf ausgewählte Dateien, Tabellen oder [Profilfelder](sdk.md#eigenes-profil-lesen) zugreifen. Es gelten deine aktuellen Rechte und die [Freigaben im Manifest](sdk.md#freigaben-festlegen).
 
-Die Seite arbeitet mit deinen aktuellen Rechten. Prüfe bei einer Rückfrage das Ziel und die Änderung im Dialog über der Vorschau. **Einmal erlauben** gilt für den gezeigten Vorgang. **Automatisches Schreiben erlauben?** umfasst nach der Freigabe auch weitere Änderungen und Löschungen am selben Ziel, bis du die Vorschau schließt oder neu lädst. Mit **Ablehnen** verhinderst du die angefragte Aktion.
+Prüfe das Ziel und die Änderung im Dialog über der Vorschau. **Einmal erlauben** gilt nur für den gezeigten Vorgang. Mit **Erlauben** im Dialog **Automatisches Schreiben erlauben?** gestattest du auch weitere Änderungen und Löschungen am selben Ziel, bis du die Vorschau schließt oder neu lädst. Mit **Ablehnen** verhinderst du die angefragte Aktion.
 
-Eine Seite kann dich außerdem um die Freigabe [einzelner Profilfelder](sdk.md#eigenes-profil-lesen) bitten.
-
-Öffne das [SDK-Protokoll](sdk.md#sdk-protokoll-öffnen) neben **Neu laden**, um die letzten 100 Ereignisse der aktuellen Vorschau zu prüfen. Bei Tabellen siehst du die Namen von Datenbank, Tabelle und betroffenen Spalten. Klappe einen Eintrag für `table.update` auf, um die bisherigen und neuen Werte der Zeile zu vergleichen. Auch automatische Änderungen erscheinen hier. Der Status **Erfolgreich** bestätigt, dass die App die Änderung gespeichert hat.
+Im [SDK-Protokoll](sdk.md#sdk-protokoll-öffnen) neben **Neu laden** kannst du die letzten 100 Ereignisse der Vorschau prüfen, einschließlich automatischer Änderungen. Klappe einen Eintrag für `table.update` auf, um die bisherigen und neuen Werte einer Zeile zu vergleichen.
 
 ### Links aus einem Dashboard öffnen
 
-Für einen Verweis auf eine Dokumentenablage, einen Ordner, eine Datei, eine Datenbank oder eine Tabelle derselben Installation verwende den Pfad aus `appUrl`. Ein Beispiel für eine Tabelle ist `/app/databases/{databaseId}?table={tableId}`. Bei älteren Dashboards mit `/app/databases/{databaseId}/{tableId}` erkennt die Vorschau beide IDs und zeigt den korrigierten Link an. Der gespeicherte HTML-Quelltext bleibt unverändert.
+Bei Links zu Ablagen, Ordnern, Dateien, Datenbanken oder Tabellen derselben Installation zeigt die App den Zielpfad an. Prüfe ihn und wähle **In neuem Tab öffnen** oder **Abbrechen**. Am Ziel gelten deine eigenen Zugriffsrechte. Die Vorschau selbst kann keine neuen Tabs öffnen.
 
-Klicke in der Vorschau auf den Link und prüfe den Zielpfad im Dialog der App. Mit **In neuem Tab öffnen** rufst du das Ziel mit deinen eigenen Zugriffsrechten auf. Mit **Abbrechen** bleibst du im Dashboard. Die App öffnet über diesen Dialog ausschließlich die genannten internen Ziele. Die Vorschau selbst kann weiterhin keine neuen Tabs öffnen.
+Verwende für eigene Links den Pfad aus `appUrl`, etwa `/app/databases/{databaseId}?table={tableId}`. Die Vorschau erkennt auch ältere Links mit `/app/databases/{databaseId}/{tableId}` und zeigt den korrigierten Pfad an. Der HTML-Quelltext bleibt unverändert.
 
 ## Neue Datei und Text bearbeiten
 
@@ -187,7 +185,7 @@ Du kannst Textdateien auch mit unbekannter Endung wie `termine.ics` oder ganz oh
 Bei unbekannter oder fehlender Endung prüft die App den vorhandenen Inhalt. Du kannst ihn als Text öffnen und ersetzen, wenn die Datei höchstens 1 MiB groß ist und gültigen UTF-8-Text ohne binäre Steuerzeichen enthält. Erkennt die App am MIME-Typ ein Binärformat wie PDF, bleibt das Original nur zum Herunterladen verfügbar. Bei einem allgemeinen MIME-Typ wie `application/octet-stream` entscheidet der Inhalt.
 
 1. Öffne eine Datei und wähle **Quelltext**. Über einen Dateilink mit `?view=source` gelangst du direkt dorthin. Ältere Links mit `?view=edit` funktionieren ebenfalls.
-2. Mit Schreibrechten kannst du das Original im Editor ändern. Das gilt auch für HTML, XHTML, CSV und SVG. Mit Leserechten kannst du den Quelltext einsehen. Der Editor Monaco hebt mit Shiki die Syntax unterstützter Sprachen hervor. Falls der Editor nicht lädt, steht ein einfaches Textfeld zur Verfügung.
+2. Mit Schreibrechten kannst du das Original im Editor ändern. Das gilt auch für HTML, XHTML, CSV und SVG. Mit Leserechten kannst du den Quelltext einsehen. Für unterstützte Sprachen hebt der Editor die Syntax hervor. Falls der Editor nicht lädt, steht ein einfaches Textfeld zur Verfügung.
 3. Wähle **Speichern** in der Leiste über dem Editor oder drücke im Code-Editor `Strg+S` bzw. auf dem Mac `⌘+S`. **Verwerfen** setzt den Entwurf zurück. Der Entwurf bleibt beim Wechsel zwischen den Dateireitern erhalten. Die HTML-Vorschau zeigt die zuletzt gespeicherte Fassung.
 
 ![Quelltext von index.html mit ungespeicherter Änderung und den Schaltflächen Verwerfen und Speichern](../../assets/datei-quelltexteditor.png)
@@ -204,7 +202,7 @@ Das Aktionsmenü einer Datei steht in Tabelle, Kachel- und Spaltenansicht sowie 
 
 - **Original herunterladen** liefert die gespeicherte Originaldatei. **Verarbeiteten Text herunterladen** liefert, falls verfügbar, den extrahierten Text als Markdown oder das Transkript einschließlich manueller Textkorrekturen als Textdatei.
 - **Umbenennen** ändert den Namen innerhalb desselben Ordners. Die Dateiendung bleibt erhalten; Original, verarbeitete Begleitdaten und vorhandene Suchindexeinträge werden gemeinsam angepasst. Namenskollisionen werden abgewiesen. Falls das abschließende Entfernen des alten Namens scheitert, bleibt die vollständige neue Kopie erhalten; kontrolliere beide Einträge vor einem erneuten Versuch.
-- **In den Papierkorb** entfernt die Datei nach Bestätigung aus der Ablage und aus den Suchergebnissen. Du hast 30 Tage Zeit, sie wiederherzustellen. In Chats und Transkriptionsaktivitäten entfernt **Datei löschen** die Datei weiterhin endgültig.
+- **In den Papierkorb** entfernt die Datei nach Bestätigung aus der Ablage und aus den Suchergebnissen. Du hast 30 Tage Zeit, sie wiederherzustellen. In Chats und Transkriptionsaktivitäten löscht **Datei löschen** die Datei endgültig.
 - **Erneut verarbeiten** fragt nach Bestätigung, behält das Original und erstellt die abgeleiteten Inhalte erneut. Bisherige Extraktionen und manuelle Transkriptkorrekturen werden dadurch ersetzt. Für Audio und Video muss ein Transkriptor konfiguriert sein. Der Status erscheint in der Liste; laufende Verarbeitung wird nicht doppelt gestartet. Währenddessen sind Umbenennen und Löschen gesperrt.
 
 ## Zwei Dateiversionen vergleichen
@@ -240,8 +238,6 @@ Die Grenze von 1 MiB gilt für jede Fassung einzeln. Bei Quelltext zählt die Gr
 
 Beim Wiederherstellen wird der gesamte Inhalt einschließlich der gespeicherten verarbeiteten Inhalte übernommen. Es lassen sich keine einzelnen Textänderungen herauslösen. Für Dateien aus der Zeit vor der Versionierung beginnt der Verlauf mit der nächsten Änderung. Wenn zur ursprünglichen Fassung kein Name vorliegt, steht dort **Unbekannte Person**.
 
-Die interne Begleitdatei mit der Endung `.mdc` speichert den aktuellen extrahierten Text und bleibt in der Dateiliste verborgen. Sie enthält keinen eigenen Änderungsverlauf. Ältere Extraktionen bleiben lesbar.
-
 ## Dateien aus dem Papierkorb zurückholen
 
 Für den Papierkorb brauchst du mindestens die Rolle **Bearbeiter:in** im Arbeitsplatz der Dokumentenablage.
@@ -270,11 +266,11 @@ Original und verarbeitete Inhalte werden zusammen übertragen. Manuelle Transkri
 
 ## Ordner löschen und aktuelle Grenzen
 
-Wähle im **…**-Menü eines Ordners oder nach einem Rechtsklick **In den Papierkorb**. Prüfe den Ordnernamen und bestätige. Die Ablage entfernt den Ordner und seine Unterordner. Die enthaltenen Dateien kannst du 30 Tage lang einzeln über den Papierkorb zurückholen. Leere Ordner bleiben nicht erhalten. Das Hauptverzeichnis, der aktuell geöffnete Ordner und dessen übergeordnete Ordner lassen sich hier nicht entfernen. Für Chat- und Transkriptionsdateien gilt weiterhin **Ordner löschen** ohne Papierkorb.
+Wähle im **…**-Menü eines Ordners oder nach einem Rechtsklick **In den Papierkorb**. Prüfe den Ordnernamen und bestätige. Die Ablage entfernt den Ordner und seine Unterordner. Die enthaltenen Dateien kannst du 30 Tage lang einzeln über den Papierkorb zurückholen. Leere Ordner bleiben nicht erhalten. Das Hauptverzeichnis, der aktuell geöffnete Ordner und dessen übergeordnete Ordner lassen sich hier nicht entfernen. In Chats und Transkriptionsaktivitäten entfernt **Ordner löschen** den Ordner endgültig.
 
 Auch beim Entfernen eines Ordners werden die Suchindexeinträge jeder enthaltenen Datei entfernt. Bei einem Fehler oder einer wartenden oder laufenden Verarbeitung stoppt der Vorgang. Bereits verschobene Dateien bleiben im Papierkorb. Lade die Ansicht neu und wiederhole den Vorgang für die verbliebenen Dateien, sobald die Verarbeitung abgeschlossen oder der Fehler behoben ist. Scheitert nur das Entfernen einer Datei nach der Indexbereinigung, bleibt sie bis zur erneuten Indexierung aus der Suche ausgeschlossen.
 
-Die hier beschriebenen Dateiaktionen beziehen sich jeweils auf eine einzelne Datei. Ganze Ordner oder mehrere Dateien gleichzeitig lassen sich nicht kopieren oder verschieben. Bei Copy-/Move-Aufrufen durch den Agenten werden fehlende Zielordner einschließlich verschachtelter Unterordner automatisch angelegt. Belegt eine Datei einen Teil des Ordnerpfads, wird der Transfer abgewiesen. Die Dateiansicht bietet weiterhin die Auswahl eines vorhandenen Zielordners.
+Kopieren und Verschieben sind nur für einzelne Dateien möglich. In der Dateiansicht wählst du einen vorhandenen Zielordner. Beim Kopieren oder Verschieben durch einen Agenten legt die App fehlende Zielordner einschließlich Unterordnern an. Belegt eine Datei einen Teil des Ordnerpfads, scheitert die Übertragung.
 
 ## Zugehörige MCP-Werkzeuge
 
@@ -293,6 +289,8 @@ Bei Ablagedateien liefern etwa `platform_files_list`, `platform_file_read`, `pla
 - `platform_file_restore` stellt anhand der Ablage, des Dateipfads und der Eintrags-ID eine frühere Version oder eine Datei aus dem Papierkorb wieder her. Mindeststufe **Bearbeiter:in** mit Schreibrechten für die Ablage. Die Wiederherstellung aus dem Papierkorb erfordert einen freien Zielpfad und eine noch laufende Frist.
 - `platform_file_transfer` kopiert, verschiebt oder benennt Dateien ab **Bearbeiter:in** um. Erforderlich sind Leserechte an der Quelle und Schreibrechte am Ziel, beim Verschieben auch Schreibrechte an der Quelle. Vorhandene Ziele werden nicht überschrieben.
 
-Die Startdateien und das automatische Öffnen verwaltest du mit `platform_repository_update` ab **Arbeitsplatzadministrator:in** für die betroffene Ablage. Die HTML-Datei und `schornai-manifest.json` kannst du mit `platform_file_write` ab **Bearbeiter:in** speichern. Die [SDK-Dialoge und Live-Abonnements](sdk.md#zugehörige-mcp-werkzeuge) benötigen die persönliche Vorschau im Browser. Die Auswahl des Dateireiters, die interaktive HTML-Vorschau, die Darstellung im Editor, der Mediaplayer und das Vollbild laufen im Browser und stehen über MCP nicht zur Verfügung. Auch die Lesebreite und die Anordnung im Versionsvergleich speichert der Browser lokal. MCP hat darauf keinen Zugriff.
+Mit `platform_repository_update` verwaltest du ab **Arbeitsplatzadministrator:in** mit Administrationsrechten die [Startdateien der Ablage](edit.md#zugehörige-mcp-werkzeuge). HTML-Dateien und `schornai-manifest.json` speicherst du mit `platform_file_write`.
+
+Dateireiter, Editor, Mediaplayer, Vollbild und die interaktive HTML-Vorschau mit [SDK-Dialogen und Live-Abonnements](sdk.md#zugehörige-mcp-werkzeuge) gehören zur persönlichen Browsersitzung. MCP hat darauf und auf lokal gespeicherte Anzeigeeinstellungen wie Lesebreite und Vergleichsansicht keinen Zugriff.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).

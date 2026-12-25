@@ -44,9 +44,7 @@ Informationen. Nenne fehlende Angaben ausdrücklich und erfinde keine
 Verantwortlichen oder Termine.
 ```
 
-Für Antworten aus einer Dokumentenablage [binde diese in der Rolle ein](edit/dokumentenablagen.md). Nenne im Prompt den dort gewählten Agentenpfad, zum Beispiel `/wissen`.
-
-Soll der Agent Zeilen nachschlagen oder erfassen, [verbinde eine Datenbank oder einzelne Tabellen](edit/rollen.md#datenbank-anbinden). Beschreibe im Prompt, welche Angaben der Agent übernehmen soll und wann er nachfragen muss. Die Berechtigung **Vor Änderungen nachfragen** verlangt für jeden Schreibvorgang eine Freigabe.
+Wenn der Agent auf gemeinsame Daten zugreifen soll, [binde eine Dokumentenablage ein](edit/dokumentenablagen.md) oder [verbinde eine Datenbank oder einzelne Tabellen](edit/rollen.md#datenbank-anbinden). Nenne im Rollenprompt den Agentenpfad der Ablage (etwa `/wissen`) oder die benötigten Tabellen. Ob Änderungen eine Freigabe erfordern, legst du an der Verbindung fest.
 
 ## Ergebnis und typische Probleme
 

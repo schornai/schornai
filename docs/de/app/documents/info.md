@@ -25,17 +25,16 @@ meta:
 
 Unter der Ablagekarte öffnest du das Hauptverzeichnis oder änderst die Favoritenmarkierung. Wer den Arbeitsplatz administriert, kann die Ablage hier auch exportieren, einem XRAG-Paket hinzufügen, bearbeiten oder nach Bestätigung löschen.
 
-Prüfe insbesondere:
+Klappe die Bereiche auf, um die Einstellungen zu prüfen.
 
-- **Schlüsselwortsuche:** Ist das Verfahren aktiv?
-- **Semantische Suche:** Ist sie aktiv und welches Embedding-Modell wird verwendet?
-- **Transkriptor:** Ist ein Transkriptor für Audio- und Videodateien zugeordnet?
-- Die **HTML-Vorschau** zeigt bei gespeicherter Konfiguration, ob die App beim Öffnen eines Ordners eine Startdatei anzeigt und in welcher Reihenfolge sie die Dateinamen prüft.
-- **Arbeitsplatz:** Zu welchem Bereich gehört die Ablage?
+- Unter **Schlüsselwortsuche** und **Semantische Suche** siehst du, welche Suchverfahren aktiv sind und welches Embedding-Modell die Ablage verwendet.
+- **Transkriptor** zeigt die Zuordnung für Audio- und Videodateien.
+- **Arbeitsplatz** zeigt, zu welchem Bereich die Ablage gehört.
+- Falls eingerichtet, zeigt **HTML-Vorschau** die Reihenfolge der [Startdateien](files.md#html-seiten-und-startdateien) und ob sie automatisch geöffnet werden.
 
-Klappe die Informationsbereiche auf. Verweise wie **Zum Transkriptor** oder **Zum Arbeitsplatz** führen zur jeweiligen Ressource. Wird eine Zuordnung als unbekannt angezeigt, lass die Arbeitsplatzadministration das Modell beziehungsweise den Transkriptor und deine Zugriffsrechte prüfen.
+Über **Zum Transkriptor** oder **Zum Arbeitsplatz** öffnest du die jeweilige Ressource. Wird eine Zuordnung als unbekannt angezeigt, lass die Arbeitsplatzadministration das Modell beziehungsweise den Transkriptor und deine Zugriffsrechte prüfen.
 
-**Dateien** öffnet die Liste im Hauptverzeichnis. Ist dort eine passende Startdatei eingerichtet, öffnet **Vorschau** direkt die [HTML-Seite](files.md#html-seiten-und-startdateien). Für Änderungen öffnest du mit ausreichenden Rechten **Bearbeiten** und die [Konfiguration der Ablage](edit.md).
+**Dateien** öffnet die Liste im Hauptverzeichnis. Mit Administrationsrechten kannst du unter **Bearbeiten** die [Konfiguration der Ablage](edit.md) ändern.
 
 ## Zugehörige MCP-Werkzeuge
 

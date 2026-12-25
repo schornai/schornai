@@ -15,8 +15,7 @@ meta:
       "tests/visual/playwright.config.mjs",
       "apps/web/.storybook/context-fixtures.ts",
       "apps/web/.storybook/storage-html-preview-fixtures.ts",
-      "apps/web/stories/(main)/app/databases/[databaseId]/DatabaseFilters.stories.tsx",
-      "apps/web/stories/(main)/app/databases/[databaseId]/DatabaseGrid.stories.tsx",
+      "apps/web/stories/(settings)/settings/theme/_components/ThemeEditor.ThemeEditor.stories.tsx",
       "apps/web/stories/(main)/app/databases/[databaseId]/DatabaseView.stories.tsx",
       "apps/web/stories/(main)/app/documents/[documentRepositoryId]/_components/DocumentRepositoryEditorSettingsHtmlPreview.DocumentRepositoryEditorSettingsHtmlPreview.stories.tsx",
       "apps/web/stories/(main)/app/documents/[documentRepositoryId]/files/_components/File.File.stories.tsx",
@@ -29,11 +28,9 @@ meta:
 
 # Bildverzeichnis und Herkunft
 
-Die Abbildungen zeigen die deutsche Oberfläche im hellen Modus mit Beispieldaten aus dem lokalen Storybook. Die Bildausschnitte zeigen die beschriebenen Bedienelemente mit einem kleinen Rand.
+Die schorn.ai-Abbildungen zeigen die deutsche Oberfläche im hellen Modus. Sie stammen aus dem lokalen Storybook.
 
-Die Aufnahmen der Filmtabelle, der Vorstellungen, des Zeilenzugriffs und des Filterdialogs entstanden am 24. Dezember 2026 in Chromium unter Linux ARM64. Die weiteren Datenbankabbildungen einschließlich Zeilenereignissen und XRAG-Ersetzung stammen vom 19. und 20. Dezember 2026. Im selben System entstanden die Aufnahmen der Einstellungen für die HTML-Vorschau, der Dateioptionen und des Papierkorbs am 20. Dezember sowie der HTML-Datei, ihres Quelltexts, der SDK-Freigabe und des SDK-Protokolls am 21. Dezember 2026, jeweils mit zweifacher Pixeldichte. Die Abbildungen zum Versionsverlauf und Versionsvergleich stammen vom 21. Dezember 2026 aus demselben System. Die übrigen schorn.ai-Abbildungen stammen vom 15. Dezember 2026 aus Chromium auf macOS mit zweifacher Pixeldichte.
-
-Die Aufnahmen der HTML-Vorschau, des Quelltexteditors, des Versionsvergleichs und der SDK-Dialoge verwenden eine Aufgabenliste als Beispieldaten. Die beiden Freigabedialoge zeigen dieselbe Story mit unterschiedlichen Anfragen.
+Die Aufnahmen zur Dateiverwaltung und HTML-Vorschau entstanden am 20. und 21. Dezember 2026, die zum Zeilenzugriff am 24. Dezember 2026, jeweils in Chromium unter Linux ARM64. Die Designauswahl entspricht dem Linux-Referenzbild der zugehörigen Story. Die übrigen schorn.ai-Abbildungen stammen vom 15. Dezember 2026 aus Chromium auf macOS.
 
 Namen wie „Beispiel“, unbekannte Modelle und Uploadstände stammen aus den Testdaten. Verwende bei der Einrichtung die URLs, Modelle und Arbeitsplätze deiner eigenen Instanz.
 
@@ -55,7 +52,6 @@ Namen wie „Beispiel“, unbekannte Modelle und Uploadstände stammen aus den T
 | [arbeitsplatz.png](../assets/arbeitsplatz.png)                         | `web-main-workspace-workspacecard--default`                                                        | Arbeitsplatzkarte in Steingrau.                                      |
 | [aufgaben.png](../assets/aufgaben.png)                                 | `web-settings-tasks-tasktable--default`                                                            | Leerer Aufgabenstapel.                                               |
 | [aufnahme.png](../assets/aufnahme.png)                                 | `web-audiorecorder--preview`                                                                       | Vorschau einer fertigen Aufnahme.                                    |
-| [automation-datenbank.png](../assets/automation-datenbank.png)         | `web-main-app-automation-automationeditor--database`                                               | Datenbank mit drei aktivierten Zeilenereignissen.                    |
 | [benutzerliste.png](../assets/benutzerliste.png)                       | `web-settings-settings-user-userlist--default`                                                     | Anmeldeverfahren und letzte Anmeldung.                               |
 | [berechtigungen.png](../assets/berechtigungen.png)                     | `web-settings-settings-user-userid-usereditpermissionlisttable--default`                           | Arbeitsplatz mit ausgewählter Berechtigung.                          |
 | [chat-eingabe.png](../assets/chat-eingabe.png)                         | `web-main-agent-agentid-activityid-chatcomposemessage--message-paused`                             | Eingabefeld mit pausierter Nachricht.                                |
@@ -63,25 +59,20 @@ Namen wie „Beispiel“, unbekannte Modelle und Uploadstände stammen aus den T
 | [chat-sprachnachricht.png](../assets/chat-sprachnachricht.png)         | `web-chat-voicemessageplayer--transcript`                                                          | Sprachnachricht mit geöffnetem Transkript.                           |
 | [chat-stapel.png](../assets/chat-stapel.png)                           | `web-main-agent-agentid-activityid-chatcomposemessagebatch--default`                               | Stapel mit einer Nachricht.                                          |
 | [chat-websuche.png](../assets/chat-websuche.png)                       | `web-main-agent-agentid-activityid-chatmessageparttoolwebsearch--search`                           | Abgeschlossene Suche mit eingeblendeter Quelle.                      |
-| [datei-html-vorschau.png](../assets/datei-html-vorschau.png)           | `web-main-app-documents-documentrepositoryid-files-file--html`                                     | Vorschau von Aufgaben/index.html mit der Aufgabenübersicht.          |
+| [datei-html-vorschau.png](../assets/datei-html-vorschau.png)           | `web-main-app-documents-documentrepositoryid-files-file--html`                                     | HTML-Datei in der Vorschau.                                          |
 | [datei-optionen.png](../assets/datei-optionen.png)                     | `web-storageviewoptionsdropdown--repository-menu-opened`                                           | Optionsmenü der Ablage mit Papierkorb.                               |
 | [datei-papierkorb.png](../assets/datei-papierkorb.png)                 | `web-storagehistorydialog--trash`                                                                  | Papierkorb mit Pfad und Frist zur Wiederherstellung.                 |
-| [datei-quelltexteditor.png](../assets/datei-quelltexteditor.png)       | `web-main-app-documents-documentrepositoryid-files-file--source`                                   | Ungespeicherte Änderung in index.html von 12 auf 13 Aufgaben.        |
+| [datei-quelltexteditor.png](../assets/datei-quelltexteditor.png)       | `web-main-app-documents-documentrepositoryid-files-file--source`                                   | Ungespeicherte Änderung am HTML-Quelltext.                           |
 | [datei-sdk-freigabe.png](../assets/datei-sdk-freigabe.png)             | `web-storagehtmlsdkapproval--default`                                                              | Rückfrage vor dem Anlegen einer Datei über das SDK.                  |
-| [datei-sdk-zeile.png](../assets/datei-sdk-zeile.png)                   | `web-storagehtmlsdkapproval--default`                                                              | Vorschau vor dem Abhaken einer Aufgabe.                              |
-| [datei-sdk-protokoll.png](../assets/datei-sdk-protokoll.png)           | `web-storagehtmlsdklog--details`                                                                   | Gespeicherte Änderung des Feldes „Erledigt“ im SDK-Protokoll.        |
+| [datei-sdk-zeile.png](../assets/datei-sdk-zeile.png)                   | `web-storagehtmlsdkapproval--default`                                                              | Rückfrage vor einer Änderung an einer Tabellenzeile.                 |
+| [datei-sdk-protokoll.png](../assets/datei-sdk-protokoll.png)           | `web-storagehtmlsdklog--details`                                                                   | Gespeicherte Änderung im SDK-Protokoll.                              |
 | [datei-vergleich.png](../assets/datei-vergleich.png)                   | `web-storageversiondiff--default`                                                                  | Quelltextvergleich zweier Versionen einer HTML-Startdatei.           |
 | [datei-versionen.png](../assets/datei-versionen.png)                   | `web-storagefilehistory--default`                                                                  | Versionsverlauf mit Vergleichen und Wiederherstellen.                |
 | [dateien.png](../assets/dateien.png)                                   | `web-storageview--success`                                                                         | Hauptverzeichnis während eines Uploads.                              |
 | [farbpalette.png](../assets/farbpalette.png)                           | `web-appcolorpicker--default`                                                                      | Standardpalette mit Steingrau als Auswahl.                           |
 | [farbvorschau.png](../assets/farbvorschau.png)                         | `web-settings-settings-theme-themecoloreditor--cobalt`                                             | Kobaltblau mit RGB-Farbwahl und Regler für die Deckkraft.            |
-| [datenbank-agent.png](../assets/datenbank-agent.png)                   | `web-main-agent-agenteditorroledatabasemounts--tables`                                             | Unterschiedliche Berechtigungen pro Tabelle.                         |
-| [datenbank-beginn.png](../assets/datenbank-beginn.png)                 | `web-main-app-databases-databaseid-databasegrid--linked-date`                                      | Verknüpfte Datums- und Uhrzeitspalten.                               |
-| [datenbank-filter.png](../assets/datenbank-filter.png)                 | `web-main-app-databases-databaseid-databasefilters--multiple`                                      | Filter für Dramen oder Abenteuerfilme mit mindestens vier Sternen.   |
-| [datenbank-schreibschutz.png](../assets/datenbank-schreibschutz.png)   | `web-main-app-databases-databaseid-databaserowaccess--custom`                                      | Getrennte Leseregeln und ein Schreibfilter für Teamnotizen.          |
-| [datenbank-tabelle.png](../assets/datenbank-tabelle.png)               | `web-main-app-databases-databaseid-databaseview--default`                                          | Filmtagebuch mit Tabellenreitern und Zeilensperre.                   |
+| [datenbank-schreibschutz.png](../assets/datenbank-schreibschutz.png)   | `web-main-app-databases-databaseid-databaserowaccess--custom`                                      | Getrennte Leseregeln und ein Schreibfilter.                          |
 | [datenbank-zeilenzugriff.png](../assets/datenbank-zeilenzugriff.png)   | `web-main-app-databases-databaseid-databaseview--own-rows-only`                                    | Eingeschränkte Tabelle aus Sicht der Administration.                 |
-| [datenbank-verlauf.png](../assets/datenbank-verlauf.png)               | `web-main-app-databases-databaseid-databasehistory--editor`                                        | Tabellenverlauf mit Bearbeiter:innen, Agent und Rücknahme.           |
 | [favoriten.png](../assets/favoriten.png)                               | `web-main-dashboardfavorites--default`                                                             | Karte eines favorisierten Agenten.                                   |
 | [feedback.png](../assets/feedback.png)                                 | `web-feedback-errorlogs--populated`                                                                | Auswahl der Fehlermeldungen für das Feedback.                        |
 | [navigation.png](../assets/navigation.png)                             | `web-main-sidebar--default`                                                                        | Aktionsmenü des favorisierten Agenten „Beispiel“ geöffnet.           |
@@ -91,6 +82,7 @@ Namen wie „Beispiel“, unbekannte Modelle und Uploadstände stammen aus den T
 | [settings-connections-new.png](../assets/settings-connections-new.png) | `web-settings-settings-connections-connectiontypeselection--default`                               | Auswahl des Verbindungstyps.                                         |
 | [sso-anbieter.png](../assets/sso-anbieter.png)                         | `web-settings-settings-sso-addssoprovider--dialog-opened`                                          | Geöffneter Dialog zum Hinzufügen eines SAML-Anbieters.               |
 | [sso-attribute.png](../assets/sso-attribute.png)                       | `web-settings-settings-sso-editsamlattributemapping--default`                                      | Attributzuordnungen für ein Benutzerprofil.                          |
+| [theme-design.png](../assets/theme-design.png)                         | `web-settings-settings-theme-themeeditor--design`                                                  | Designauswahl mit Vorschau im hellen und dunklen Modus.              |
 | [transkript-bearbeiten.png](../assets/transkript-bearbeiten.png)       | `web-transcription-transcriptionsegmenteditor--default`                                            | Abschnitt im Bearbeitungsmodus.                                      |
 | [transkription.png](../assets/transkription.png)                       | `web-transcription-storagefilepreviewtranscription--file-content-segments-multiple`                | Mehrere Abschnitte mit Wiedergabesteuerung.                          |
 | [transkriptor-prompt.png](../assets/transkriptor-prompt.png)           | `web-main-app-transcribe-transcriberid-transcribereditorprompt--project-terms`                     | Prompt mit Fachbegriffen für eine Projektbesprechung.                |
@@ -98,7 +90,6 @@ Namen wie „Beispiel“, unbekannte Modelle und Uploadstände stammen aus den T
 | [verlauf.png](../assets/verlauf.png)                                   | `web-main-activity-activitylisttable--default`                                                     | Verlauf mit Zeitangaben und Status.                                  |
 | [volltextsuche.png](../assets/volltextsuche.png)                       | `web-storagesearchresult--default`                                                                 | Datei mit gefundenem Textausschnitt.                                 |
 | [xrag.png](../assets/xrag.png)                                         | `web-settings-settings-xrag-xragupload--default`                                                   | Uploadbereich für ein XRAG-Paket.                                    |
-| [xrag-datenbank-ersetzen.png](../assets/xrag-datenbank-ersetzen.png)   | `web-main-app-xrag-xragtransfer--database-replacement`                                             | Bestätigung vor dem Ersetzen einer Datenbank.                        |
 | [modelle-lokal.png](../assets/modelle-lokal.png)                       | `web-settings-models-modelsoverview--cards`                                                        | Modellübersicht als Karten.                                          |
 | [modelle-extern.png](../assets/modelle-extern.png)                     | `web-settings-models-modelsoverview--grouped-by-origin`                                            | Tabelle nach Herkunft gruppiert.                                     |
 | [cluster.png](../assets/cluster.png)                                   | `web-settings-cluster-clusteroverview--default`                                                    | Übersicht mit drei Verwaltungszielen.                                |

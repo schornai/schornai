@@ -70,9 +70,9 @@ Die Reiter und die Rollenübersicht zeigen Chat Support, Taschenrechner und Plat
 
 1. Öffne in der Rolle **Werkzeuge → Datenbank anbinden**.
 2. Wähle im Reiter **Datenbanken** eine für dich zugängliche [Datenbank](../../app/databases.md).
-3. Wähle eine einzelne **Tabelle** oder **Alle aktuellen und künftigen Tabellen**. Die Auswahl der ganzen Datenbank schließt damit auch später angelegte Tabellen ein.
-4. Lege die **Berechtigung** fest. Über **Weitere Verbindung** kannst du für jede weitere Tabelle eine eigene Regel vergeben. Jede Tabelle darf pro Rolle nur einmal erfasst sein.
-5. Beschreibe im Rollenprompt, wann der Agent welche Tabellen verwenden soll. Speichere den Agenten.
+3. Wähle eine einzelne **Tabelle** oder **Alle aktuellen und künftigen Tabellen**.
+4. Lege die **Berechtigung** fest. Für unterschiedliche Berechtigungen verbindest du die Tabellen einzeln über **Weitere Verbindung**. Jede Tabelle darf pro Rolle nur einmal erfasst sein.
+5. Lege im Rollenprompt fest, wann der Agent die Tabellen verwenden soll. Speichere den Agenten.
 
 | Berechtigung                  | Verhalten im Chat                                                                                                                                    |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -80,13 +80,15 @@ Die Reiter und die Rollenübersicht zeigen Chat Support, Taschenrechner und Plat
 | **Vor Änderungen nachfragen** | Der Agent liest direkt. Das Anlegen, Ändern und Löschen einer Zeile erfordert jeweils eine [Freigabe im Chat](../chat/freigaben.md#datenbankzeilen). |
 | **Lesen und schreiben**       | Der Agent darf Zeilen ohne Rückfrage lesen, anlegen, ändern und löschen.                                                                             |
 
-Für ein Filmtagebuch kannst du etwa **Film** zum Nachschlagen mit **Nur lesen** verbinden und für **Kritik** die Einstellung **Vor Änderungen nachfragen** wählen. Bitte den Agenten im Prompt, den Film zuerst zu suchen, bei mehrdeutigen Treffern nachzufragen und die Kritik über die gefundene Zeilen-ID mit dem Film zu verknüpfen.
+Für den Agenten gelten die [Zugriffsregeln der Tabelle](../../app/databases.md#den-zeilenzugriff-festlegen) und die Rechte der Person im Chat. Ihr gehören auch die neu angelegten Zeilen. Änderungen erfordern mindestens die Rolle **Bearbeiter:in** im Arbeitsplatz der Datenbank und Schreibrechte an der Zeile. Eine Freigabe im Chat erweitert diese Rechte nicht. Gesperrte Zeilen kann der Agent weder ändern noch löschen.
 
-Die [Zugriffsregeln der Tabelle](../../app/databases.md#den-zeilenzugriff-festlegen) gelten auch für den Agenten. Er liest nur die für dein Konto sichtbaren Zeilen. Zum Schreiben brauchst du mindestens die Rolle **Bearbeiter:in** und Schreibrechte an der Zeile. Auch eine bestätigte Rückfrage oder die Freigabe **Alle aktuellen und künftigen Tabellen** erweitert diese Rechte nicht. Neu angelegte Zeilen gehören der Person im Chat. Gesperrte Zeilen kann der Agent weder ändern noch löschen. Das Ändern der Tabellenstruktur und das Übertragen von Dateien gehören nicht zu diesen Rollenwerkzeugen. Bei Anhängen sieht der Agent die gespeicherten Dateiangaben.
+Die Rollenwerkzeuge zeigen bei Anhängen die Dateiangaben an. Sie unterstützen weder Dateiübertragungen noch Änderungen an der Tabellenstruktur.
 
-Sobald eine Verbindung besteht, ersetzen diese Regeln für die Rolle die Datenbankwerkzeuge des [Plattformzugriffs](plattformzugriff.md). Bevor die Rolle über den Plattformzugriff eine Nachricht sendet oder einen fehlgeschlagenen Chat fortsetzt, fragt sie nach. Der beauftragte Agent kann andere Tabellenrechte haben. **Verbindung entfernen** löscht nach Bestätigung und Speichern nur die Verbindung. Entfernst du die letzte, können die allgemeinen Plattformrechte der Rolle wieder Zugriff auf weitere Datenbanken erlauben.
+Die erste Verbindung ersetzt für diese Rolle alle Datenbankwerkzeuge des [Plattformzugriffs](plattformzugriff.md). Das Senden von Nachrichten und das Fortsetzen fehlgeschlagener Chats über den Plattformzugriff erfordern dann eine Bestätigung, weil der Zielagent andere Tabellenrechte haben kann.
 
-Beim [XRAG-Export](../../settings/xrag.md#datenbanken-mit-agenten-und-automationen-übertragen) bleiben die Tabellenfreigaben und der konfigurierte Plattformzugriff erhalten. Wähle die Datenbank im Paket zusätzlich aus, wenn sie am Ziel fehlt. Der einzelne Agent enthält nur den Verweis. Für eine Verbindung mit einer bestimmten Tabelle brauchst du auch diese Tabelle im Zielarbeitsplatz. In älteren Archiven ohne Datenbankverbindungen musst du die Tabellen nach dem Import neu anbinden.
+**Verbindung entfernen** löscht nach Bestätigung und Speichern nur die Verbindung. Entfernst du die letzte, können die allgemeinen Plattformrechte wieder Zugriff auf weitere Datenbanken erlauben.
+
+Beim [XRAG-Export](../../settings/xrag.md#datenbanken-mit-agenten-und-automationen-übertragen) bleiben die Verbindungsregeln und der Plattformzugriff erhalten. Ein einzeln exportierter Agent enthält nur die Verweise. Fehlen die Datenbank oder benötigte Tabellen am Ziel, nimm die Datenbank ins Paket auf. Bei älteren Archiven ohne Verbindungen musst du die Tabellen nach dem Import anbinden.
 
 ## Chat Support
 
@@ -114,16 +116,16 @@ Eine gute Kontrolle ist ein neuer Chat mit einer passenden und einer unpassenden
 
 ## Zugehörige MCP-Werkzeuge
 
-`platform_xrag_export` überträgt die Rollen mit ihren Datenbankverweisen. Über `platform_xrag_related_objects` und `platform_xrag_saved_package_add` kannst du die benötigten Datenbanken für ein Paket auswählen. `platform_xrag_preview` und `platform_xrag_import` prüfen die Verweise und übernehmen die Auswahl in einen bestehenden Arbeitsplatz. Für diese Werkzeuge brauchst du mindestens **Arbeitsplatzadministrator:in** und Administrationsrechte im jeweiligen Arbeitsplatz. Für Pakete mit Modellen oder neue Arbeitsplätze ist `platform_xrag_import_admin` mit globaler Administrationsstufe und entsprechenden Rechten nötig. Es gelten die [Beschränkungen für Rollen mit Datenbankverbindungen](plattformzugriff.md#xrag-pakete-und-übertragung).
-
-`platform_agent_create` und `platform_agent_update` speichern Datenbankverbindungen ab Stufe **Arbeitsplatzadministrator:in** mit Administrationsrechten im betroffenen Arbeitsplatz und Lesezugriff auf die gewählten Datenbanken und Tabellen. Jeder Eintrag unter `roles[].databaseMounts` enthält eine eindeutige `id`, die `databaseId` und eine `permission` mit dem Wert `read-only`, `confirm-write` oder `write`. Eine optionale `tableId` begrenzt den Zugriff auf eine Tabelle. Ohne sie gilt die Regel für die ganze Datenbank.
-
-Ab **Benutzer:in** zeigt `database-list` die freigegebene Tabellenstruktur mit den Zugriffsregeln. `database-read` liest und filtert die zugänglichen Zeilen. `database-add-row`, `database-update-row` und `database-delete-row` legen ab **Bearbeiter:in** je eine Zeile an, ändern oder löschen sie. Die Rollenregel und der Zeilenzugriff können dies weiter einschränken. Externe MCP-Clients verwenden dafür die [Plattformwerkzeuge für Datenbanken](../../app/databases.md#plattform-mcp-und-agentenwerkzeuge) mit ihrer eigenen OAuth-Zustimmung.
-
-`platform_agent_get` liest die zugängliche Agentenkonfiguration ab Stufe **Benutzer:in**. `platform_agent_update` speichert Rollen einschließlich `toolCalculator` und `toolChatAwareness` ab Stufe **Arbeitsplatzadministrator:in**; erforderlich sind Administratorrechte im bisherigen und im Zielarbeitsplatz.
+`platform_agent_get` liest ab **Benutzer:in** die zugängliche Agentenkonfiguration. Mit `platform_agent_create` und `platform_agent_update` legst du Rollen an oder änderst sie, einschließlich `toolCalculator` und `toolChatAwareness`. Du brauchst die Stufe **Arbeitsplatzadministrator:in** und Administrationsrechte im Zielarbeitsplatz, bei Änderungen auch im bisherigen Arbeitsplatz.
 
 `platform_calculate` und `platform_current_date_time` sind ab Stufe **Benutzer:in** verfügbar und verwenden dieselbe Berechnung beziehungsweise Uhrzeitfunktion wie die Rollenwerkzeuge. `platform_activity_update` benennt eigene Aktivitäten um; solche expliziten Namen gelten als manuell gesetzt. `platform_chat_read` liest Nachrichten einschließlich Antwortvorschlägen nur für berechtigte Chats; `platform_chat_send` sendet eine ausgewählte oder frei formulierte Antwort. Vorschläge werden über `chat-response-suggestions` im laufenden Agentenantwortdurchlauf erzeugt, nicht als externer MCP-Schreibzugriff: Sie sind Teil der Modellantwort und dürfen keine Nutzernachricht oder Freigabe vortäuschen.
 
 Die rolleninternen Tools heißen `calculator`, `chat-set-label`, `chat-response-suggestions` und `chat-current-date-time`. Sie benötigen den entsprechenden aktivierten Rollenschalter; Titeländerungen betreffen nur die aktuelle Aktivität des aufrufenden Nutzers. Das Setzen einer höheren Plattform-Werkzeugstufe erweitert keine Benutzerberechtigungen.
+
+Zum Speichern von `roles[].databaseMounts` brauchst du Lesezugriff auf die gewählten Datenbanken und Tabellen. Jeder Eintrag enthält eine eindeutige `id`, die `databaseId` und eine `permission` mit dem Wert `read-only`, `confirm-write` oder `write`. Eine optionale `tableId` begrenzt den Zugriff auf eine Tabelle. Ohne sie gilt die Regel für die ganze Datenbank.
+
+Ab **Benutzer:in** zeigt `database-list` die freigegebene Tabellenstruktur mit den Zugriffsregeln. `database-read` liest und filtert die zugänglichen Zeilen. `database-add-row`, `database-update-row` und `database-delete-row` legen ab **Bearbeiter:in** je eine Zeile an, ändern oder löschen sie. Die Rollenregel und der Zeilenzugriff können dies weiter einschränken. Externe MCP-Clients verwenden dafür die [Plattformwerkzeuge für Datenbanken](../../app/databases.md#plattform-mcp-und-agentenwerkzeuge) mit ihrer eigenen OAuth-Zustimmung.
+
+`platform_xrag_export` überträgt die Rollen mit ihren Datenbankverweisen. Über `platform_xrag_related_objects` und `platform_xrag_saved_package_add` kannst du die benötigten Datenbanken für ein Paket auswählen. `platform_xrag_preview` und `platform_xrag_import` prüfen die Verweise und übernehmen die Auswahl in einen bestehenden Arbeitsplatz. Für diese Werkzeuge brauchst du mindestens **Arbeitsplatzadministrator:in** und Administrationsrechte im jeweiligen Arbeitsplatz. Für Pakete mit Modellen oder neue Arbeitsplätze ist `platform_xrag_import_admin` mit globaler Administrationsstufe und entsprechenden Rechten nötig. Es gelten die [Beschränkungen für Rollen mit Datenbankverbindungen](plattformzugriff.md#xrag-pakete-und-übertragung).
 
 Verbindung und gemeinsame Berechtigungsregeln: [Plattformzugriff](../../agent/edit/plattformzugriff.md).

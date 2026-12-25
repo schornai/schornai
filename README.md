@@ -22,9 +22,8 @@ need them, and give your team access through a shared web interface.
 
 - **Build agents for your work.** Configure roles, instructions, models, document
   access, and tools, including approvals before tool execution.
-- **Work with your documents.** Organize shared files, edit text and code,
-  preview HTML dashboards with local assets, and check the Markdown available
-  to agents. Restore earlier versions from a repository file's history tab.
+- **Share files and data.** Organize searchable documents in shared repositories
+  and manage structured records in tables. Choose what your agents can access.
 - **Transcribe and edit recordings.** Turn audio and video into editable
   transcripts with local MLX Whisper on Apple Silicon.
 - **Choose your models.** Use Ollama locally or configure external providers such
@@ -72,14 +71,14 @@ Once configured, `npm run dev:service` starts the development services.
 
 ## Find your way around
 
-| I want to…                                  | Start here                                                         |
-| ------------------------------------------- | ------------------------------------------------------------------ |
-| Use agents, documents, and transcription    | [User documentation (Deutsch)](docs/de/index.md)                   |
-| Set up a source checkout or local demo data | [Development](docs/development.md)                                 |
-| Run tests and work with UI stories          | [Testing and Storybook](docs/testing.md)                           |
-| Find the code behind a feature              | [Repository map](docs/architecture.md) and [glossary](GLOSSARY.md) |
-| Install, operate, or update an instance     | [Operator handbook (Deutsch)](docs/de/box-admin/index.md)          |
-| Use or build the command-line tool          | [CLI](apps/cli/README.md)                                          |
+| I want to…                                  | Start here                                                                                    |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Find a feature or check permissions         | [User documentation (Deutsch)](docs/de/index.md)                                              |
+| Set up a source checkout or local demo data | [Development](docs/development.md) and [example data](docs/development.md#local-example-data) |
+| Run tests and work with UI stories          | [Testing and Storybook](docs/testing.md)                                                      |
+| Find the code behind a feature              | [Repository map](docs/architecture.md) and [glossary](GLOSSARY.md)                            |
+| Install, operate, or update an instance     | [Operator handbook (Deutsch)](docs/de/box-admin/index.md)                                     |
+| Use or build the command-line tool          | [CLI](apps/cli/README.md)                                                                     |
 
 The repository is an npm-workspaces monorepo: Next.js/React for the web app,
 Hocuspocus/Yjs for synchronization, Supabase for authentication, data, and storage,
@@ -109,15 +108,3 @@ software is provided without warranty.
 Third-party code and dependencies retain their respective licenses. Model weights
 and external services have their own licenses and terms. See the full [license
 text](LICENSE) for the terms that apply to this project.
-
-The local development seed includes a demo agent with calculator and chat support (automatic titles, reply suggestions and current time), automatic user/editor tools, workspace-admin approval, and global-admin tools disabled
-so the tool tab and read access can be tried without granting administrative tools.
-It also includes a paused weekly automation with a card description, color and icon for the demo account; enable it under `/app/automation` after configuring the local model.
-Under `/app/databases`, **Filmabend** contains seven fictional film suggestions. The first includes a release year shown without thousands separators, two genres and a half-star rating. The **Beginn** date and its linked **Uhrzeit** appear in one editable cell by default. **Filmabend planen** can read the suggestions table and requests approval before making changes.
-The **Eigene Notizen** table in the same database limits each member to their own rows. It includes one note owned by Demo Admin. Editors can add, edit and delete their own notes. Workspace and global administrators can see and edit all rows.
-The **Programm** table is visible to the entire workspace. Only workspace and global administrators can edit it.
-The **Filmkritiken** table demonstrates [row access rules](docs/de/app/databases.md#den-zeilenzugriff-festlegen). Demo Admin can inspect the rules under **Zeilenzugriff** and see both the published review and the draft. Users see only published reviews. To try the editor rules, sign in as a workspace editor and create a review with **Veröffentlicht** unchecked. Editors can also read and edit their own drafts. Only administrators can publish them.
-Enable the paused **Filmvorschläge prüfen** automation under `/app/automation` to start a chat with that agent whenever someone creates, edits or deletes a suggestion. To prevent loops, edits made in chats started by row events do not trigger further row automations.
-A personal XRAG package contains the demo agent, document repository and transcriber, plus **Filmabend**, its connected agent and the paused row automation. Download it under `/app/xrag/export` and import those three resources together to try the table links in a second workspace. The package excludes model archives.
-
-See [development setup](docs/development.md) for the local-only seed reset workflow.

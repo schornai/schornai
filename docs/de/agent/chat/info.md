@@ -31,9 +31,7 @@ meta:
 
 Wähle im Gespräch den Reiter **Info**, wenn du wissen möchtest, mit welchem Agenten du arbeitest. Dort findest du die vollständige Agentenbeschreibung, die aktuelle Übersicht und die hinterlegte Dokumentation.
 
-Klappe die Informationsbereiche auf, um Modell, Prompt, Rollen, angebundene Ablagen und Werkzeuge zu prüfen. Ist ein Transkriptor eingerichtet und für dich zugänglich, führt **Zum Transkriptor** im aufgeklappten Bereich zu seinen Infos. Die [Agentenübersicht](../details.md) erklärt die einzelnen Angaben.
-
-Unter **Datenbanken** findest du die [verbundenen Tabellen](../edit/rollen.md#datenbank-anbinden) mit der jeweiligen Leseberechtigung oder Schreibregel. Die Einstellung **Vor Änderungen nachfragen** bedeutet, dass du jede geplante Änderung im Chat [prüfen und freigeben](freigaben.md#datenbankzeilen) kannst. Zum Schreiben brauchst du mindestens Bearbeitungsrechte im Arbeitsplatz der Datenbank.
+Klappe die Informationsbereiche auf, um Modell, Prompt, Rollen, Datenquellen und Werkzeuge zu prüfen. Bei [verbundenen Tabellen](../edit/rollen.md#datenbank-anbinden) siehst du auch, ob Änderungen eine [Freigabe im Chat](freigaben.md#datenbankzeilen) erfordern. Ist ein Transkriptor eingerichtet und für dich zugänglich, führt **Zum Transkriptor** zu seinen Infos. Die [Agentenübersicht](../details.md) erklärt die einzelnen Angaben.
 
 **Dokumentation** steht zwischen **Dateien** und **Info**, wenn beim Agenten ein Dokumentationstext hinterlegt ist. Der Reiter zeigt den vollständigen Text mit Markdown-Formatierung. Bei fehlender oder nur aus Leerraum bestehender Dokumentation erscheint er nicht; die direkte Dokumentationsadresse liefert dann „Nicht gefunden“.
 
@@ -48,6 +46,6 @@ Die Grenze verwalten globale Administrator:innen unter **Modelle**.
 
 ## Zugehörige MCP-Werkzeuge
 
-`platform_databases_list` und `platform_database_read` liefern ab **Benutzer:in** die Namen und Tabellenstruktur der in `roles[].databaseMounts` genannten Datenbanken, soweit du im jeweiligen Arbeitsplatz Lesezugriff hast.
+Mit `platform_agent_get` liest du die aktuelle Konfiguration einschließlich `documentation` und `roles[].databaseMounts`. Du brauchst mindestens die Stufe **Benutzer:in** und Zugriff auf den Agenten. Die Navigation zwischen Reitern ist eine Browserfunktion.
 
-`platform_agent_get` liest die aktuelle Konfiguration einschließlich `documentation` eines zugänglichen Agenten. Mindeststufe: **Benutzer:in**; erforderlich ist Zugriff auf den Agenten im jeweiligen Arbeitsplatz. Die Dokumentation gehört zum Agenten und ist keine historische Kopie für das Gespräch. Die Navigation zwischen Reitern ist eine Browserfunktion und benötigt kein eigenes Werkzeug.
+`platform_databases_list` und `platform_database_read` liefern ab **Benutzer:in** Namen und Tabellenstruktur der zugänglichen Datenbanken. Dafür brauchst du Lesezugriff im jeweiligen Arbeitsplatz.

@@ -61,9 +61,9 @@ Beim Wechsel wird nur die ausgewählte Verbindungs-ID geändert. Fehlt eine Verb
 
 Ohne abweichendes Ziel legt Fetch Dateien im Gespräch unter `/this_conversation/web/…` ab. Der Agent kann sie danach lesen. Ein beschreibbarer eingebundener Ablagepfad kann ebenfalls als Ziel dienen. Schreibschutz und Bestätigungen dieser Ablage bleiben maßgeblich.
 
-Wenn Fetch eine Datei in einer eingebundenen Ablage speichert, verweist `appUrl` auf die gespeicherte Datei und `url` auf die ursprüngliche Webseite.
+Der Abruf liefert bis zu 10.000 Zeichen des verarbeiteten Textes. Weitere Abschnitte liest der Agent mit `storage-read-file`. Bei einem Ziel in einer Dokumentenablage verweist `appUrl` auf die gespeicherte Datei und `url` auf die ursprüngliche Webseite.
 
-Der Abruf liefert dem Agenten bis zu 10.000 Zeichen des verarbeiteten Textes. Weitere Abschnitte kann er mit `storage-read-file` aus derselben Datei lesen. Bei HTML erhält der Agent den extrahierten Text. Gespeicherte HTML-Dateien im Chat führen keine Skripte aus. Prüfe bei einem Ziel in einer Dokumentenablage, ob die Datei dort als [Startdatei](../../app/documents/files.md#html-seiten-und-startdateien) dienen würde. Eine abgerufene Seite kann dort beim Öffnen JavaScript ausführen. Für die Darstellung benötigte Dateien wie CSS oder Bilder müssen separat in der Ablage vorhanden sein.
+Bei HTML erhält der Agent den extrahierten Text. Im Chat bleiben Skripte deaktiviert. Prüfe vor dem Speichern in einer Ablage, ob die Seite dort als [Startdatei](../../app/documents/files.md#html-seiten-und-startdateien) dient. Beim Öffnen in der Ablage kann sie JavaScript ausführen. Benötigte CSS-Dateien und Bilder müssen dort separat vorliegen.
 
 Ein erneuter Abruf derselben Adresse kann die dort gespeicherte Datei ersetzen. Dateien mit gleicher Domain und gleichem URL-Pfad können denselben Speicherort verwenden; Query-Parameter unterscheiden diesen Standardpfad nicht. Audio und Video benötigen auch hier einen passenden Transkriptor, damit Text entsteht.
 

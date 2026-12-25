@@ -46,9 +46,9 @@ Rücksetzsymbole an Feldern verwerfen die jeweilige Änderung. **Änderungen ver
 
 ## Als neuen Agenten speichern
 
-Wähle **Als neuen Agenten speichern**. So entsteht eine eigenständige Kopie der Konfiguration. Gespeicherte [MCP-Header](mcp.md) werden dabei übernommen, ohne ihre Werte anzuzeigen. Für das Kopieren oder Verschieben in einen anderen Arbeitsplatz benötigst du Administrationsrechte für Quell- und Ziel-Arbeitsplatz. Vergib einen unterscheidbaren Namen und prüfe Arbeitsplatz, Rollen und Datenzugriffe. Verknüpfte Dokumentenablagen und Dienste werden dadurch nicht als eigene Ressourcen dupliziert; die Konfiguration kann weiterhin auf dieselben Quellen verweisen.
+Mit **Als neuen Agenten speichern** legst du eine eigenständige Kopie der Konfiguration an. Für das Kopieren oder Verschieben in einen anderen Arbeitsplatz brauchst du Administrationsrechte im Quell- und Zielarbeitsplatz. Gespeicherte [MCP-Header](mcp.md) werden übernommen, ohne ihre Werte anzuzeigen.
 
-Beim Kopieren bleiben die [Datenbankverbindungen und ihre Berechtigungen](rollen.md#datenbank-anbinden) erhalten. Original und Kopie greifen auf dieselben Tabellen zu. Zum Speichern brauchst du Lesezugriff auf alle verbundenen Datenbanken und Tabellen. Entferne oder ersetze nicht mehr verfügbare Verbindungen im Reiter **Datenbanken** der jeweiligen Rolle.
+Prüfe Namen, Arbeitsplatz, Rollen und Zugriffsrechte. Die Kopie verweist auf dieselben Dokumentenablagen, Dienste und [Datenbanktabellen](rollen.md#datenbank-anbinden) mit den bisherigen Berechtigungen. Zum Speichern brauchst du Lesezugriff auf alle verbundenen Datenbanken und Tabellen. Entferne oder ersetze nicht mehr verfügbare Verbindungen im Reiter **Datenbanken** der jeweiligen Rolle.
 
 ## Löschen
 
@@ -58,10 +58,10 @@ Teste nach dem Speichern einen neuen Chat mit einer typischen Frage und den ben�
 
 ## Zugehörige MCP-Werkzeuge
 
-Beim Erstellen und Aktualisieren werden die Verweise in `roles[].databaseMounts` mit deinen Leserechten geprüft. [Rollen und Verbindungsregeln](rollen.md#datenbank-anbinden) beschreiben die Konfiguration.
-
 **Mindeststufe:** Arbeitsplatzadministrator:in. `platform_agent_create`, `platform_agent_update` und `platform_agent_delete` erstellen, ändern und löschen Agenten. `platform_agent_get` und `platform_agents_list` lesen zugängliche Konfigurationen bereits ab Benutzerstufe. Beim Verschieben werden Quell- und Zielarbeitsplatz geprüft.
 
-Verbindung und gemeinsame Berechtigungsregeln: [Plattformzugriff](../../agent/edit/plattformzugriff.md).
+Beim Erstellen und Aktualisieren werden die Verweise in `roles[].databaseMounts` mit deinen Leserechten geprüft. [Rollen und Verbindungsregeln](rollen.md#datenbank-anbinden) beschreiben die Konfiguration.
 
 Mit `platform_agent_create` und `copyFromAgentId` können Arbeitsplatzadministrator:innen Agenten einschließlich gespeicherter MCP-Zugangsdaten kopieren. Quelle und Ziel erfordern jeweils Administratorrechte im Arbeitsplatz. Rollen- und MCP-IDs sowie URLs müssen für die Übernahme unverändert bleiben; Geheimnisse werden nicht ausgegeben.
+
+Verbindung und gemeinsame Berechtigungsregeln: [Plattformzugriff](../../agent/edit/plattformzugriff.md).

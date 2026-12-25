@@ -55,6 +55,7 @@ Die Abbildungen verwenden Beispieldaten. Suche in deiner Instanz nach den in der
 | [Dokumentenablagen](app/documents/index.md) | Dateien organisieren, Inhalte durchsuchen und für Agenten bereitstellen                |
 | [Datenbanken](app/databases.md)             | Tabellen gemeinsam bearbeiten und für Agenten freigeben                                |
 | [Transkription](app/transcribe/index.md)    | Medien hochladen oder aufnehmen, Transkripte korrigieren und exportieren               |
+| [Automationen](app/automation.md)           | Persönliche Chats nach Zeitplan oder bei einem Ereignis starten                        |
 | [Arbeitsplätze](workspace/index.md)         | Zusammengehörige Agenten und Apps samt eigener Rolle finden                            |
 | [Profil](me/index.md)                       | Name, Profilbild, Sprache und persönliche Darstellung ändern                           |
 | [Verbindungen](me/connections.md)           | Persönliche OAuth-Verbindungen ansehen und trennen                                     |
@@ -78,4 +79,4 @@ Arbeitsplatzadministrator:innen können [Agenten erstellen](agent/new.md), [Doku
 
 ## Zugehörige MCP-Werkzeuge
 
-`platform_databases_list` und `platform_database_read` zeigen ab Stufe **Benutzer:in** die zugänglichen Datenbanken und ihre Tabellenstruktur. Die [Datenbankwerkzeuge](app/databases.md#plattform-mcp-und-agentenwerkzeuge) prüfen für jeden Aufruf die Rechte im jeweiligen Arbeitsplatz.
+Ab Stufe **Benutzer:in** kannst du mit `platform_workspaces_list` deine Arbeitsplätze und mit `platform_agents_list` die dort für dich verfügbaren Agenten abrufen. `platform_favorites_get` zeigt deine eigenen Favoriten. Die [Werkzeugübersicht](agent/edit/plattformzugriff.md#zugehörige-werkzeuge) nennt die erforderlichen Rechte für weitere Aktionen.

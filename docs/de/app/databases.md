@@ -109,7 +109,7 @@ meta:
 
 # Datenbanken
 
-Unter **Apps → Datenbanken** findest du die Tabellen deiner Arbeitsplätze. In einem Filmtagebuch kannst du etwa jeden Film einmal anlegen und mehrere Kritiken und Kinobesuche mit ihm verknüpfen.
+Unter **Apps → Datenbanken** findest du die Datenbanken deiner Arbeitsplätze. In einer Tabelle entspricht jede Zeile einem Datensatz. Du kannst Datensätze innerhalb derselben Datenbank über mehrere Tabellen hinweg verknüpfen.
 
 Suche nach Name oder Beschreibung. Unter **Optionen** wechselst du zwischen **Karten** und **Tabelle**, sortierst nach Namen oder gruppierst nach Favoriten, Anfangsbuchstaben oder Arbeitsplatz. Das Sternsymbol nimmt eine Datenbank in deine [Favoriten](../me/index.md#favoriten-und-ansichten) auf. Über das Infosymbol siehst du den Arbeitsplatz und deine Rechte.
 
@@ -121,6 +121,21 @@ Suche nach Name oder Beschreibung. Unter **Optionen** wechselst du zwischen **Ka
 | Bearbeiter:in                | Je nach Tabellenregeln Zeilen lesen, anlegen, ändern und löschen sowie Dateien anhängen.   |
 | Arbeitsplatzadministrator:in | Datenbanken, Tabellen und Spalten verwalten, Zugriff festlegen und alle Zeilen bearbeiten. |
 | Globale:r Administrator:in   | Dieselben Verwaltungsrechte in allen Arbeitsplätzen.                                       |
+
+## Datenbank einrichten
+
+1. Wähle **Neue Datenbank** und öffne **Einstellungen**. Gib einen Namen ein und prüfe den Arbeitsplatz. **Nach dem Anlegen bleibt der Arbeitsplatz fest.**
+2. Ergänze bei Bedarf Beschreibung, Farbe und Symbol. Über **Weitere Icons** findest du auch Symbole außerhalb der Vorauswahl. Prüfe unter **Übersicht** die Vorschau und wähle **Datenbank anlegen**.
+3. Lege die erste Tabelle an und prüfe den [Zeilenzugriff](#den-zeilenzugriff-festlegen). Über das **Plus neben den Tabellenreitern** erstellst du weitere Tabellen.
+4. Über das **Plus rechts in der Kopfzeile** öffnest du **Neue Spalte**. Wähle einen eindeutigen Namen und den [Spaltentyp](#den-passenden-spaltentyp-wählen). Eine kurze Beschreibung hilft beim Ausfüllen.
+5. Wähle **Neue Zeile** unter der Tabelle. Fülle im Dialog mindestens ein Feld aus oder übernimm einen Standardwert. Mit **Erstellen** speicherst du alle Angaben zusammen. **Abbrechen** verwirft den Entwurf und löst keine Automation aus.
+6. Klicke zum nachträglichen Bearbeiten in eine Zelle, ändere den Wert und wähle **Speichern**.
+
+Wird eine Spalte in einem Zugriffsfilter verwendet, passe die Regel an, bevor du diese Spalte löschst oder eine dort verwendete Auswahloption entfernst. Ungültige Zugriffsregeln verhindern das Speichern.
+
+Um die Einstellungen einer Spalte zu ändern, klicke auf die Spaltenüberschrift und wähle **Spalte bearbeiten** unter der Trennlinie. Diesen Eintrag siehst du nur mit Administrationsrechten. Vorhandene Werte müssen weiterhin zu den Regeln passen. Sind bereits Werte gespeichert, bleiben Spaltentyp, Zieltabelle und bei einer Auswahl der Wechsel zwischen Einzel- und Mehrfachauswahl gesperrt.
+
+Hat jemand die Spalte inzwischen geändert, bricht die App das Speichern oder Löschen ab. Öffne die Spalte erneut und prüfe die aktuellen Einstellungen.
 
 ## Den Zeilenzugriff festlegen
 
@@ -139,15 +154,7 @@ Mit Administrationsrechten im Arbeitsplatz der Datenbank bestimmst du für jede 
 
 ![Zeilenzugriff mit getrennten Leseregeln für Benutzer:innen und Bearbeiter:innen sowie einer Schreibregel](../assets/datenbank-schreibschutz.png)
 
-**Beispiel für ein Filmtagebuch.** Benutzer:innen sollen veröffentlichte Kritiken lesen. Bearbeiter:innen sehen zusätzlich ihre eigenen Entwürfe. Nur eigene Entwürfe dürfen sie ändern. Lege dafür eine Kontrollkästchenspalte **Veröffentlicht** an und setze folgende Regeln.
-
-| Regel                        | Filter                                                                                              |
-| ---------------------------- | --------------------------------------------------------------------------------------------------- |
-| Benutzer:innen · Lesen       | Veröffentlicht ist gleich Ja                                                                        |
-| Bearbeiter:innen · Lesen     | Veröffentlicht ist gleich Ja ODER Eigentümer:in ist aktuelles Konto                                 |
-| Bearbeiter:innen · Schreiben | Eigentümer:in ist aktuelles Konto UND (Veröffentlicht ist gleich Nein ODER Veröffentlicht ist leer) |
-
-Beim Anlegen müssen die neuen Werte sowohl die Lese- als auch die Schreibregel erfüllen. Im Beispiel lässt du **Veröffentlicht** beim Anlegen eines Entwurfs frei. Die Klammer sorgt dafür, dass auch für ein leeres Feld die Eigentümerschaft geprüft wird. Beim Ändern müssen **vorher und nachher** beide Regeln erfüllt sein. Deshalb kann nur die Administration eine Kritik veröffentlichen. Beim Löschen zählt der bisherige Zustand.
+Beim Anlegen einer Zeile müssen die neuen Werte sowohl die Lese- als auch die Schreibregel erfüllen. Beim Ändern gilt das für den Zustand vor und nach der Änderung, beim Löschen für den bisherigen Zustand.
 
 **Nur die Administration sieht die Bedingungen und Vergleichswerte.** Andere Konten sehen, welche Einschränkungen gelten. Als Bearbeiter:in siehst du die verfügbaren Aktionen pro Zeile. Ob die neuen Werte zulässig sind, prüft der Server beim Speichern. Die Zugriffsregeln gelten auch für Agenten, MCP und HTML-Seiten. Persönliche Filter schränken lediglich die eigene Ansicht ein.
 
@@ -163,42 +170,25 @@ In einem Zugriffsfilter vergleichst du **Eigentümer:in** oder eine Textspalte �
 
 Der Zeilenzugriff gilt auch für Anhänge und Sperren. Du kannst nur sichtbare Datensätze als Ziel einer Verknüpfung auswählen. Wenn du eine verknüpfte Zeile nicht mehr sehen darfst, erhältst du über die Verknüpfung weder ihren Inhalt noch ihre ID. Das gilt auch im Änderungsverlauf. Bereits gelesene Daten, heruntergeladene Dateien und frühere Chatnachrichten bleiben nach einer Einschränkung erhalten.
 
-## Datenbank einrichten
-
-1. Wähle **Neue Datenbank** und öffne **Einstellungen**. Gib einen Namen ein und prüfe den Arbeitsplatz. **Nach dem Anlegen bleibt der Arbeitsplatz fest.**
-2. Ergänze bei Bedarf Beschreibung, Farbe und Symbol. Über **Weitere Icons** findest du auch Symbole außerhalb der Vorauswahl. Prüfe unter **Übersicht** die Vorschau und wähle **Datenbank anlegen**.
-3. Lege die erste Tabelle an. Über das **Plus neben den Tabellenreitern** erstellst du weitere Tabellen.
-4. Über das **Plus rechts in der Kopfzeile** öffnest du **Neue Spalte**. Wähle einen eindeutigen Namen und einen Spaltentyp. Eine kurze Beschreibung hilft beim Ausfüllen.
-5. Wähle **Neue Zeile** unter der Tabelle. Fülle im Dialog mindestens ein Feld aus oder übernimm einen Standardwert. Mit **Erstellen** speicherst du alle Angaben zusammen. **Abbrechen** verwirft den Entwurf und löst keine Automation aus.
-6. Klicke zum nachträglichen Bearbeiten in eine Zelle, ändere den Wert und wähle **Speichern**.
-
-![Filmtagebuch mit Tabellenreitern, Filmtiteln, Genres und einer gesperrten Zeile](../assets/datenbank-tabelle.png)
-
-Wird eine Spalte in einem Zugriffsfilter verwendet, passe die Regel an, bevor du diese Spalte löschst oder eine dort verwendete Auswahloption entfernst. Ungültige Zugriffsregeln verhindern das Speichern.
-
-Um die Einstellungen einer Spalte zu ändern, klicke auf die Spaltenüberschrift und wähle **Spalte bearbeiten** unter der Trennlinie. Diesen Eintrag siehst du nur mit Administrationsrechten. Vorhandene Werte müssen weiterhin zu den Regeln passen. Sind bereits Werte gespeichert, bleiben Spaltentyp, Zieltabelle und bei einer Auswahl der Wechsel zwischen Einzel- und Mehrfachauswahl gesperrt.
-
-Hat jemand die Spalte inzwischen geändert, bricht die App das Speichern oder Löschen ab. Öffne die Spalte erneut und prüfe die aktuellen Einstellungen.
-
 ## Den passenden Spaltentyp wählen
 
 | Spaltentyp                                     | Eingabe und Anzeige                                                                                                                                                                                               |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Zahl, Währung, Prozent                         | Gib den vollständigen Wert ein. Für 25 % gibst du 25 ein. Bei Währung sind Euro und zwei feste Nachkommastellen voreingestellt.                                                                                   |
-| Einzeiliger Text, mehrzeiliger Text (Markdown) | Verwende kurzen Text etwa für einen Filmtitel und Markdown für eine formatierte Kritik.                                                                                                                           |
+| Einzeiliger Text, mehrzeiliger Text (Markdown) | Wähle einzeiligen Text für kurze Angaben und Markdown für längere, formatierte Texte.                                                                                                                             |
 | Telefonnummer, E-Mail-Adresse, Webadresse      | Gib die Nummer mit Vorwahl, eine E-Mail-Adresse oder eine vollständige HTTP- oder HTTPS-Adresse ein.                                                                                                              |
 | Kontrollkästchen                               | Halte eine Ja/Nein-Entscheidung fest.                                                                                                                                                                             |
 | Auswahl                                        | Schreibe jede Option in eine eigene Zeile. Aktiviere bei Bedarf **Mehrfachauswahl erlauben**.                                                                                                                     |
 | Sternebewertung                                | Klicke auf einen der fünf Sterne. Mit **Halbe Sterne erlauben** wählst du links am vierten Stern 3,5 und rechts 4. Die Pfeiltasten ändern die Bewertung in denselben Schritten. **Zurücksetzen** setzt sie auf 0. |
 | Anhang                                         | Eine Datei oder bei Mehrfachauswahl bis zu zehn Dateien mit jeweils höchstens 20 MiB. **Nur Bilder erlauben** beschränkt die Auswahl auf PNG, JPEG, GIF, WebP und AVIF.                                           |
 | Datum, Uhrzeit, Dauer                          | Wähle Datum oder Uhrzeit. Gib eine Dauer in ganzen Sekunden ein. Die Vorschau zeigt Stunden, Minuten und Sekunden.                                                                                                |
-| Verknüpfung zu einem Datensatz                 | Wähle eine Zieltabelle derselben Datenbank. In der Zelle wählst du dann eine Zeile dieser Tabelle, etwa den Film zur Kritik.                                                                                      |
+| Verknüpfung zu einem Datensatz                 | Lege eine Zieltabelle derselben Datenbank fest. In der Zelle wählst du eine Zeile dieser Tabelle aus.                                                                                                             |
 
 Die Markdown-Vorschau in Tabellenzellen zeigt bei Bildern den Alternativtext. Sie ruft keine externen Bilder ab.
 
 Für Zahl, Währung und Prozent kannst du **Standardwert**, **Minimum** und **Maximum** unabhängig festlegen. Der Standardwert gilt für neue Zeilen. Eine geleerte Zelle bleibt leer.
 
-Um Jahreszahlen wie **2025** ohne Trennzeichen anzuzeigen, öffne **Jahr → Spalte bearbeiten**, schalte **Tausendertrennzeichen anzeigen** aus und wähle **Speichern**. Diese Einstellung gilt für die ganze Spalte und ist für Zahl, Währung und Prozent verfügbar. Sie ändert weder die Werte noch die Sortierung.
+Unter **Spalte bearbeiten** kannst du für Zahl, Währung und Prozent **Tausendertrennzeichen anzeigen** ausschalten, etwa für Jahreszahlen. Die Einstellung ändert nur die Anzeige der gesamten Spalte. Werte und Sortierung bleiben erhalten.
 
 Die Vorschau verwendet die eingestellte Sprache. Mit einer festen Anzahl an Nachkommastellen rundet sie kaufmännisch. **Anzeigeeinheit** kürzt auf Tausend (k), Million (M) oder Milliarde (G). Bei zwei Nachkommastellen und Tausend erscheint 12 345 auf Deutsch als 12,35k. Der gespeicherte Wert bleibt vollständig erhalten.
 
@@ -206,13 +196,11 @@ Nach dem Speichern der Zelle können alle mit Lesezugriff auf die Zeile den Anha
 
 ## Datum und Uhrzeit gemeinsam bearbeiten
 
-Für einen Kinobesuch weißt du vielleicht schon den Tag, aber noch keine Uhrzeit. Mit einer verknüpften Datumsspalte kannst du beides in derselben Zelle eintragen und die Uhrzeit später ergänzen.
+Verknüpfst du eine Datumsspalte mit einer Uhrzeitspalte, kannst du beide Werte in derselben Zelle bearbeiten und die Uhrzeit bei Bedarf später ergänzen.
 
 1. Lege als Arbeitsplatzadministrator:in eine Spalte vom Typ **Datum** an oder öffne **Spalte bearbeiten** bei einer vorhandenen Datumsspalte.
 2. Wähle unter **Uhrzeit verknüpfen** eine freie Uhrzeitspalte derselben Tabelle oder **Neue Uhrzeitspalte anlegen**. Den vorgeschlagenen Namen kannst du ändern. Wähle **Speichern**.
 3. Öffne als Bearbeiter:in die gemeinsame Zelle. Wähle das Datum und bei Bedarf **Uhrzeit hinzufügen**. Mit **Speichern** übernimmst du beide Werte zusammen.
-
-![Vorstellungen mit Beginn am selben Tag, einmal ohne Uhrzeit und einmal um 19:30 Uhr, sowie einer Vorstellung um Mitternacht](../assets/datenbank-beginn.png)
 
 Ohne Uhrzeit gilt ein Datum als ganztägig. **00:00** bedeutet Mitternacht. Das Kreuz im Zeitfeld entfernt nur die Uhrzeit. Löschst du nur das Datum, bleibt die Uhrzeit erhalten. Die Sortierung der gemeinsamen Zelle berücksichtigt zuerst den Tag und dann die Uhrzeit. Beim Gruppieren bleiben alle Einträge eines Tages zusammen.
 
@@ -220,27 +208,18 @@ Die Verknüpfung gilt für die ganze Tabelle. Jede Uhrzeitspalte kann zu einer D
 
 ## Zeilen filtern
 
-Im Filmtagebuch möchtest du Dramen oder Abenteuerfilme mit mindestens vier Sternen sehen. Die Mindestbewertung soll für beide Genres gelten. Dazu genügt Lesezugriff auf die Tabelle.
+Mit Lesezugriff kannst du die sichtbaren Zeilen einer Tabelle filtern. Der Filter gilt nur für deine Ansicht.
 
-1. Öffne **Filter** über der Tabelle. Alternativ klickst du auf die Spaltenüberschrift **Bewertung** und wählst **Nach dieser Spalte filtern**.
-2. Wähle für Bedingung **1** die Spalte **Bewertung**, den Vergleich **größer oder gleich** und den Wert **4**.
-3. Klicke auf **Bedingung hinzufügen**. Lass vor Bedingung **2** das voreingestellte **UND** stehen und wähle **Genre enthält Drama**.
-4. Füge Bedingung **3** hinzu. Wähle davor **ODER** und stelle **Genre enthält Abenteuer** ein.
-5. Öffne **Klammern**. Wähle unter **Von Bedingung** die **2** und unter **Bis Bedingung** die **3**. Klicke auf **Einklammern**.
-6. Prüfe die Vorschau `1 UND (2 ODER 3)` und klicke auf **Übernehmen**. Über der Tabelle siehst du, wie viele Zeilen passen. Jeder Film zählt einmal, auch wenn er in mehreren Gruppen erscheint.
+1. Öffne **Filter** über der Tabelle oder wähle an einer Spaltenüberschrift **Nach dieser Spalte filtern**.
+2. Wähle eine Spalte und einen Vergleich aus. Gib je nach Vergleich einen Wert an.
+3. Über **Bedingung hinzufügen** verknüpfst du bis zu 20 Bedingungen mit **UND** oder **ODER**. Du kannst dieselbe Spalte mehrfach verwenden.
+4. Prüfe die Vorschau und wähle **Übernehmen**. Die Trefferzahl über der Tabelle zählt jede passende Zeile einmal, auch wenn sie in mehreren Gruppen erscheint.
 
-![Filter für mindestens vier Sterne und eines der beiden Genres Drama oder Abenteuer. Die beiden Genrebedingungen stehen in Klammern.](../assets/datenbank-filter.png)
+**UND hat Vorrang vor ODER.** Soll beispielsweise die erste Bedingung immer gelten und zusätzlich die zweite oder dritte zutreffen, verwende `1 UND (2 ODER 3)`. Öffne **Klammern**, wähle unter **Von Bedingung** die **2** und unter **Bis Bedingung** die **3** und klicke auf **Einklammern**.
 
-**UND hat Vorrang vor ODER.** Ohne die Klammern im Beispiel würden auch Abenteuerfilme mit weniger als vier Sternen erscheinen. Bei vier Bedingungen kannst du so festlegen, welche davon immer gelten müssen.
+Klammerbereiche dürfen ineinander liegen, sich aber nicht überkreuzen. Über das Kreuz beim jeweiligen Bereich entfernst du beide Klammern. Die Bedingungen bleiben erhalten.
 
-- `x UND y ODER z UND a` entspricht `(x UND y) ODER (z UND a)`. Mindestens eines der beiden Paare muss zutreffen.
-- `x UND (y ODER z) UND a` verlangt immer `x` und `a`. Zusätzlich muss mindestens eine der Bedingungen `y` oder `z` zutreffen.
-
-Du kannst bis zu 20 Bedingungen kombinieren, auch mehrere für dieselbe Spalte. Klammerbereiche dürfen ineinander liegen, sich aber nicht überkreuzen. Unter **Klammern** entfernst du über das Kreuz beim jeweiligen Bereich beide Klammern. Die Bedingungen bleiben erhalten.
-
-Die Tabelle filtert vor dem Sortieren und Gruppieren und berücksichtigt nur Zeilen, die du lesen darfst.
-
-Bei Text und Dateinamen spielt die Groß- und Kleinschreibung keine Rolle. Der Suchtext darf bis zu 500 Zeichen lang sein. Bei Zahlen zählt der vollständige gespeicherte Wert. Leere Zellen findest du nur mit der Bedingung **ist leer**. Die Zahl **0** und die Antwort **Nein** sind eigene Werte.
+Die Tabelle filtert vor dem Sortieren und Gruppieren. Bei Text und Dateinamen spielt die Groß- und Kleinschreibung keine Rolle. Der Suchtext darf bis zu 500 Zeichen lang sein. Bei Zahlen zählt der vollständige gespeicherte Wert. Leere Zellen findest du nur mit der Bedingung **ist leer**. Die Zahl **0** und die Antwort **Nein** sind eigene Werte.
 
 Du kannst auch nach ausgeblendeten Spalten filtern. Datum und Uhrzeit wählst du getrennt aus, selbst wenn beide in einer Zelle stehen. Die Ansicht überspringt Bedingungen, die nach einer Änderung der Tabelle nicht mehr zur Spalte passen oder deren Spalte gelöscht wurde.
 
@@ -250,7 +229,7 @@ Um wieder alle Zeilen zu sehen, wähle **Filter → Alle entfernen → Übernehm
 
 Klicke auf eine **Spaltenüberschrift**. Wähle unter **Sortieren** die Richtung **Aufsteigend** oder **Absteigend**. Mit **Sortierung aufheben** stellst du die Reihenfolge der Erstellung wieder her.
 
-Wähle **Gruppieren** etwa in der Spalte **Genre**. Ein Film mit zwei ausgewählten Genres erscheint in beiden Gruppen. Beide Einträge zeigen dieselbe Zeile. Über dieselbe Überschrift kannst du die **Gruppierung aufheben**. Für Zahlen, Währungen, Prozentwerte, Dauer, Uhrzeit, Markdown und Anhänge steht die Gruppierung nicht zur Verfügung.
+Wähle an einer Spaltenüberschrift **Gruppieren** oder **Gruppierung aufheben**. Bei einer Mehrfachauswahl erscheint dieselbe Zeile in jeder zutreffenden Gruppe. Für Zahlen, Währungen, Prozentwerte, Dauer, Uhrzeit, Markdown und Anhänge steht die Gruppierung nicht zur Verfügung.
 
 Unter **Ansicht** über der Tabelle blendest du Spalten mit den Schaltern ein oder aus. Ziehe eine Spalte am Griff links an die gewünschte Stelle. Mit **Standard** zeigst du alle Spalten in ihrer ursprünglichen Reihenfolge an. Wähle **Übernehmen**, um die Tabelle mit dieser Auswahl anzusehen. Die Daten und Zugriffsrechte bleiben unverändert. Auch nach dem Ausblenden einer Spalte bleibt ihre Sortierung oder Gruppierung aktiv.
 
@@ -278,13 +257,11 @@ Hat sich eine Spalte während der Eingabe geändert oder wurde sie entfernt, kan
 
 ## Eine Änderung rückgängig machen
 
-Ein Agent hat die Bewertung eines Films geändert und du hast danach den Titel korrigiert. Wenn du die Bewertung zurücknimmst, bleibt deine Korrektur am Titel erhalten.
+Für den **Änderungsverlauf** brauchst du mindestens die Rolle **Bearbeiter:in**, für die Rücknahme zusätzlich Schreibrechte. Bei der Leseregel **Alle Zeilen** siehst du den gesamten Zeilenverlauf, bei **Nur eigene Zeilen** nur den deiner eigenen Zeilen. Bei **Nach Filter** oder **Keine Zeilen** bleibt der Verlauf der Administration vorbehalten, weil frühere Werte außerhalb deiner Leserechte liegen können.
 
-1. Öffne den gewünschten Tabellenreiter. Wähle oben rechts das Uhrsymbol **Änderungsverlauf**. Dafür brauchst du mindestens die Rolle **Bearbeiter:in**. Als Bearbeiter:in siehst du bei **Alle Zeilen** den gesamten Zeilenverlauf, bei **Nur eigene Zeilen** nur den deiner eigenen Zeilen. Bei **Nach Filter** oder **Keine Zeilen** bleibt der Zeilenverlauf der Administration vorbehalten, weil frühere Werte außerhalb deiner Leserechte liegen können. Für die Rücknahme brauchst du außerdem Schreibrechte.
+1. Öffne den gewünschten Tabellenreiter und wähle oben rechts das Uhrsymbol **Änderungsverlauf**.
 2. Suche die Änderung anhand von Zeitpunkt, Person und früheren Werten. Bei Änderungen durch einen schorn.ai-Agenten steht neben der Person auch der Agent. Unter **Ältere Änderungen** blätterst du zurück.
 3. Wähle beim passenden Eintrag **Rückgängig**, prüfe die Änderungen und bestätige. Hat ein Vorgang mehrere Zellen geändert, werden sie gemeinsam zurückgesetzt. Die Rücknahme erscheint als neuer Eintrag.
-
-![Verlauf der Tabelle Film mit früheren und neuen Werten, Bearbeiter:innen und dem Agenten Kinoassistent](../assets/datenbank-verlauf.png)
 
 Wurde eine betroffene Zelle später erneut geändert, schützt die App diese Eingabe. Das gilt auch, wenn jemand inzwischen wieder denselben Wert eingetragen hat. Du kannst im Verlauf zuerst die neuere Änderung zurücknehmen und danach die ältere. Spätere Änderungen an anderen Zellen bleiben erhalten.
 
@@ -304,15 +281,17 @@ Gespeicherte Änderungen sehen alle, die auf die jeweilige Zeile zugreifen dürf
 
 Wähle im [Rolleneditor](../agent/edit/rollen.md#datenbank-anbinden) **Werkzeuge → Datenbank anbinden**. Gib entweder **Alle aktuellen und künftigen Tabellen** oder einzelne Tabellen frei. Pro Tabelle ist nur eine Regel zulässig. Wähle **Nur lesen**, **Vor Änderungen nachfragen** oder **Lesen und schreiben**. Die letzte Einstellung erlaubt auch das Löschen von Zeilen ohne Rückfrage. Die Rechte der Person im Chat gelten bei jedem Aufruf.
 
-![Agentenrolle mit Lesezugriff auf Filme und Rückfrage vor Änderungen an Kritiken](../assets/datenbank-agent.png)
-
-Beschreibe im Prompt, wie der Agent bestehende Datensätze finden und verknüpfen soll. Für ein Filmtagebuch kann er zuerst nach Titel und Erscheinungsjahr suchen, einen fehlenden Film anlegen und dessen Zeilen-ID in Kritik und Check-in übernehmen. Bitte ihn, fehlende Angaben offen zu lassen.
+Um Datensätze zu verknüpfen, benötigt der Agent Lesezugriff auf die Zieltabelle und die Zeilen-ID des Zieldatensatzes.
 
 Solange eine Verbindung besteht, ersetzt sie für diese Rolle die allgemeinen Datenbankwerkzeuge des Plattformzugriffs. Das Senden einzelner Nachrichten oder ganzer Stapel und das Fortsetzen fehlgeschlagener Chats über den Plattformzugriff erfordern dann eine Bestätigung, weil der Zielagent andere Rechte haben kann. Nach Entfernen der letzten Verbindung kann wieder ein umfassenderer Plattformzugriff gelten.
 
 ## Eine Automation mit einer Zeile starten
 
-Unter [Apps → Automationen → Auslöser → Datenbank](automation.md#zeilenereignisse) wählst du die Tabelle und bestimmst, ob neue, geänderte oder gelöschte Zeilen einen Chat starten. Deine Automation reagiert nur auf Zeilen, die du lesen darfst. Bei **Nur eigene Zeilen** gilt für Löschungen die bisherige Zuordnung. Bei **Nach Filter** muss die Zeile noch vorhanden sein und den Lesefilter erfüllen. Eine Löschung löst dann keinen Chat aus. Die Nachricht enthält die IDs des betroffenen Datensatzes und der Änderung. Damit der Agent die aktuellen Werte lesen kann, verbinde ihn mit der Tabelle. Auch Änderungen durch Agenten zählen. Damit keine Schleifen entstehen, lösen Änderungen in einem durch ein Zeilenereignis gestarteten Chat keine weiteren Zeilenautomationen aus. XRAG-Importe lösen ebenfalls keine Zeilenautomationen aus.
+Unter [Apps → Automationen → Auslöser → Datenbank](automation.md#zeilenereignisse) wählst du die Tabelle und bestimmst, ob neue, geänderte oder gelöschte Zeilen einen Chat starten. Die Nachricht enthält die IDs des betroffenen Datensatzes und der Änderung. Damit der Agent die aktuellen Werte lesen kann, verbinde ihn mit der Tabelle.
+
+Deine Automation reagiert nur auf Zeilen, die du lesen darfst. Bei **Nur eigene Zeilen** gilt für Löschungen die bisherige Zuordnung. Bei **Nach Filter** muss die Zeile noch vorhanden sein und den Lesefilter erfüllen. Eine Löschung löst dann keinen Chat aus.
+
+Auch Änderungen durch Agenten zählen. Ausgenommen sind XRAG-Importe und Änderungen aus Chats, die selbst durch ein Zeilenereignis gestartet wurden.
 
 ## Datenbank als XRAG übertragen
 
@@ -320,7 +299,7 @@ Als Arbeitsplatzadministrator:in kannst du über das Infosymbol **XRAG exportier
 
 Wähle **Zu XRAG-Paket hinzufügen**, um auch verbundene Agenten auszuwählen. Eine eigene Automation kannst du über ihre Infoansicht ergänzen. Beim [Import in einen gemeinsamen Arbeitsplatz](../settings/xrag.md#datenbanken-mit-agenten-und-automationen-übertragen) bleiben die Verbindungen und die Tabellenfreigaben erhalten. Importierst du einen Agenten oder eine Automation separat, müssen die zugehörige Datenbank und die ausgewählten Tabellen bereits am Ziel vorhanden sein.
 
-**Das Archiv enthält auch private Zeilen.** Der [XRAG-Import](../settings/xrag.md#datenbanken-mit-agenten-und-automationen-übertragen) übernimmt alle Zugriffsregeln. Importierte Zeilen haben keine Eigentümer:innen. Bei **Nur eigene Zeilen** sind sie deshalb für die betroffene Rolle unsichtbar. Prüfe vor dem Import, welche anderen Regeln Zugriff gewähren.
+**Das Archiv enthält auch private Zeilen.** Der Import übernimmt alle Zugriffsregeln. Importierte Zeilen haben keine Eigentümer:innen. Bei **Nur eigene Zeilen** sind sie deshalb für die betroffene Rolle unsichtbar. Prüfe vor dem Import, welche anderen Regeln Zugriff gewähren.
 
 Alle Tabellendaten einschließlich Struktur dürfen zusammen höchstens 64 MiB je XRAG-Paket belegen. Anhänge zählen separat zum Archivlimit.
 
@@ -369,35 +348,14 @@ Zeilenabfragen, Suche, Anhänge und Änderungen beachten die Zugriffsregeln. Nut
 
 Bei `platform_database_rows` und bei `database-read` für direkt verbundene Agenten kannst du `filters` mit `search` und `rowId` kombinieren. Die Werkzeuge werten den Filter vor der Seiteneinteilung aus. Verwende beim Weiterblättern dieselben Bedingungen und übergib `nextOffset` als `offset`.
 
-Für das [Filmtagebuch](#zeilen-filtern) übergibst du die folgenden `filters` zusammen mit `databaseId` und `tableId`. Ersetze die Platzhalter durch die Spalten-IDs. Bei der Mehrfachauswahl prüft `equals`, ob die angegebene Option ausgewählt ist.
-
-```json
-{
-  "filters": [
-    { "columnId": "<Bewertung>", "operator": "gte", "value": 4 },
-    {
-      "open": 1,
-      "columnId": "<Genre>",
-      "operator": "equals",
-      "value": "Drama"
-    },
-    {
-      "join": "or",
-      "columnId": "<Genre>",
-      "operator": "equals",
-      "value": "Abenteuer",
-      "close": 1
-    }
-  ]
-}
-```
+Übergib `filters` zusammen mit `databaseId` und `tableId`. Für die [Verknüpfung `1 UND (2 ODER 3)`](#zeilen-filtern) setzt du `open: 1` bei der zweiten und `join: "or"` sowie `close: 1` bei der dritten Bedingung.
 
 Die Liste enthält bis zu 20 Bedingungen. Lass `join` bei der ersten Bedingung weg. Ab der zweiten wählst du mit `join` die Verknüpfung zur vorherigen Bedingung. Ohne Angabe gilt `"and"`. Für eine Alternative setzt du `"or"`. UND hat Vorrang vor ODER.
 
 `open` zählt die öffnenden Klammern nach der Verknüpfung und vor der Bedingung, `close` die schließenden Klammern danach. Gib jeweils eine positive ganze Zahl an oder lass das Feld weg. Die Klammern müssen paarweise zusammenpassen. Du kannst bis zu 20 Ebenen verschachteln.
 
 - `isEmpty` und `isNotEmpty` brauchen kein `value`. Nur `isEmpty` trifft auf leere Zellen zu.
-- `equals` und `notEquals` gelten für alle Spaltentypen. Verwende bei einer Auswahl eine einzelne Option, bei einer Verknüpfung die Zielzeilen-ID und bei einem Kontrollkästchen `true` oder `false`.
+- `equals` und `notEquals` gelten für alle Spaltentypen. Verwende bei einer Auswahl eine einzelne Option, bei einer Verknüpfung die Zielzeilen-ID und bei einem Kontrollkästchen `true` oder `false`. Bei der Mehrfachauswahl prüft `equals`, ob die angegebene Option ausgewählt ist.
 - `contains` und `notContains` suchen nach einem Teil des Textes oder Dateinamens.
 - `gt`, `gte`, `lt` und `lte` vergleichen mit `>`, `≥`, `<` und `≤`. Übergib Zahlen, Geldbeträge, Prozentwerte, Sterne und Dauer in Sekunden als Zahl, Datumswerte als `YYYY-MM-DD` und Uhrzeiten als `HH:mm` oder `HH:mm:ss`.
 
@@ -405,7 +363,7 @@ Lies vor dem Ändern oder Löschen einer Spalte mit `platform_database_read` die
 
 Bei `platform_database_column_save` blendet `column.useGrouping: false` die Tausendertrennzeichen für Zahl, Währung und Prozent aus. Ohne diese Angabe gilt die sprachübliche Formatierung.
 
-Für eine Datumsspalte verknüpft `platform_database_column_save` über `column.timeColumnId` eine freie Uhrzeitspalte derselben Tabelle. Alternativ legt `newTimeColumnName` auf der obersten Ebene die Uhrzeitspalte im selben Vorgang an. Lass beim Speichern der Datumsspalte beide Angaben weg, um die Verknüpfung zu lösen. Die Zeilenwerkzeuge lesen und schreiben weiterhin zwei Werte unter eigenen Spalten-IDs. Übergib Änderungen an beiden Werten in einem Aufruf, etwa `2027-01-15` für das Datum und `19:30` für die Uhrzeit. Mit `null` leerst du die jeweilige Zelle.
+Für eine Datumsspalte verknüpft `platform_database_column_save` über `column.timeColumnId` eine freie Uhrzeitspalte derselben Tabelle. Alternativ legt `newTimeColumnName` auf der obersten Ebene die Uhrzeitspalte im selben Vorgang an. Lass beim Speichern der Datumsspalte beide Angaben weg, um die Verknüpfung zu lösen. Die Zeilenwerkzeuge lesen und schreiben weiterhin zwei Werte unter eigenen Spalten-IDs. Übergib Änderungen an beiden Werten in einem Aufruf. Mit `null` leerst du die jeweilige Zelle.
 
 Für Links liefern `platform_databases_list` und `platform_database_read` das Feld `appUrl`. Jede Tabelle hat einen eigenen Link mit `?table={tableId}`. Auch `platform_database_rows` und die Zeilenwerkzeuge zum Anlegen, Ändern und Löschen verlinken die Tabelle. Übernimm diesen Pfad unverändert. Eine einzelne Zeile hat keine eigene Seite.
 

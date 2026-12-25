@@ -36,24 +36,26 @@ Verwende diesen Ablauf für eine bereits vorhandene Aufnahme. Für eine neue Bro
 2. Klicke auf **Neue Transkription**. Die App öffnet einen neuen Dateibereich mit eigener Aktivitätskennung.
 3. Wähle **Datei hochladen** oder ziehe die Audio- beziehungsweise Videodateien in die Ansicht.
 4. Warte auf das Ende von Upload und Verarbeitung.
-5. Öffne die Datei. Über **Vorschau** spielst du die Aufnahme ab. Wähle **Transkription**, um die Abschnitte mit Zeitmarken und den zugehörigen Player zu sehen.
+5. Öffne die Datei und wähle **Transkription**. Dort siehst du die Abschnitte mit Zeitmarken und kannst die Aufnahme abspielen.
 6. [Prüfe und korrigiere das Ergebnis](transkription.md), bevor du es weiterverwendest.
 
-Bei reinen Audioaufnahmen einschließlich WebM ohne Bild zeigt **Vorschau** während der Wiedergabe ein Frequenzspektrum, sofern der Browser es unterstützt. **Vollbild** nutzt die ganze Seite innerhalb des Browser-Tabs.
+Zum Abspielen der Aufnahme ohne Transkript wähle die [Vorschau](../documents/files.md#vorschau-und-dateitypen).
 
 ## Mehrere Dateien und Wiederfinden
 
 Du kannst mehrere Medien in einer Aktivität sammeln. Mit Ordnern und Ansichtsoptionen organisierst du sie wie in der [allgemeinen Dateiansicht](../documents/files.md). Über den [Verlauf](../../activity/index.md) kannst du die Transkription später wieder öffnen.
 
-Du kannst [Textdateien anlegen und bearbeiten](../documents/files.md#neue-datei-und-text-bearbeiten), einzelne Dateien umbenennen oder löschen und Original und verarbeiteten Text getrennt herunterladen. **Erneut verarbeiten** startet die Transkription nach Bestätigung neu und ersetzt vorhandene manuelle Textkorrekturen. Solange eine Verarbeitung läuft, werden keine weiteren parallelen Verarbeitungen derselben Datei gestartet.
+Das Dateimenü bietet getrennte Downloads für Original und Transkript. Du kannst außerdem [Textdateien anlegen und bearbeiten](../documents/files.md#neue-datei-und-text-bearbeiten), Dateien umbenennen oder endgültig löschen.
 
-Über **Kopieren** oder **Verschieben** im Aktionsmenü einer Datei überträgst du sie in eine Dokumentenablage mit eigenen Schreibrechten. Wähle einen vorhandenen Zielordner. Original und Transkript einschließlich manueller Korrekturen werden übernommen; der Suchindex wird aus diesem Text aufgebaut, ohne das Medium erneut zu transkribieren. Beim Verschieben wird die Quelle nach erfolgreicher Übertragung entfernt. Bestehende Zieldateien werden nicht überschrieben. Weitere Einzelheiten und mögliche Teilfehler beschreibt die [Dateiverwaltung](../documents/files.md#kopieren-und-verschieben).
+Über [Kopieren oder Verschieben](../documents/files.md#kopieren-und-verschieben) überträgst du Original und Transkript samt Korrekturen in eine Dokumentenablage mit eigenen Schreibrechten. Wähle einen vorhandenen Zielordner. Die App erstellt den Suchindex aus dem Transkript und überschreibt keine vorhandenen Dateien. Beim Verschieben entfernt sie die Quelle erst nach erfolgreicher Übertragung.
 
 Unter **Info** findest du das verwendete Transkriptionsmodell und den Prompt mit Fachbegriffen.
 
 ## Wenn kein Transkript erscheint
 
-Prüfe den Verarbeitungsstatus und ob ein Transkriptionsmodell verfügbar ist. Wähle unter **Transkription** nach dem Abschluss **Neu laden**. Bei einer großen Datei oder ausgelasteten Instanz kann die Verarbeitung länger dauern. Wenn Text vorhanden ist, der Browser die Aufnahme aber nicht abspielen kann, lade über **Original herunterladen** die Datei herunter und öffne sie in einem passenden Mediaplayer.
+- Prüfe den Verarbeitungsstatus und ob ein Transkriptionsmodell verfügbar ist. Große Dateien oder eine ausgelastete Instanz können die Verarbeitung verzögern. Wähle nach Abschluss unter **Transkription** die Aktion **Neu laden**.
+- **Erneut verarbeiten** startet die Transkription nach Bestätigung neu und ersetzt manuelle Korrekturen. Eine laufende Verarbeitung derselben Datei kann nicht parallel gestartet werden.
+- Ist der Text vorhanden, aber die Wiedergabe im Browser nicht möglich, wähle **Original herunterladen** und öffne die Datei in einem passenden Mediaplayer.
 
 Bei einem dauerhaften Fehler notiere Dateityp, ungefähre Länge und die Meldung für die Administration.
 
@@ -67,7 +69,7 @@ Verwende für eine Zusammenfassung des fertigen Textes anschließend einen geeig
 - `platform_activity_file_upload_url`: Uploadadresse für größere Dateien erhalten. Mindeststufe: **Benutzer:in**.
 - `platform_activity_file_write` speichert ab **Benutzer:in** mit Schreibzugriff auf die Aktivität Text- und Codeoriginale bis 1 MiB UTF-8. Verwende zum Anlegen `createIfMissing: true`, bei Änderungen den bisherigen Quelltext als `expectedText`.
 - `platform_activity_file_process`: Extraktion, Indexierung oder Transkription starten. Mindeststufe: **Benutzer:in**.
-- `platform_file_download` liefert ab **Benutzer:in** mit Dateizugriff eine 60 Sekunden gültige Adresse für das Original. Die Wiedergabe und das Frequenzspektrum benötigen einen Browser.
+- `platform_file_download` liefert ab **Benutzer:in** mit Dateizugriff eine 60 Sekunden gültige Adresse für das Original. Die interaktive Wiedergabe in der Vorschau benötigt einen Browser.
 - `platform_file_read` liest ab **Benutzer:in** mit Dateizugriff die verfügbaren Transkriptabschnitte. Mit `platform_activity_transcription_segment_update` korrigierst oder prüfst du mit derselben Stufe und Schreibzugriff einen einzelnen Abschnitt der Aktivitätsdatei.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).

@@ -82,7 +82,7 @@ Für OpenAI, Azure OpenAI, Mistral, Google und OpenAI-kompatible Endpunkte wähl
 
 Gib auf der Einrichtungsseite einen Anzeigenamen und die Zugangsdaten ein. Unter dem API-Schlüssel steht die Modellkennung. Nach Eingabe des Schlüssels lädt die App die Modellliste automatisch. **Modelle laden** startet einen erneuten Abruf. Im Suchfeld kannst du die geladenen Modelle filtern und auswählen.
 
-Einträge ohne gültige Kennung überspringt die App. Fehlt ein gültiger Anzeigename, siehst du die Modellkennung. Liefert der Anbieter eine fehlerhafte Katalogseite, schlägt der Abruf fehl. Du kannst die Kennung auch manuell eingeben und **„… verwenden“** wählen.
+Fehlt ein Modell in der Liste oder schlägt der Abruf fehl, gib die Modellkennung manuell ein und wähle **„… verwenden“**. Die Liste enthält nur Modelle mit gültiger Kennung. Fehlt der Anzeigename, steht dort die Kennung.
 
 - **OpenAI-kompatibel:** HTTPS-Basis-URL inklusive Versionspfad, zum Beispiel `https://api.example.com/v1`. Ein API-Schlüssel ist optional, wenn der Endpunkt keine Authentifizierung verlangt.
 - **Azure OpenAI:** Basis-URL `https://RESOURCE.openai.azure.com/openai/v1`, API-Schlüssel und der Name deiner Bereitstellung. Der allgemeine Modellkatalog liefert keine Liste der eigenen Bereitstellungen; deshalb wird der Name manuell eingegeben.
@@ -124,7 +124,7 @@ Als globale Administrator:in kannst du auf der Detailseite jedes Modells den **A
 - `platform_models_list` liefert ab Stufe **Benutzer:in** die lesbaren Modellmetadaten einschließlich der Modell-ID. `includeConnectionDetails: true` ergänzt die Verbindungseinstellungen externer Modelle und erfordert globale Administratorrechte und die Stufe **Globale:r Administrator:in**. Direkte MCP-Clients mit dieser Freigabe erhalten die Verbindungsdetails standardmäßig. API-Schlüssel und HTTP-Header bleiben privat.
 - `platform_xrag_export` liefert für `kind: "model"` und die Modell-ID einen zehn Minuten gültigen Downloadlink. `platform_xrag_saved_package_add` nimmt dieselbe Auswahl in ein eigenes Paket auf. Beide Werkzeuge erfordern mindestens **Arbeitsplatzadministrator:in** und Zugriff auf das lokale Modell. Der Export nutzt installierte Modelldateien auf dem Core-Host oder ein veröffentlichtes Modellarchiv.
 - `platform_xrag_saved_package_export` startet ab Stufe **Arbeitsplatzadministrator:in** einen Hintergrundauftrag für das eigene Paket. Mit `platform_xrag_export_jobs` prüfst du den Fortschritt, mit `platform_xrag_export_download` erhältst du einen Link zum fertigen Gesamtarchiv. Der Download setzt weiterhin Zugriff auf die enthaltenen Ressourcen voraus.
-- `platform_models_discover` ermittelt die verfügbaren Modelle eines Anbieters. Es gelten dieselben Prüfungen für Katalogseiten und Modelle wie in der App. Du brauchst die Stufe **Globale:r Administrator:in** und globale Administratorrechte.
+- `platform_models_discover` ermittelt die verfügbaren Modelle eines Anbieters. Wie in der App werden Einträge ohne gültige Kennung übersprungen. Eine fehlerhafte Katalogseite bricht den Abruf ab. Du brauchst die Stufe **Globale:r Administrator:in** und globale Administratorrechte.
 - `platform_model_create`: Externes Modell registrieren. Mindeststufe: **Globale:r Administrator:in**.
 - `platform_model_connection_update`: Modellverbindung ändern. Mindeststufe: **Globale:r Administrator:in**.
 - `platform_model_metadata_update`: Modellname und Beschreibung ändern. Mindeststufe: **Globale:r Administrator:in**.

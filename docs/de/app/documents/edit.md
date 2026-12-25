@@ -34,15 +34,17 @@ Die **Übersicht** gruppiert Suche und Transkriptor unter **Funktionen**, den Ar
 
 ## Funktionen ändern
 
-Unter **Suchindex** schaltest du Schlüsselwortsuche und semantische Suche unabhängig ein oder aus. Für die semantische Suche wählst du ein lokales oder externes Embedding-Modell. Ein externer Anbieter erhält beim Indexieren die Textabschnitte der Dateien und bei der Suche den Suchtext. Verarbeite bestehende Dateien nach einem Modellwechsel erneut, damit Suchanfragen und Dokumentvektoren dasselbe Modell verwenden. Werden beide Verfahren deaktiviert, ist die Ablage weiterhin ein Dateibereich, bietet aber keinen aktivierten Volltextsuch-Reiter.
+Unter **Suchindex** schaltest du Schlüsselwortsuche und semantische Suche unabhängig ein oder aus. Für die semantische Suche wählst du ein lokales oder externes Embedding-Modell. Ein externer Anbieter erhält beim Indexieren die Textabschnitte der Dateien und bei der Suche den Suchtext. Wenn du beide Verfahren ausschaltest, entfällt der Reiter **Volltextsuche**. Die Dateiansicht bleibt verfügbar.
 
 Unter **Transkriptor** wählst du die Konfiguration für neue Audio- und Videodateien. Ein zugeordneter Transkriptor ermöglicht außerdem die direkte [Aufnahme](../transcribe/aufnahme.md).
 
-Nach einem Modell- oder Transkriptorwechsel öffne eine vorhandene Datei und prüfe **Text für KI** beziehungsweise **Transkription** sowie die Suchergebnisse. Um eine Datei mit der neuen Konfiguration zu verarbeiten, wähle in ihrem Aktionsmenü **Erneut verarbeiten**. Die erneute Verarbeitung ersetzt bisherige Extraktionen und manuelle Transkriptkorrekturen. Den vorherigen Stand kannst du im [Versionsverlauf](files.md#eine-frühere-version-wiederherstellen) wiederherstellen. Für die gesamte Ablage gibt es keinen gemeinsamen Neuverarbeitungsbefehl.
+Verarbeite bestehende Dateien nach einem Wechsel des Embedding-Modells erneut, damit Suche und Index dasselbe Modell verwenden. Wähle dafür im Aktionsmenü jeder Datei **Erneut verarbeiten**. So kannst du auch eine vorhandene Aufnahme mit einem anderen Transkriptor verarbeiten.
+
+Dabei werden bisherige Extraktionen und manuelle Transkriptkorrekturen ersetzt. Prüfe anschließend **Text für KI** beziehungsweise **Transkription** und die Suchergebnisse. Den vorherigen Stand kannst du im [Versionsverlauf](files.md#eine-frühere-version-wiederherstellen) wiederherstellen.
 
 ## Allgemeine Einstellungen
 
-Unter **Einstellungen** änderst du Name, Beschreibung, Icon, Farbe und Arbeitsplatz. Ein Arbeitsplatzwechsel verändert den Zugangskontext. Prüfe deshalb bestehende Agentenverbindungen und die Berechtigungen des Zielarbeitsplatzes. Die [Standardpalette](../../settings/theme.md#farbauswahl) zeigt dir unter **Weitere Farben** auch die bisherigen Farbtöne.
+Unter **Einstellungen** änderst du Name, Beschreibung, Icon, Farbe und Arbeitsplatz. Der Arbeitsplatz bestimmt, wer Zugriff auf die Ablage hat. Prüfe deshalb bestehende Agentenverbindungen und die Berechtigungen des Zielarbeitsplatzes. Die [Standardpalette](../../settings/theme.md#farbauswahl) zeigt dir unter **Weitere Farben** auch die bisherigen Farbtöne.
 
 Rücksetzsymbole verwerfen einzelne Änderungen. **Änderungen verwerfen** setzt nach Bestätigung alle noch nicht gespeicherten Editoränderungen zurück.
 
@@ -55,20 +57,22 @@ Rücksetzsymbole verwerfen einzelne Änderungen. **Änderungen verwerfen** setzt
 
 ![Aktivierte HTML-Vorschau mit index.html und index.htm als Startdateien in dieser Reihenfolge](../../assets/ablage-html-vorschau.png)
 
-Die Reihenfolge gilt für das Hauptverzeichnis und jeden Unterordner. Mit der Vorgabe leitet die App direkt zu `index.html` oder ersatzweise zu `index.htm` weiter. Gibt es in diesem Ordner keine der Dateien, erscheint die Dateiliste. Über den Ordnernamen im Pfad über der Datei gelangst du zur Liste. Der Reiter **Vorschau** öffnet die Startdatei erneut. Alle Leseberechtigten sehen die [Vorschau](files.md#html-seiten-und-startdateien). Darin läuft auch JavaScript aus der Seite. Wer Dateien bearbeiten darf, kann die Startdatei und ihre Skripte ändern.
+Im Hauptverzeichnis und in jedem Unterordner öffnet die App die erste passende Datei der Liste. Voreingestellt sind `index.html` und danach `index.htm`. Ohne Treffer öffnet sich die Dateiliste. Schaltest du das automatische Öffnen aus, bleiben die Namen gespeichert und du kannst einzelne Dateien über die Liste öffnen.
 
-Du kannst das automatische Öffnen jederzeit ausschalten. Die Namen bleiben gespeichert und einzelne HTML-Dateien lassen sich weiter von Hand öffnen.
+Die [Vorschau](files.md#html-seiten-und-startdateien) führt das JavaScript der Seite für alle Leseberechtigten aus. Wer Dateien bearbeiten darf, kann auch die Startdatei und ihre Skripte ändern.
 
 ## Kopieren und löschen
 
 **Als neue Dokumentenablage speichern** kopiert die Konfiguration in eine leere Ablage. Übertrage die benötigten Dateien anschließend mit [Kopieren](files.md#kopieren-und-verschieben) oder lade sie in die neue Ablage hoch.
 
-**Dokumentenablage löschen** entfernt die gesamte Ressource nach Bestätigung. Dabei gehen auch die Versionsverläufe und der Papierkorb dieser Ablage verloren. Die 30-Tage-Frist gilt nur für einzelne Dateien innerhalb einer bestehenden Ablage. Das Löschen der Ablage kannst du in der Oberfläche nicht rückgängig machen. Lade benötigte Dateien vorher herunter und entferne die Verbindung aus betroffenen Agentenrollen. Für die Bereinigung verbliebener Storage-Objekte und Backups ist die Betriebsadministration zuständig.
+**Dokumentenablage löschen** entfernt nach Bestätigung auch die Versionsverläufe und den Papierkorb. Du kannst die Ablage in der App nicht wiederherstellen. Die 30-Tage-Frist gilt nur für einzelne Dateien innerhalb einer bestehenden Ablage. Lade benötigte Dateien vorher herunter und trenne die Ablage von betroffenen Agentenrollen. Die Betriebsadministration kümmert sich um verbliebene Speicherobjekte und Backups.
 
 ## Zugehörige MCP-Werkzeuge
 
-**Mindeststufe:** Arbeitsplatzadministrator:in. `platform_repositories_list` liest zugängliche Ablagen ab Benutzerstufe. `platform_repository_create`, `platform_repository_update` und `platform_repository_delete` verwalten Ablagen; Änderungen prüfen Quell- und Zielarbeitsplatz. Bei einem externen Embedding-Modell übergibst du dessen Kennung und Vektordimension im semantischen Index. `platform_documents_search` nutzt den konfigurierten Anbieter ab Benutzerstufe mit Lesezugriff auf die Ablage.
+- Ab **Benutzer:in** mit Leserechten liefert `platform_repositories_list` die verfügbaren Ablagen mit ihren Einstellungen. `platform_documents_search` verwendet die eingerichteten Suchverfahren.
+- Ab **Bearbeiter:in** mit Schreibrechten listet `platform_file_history` die gespeicherten Stände einer Datei auf. `platform_file_compare` liefert die Texte zweier Versionen bis 1 MiB je Stand. `platform_file_restore` stellt einen früheren Stand wieder her. Die [Dateianleitung](files.md#zugehörige-mcp-werkzeuge) erklärt Fristen und Grenzen.
+- Ab **Arbeitsplatzadministrator:in** mit Administrationsrechten im betroffenen Arbeitsplatz verwaltest du Ablagen mit `platform_repository_create`, `platform_repository_update` und `platform_repository_delete`. Bei einem Arbeitsplatzwechsel brauchst du diese Rechte an Quelle und Ziel. Das Löschen umfasst Versionsverläufe und Papierkorb.
 
-`platform_repository_delete` entfernt auch die Versionsverläufe und den Papierkorb der Ablage. Ab **Bearbeiter:in** mit Schreibrechten an der Ablage listet `platform_file_history` die gespeicherten Stände einer Datei auf. Mit denselben Rechten liefert `platform_file_compare` die Texte zweier Versionen bis 1 MiB je Stand und `platform_file_restore` stellt einen früheren Stand wieder her. Die [Dateianleitung](files.md#zugehörige-mcp-werkzeuge) erklärt Fristen und Grenzen. Die gemeinsamen Berechtigungsregeln stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).
+Übergib bei Änderungen die vollständige Konfiguration. Für externe Embedding-Modelle gehören Kennung und Vektordimension in den semantischen Index. Für die Ordnervorschau bestimmen `repository.htmlPreview.autoOpen` und `repository.htmlPreview.startFiles`, ob und in welcher Reihenfolge Startdateien geöffnet werden. Fehlt `htmlPreview`, ist das automatische Öffnen aus. Die interaktive Vorschau läuft nur im Browser.
 
-Mit `platform_repository_create` und `platform_repository_update` stellst du als **Arbeitsplatzadministrator:in** über `repository.htmlPreview.autoOpen` das automatische Öffnen und über `repository.htmlPreview.startFiles` die geordnete Liste der Dateinamen ein. Bei der Aktualisierung übergibst du die vollständige Konfiguration. Fehlt `htmlPreview`, ist das automatische Öffnen aus. `platform_repositories_list` liefert die gespeicherten Einstellungen ab **Benutzer:in** mit Lesezugriff. Die interaktive Vorschau läuft nur im Browser.
+Die gemeinsamen Berechtigungsregeln stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).

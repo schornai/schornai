@@ -64,13 +64,13 @@ Eine Referenz verwendet den aktuellen Inhalt der Quelldatei. Die Zugriffsrechte 
 
 Der Reiter **Dateien** zeigt Ordner, hochgeladene Unterlagen und gegebenenfalls vom Agenten gespeicherte Dateien. Die Bedienung entspricht der [Dateiansicht](../../app/documents/files.md): Suche im Ordner, Brotkrumennavigation und Ansichtsoptionen.
 
-Öffne eine Datei, um ihre [verfügbaren Ansichten](../../app/documents/files.md#vorschau-und-dateitypen) zu sehen. Unter **Quelltext** kannst du mit Schreibrechten das Original einer Text- oder Codedatei bearbeiten. **Text für KI** zeigt den für die KI lesbaren Text. Bei HTML-Dateien im Chat bleibt das Ausführen von Skripten deaktiviert. Zum Anzeigen einer HTML-Seite mit ihren CSS- und JavaScript-Dateien öffne sie in einer [Dokumentenablage](../../app/documents/files.md#html-seiten-und-startdateien).
+Öffne eine Datei, um ihre [verfügbaren Ansichten](../../app/documents/files.md#vorschau-und-dateitypen) zu sehen. **Text für KI** zeigt den verarbeiteten Text. Unter **Quelltext** kannst du mit Schreibrechten das Original einer Text- oder Codedatei bearbeiten. Im Chat bleiben HTML-Skripte deaktiviert. Für die interaktive Ansicht öffne die HTML-Seite in einer [Dokumentenablage](../../app/documents/files.md#html-seiten-und-startdateien).
 
 Im Reiter **Dateien** kannst du auch UTF-8-Textdateien anlegen und einzelne Dateien umbenennen, nach Bestätigung löschen, herunterladen, in eine beschreibbare Dokumentenablage kopieren oder verschieben und erneut verarbeiten. Diese Änderungen gelten für den gemeinsamen Dateibestand dieser Aktivität. Die erneute Verarbeitung eines Transkripts ersetzt manuelle Textkorrekturen.
 
 Hänge eine über den Reiter **Dateien** hochgeladene Datei anschließend über **Vorhandene Datei auswählen** an die gewünschte Nachricht an oder nenne ihren Pfad in der Aufgabe.
 
-Hat die Agentenrolle eine Dokumentenablage eingebunden, kann der Agent mit **Dokument schreiben** auch direkt im Gespräch speichern. Bitte ihn zum Beispiel, die Termine als iCalendar-Datei unter `/this_conversation/termine.ics` abzulegen. Öffne nach dem Speichern die Datei im Reiter **Dateien** und wähle **Original herunterladen**. Die [Regeln für Textdateien](../../app/documents/files.md#neue-datei-und-text-bearbeiten) gelten auch für Dateinamen ohne Endung.
+Bei eingebundener Dokumentenablage kann der Agent mit **Dokument schreiben** auch unter `/this_conversation/` im Gespräch speichern. Du findest das Ergebnis unter **Dateien** und kannst dort **Original herunterladen** wählen. Die [Regeln für Textdateien](../../app/documents/files.md#neue-datei-und-text-bearbeiten) gelten auch für Dateien ohne Endung.
 
 ## Bilder und Medien
 
@@ -82,9 +82,9 @@ Für Fragen zu Bildinhalten braucht der Agent ein Modell mit Bildunterstützung.
 
 Gesprächsdateien gehören zum jeweiligen Chat. Eine über die Agentenrolle eingebundene Dokumentenablage ist eine separate, gemeinsame Wissensquelle. Schreibaktionen in dieser Ablage können auch für andere Personen sichtbar werden; prüfe entsprechende [Freigaben](freigaben.md).
 
-Beim Schreiben in eine eingebundene Ablage gelten deren Freigabe und deine eigenen Schreibrechte. Das Schreibwerkzeug legt Text- und Codedateien bis 1 MiB UTF-8 an oder ersetzt ihren gesamten Inhalt. Für HTML, XHTML, CSV und SVG braucht es den vollständigen Quelltext. Das Lesewerkzeug liefert bei diesen Formaten den extrahierten Text. Prüfe deshalb bei einer Freigabe besonders sorgfältig, ob der vorgeschlagene Inhalt vollständig ist.
+Für Änderungen gelten die Freigabe der eingebundenen Ablage und deine Schreibrechte. Das Schreibwerkzeug erstellt Text- und Codedateien bis 1 MiB UTF-8 oder ersetzt den gesamten Inhalt. Bei HTML, XHTML, CSV und SVG liest der Agent nur den extrahierten Text. Prüfe vor dem [Speichern](freigaben.md#dokument-speichern), ob der vorgeschlagene Quelltext vollständig ist. Extrahiertes Markdown und Transkripte kann das Werkzeug nicht ändern.
 
-Extrahiertes Markdown und Transkripte sind für das Schreibwerkzeug schreibgeschützt. Laufende Dateiverarbeitung blockiert konkurrierendes Schreiben. Teilfehler beim Speichern verwenden dieselbe [Wiederherstellung wie der Editor](../../app/documents/files.md#neue-datei-und-text-bearbeiten). Scheitert nur das Einreihen zur Verarbeitung oder Indexierung, meldet das Werkzeug die bereits gespeicherte Datei. Der Agent kann denselben Text erneut speichern.
+Während der Dateiverarbeitung ist das Schreiben gesperrt. Bei einem abgebrochenen Speichervorgang gelten die [Hinweise zur Wiederherstellung](../../app/documents/files.md#neue-datei-und-text-bearbeiten). Konnte nach dem Speichern nur die Verarbeitung oder Indexierung nicht starten, meldet der Agent die bereits gespeicherte Datei und kann denselben Text erneut speichern.
 
 Kopieren und Verschieben erscheinen im Chat als einklappbare Werkzeugzeilen mit Quelle, Ziel und Status. Klicke auf die Zeile, um Details und nach erfolgreicher Übertragung den Link zur Zieldatei zu öffnen. Die Werkzeugzeile zeigt auch ausstehende Freigaben und abgelehnte Übertragungen. Ein Fehler beim anschließenden Indexieren wird getrennt vom erfolgreichen Transfer angezeigt.
 

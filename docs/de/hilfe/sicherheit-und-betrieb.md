@@ -106,38 +106,22 @@ Administration betroffene Sitzungen widerrufen und Zugangsschlüssel erneuern.
 
 ## Dateien und Netzwerk
 
+Unter **Quelltext** kannst du das Original von HTML- und SVG-Dateien prüfen.
+**Text für KI** zeigt den extrahierten Text. Öffne heruntergeladene Originale
+nur aus vertrauenswürdigen Quellen. Lokale Programme können enthaltene
+Skripte ausführen.
+
 Die [HTML-Vorschau](../app/documents/files.md#html-seiten-und-startdateien)
-in einer Dokumentenablage führt JavaScript in einem isolierten Rahmen aus.
-Die Seite kann unterstützte Dateien aus ihrem Ordner und seinen Unterordnern
-nachladen. Prüfe vor dem Aktivieren einer Startdatei, wer die Seite und
-ihre Skripte ändern darf. Halte die Vorschauadressen vertraulich und nimm
-sie aus Zugriffsprotokollen aus. Die Erstellung der Vorschau, alle zugehörigen
-Abrufe und die [Erneuerung der SDK-Sitzung](../app/documents/sdk.md#automatische-sitzungserneuerung)
-müssen denselben Webprozess erreichen. Nach dessen Neustart öffnest du die
-Vorschau mit **Neu laden** erneut.
+führt JavaScript in einem isolierten Rahmen aus. Prüfe vor dem Aktivieren
+einer Startdatei, wer die Seite und ihre Skripte ändern darf. Halte
+Vorschauadressen aus Zugriffsprotokollen heraus. Das [SDK-Protokoll](../app/documents/sdk.md#sdk-protokoll-öffnen)
+kann bisherige und neue Zellwerte enthalten. Prüfe vor dem Teilen eines
+Bildschirmfotos, welche Daten sichtbar sind.
 
-Die Adresse zum Nachladen von Dateien über relative Pfade gilt höchstens 15 Minuten.
-Die Web-App erneuert den SDK-Zugriff für die laufende Anmeldung automatisch.
-Dabei prüft sie die HTML-Datei, das Manifest und die Rechte für aktive
-Abonnements. Für pausierte Tabs hält der Webprozess die Angaben zur
-Erneuerung bis zu einer Stunde nach Ablauf der SDK-Sitzung im Arbeitsspeicher.
-In der Serverkonsole zeigt `schornai-sdk` unter `session.renew` den Status
-und die Anzahl der aktiven Abonnements. Über die Anfrage-ID ordnest du einen
-Aufruf der offenen Vorschau zu. Die Konsole enthält technische IDs, aber
-keine Zellwerte, Dateiinhalte, Profilwerte oder Anmeldedaten.
-
-Das [SDK-Protokoll der Vorschau](../app/documents/sdk.md#sdk-protokoll-öffnen)
-zeigt die letzten 100 Ereignisse im Browser. Bei Schreibzugriffen auf Tabellen
-kannst du die betroffene Zeile samt bisherigen und neuen Werten sehen, auch
-bei abgelehnten Anfragen und automatischen Änderungen. Prüfe deshalb vor
-dem Teilen eines Bildschirmfotos, welche Daten sichtbar sind. Die Zeilenvorschau
-bleibt im Browser. Die App gibt sie weder an den iframe weiter noch legt
-sie dafür einen Protokolleintrag in der Datenbank an.
-
-Unter **Quelltext** lässt sich das Original von HTML und SVG prüfen. **Markdown
-für KI** zeigt den extrahierten Text. Öffne heruntergeladene Originale nur,
-wenn du ihrer Quelle vertraust. Lokale Programme können enthaltene Skripte
-ausführen.
+Leite die Erstellung der Vorschau, alle zugehörigen Abrufe und die
+[Erneuerung der SDK-Sitzung](../app/documents/sdk.md#automatische-sitzungserneuerung)
+an denselben Webprozess. Nach einem Neustart öffnest du die Vorschau
+mit **Neu laden** erneut.
 
 Für schreibende Agentenwerkzeuge braucht die Person mindestens die Bearbeiterrolle
 im Arbeitsplatz der Ablage und die Agentenverbindung einen Schreibmodus. Prüfe
@@ -184,7 +168,7 @@ Weiter: [Rollen](../me/permissions.md) · [Daten und Freigaben](daten-und-freiga
 Web-App, Realtime-Dienst und alle Service, die ihren Dateikatalog beziehen, verwenden
 denselben privaten `SERVICE_API_TOKEN` mit mindestens 32 Zeichen. Dieser
 Schlüssel ist von `REALTIME_SERVER_SECRET` und `SUPABASE_AUTH_HOOK_SECRET`
-unabhängig. Der neue Installer ergänzt fehlende Schlüssel; bei mehreren
+unabhängig. Der Installer ergänzt fehlende Schlüssel. Bei mehreren
 Maschinen muss die Betriebsadministration die gemeinsamen Werte gezielt
 verteilen. Der Freigabetoken erlaubt Lesezugriff auf veröffentlichte XRAG-Dateien
 und die beiden Yjs-Dokumente für Artefaktänderungen und Maschinenstatus. Service
@@ -193,7 +177,7 @@ Maschinen-ID. Sie dürfen weder Artefakte veröffentlichen oder löschen noch
 beliebige Yjs-Dokumente bearbeiten. Der gemeinsame Schlüssel bildet eine
 Vertrauensgruppe; er ist keine getrennte Identitätsprüfung pro Maschine.
 
-Der neue Service-Updater verwendet weder `sudo` noch einen automatischen
+Der Service-Updater verwendet weder `sudo` noch einen automatischen
 Rechner-Neustart. Er ersetzt nur Dateien des Betriebskontos und pausiert die
 ausgewählten Dienste. Bereits installierte Mac-Apps werden unter
 `~/Applications` aktualisiert. Alte Setup-Pakete sind mit diesem Ablauf nicht
@@ -201,4 +185,7 @@ kompatibel. Siehe [Service und Mac-App](../box-admin/index.md).
 
 ## Zugehörige MCP-Werkzeuge
 
-`platform_repositories_list` zeigt ab **Benutzer:in** mit Lesezugriff die HTML-Einstellungen der zugänglichen Ablagen. `platform_repository_update` benötigt **Arbeitsplatzadministrator:in** und Administratorrechte in den betroffenen Arbeitsplätzen. Es ersetzt die vollständige Konfiguration. `platform_file_download` liefert ab **Benutzer:in** mit Dateizugriff einen 60 Sekunden gültigen Link zum Original. Die interaktive HTML-Vorschau und die [Erneuerung ihrer SDK-Sitzung](../app/documents/sdk.md#zugehörige-mcp-werkzeuge) sind an die persönliche Browsersitzung gebunden. Weitere Grenzen stehen unter [Plattformzugriff](../agent/edit/plattformzugriff.md#voraussetzungen-und-grenzen).
+- Ab **Benutzer:in** mit Leserechten listet `platform_repositories_list` die verfügbaren Ablagen samt Einstellungen auf. `platform_file_download` liefert für zugängliche Dateien einen 60 Sekunden gültigen Link zum Original.
+- `platform_repository_update` ersetzt die gesamte Konfiguration einer Ablage. Das erfordert mindestens die Stufe **Arbeitsplatzadministrator:in** und Administrationsrechte in den betroffenen Arbeitsplätzen.
+
+Die [HTML-Vorschau und ihre SDK-Sitzung](../app/documents/sdk.md#zugehörige-mcp-werkzeuge) sind an den persönlichen Browser gebunden. Weitere Grenzen stehen unter [Plattformzugriff](../agent/edit/plattformzugriff.md#voraussetzungen-und-grenzen).

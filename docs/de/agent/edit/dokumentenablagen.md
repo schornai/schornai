@@ -55,15 +55,13 @@ Beispiel: Der Ordner `/handbuch` aus einer Ablage erscheint für den Agenten unt
 
 Für das Lesen braucht das Konto der chattenden Person mindestens die Benutzerrolle im Arbeitsplatz der Ablage; zum Schreiben mindestens die Bearbeiterrolle. Wähle zusätzlich den passenden Schreibmodus an der Verbindung. Verwende vollständige Agentenpfade wie `/wissen/urlaub.md`; Pfadsegmente wie `..` werden bei Dateiänderungen und Transfers abgelehnt.
 
-Beim Auflisten, Suchen, Lesen und Speichern von Ablagedateien erhält der Agent in `appUrl` einen direkt verwendbaren Link. Er enthält die lokale ID der Ablage und den tatsächlichen Pfad. Für weitere Werkzeugaufrufe verwendet der Agent weiterhin den eingebundenen Pfad. Dateien unter `this_conversation/` erhalten keinen Ablagelink.
-
-## Dateien durch den Agenten übertragen
-
 Das Lesewerkzeug liefert den [für die KI verfügbaren Inhalt](../../app/documents/files.md#vorschau-und-dateitypen). Bei HTML, XHTML, CSV und SVG ist das der extrahierte Text. Das Schreibwerkzeug ersetzt die gesamte Originaldatei und braucht dafür den vollständigen Quelltext. Es akzeptiert Text- und Codedateien bis 1 MiB UTF-8, auch [bei unbekannter oder fehlender Dateiendung](../../app/documents/files.md#neue-datei-und-text-bearbeiten). Extrahierte Inhalte und Transkripte kann es nicht ändern.
 
 Beschränke die Schreibfreigabe auf die Ordner, in denen der Agent Dateien anlegen oder ändern soll. Bewahre HTML-Startseiten und Skripte außerhalb dieser Ordner auf.
 
-Im **Versionsverlauf** der Ablagedatei siehst du bei Änderungen durch den Agenten dessen Namen und die Person, die ihn verwendet hat. Mit Schreibrechten für die Ablage kannst du [zwei Stände vergleichen](../../app/documents/files.md#zwei-dateiversionen-vergleichen) und bei Bedarf [eine frühere Version wiederherstellen](../../app/documents/files.md#eine-frühere-version-wiederherstellen). Das gilt auch bei automatisch freigegebenen Schreibaktionen.
+Im **Versionsverlauf** siehst du den Agenten und die Person, die ihn verwendet hat. Mit Schreibrechten kannst du auch bei automatischen Änderungen [Versionen vergleichen](../../app/documents/files.md#zwei-dateiversionen-vergleichen) und [frühere Stände wiederherstellen](../../app/documents/files.md#eine-frühere-version-wiederherstellen).
+
+## Dateien durch den Agenten übertragen
 
 Mit eingebundenen Ablagen stehen auch die Werkzeuge **Datei kopieren** und **Datei verschieben** zur Verfügung. Der Agent verwendet seine eingebundenen Pfade; Gesprächsdateien liegen unter `this_conversation/`. Quelle und Ziel sind vollständige Dateipfade. Fehlende Zielordner werden automatisch angelegt. Die Dateiendung bleibt gleich; eine vorhandene Zieldatei wird nicht überschrieben.
 
@@ -78,6 +76,8 @@ Mit **Weitere Verbindung** fügst du zusätzliche Quellen hinzu. **Verbindung l�
 Wenn der Agent nichts findet, prüfe Pfad, Berechtigungen, abgeschlossene Dateiverarbeitung und die [Suchindex-Einstellungen](../../app/documents/edit.md).
 
 ## Zugehörige MCP-Werkzeuge
+
+Beim Auflisten, Suchen, Lesen und Speichern von Ablagedateien verweist `appUrl` auf die Datei über die lokale Ablage-ID und den tatsächlichen Pfad. Für Werkzeugaufrufe gilt der eingebundene Pfad. Gesprächsdateien unter `this_conversation/` haben keinen Ablagelink.
 
 Mit `platform_file_read` liest du ab **Benutzer:in** mit Lesezugriff den verfügbaren Text oder das Transkript. `platform_file_download` liefert mit denselben Rechten einen 60 Sekunden gültigen Link zum Original. `platform_file_write` benötigt mindestens **Bearbeiter:in** und Schreibrechte an der Ablage. Bei Änderungen dient der bisherige Quelltext als `expectedText` zur Konfliktprüfung.
 

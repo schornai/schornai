@@ -72,21 +72,19 @@ Mit `window.schornai` kann eine HTML-Seite in der [Vorschau einer Dokumentenabla
 
 ## Eine eigene Seite anlegen
 
-Die folgende Seite zählt die Zeilen einer Tabelle und aktualisiert die Anzahl bei Änderungen. Das Beispiel verwendet eine Aufgabenliste. Du kannst jede Tabelle verwenden, die du lesen darfst.
+Die folgende Seite zählt die für dein Konto sichtbaren Zeilen einer Tabelle und aktualisiert die Anzahl bei Änderungen. Wähle eine Tabelle, die du lesen darfst.
 
-Lege in einer Dokumentenablage einen eigenen Ordner für die Seite an. Erstelle darin über [Optionen → Neu → Neue Datei](files.md#neue-datei-und-text-bearbeiten) die beiden folgenden Dateien. Dafür brauchst du Bearbeitungsrechte in der Ablage.
-
-Die isolierte Vorschau blockiert das Absenden von HTML-Formularen. Verwende zum Speichern einen Button mit `type="button"` und rufe im Klick-Handler das SDK auf. Mit `form.reportValidity()` kannst du vorher die Eingaben prüfen.
+Lege mit Bearbeitungsrechten einen Ordner in einer Dokumentenablage an. Erstelle darin über [Optionen → Neu → Neue Datei](files.md#neue-datei-und-text-bearbeiten) die folgenden beiden Dateien.
 
 ### 1. schornai-manifest.json
 
-Ersetze `databaseId` und `tableId` durch die IDs deiner Datenbank und Tabelle. Im Tabellenlink `/app/databases/{databaseId}?table={tableId}` steht die Datenbank-ID im Pfad und die Tabellen-ID hinter `?table=`. Auch [MCP-Werkzeuge](#zugehörige-mcp-werkzeuge) liefern die IDs.
+Ersetze die Werte von `databaseId` und `tableId` durch die IDs deiner Datenbank und Tabelle. Im Tabellenlink `/app/databases/{databaseId}?table={tableId}` steht die Datenbank-ID im Pfad und die Tabellen-ID hinter `?table=`. Auch [MCP-Werkzeuge](#zugehörige-mcp-werkzeuge) liefern die IDs.
 
 ```json
 {
   "version": 1,
   "resources": {
-    "tasks": {
+    "records": {
       "type": "table",
       "databaseId": "11111111-1111-4111-8111-111111111111",
       "tableId": "22222222-2222-4222-8222-222222222222",
@@ -96,7 +94,7 @@ Ersetze `databaseId` und `tableId` durch die IDs deiner Datenbank und Tabelle. I
 }
 ```
 
-`tasks` ist der frei gewählte Name für die Tabelle. Verwende im JavaScript denselben Namen wie im Manifest.
+`records` ist der frei gewählte Name für die Tabelle. Verwende im JavaScript denselben Namen wie im Manifest.
 
 ### 2. index.html
 
@@ -105,15 +103,15 @@ Ersetze `databaseId` und `tableId` durch die IDs deiner Datenbank und Tabelle. I
 <html lang="de">
   <head>
     <meta charset="utf-8" />
-    <title>Aufgabenübersicht</title>
+    <title>Tabellenübersicht</title>
     <script src="./schornai-sdk.js" defer></script>
   </head>
   <body>
-    <h1>Aufgabenübersicht</h1>
-    <p id="count" aria-live="polite">Lade Aufgaben …</p>
+    <h1>Tabellenübersicht</h1>
+    <p id="count" aria-live="polite">Lade Zeilen …</p>
     <p id="status" role="status"></p>
     <script type="module">
-      const tasks = window.schornai.table("tasks");
+      const records = window.schornai.table("records");
       const count = document.getElementById("count");
       const status = document.getElementById("status");
       let generation = 0;
@@ -124,12 +122,12 @@ Ersetze `databaseId` und `tableId` durch die IDs deiner Datenbank und Tabelle. I
         let offset = 0;
         try {
           do {
-            const page = await tasks.list({ offset, limit: 100 });
+            const page = await records.list({ offset, limit: 100 });
             if (current !== generation) return;
             total += page.rows.length;
             offset = page.nextOffset;
           } while (offset != null);
-          count.textContent = "Aufgaben insgesamt: " + total;
+          count.textContent = "Sichtbare Zeilen: " + total;
         } catch (error) {
           if (current === generation) {
             count.textContent = "Lesen fehlgeschlagen: " + error.code;
@@ -139,7 +137,7 @@ Ersetze `databaseId` und `tableId` durch die IDs deiner Datenbank und Tabelle. I
 
       await refresh();
       try {
-        const stop = await tasks.subscribe((error) => {
+        const stop = await records.subscribe((error) => {
           if (error) {
             ++generation;
             count.textContent = "Vorschau neu laden: " + error.code;
@@ -178,11 +176,11 @@ Beim Ändern einer Tabellenzeile zeigt die Vorschau für jedes betroffene Feld d
 
 Ändern sich zwischen Vorschau und Speichern die sichtbaren Zeilenwerte oder die Spalten der Tabelle, lehnt die App die veraltete Freigabe ab. Prüfe den aktuellen Stand und fordere die Änderung erneut an.
 
-![Die Seite möchte die Aufgabe „Angebot prüfen“ als erledigt markieren. Die Zeilenvorschau zeigt den Wechsel von Nein zu Ja.](../../assets/datei-sdk-zeile.png)
+![Freigabedialog mit bisherigem und neuem Wert für ein Kontrollkästchen](../../assets/datei-sdk-zeile.png)
 
 Bei Dateien zeigt der Dialog den Pfad und bei Binärdaten den Typ und die Größe.
 
-![Die Seite Aufgaben/index.html bittet um Erlaubnis, die Datei status.txt im Ordner Berichte der Ablage Projekte anzulegen.](../../assets/datei-sdk-freigabe.png)
+![Freigabedialog zum Anlegen einer Datei mit Zielordner, Dateiname und Inhalt](../../assets/datei-sdk-freigabe.png)
 
 **Verwende automatische Schreibrechte nur für vertrauenswürdige Seiten.** Wer die HTML-Datei oder eines ihrer Skripte bearbeiten darf, kann ändern, welche Aufrufe die Seite ausführt. Gib nur die benötigten Ordner frei und bewahre die Skripte außerhalb beschreibbarer Datenordner auf. Auch ohne SDK kann die HTML-Vorschau unterstützte Dateien aus ihrem eigenen Startordner und dessen Unterordnern über relative URLs laden.
 
@@ -193,39 +191,41 @@ Bei Dateien zeigt der Dialog den Pfad und bei Binärdaten den Typ und die Größ
 
 ## Tabellenzeilen lesen und ändern
 
-`const tasks = window.schornai.table("tasks")` wählt den Namen aus dem Manifest aus. Die folgenden Methoden liefern Promises.
+`const records = window.schornai.table("records")` wählt den Namen aus dem Manifest aus. Die folgenden Methoden liefern Promises.
 
-| Aufruf                                        | Ergebnis                                                                                                                                |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `await tasks.list({ offset: 0, limit: 100 })` | `{ columns, rows, nextOffset }`. Standardmäßig und höchstens 100 Zeilen. Solange `nextOffset` vorliegt, verwende es als neues `offset`. |
-| `await tasks.get(rowId)`                      | Eine Zeile als `{ id, values }` oder `null`, wenn sie fehlt.                                                                            |
-| `await tasks.create(values)`                  | Legt eine Zeile an und liefert `{ id }`. Nicht angegebene Spalten erhalten ihre Standardwerte, soweit vorhanden.                        |
-| `await tasks.update(rowId, values)`           | Ändert nur die angegebenen Zellen und liefert `{ id }`. Mit `null` leerst du eine Zelle.                                                |
-| `await tasks.delete(rowId)`                   | Löscht die Zeile und liefert `{ id }`. Entferne zuerst eingehende Verknüpfungen.                                                        |
-| `await tasks.subscribe(callback)`             | Liefert eine Funktion zum [Beenden des Abonnements](#live-änderungen-abonnieren).                                                       |
+| Aufruf                                          | Ergebnis                                                                                                                                |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `await records.list({ offset: 0, limit: 100 })` | `{ columns, rows, nextOffset }`. Standardmäßig und höchstens 100 Zeilen. Solange `nextOffset` vorliegt, verwende es als neues `offset`. |
+| `await records.get(rowId)`                      | Eine Zeile als `{ id, values }` oder `null`, wenn sie fehlt.                                                                            |
+| `await records.create(values)`                  | Legt eine Zeile an und liefert `{ id }`. Nicht angegebene Spalten erhalten ihre Standardwerte, soweit vorhanden.                        |
+| `await records.update(rowId, values)`           | Ändert nur die angegebenen Zellen und liefert `{ id }`. Mit `null` leerst du eine Zelle.                                                |
+| `await records.delete(rowId)`                   | Löscht die Zeile und liefert `{ id }`. Entferne zuerst eingehende Verknüpfungen.                                                        |
+| `await records.subscribe(callback)`             | Liefert eine Funktion zum [Beenden des Abonnements](#live-änderungen-abonnieren).                                                       |
 
 Die Schlüssel in `values` sind **Spalten-IDs**. Du findest sie in `columns`. Verwende für ein Kontrollkästchen `true` oder `false`, für ein Datum etwa `"2027-01-15"`, für eine Mehrfachauswahl eine Liste gültiger Optionen und für eine Verknüpfung die ID der Zielzeile.
 
-Um eine Aufgabe als erledigt zu markieren, brauchst du eine Spalte **Erledigt** vom Typ **Kontrollkästchen**. Setze im Manifest für `tasks` den Zugriff auf `"ask"` und lade die Vorschau neu. Übergib der Funktion die `id` der ausgewählten Zeile aus `rows`.
+Um den Wert eines Kontrollkästchens zu ändern, setze `access` für `records` auf `"ask"` und lade die Vorschau neu. Übergib der Funktion die `id` der Zeile aus `rows`, die `id` der Spalte aus `columns` und den gewünschten Wert.
 
 ```js
-async function markAsDone(rowId) {
-  const tasks = window.schornai.table("tasks");
-  const { columns } = await tasks.list({ limit: 1 });
-  const done = columns.find((column) => column.name === "Erledigt");
-  if (done?.type !== "checkbox")
-    throw new Error("Kontrollkästchen „Erledigt“ fehlt");
-  return tasks.update(rowId, { [done.id]: true });
+async function setCheckbox(rowId, columnId, checked) {
+  const records = window.schornai.table("records");
+  const { columns } = await records.list({ limit: 1 });
+  const column = columns.find((item) => item.id === columnId);
+  if (column?.type !== "checkbox")
+    throw new Error("Spalte ist kein Kontrollkästchen");
+  return records.update(rowId, { [columnId]: checked });
 }
 ```
 
-Mit **Ablehnen** kannst du den Dialog testen, ohne die Zeile zu ändern. **Einmal erlauben** speichert die Änderung. Wer die Zeile lesen darf, sieht den neuen Wert. Das kann [Automationen](../automation.md#zeilenereignisse) auslösen. Im [SDK-Protokoll](#sdk-protokoll-öffnen) siehst du, wie die Anfrage ausgegangen ist.
+Die Vorschau blockiert das Absenden von HTML-Formularen. Verwende zum Speichern eine Schaltfläche mit `type="button"` und rufe die Funktion beim Klick auf. Mit `form.reportValidity()` kannst du vorher die Eingaben prüfen.
+
+Mit **Einmal erlauben** bestätigst du die Änderung. Nach dem Speichern ist der neue Wert für alle Leseberechtigten der Zeile sichtbar. Die Änderung kann [Automationen](../automation.md#zeilenereignisse) auslösen. Ob sie gespeichert wurde, siehst du im [SDK-Protokoll](#sdk-protokoll-öffnen).
 
 [Spaltenregeln und Zeilensperren](../databases.md#gemeinsam-arbeiten) gelten auch im SDK. Das SDK kann Tabellenzeilen bearbeiten, aber keine Datenbanken, Tabellen oder Spalten anlegen oder löschen. Anhänge einer Tabellenzeile kannst du über die Datenbankansicht hoch- oder herunterladen. Eine Verknüpfung zu einer anderen Tabelle erteilt keine Leserechte auf deren Zeilen.
 
 ### Zeilenzugriff und Schreibschutz
 
-Die [Zugriffsregeln der Tabelle](../databases.md#den-zeilenzugriff-festlegen) gelten auch im HTML-Dashboard. `tasks.list()` liefert die lesbaren Zeilen und bei konfigurierten Rollenregeln zusätzlich vier Felder mit den Werten `true` oder `false`. Bei älteren Tabellen ohne Einschränkungen können diese Felder fehlen. Das SDK liefert keine Filterdefinitionen.
+Die [Zugriffsregeln der Tabelle](../databases.md#den-zeilenzugriff-festlegen) gelten auch in der HTML-Vorschau. `records.list()` liefert die lesbaren Zeilen und bei konfigurierten Rollenregeln zusätzlich vier Felder mit den Werten `true` oder `false`. Bei älteren Tabellen ohne Einschränkungen können diese Felder fehlen. Das SDK liefert keine Filterdefinitionen.
 
 | Feld              | Bedeutung                                                                                                                                               |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -236,36 +236,36 @@ Die [Zugriffsregeln der Tabelle](../databases.md#den-zeilenzugriff-festlegen) ge
 
 Auch bei `ownRowsOnly: false` und `editorsReadOnly: false` können einzelne Zeilen verborgen oder schreibgeschützt sein. Beim Ändern müssen sowohl die bisherigen als auch die neuen Werte die Lese- und Schreibregeln erfüllen. Beim Anlegen gelten die neuen Werte, beim Löschen die bisherigen.
 
-Bei einer geteilten, schreibgeschützten Tabelle erhält eine Bearbeiterin zum Beispiel `canViewAll: true` und `canEdit: false`. Blende in diesem Fall die Bearbeitungsfunktionen aus. Auch `"auto"` im Manifest hebt den Schreibschutz nicht auf. Umgekehrt darf die Seite bei `"read"` selbst mit `canEdit: true` nur lesen.
+Blende die Bearbeitungsfunktionen aus, wenn die Abfrage `canEdit: false` liefert oder das Manifest nur `"read"` erlaubt. Auch `"auto"` hebt den Schreibschutz der Tabelle nicht auf.
 
-Nur bei `ownRowsOnly: true` enthalten die Zeilen in `rows` und das Ergebnis von `tasks.get(rowId)` zusätzlich `isMine`. Der Wert ist `true`, wenn die Zeile dem angemeldeten Konto gehört. Ohne Administrationsrechte erhältst du nur solche Zeilen. Bei einer nicht sichtbaren Zeile liefert `get` wie bei einer fehlenden Zeile `null`.
+Nur bei `ownRowsOnly: true` enthalten die Zeilen in `rows` und das Ergebnis von `records.get(rowId)` zusätzlich `isMine`. Der Wert ist `true`, wenn die Zeile dem angemeldeten Konto gehört. Ohne Administrationsrechte erhältst du nur solche Zeilen. Bei einer nicht sichtbaren Zeile liefert `get` wie bei einer fehlenden Zeile `null`.
 
-Nur Administrator:innen erhalten bei fremden Zeilen zusätzlich `ownerName`, sofern der Name verfügbar ist. Für nicht zugeordnete Zeilen gilt `isMine: false`. Die Tabellenabfrage gibt keine Eigentümer-ID zurück. `tasks.create(values)` ordnet die neue Zeile automatisch dem angemeldeten Konto zu. Du kannst diese Zuordnung weder in `values` noch im Manifest setzen.
+Nur Administrator:innen erhalten bei fremden Zeilen zusätzlich `ownerName`, sofern der Name verfügbar ist. Für nicht zugeordnete Zeilen gilt `isMine: false`. Die Tabellenabfrage gibt keine Eigentümer-ID zurück. `records.create(values)` ordnet die neue Zeile automatisch dem angemeldeten Konto zu. Du kannst diese Zuordnung weder in `values` noch im Manifest setzen.
 
 ## Dateien und Ordner verwenden
 
-Ergänze unter `resources` einen Eintrag wie diesen. Das Beispiel zeigt das vollständige Manifest für den Unterordner `Interviews` in der lokalen Beispielablage. Lege den Ordner vorher an. Für deine Ablage verwende die lokale ID aus `/app/documents/{documentRepositoryId}/files` und die zugehörige `workspaceId` aus `platform_repositories_list`.
+Für den Zugriff auf einen Ordner brauchst du einen Eintrag vom Typ `folder` in `resources`. Ersetze in diesem Manifest die IDs und den Ordnerpfad. Die Ablage-ID steht in `/app/documents/{documentRepositoryId}/files`, die zugehörige `workspaceId` liefert `platform_repositories_list`. Der Ordner muss bereits existieren.
 
 ```json
 {
   "version": 1,
   "resources": {
-    "clips": {
+    "documents": {
       "type": "folder",
-      "workspaceId": "a1b00000-0000-4000-8000-000000000010",
-      "documentRepositoryId": "a1b00000-0000-4000-8000-000000000015",
-      "path": "Interviews",
+      "workspaceId": "33333333-3333-4333-8333-333333333333",
+      "documentRepositoryId": "44444444-4444-4444-8444-444444444444",
+      "path": "Ordner",
       "access": "ask"
     }
   }
 }
 ```
 
-Mit `const files = window.schornai.files("clips")` beginnen alle Pfade im Ordner `Interviews`. Den Ablagestamm wählst du im Manifest mit `"path": ""`. Verwende in Methoden relative Pfade wie `Januar/Termin.mp3` ohne führenden Schrägstrich, `.` oder `..`. Übernimm Dateinamen aus `list()` unverändert. Der vollständige Pfad darf höchstens 1.024 Zeichen lang sein.
+Mit `const files = window.schornai.files("documents")` beginnen alle Pfade im freigegebenen Ordner. Den Ablagestamm wählst du im Manifest mit `"path": ""`. Verwende relative Pfade wie `Unterordner/Datei.mp3` ohne führenden Schrägstrich, `.` oder `..`. Übernimm Dateinamen aus `list()` unverändert. Der vollständige Pfad darf höchstens 1.024 Zeichen lang sein.
 
 | Aufruf                                                                 | Ergebnis                                                                                                                                      |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `await files.list()` oder `await files.list("Januar")`                 | Direkte Einträge mit `name`, relativem `path` und `file: true` bzw. `folder: true`. Dateien enthalten auch `size`, `type` und `updatedAtISO`. |
+| `await files.list()` oder `await files.list("Unterordner")`            | Direkte Einträge mit `name`, relativem `path` und `file: true` bzw. `folder: true`. Dateien enthalten auch `size`, `type` und `updatedAtISO`. |
 | `await files.read(path)`                                               | Original als UTF-8-Text, bei HTML also der Quelltext.                                                                                         |
 | `await files.read(path, "base64")`                                     | Original als Base64-Zeichenkette.                                                                                                             |
 | `await files.mkdir(path)`                                              | Legt einen Unterordner an. Der übergeordnete Ordner muss existieren.                                                                          |
@@ -280,38 +280,39 @@ Verwende `text` auch für [UTF-8-Textdateien mit unbekannter oder fehlender Endu
 
 Anlegen, Ändern und Löschen liefern `{ path }`. Enthält die Antwort zusätzlich `indexQueued: false`, ist die Datei gespeichert. Starte die fehlende Verarbeitung in der Dateiansicht mit **Erneut verarbeiten**. Bei einem Konflikt lies den aktuellen Stand erneut und prüfe deine Änderung. Das SDK darf `schornai-manifest.json` weder schreiben noch löschen.
 
-So ergänzt du eine vorhandene Textdatei im freigegebenen Ordner.
+Für die Konfliktprüfung liest du vor dem Bearbeiten das Original und übergibst es beim Speichern als `expectedText`.
 
 ```js
-const files = window.schornai.files("clips");
-const path = "notizen.txt";
-const expectedText = await files.read(path);
-await files.update(path, {
-  expectedText,
-  text: expectedText + "\nInterview geprüft.",
-});
+async function appendLine(path, line) {
+  const files = window.schornai.files("documents");
+  const expectedText = await files.read(path);
+  return files.update(path, {
+    expectedText,
+    text: expectedText + "\n" + line,
+  });
+}
 ```
 
 `read()` unterstützt Dateien bis 1 MiB. Der gesamte JSON-Aufruf darf höchstens 512 KiB umfassen, einschließlich Pfad, neuem Text und bisherigem Text. Eine Base64-Zeichenkette darf höchstens 491.520 Zeichen enthalten. Das entspricht bis zu 360 KiB Binärdaten. Größere Aufnahmen kannst du direkt [in die Ablage hochladen](files.md).
 
 ## Transkription starten und lesen
 
-Lege eine unterstützte Audio- oder Videodatei, etwa `Termin.mp3`, im freigegebenen Ordner ab. Die Ablage benötigt einen [zugeordneten Transkriptor](edit.md#funktionen-ändern) mit einsatzbereitem Modell. Ein passender Dienst muss die Aufgabe verarbeiten können. Bei einem externen Modell erhält der Anbieter die Aufnahme.
+Lege eine unterstützte Audio- oder Videodatei, etwa `Datei.mp3`, im freigegebenen Ordner ab. Die Ablage benötigt einen [zugeordneten Transkriptor](edit.md#funktionen-ändern) mit einsatzbereitem Modell. Ein passender Dienst muss die Aufgabe verarbeiten können. Bei einem externen Modell erhält der Anbieter die Aufnahme.
 
 ```js
-const files = window.schornai.files("clips");
-const { status } = await files.transcribe("Termin.mp3");
+const files = window.schornai.files("documents");
+const { status } = await files.transcribe("Datei.mp3");
 if (status === "unsupported") throw new Error("Transkriptor prüfen");
 ```
 
 `transcribe(path)` ist ein Schreibvorgang. `queued` bedeutet, dass die App die Aufgabe eingereiht hat. `alreadyQueued` zeigt eine bereits wartende oder laufende Verarbeitung an. Bei `unsupported` konnte die App keine passende Aufgabe erstellen. Das Anlegen einer Mediendatei über das SDK startet die Transkription nicht automatisch. Eine erneute Transkription kann vorhandene Korrekturen ersetzen.
 
-Lies das Ergebnis bei einer Änderung des Ordners erneut mit `await files.transcript("Termin.mp3")`. Dafür reicht `"read"`. Ohne gespeichertes Transkript erhältst du `null`, sonst `{ text, segments }`. Der Text berücksichtigt manuelle Korrekturen. Die Abschnitte enthalten unter anderem `timeStart`, `timeEnd` und `words`. Die HTML-Vorschau hat keinen Zugriff auf das Mikrofon.
+Lies das Ergebnis bei einer Änderung des Ordners erneut mit `await files.transcript("Datei.mp3")`. Dafür reicht `"read"`. Ohne gespeichertes Transkript erhältst du `null`, sonst `{ text, segments }`. Der Text berücksichtigt manuelle Korrekturen. Die Abschnitte enthalten unter anderem `timeStart`, `timeEnd` und `words`. Die HTML-Vorschau hat keinen Zugriff auf das Mikrofon.
 
 ## Live-Änderungen abonnieren
 
 ```js
-const files = window.schornai.files("clips");
+const files = window.schornai.files("documents");
 const count = document.getElementById("count");
 async function showFiles(error) {
   if (error) {
@@ -330,7 +331,7 @@ const stop = await files.subscribe(showFiles);
 window.addEventListener("pagehide", stop, { once: true });
 ```
 
-Bei einer Änderung ruft das SDK die Funktion **ohne Argumente** auf. Lies den aktuellen Stand erneut. Lade den aktuellen Stand auch beim ersten Öffnen.
+Lies den aktuellen Stand beim Öffnen und bei jeder Änderung. Das SDK meldet Änderungen durch einen Aufruf der Funktion **ohne Argumente**.
 
 - Die Vorschau empfängt über den Realtime-Dienst eine Benachrichtigung, wenn sich der für dein Konto sichtbare Stand der freigegebenen Tabelle ändert. Verborgene Zeilen und reine Zeilensperren lösen keine Benachrichtigung aus. Bei einer Unterbrechung bleibt die Seite ausgeblendet, bis der Dienst den aktuellen Stand erneut bestätigt hat.
 - Bei Ordnern betrifft die Benachrichtigung den ausgewählten Ordner und seine Unterordner. Eine Datei kann mehrere Meldungen auslösen, etwa beim Anlegen und nach der Verarbeitung.
@@ -357,7 +358,7 @@ Die Vorschauadresse für relative Pfade wie `./logo.svg` oder `./app.js` gilt un
 
 ## Eigenes Profil lesen
 
-Eine Seite kann dich mit deinem Vornamen begrüßen. Füge dafür einmalig eine Ressource vom Typ `user` in das Manifest ein. Das folgende vollständige Beispiel fragt nur nach dem Vornamen.
+Über eine Ressource vom Typ `user` kann die Seite einzelne Profilfelder des angemeldeten Kontos lesen. Dieses Manifest beschränkt den Zugriff auf den Vornamen.
 
 ```json
 {
@@ -392,12 +393,12 @@ Wähle in der HTML-Vorschau das Listensymbol **SDK-Protokoll** neben **Neu laden
 
 ### Eine Tabellenänderung prüfen
 
-Neben `table.update` stehen die Namen von Datenbank und Tabelle, darunter die betroffenen Spalten. Klappe den Eintrag auf, um die Zeile wie im Freigabedialog zu prüfen. Bei der Aufgabe **Angebot prüfen** zeigt **Erledigt** den Wechsel von **Nein** zu **Ja**.
+Neben `table.update` stehen die Namen von Datenbank und Tabelle, darunter die betroffenen Spalten. Klappe den Eintrag auf, um die bisherigen und neuen Werte zu vergleichen.
 
 - **Vorgeschlagene Änderung** zeigt bei **Angefragt** und **Freigegeben**, was die Seite tun möchte. Bei **Abgelehnt** oder **Fehlgeschlagen** bleibt der Vorschlag sichtbar. Prüfe bei einem Fehler den aktuellen Tabellenstand, bevor du es erneut versuchst.
 - **Gespeicherte Änderung** erscheint bei **Erfolgreich**. Auch spätere automatische Änderungen nach einer einmaligen Freigabe mit `"auto"` kannst du hier prüfen.
 
-![Das SDK-Protokoll zeigt die gespeicherte Änderung für „Angebot prüfen“ in der Tabelle „Aufgaben“.](../../assets/datei-sdk-protokoll.png)
+![Aufgeklappter Protokolleintrag mit gespeicherter Änderung, Dauer und Manifestrecht](../../assets/datei-sdk-protokoll.png)
 
 Die Zeilenvorschau zeigt den Stand zum Zeitpunkt des Aufrufs. Beim Anlegen siehst du die neuen Werte, beim Löschen die bisherige Zeile. Beim Ändern kannst du über **Weitere Felder** zusätzliche unveränderte Werte einblenden.
 
@@ -405,7 +406,7 @@ Die Zeilenvorschau bleibt im Protokoll des geöffneten Tabs. Weder die HTML-Seit
 
 ### Aufrufe zuordnen
 
-Alle Ereignisse eines Aufrufs tragen dieselbe **Anfrage-ID**. Bei Tabelleneinträgen findest du die Felder **Anfrage-ID** und **Name im Manifest** (etwa `tasks`) unter **Technische Details**. Die **Dauer** in Millisekunden schließt die Wartezeit auf deine Zustimmung ein. Je nach Aufruf siehst du außerdem das **Manifestrecht** (`read`, `ask` oder `auto`) und bei einem Fehler den [Fehlercode](#wenn-ein-aufruf-fehlschlägt).
+Alle Ereignisse eines Aufrufs tragen dieselbe **Anfrage-ID**. Bei Tabelleneinträgen findest du die Felder **Anfrage-ID** und **Name im Manifest** (etwa `records`) unter **Technische Details**. Die **Dauer** in Millisekunden schließt die Wartezeit auf deine Zustimmung ein. Je nach Aufruf siehst du außerdem das **Manifestrecht** (`read`, `ask` oder `auto`) und bei einem Fehler den [Fehlercode](#wenn-ein-aufruf-fehlschlägt).
 
 | Vorgang           | Was du in den Details prüfen kannst                                                                                                       |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |

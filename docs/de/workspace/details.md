@@ -19,7 +19,7 @@ meta:
 
 # In einem Arbeitsplatz arbeiten
 
-Die Detailseite eines Arbeitsplatzes ist dein Einstieg in ein zusammengehöriges Angebot. Sie zeigt Name, Beschreibung und gegebenenfalls eine ausführliche Dokumentation. Darunter stehen die verfügbaren Agenten, Dokumentenablagen, Datenbanken und Transkriptoren.
+Auf der Detailseite siehst du den Namen, die Beschreibung und gegebenenfalls die Dokumentation des Arbeitsplatzes. Darunter findest du die für dich verfügbaren Inhalte.
 
 ## Inhalte nutzen
 
@@ -36,4 +36,6 @@ Mit **Bearbeiten** öffnest du die [Verwaltungsseite](../settings/workspace/deta
 
 ## Zugehörige MCP-Werkzeuge
 
-Ab Stufe **Benutzer:in** liefern `platform_workspaces_list` die zugänglichen Arbeitsplätze und `platform_databases_list` die Datenbanken mit Arbeitsplatz-ID. Beide setzen Leserechte voraus. `platform_favorites_get` und `platform_favorites_update` lesen und ändern ab derselben Stufe die eigenen Favoriten. Die [Datenbankwerkzeuge](../app/databases.md#plattform-mcp-und-agentenwerkzeuge) prüfen zusätzlich die Rechte für die jeweilige Aktion.
+Ab Stufe **Benutzer:in** kannst du mit `platform_workspaces_list` deine Arbeitsplätze abrufen. `platform_agents_list`, `platform_repositories_list`, `platform_databases_list` und `platform_transcribers_list` zeigen die Agenten, Ablagen, Datenbanken und Transkriptoren, für die du Leserechte hast.
+
+Mit `platform_workspace_update` kannst du ab Stufe **Arbeitsplatzadministrator:in** den Namen und die Beschreibung eines von dir verwalteten Arbeitsplatzes ändern. Für [Mitgliedschaften und SSO-Zuweisungen](../settings/workspace/details.md) brauchst du globale Administrationsrechte.

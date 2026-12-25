@@ -179,8 +179,6 @@ workspace, a test agent, an empty document repository, a transcriber, and model
 configurations for `qwen3:0.6b`, `nomic-embed-text`, and `whisper-tiny`. It does not
 download models or start AI services.
 
-The seed also includes **Filmabend** under `/app/databases`. Group its suggestions by genre to see the same film in two groups. The **Filmabend planen** agent has access to that table and asks before writing. Use a tool-capable chat model.
-
 The agent and document repository use the local transcriber. Its initial setting
 is **Ausgewogen** (up to three recognition attempts per audio segment); **Schnell**
 uses one, and **Gründlich** up to six. The configurable German/English sign-in
@@ -191,6 +189,12 @@ own provider credentials and model identifiers. No external-model, search, or
 OAuth secrets are seeded. Configure optional shared provider connections under
 **Einstellungen → Verbindungen**. The schorn.ai Cloud entry is a **Coming 2027**
 placeholder, not an available model service.
+
+The local test agent can use the calculator and chat tools. It runs user and
+editor actions automatically, asks for approval for workspace administration,
+and has global administration tools disabled. The weekly automation is paused
+until you enable it under `/app/automation`. You can download a personal XRAG
+package without model archives under `/app/xrag/export`.
 
 The additional Trello test agent points at `https://mcp.trello.com/v1`. Each user
 connects their own account when a tool call requests authorization. OAuth resumes

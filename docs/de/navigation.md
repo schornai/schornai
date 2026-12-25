@@ -49,16 +49,14 @@ meta:
 
 ## Apps
 
-- [Automationen](app/automation.md)
-
 - [Apps](app/index.md)
 - [Dokumentenablagen](app/documents/index.md)
 - [Eine Dokumentenablage erstellen](app/documents/new.md)
 - [Eine Dokumentenablage konfigurieren](app/documents/edit.md)
 - [Dateien hochladen, öffnen und organisieren](app/documents/files.md)
-- [schorn.ai SDK für HTML-Seiten](app/documents/sdk.md)
 - [In Dokumenten suchen](app/documents/search.md)
 - [Informationen zu einer Dokumentenablage](app/documents/info.md)
+- [schorn.ai SDK für HTML-Seiten](app/documents/sdk.md)
 - [Datenbanken](app/databases.md)
 - [Transkription: Sprache in Text umwandeln](app/transcribe/index.md)
 - [Einen Transkriptor erstellen](app/transcribe/new.md)
@@ -67,6 +65,7 @@ meta:
 - [Audio- und Videodateien transkribieren](app/transcribe/files.md)
 - [Audio direkt im Browser aufnehmen](app/transcribe/aufnahme.md)
 - [Transkripte prüfen, bearbeiten und exportieren](app/transcribe/transkription.md)
+- [Automationen](app/automation.md)
 
 ## Arbeitsplätze
 
@@ -130,7 +129,6 @@ meta:
 
 ## Zugehörige MCP-Werkzeuge
 
-- `platform_databases_list` zeigt ab Stufe **Benutzer:in** die zugänglichen Datenbanken der eigenen Arbeitsplätze.
 - `platform_favorites_get`: Eigene Favoriten lesen. Mindeststufe: **Benutzer:in**.
 - `platform_favorites_update`: Favoriten und Sidebar-Sichtbarkeit speichern. Mindeststufe: **Benutzer:in**.
 - `platform_view_preferences_get`: Gruppierung, Sortierung und Ansicht lesen. Mindeststufe: **Benutzer:in**.
