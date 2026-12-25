@@ -13,7 +13,7 @@
     "@schornio/aibox-package-utils": "*",
     "@schornio/aibox-realtime": "*",
     "@supabase/supabase-js": "2.121.0",
-    "ai": "7.1.17",
+    "ai": "7.1.18",
     "ai-sdk-ollama": "^4.5.1",
     "undici": "^8.0.0",
     "tus-js-client": "^4.3.1"
