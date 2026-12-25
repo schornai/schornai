@@ -1,6 +1,7 @@
 import argparse
 import contextlib
 import json
+import multiprocessing
 import os
 import re
 import shutil
@@ -8,6 +9,11 @@ import subprocess
 import sys
 import tempfile
 import wave
+
+if __name__ == "__main__":
+    # PyInstaller also starts the resource tracker via this executable.
+    # Dispatch it before loading MLX or parsing transcription arguments.
+    multiprocessing.freeze_support()
 
 import mlx_whisper
 

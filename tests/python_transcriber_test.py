@@ -90,6 +90,13 @@ class TranscriberTest(unittest.TestCase):
         self.assertNotIn('initial_prompt', mlx.transcribe.call_args.kwargs)
         self.assertFalse(mlx.transcribe.call_args.kwargs['word_timestamps'])
 
+    def test_frozen_helper_exits_before_transcription_arguments_are_parsed(self):
+        with patch('multiprocessing.freeze_support', side_effect=SystemExit(0)):
+            with self.assertRaises(SystemExit) as raised:
+                self.invoke(['-c', 'from multiprocessing.resource_tracker import main'], as_script=True)
+        self.assertEqual(raised.exception.code, 0)
+        mlx.transcribe.assert_not_called()
+
     def test_absent_segments(self):
         mlx.transcribe.return_value = {'text': 'Hello'}
         output, _ = self.invoke(['--wordTimestamps'])

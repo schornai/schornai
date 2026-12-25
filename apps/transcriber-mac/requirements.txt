@@ -1,5 +1,7 @@
 mlx-whisper==0.4.3
-# Keep the bundled GPU runtime compatible with macOS 26 test and customer boxes.
-# MLX 0.32.5 wheels target macOS 27 when installed on the build Mac.
 mlx==0.33.0
+# Pin the matching macOS 26 runtime and Metal library on newer build Macs.
+# Darwin 25 is macOS 26. Earlier hosts use pip's compatible MLX wheels.
+mlx @ https://files.pythonhosted.org/packages/d8/4c/0372d5252988a86aa5d24031e3bca49a3e1d6e06044905528dc822162790/mlx-0.33.0-cp313-cp313-macosx_26_0_arm64.whl#sha256=d27ded162714cfd4af4a38b07814fc6924846cde823f60efe8dd9e92a17a1b57 ; sys_platform == "darwin" and platform_release >= "25"
+mlx-metal @ https://files.pythonhosted.org/packages/ca/61/cf1053951a27d0026b634f4ad46b860ff082404c44836e24a6af7ea80d0e/mlx_metal-0.33.0-py3-none-macosx_26_0_arm64.whl#sha256=a9d7fdb8586e99280ab25e3d9b978a00951f8147e8f23e2cec54c85bbd299fb7 ; sys_platform == "darwin" and platform_release >= "25"
 pyinstaller==6.22.3
