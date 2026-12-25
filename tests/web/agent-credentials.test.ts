@@ -22,6 +22,21 @@ vi.mock("@/lib/supabase/createSupabaseServiceRoleClient", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+import { loadAgentInfo } from "../../apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadAgentInfo";
+vi.mock("../../apps/web/app/_models/getWorkspaceClaims", () => ({
+  getWorkspaceClaims: async () => ({
+    claims: state.claims.map((entry: any) => ({
+      id: entry.organization_id,
+      claim: entry.role,
+    })),
+  }),
+}));
+vi.mock("../../apps/web/app/_models/getAIModels", () => ({
+  getAIModels: async () => [
+    { identifier: "model" },
+    { identifier: "unrelated" },
+  ],
+}));
 import { createAgent } from "../../apps/web/app/(main)/agent/_actions/createAgent";
 import { updateAgent } from "../../apps/web/app/(main)/agent/_actions/updateAgent";
 import { mapAgent } from "../../packages/database/src/agent/_mappers";
@@ -167,4 +182,21 @@ it("fails closed without forwarding database errors or accepting missing saved v
       }),
     ).rejects.toThrow(/^MCP_CREDENTIALS_UNAVAILABLE$/);
   }
+});
+
+it("loads only the selected agent's authorized details without secret headers or unrelated models", async () => {
+  const read = () => loadAgentInfo({ agentId: saved.id });
+  expect(await read()).toMatchObject({
+    agent: {
+      id: saved.id,
+      roles: [{ mcps: [{ headers: { Authorization: null } }] }],
+    },
+    editable: true,
+    modelMap: new Map([["model", { identifier: "model" }]]),
+  });
+  state.claims = [{ organization_id: saved.organization_id, role: "user" }];
+  expect(await read()).toMatchObject({ editable: false });
+  state.claims = [];
+  await expect(read()).rejects.toThrow("NOT_AUTHORIZED");
+  expect(state.elevate).not.toHaveBeenCalled();
 });

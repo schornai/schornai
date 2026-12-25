@@ -57,7 +57,7 @@ import { POST } from "../apps/web/app/api/mcp/oauth/route";
 import { GET } from "../apps/web/app/api/mcp/oauth/callback/route";
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.pending.mockResolvedValue(undefined);
+  mocks.pending.mockResolvedValue("agent");
   mocks.user = { id: "alice" };
   mocks.redirectUrl = "https://box.test/api/mcp/oauth/callback";
   mocks.authorize.mockResolvedValue({
@@ -268,8 +268,11 @@ it("automatically resumes only the approval bound to consumed OAuth state", asyn
     },
     true,
   );
+  expect(mocks.pending.mock.invocationCallOrder[0]).toBeLessThan(
+    mocks.auth.mock.invocationCallOrder[0]!,
+  );
   expect(mocks.auth.mock.invocationCallOrder[0]).toBeLessThan(
-    mocks.pending.mock.invocationCallOrder[0]!,
+    mocks.pending.mock.invocationCallOrder[1]!,
   );
 });
 
@@ -305,4 +308,31 @@ it("starts tool-specific OAuth without replaying the pending tool or resuming be
   });
   expect(mocks.create).not.toHaveBeenCalled();
   expect(mocks.pending).toHaveBeenCalledTimes(1);
+});
+
+it("authorizes the active agent's MCP connection but resumes the original chat after a handoff", async () => {
+  mocks.pending.mockResolvedValue("expert");
+  expect((await POST(start())).status).toBe(303);
+  expect(mocks.authorize).toHaveBeenCalledWith("expert", "mcp");
+  expect(mocks.load).toHaveBeenCalledWith(
+    "alice",
+    "https://mcp.test/v1",
+    expect.objectContaining({ agentId: "expert" }),
+  );
+  expect(mocks.prepare).toHaveBeenCalledWith(
+    expect.objectContaining({ agentId: "agent" }),
+  );
+  mocks.authorize.mockClear();
+  expect(
+    (
+      await GET(
+        new Request("https://box.test/api/mcp/oauth/callback?state=x&code=c"),
+      )
+    ).status,
+  ).toBe(303);
+  expect(mocks.authorize).toHaveBeenCalledWith("expert", "mcp");
+  expect(mocks.pending).toHaveBeenLastCalledWith(
+    expect.objectContaining({ agentId: "agent", activityId: "chat" }),
+    true,
+  );
 });

@@ -11,6 +11,15 @@
   "apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/abortChatGeneration.ts": {
     "tools": ["platform_chat_abort"]
   },
+  "apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadAgentInfo.ts": {
+    "tools": [
+      "platform_agent_get",
+      "platform_models_list",
+      "platform_repositories_list",
+      "platform_transcribers_list",
+      "platform_workspaces_list"
+    ]
+  },
   "apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/submitVoiceMessage.ts": {
     "tools": ["platform_chat_voice_send"]
   },

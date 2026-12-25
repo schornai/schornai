@@ -104,6 +104,7 @@ export function AgentEditorOverview({ mode }: { mode: "create" | "update" }) {
                         role.toolWebAccess ||
                         role.toolCalculator?.active ||
                         role.toolChatAwareness?.active ||
+                        role.toolDelegation?.active ||
                         role.toolPlatformAccess?.active,
                     )
                       ? "success"

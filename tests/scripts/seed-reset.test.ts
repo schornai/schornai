@@ -111,6 +111,10 @@ describe("seed matches application schemas", () => {
       agent.roles[0].documentRepositoryMounts[0].documentRepositoryIdentifier,
     ).toBe(repository.identifier);
     expect(agent.modelIdentifier).toBe("qwen3:0.6b");
+    expect(agent.roles[0].toolDelegation).toEqual({
+      active: true,
+      scope: "workspace",
+    });
     expect(agent.roles[0].toolCalculator).toEqual({ active: true });
     expect(agent.roles[0].toolChatAwareness).toEqual({
       active: true,

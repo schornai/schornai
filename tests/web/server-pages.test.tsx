@@ -110,6 +110,10 @@ vi.mock(
 vi.mock("@schornio/aibox-package-database/agent/getAgentById", () => ({
   getAgentById: vi.fn(async () => state.entity),
 }));
+import { getAgentChoices } from "@schornio/aibox-package-database/agent/getAgentChoices";
+vi.mock("@schornio/aibox-package-database/agent/getAgentChoices", () => ({
+  getAgentChoices: vi.fn(async () => state.agents),
+}));
 vi.mock("@schornio/aibox-package-database/agent/getAgents", () => ({
   getAgents: vi.fn(async () => state.agents),
 }));
@@ -765,6 +769,41 @@ describe("server storage views and application composition", () => {
       ).toBe(content);
       storageMocks.content.mockRejectedValueOnce(new Error("denied"));
       await expect(File(props)).rejects.toThrow("NOT_FOUND");
+    },
+  );
+  it.each(["workspace", "user"])(
+    "loads permitted agent cards and favorite settings for the %s scope",
+    async (scope) => {
+      state.entity.roles = [{ toolDelegation: { active: true, scope } }];
+      state.agents = [
+        {
+          id: "target",
+          name: "Calculator",
+          workspaceId: "workspace",
+          modelIdentifier: "model",
+        },
+      ];
+      state.favorites = {
+        ...state.favorites,
+        showInSidebar: true,
+        version: "favorites-v2",
+        agents: [{ roles: [{ prompt: "private" }] }],
+      };
+      const result = await chatPage({
+        params: Promise.resolve({ agentId: "agent", activityId: "activity" }),
+      } as any);
+      expect(getAgentChoices).toHaveBeenLastCalledWith({
+        supabase: state.supabase,
+        workspaceId: scope === "user" ? undefined : "workspace",
+      });
+      expect(component(result, "ChatContext").props.agents).toEqual({
+        byId: new Map([["target", { icon: undefined, color: undefined }]]),
+        favorites: {
+          favorites: state.favorites.favorites,
+          version: "favorites-v2",
+          showInSidebar: true,
+        },
+      });
     },
   );
   it("provides route identifiers and model thinking defaults to the chat composer", async () => {

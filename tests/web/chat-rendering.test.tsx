@@ -480,6 +480,8 @@ describe("chat message rendering", () => {
   });
 });
 
+import { loadAgentInfo } from "../../apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadAgentInfo";
+import { ChatAgentsContext } from "../../apps/web/app/(main)/agent/[agentId]/[activityId]/_components/chatAgents";
 import { ChatMessageItems } from "../../apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessageItems";
 import { ChatMessagePartUserText } from "../../apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartUserText";
 vi.mock(
@@ -650,4 +652,156 @@ it("reveals the live transcription and keeps playback controls independent of th
   expect(audio.currentTime).toBe(0);
   expect(play).toHaveBeenCalledTimes(2);
   expect(toggle.getAttribute("aria-expanded")).toBe("false");
+});
+
+it("keeps the handoff closable while the card and details load", () => {
+  const view = render(
+    <ChatAgentsContext
+      value={{
+        byId: new Map([["expert", {}]]),
+        favorites: {
+          version: "favorites-v2",
+          showInSidebar: true,
+          favorites: [],
+        },
+      }}
+    >
+      <ChatMessagePart
+        part={{
+          type: "data-agentHandoff",
+          data: { agentId: "expert", agentName: "Planner", context: "Plan" },
+        }}
+      />
+    </ChatAgentsContext>,
+  );
+  const trigger = screen.getByRole("button", { name: "Planner" });
+  fireEvent.click(trigger);
+  const loading = view.container.querySelector('[aria-busy="true"]');
+  expect(loading?.querySelector('[data-slot="avatar"]')).toBeTruthy();
+  expect(loading?.querySelector('[data-slot="skeleton"]')).toBeTruthy();
+  const close = screen.getByRole("button", { name: "labelClose" });
+  expect(loading?.contains(close)).toBe(false);
+  fireEvent.click(close);
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+});
+
+it("keeps the main footer before the handoff and opens an inline agent card with working actions", async () => {
+  const target = {
+    agent: {
+      id: "expert",
+      name: "Planner",
+      description: "Plan a trip",
+      icon: { type: "icon-lucide", iconName: "compass" },
+      color: { type: "color-oklch-hue", oklchHue: 166 },
+    },
+    favorites: {
+      version: "favorites-v2",
+      showInSidebar: true,
+      favorites: [{ id: "existing", type: "agent" }],
+    },
+    workspace: { id: "work", claim: "user", name: "Work" },
+  } as const;
+  client.actionResultByAction.set(loadAgentInfo, {
+    ...target,
+    agent: {
+      ...target.agent,
+      roles: [{ id: "role", prompt: "Planning", documentRepositoryMounts: [] }],
+    },
+    documentRepositoryMap: new Map(),
+    modelMap: new Map(),
+    editable: false,
+  });
+  const tool = {
+    type: "tool-calculator",
+    toolCallId: "calc",
+    state: "output-available",
+    input: { expression: "37 * 19" },
+    output: { ok: true, expression: "37 * 19", result: 703 },
+  };
+  const marker = {
+    type: "data-agentHandoff",
+    data: {
+      agentId: "expert",
+      agentName: "Planner",
+      context: "Only sent to the model",
+    },
+  };
+  mocks.messages = [
+    {
+      id: "main",
+      role: "assistant",
+      metadata: { usage: { inputTokens: 80 } },
+      parts: [{ type: "text", text: "Research" }, tool, marker],
+    },
+    {
+      id: "response",
+      role: "assistant",
+      parts: [
+        { ...tool, toolCallId: "deduct", input: { expression: "703 - 8" } },
+      ],
+    },
+    { id: "next", role: "user", parts: [{ type: "text", text: "Again" }] },
+    { id: "next-main", role: "assistant", parts: [tool] },
+  ];
+  const view = render(
+    <ChatAgentsContext
+      value={{
+        byId: new Map([["expert", target.agent]]),
+        favorites: {
+          ...target.favorites,
+          favorites: [...target.favorites.favorites],
+        },
+      }}
+    >
+      <ChatMessageItems
+        agentId="main"
+        activityId="chat"
+        agentColor={{ type: "color-oklch-hue", oklchHue: 240 }}
+      />
+    </ChatAgentsContext>,
+  );
+  const trigger = screen.getByRole("button", { name: "Planner" });
+  expect(trigger.querySelector('[data-icon="compass"]')).toBeTruthy();
+  expect(view.container.textContent).not.toContain("Only sent to the model");
+  const footer = view.container.querySelector('[data-slot="message-footer"]')!;
+  expect(
+    footer.compareDocumentPosition(trigger) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(footer.querySelectorAll("button")).toHaveLength(2);
+  expect(screen.queryByText("Plan a trip")).toBeNull();
+  fireEvent.click(trigger);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(client.execute).toHaveBeenCalledWith({ agentId: "expert" });
+  expect(screen.getByText("Plan a trip")).toBeTruthy();
+  expect(view.container.querySelector('[aria-busy="true"]')).toBeNull();
+  expect(screen.getByText("labelPrompt")).toBeTruthy();
+  expect(
+    screen.getAllByRole("button", { name: "tooltipNewChat" }),
+  ).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "tooltipAddFavorite" }));
+  expect(client.execute).toHaveBeenCalledWith({
+    ...target.favorites,
+    favorites: [...target.favorites.favorites, { id: "expert", type: "agent" }],
+  });
+  fireEvent.click(screen.getByRole("button", { name: "tooltipNewChat" }));
+  expect(client.push).toHaveBeenCalledWith(
+    expect.stringMatching(/^\/agent\/expert\/.+/),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "labelClose" }));
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  client.actionResultByAction.delete(loadAgentInfo);
+  for (const step of screen.getAllByRole("button", { name: "labelSteps" }))
+    fireEvent.click(step);
+  const calls = screen.getAllByRole("button", { name: /^tool-calculator/ });
+  for (const call of calls) fireEvent.click(call);
+  const colors = view.container.querySelectorAll("code");
+  expect(
+    Array.from(colors).map((node) =>
+      node.closest('[style*="--color-dark"]')?.getAttribute("style"),
+    ),
+  ).toEqual([
+    expect.stringContaining("0.15 240"),
+    expect.stringContaining("0.15 166"),
+    expect.stringContaining("0.15 240"),
+  ]);
 });

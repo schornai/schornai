@@ -4,6 +4,8 @@ import { storageSchema } from "../storage/_schemas.ts";
 import type { LanguageModelUsage, UIMessage } from "ai";
 import type {
   ToolCalculator,
+  ToolAgentAsk,
+  ToolAgentHandoff,
   ToolChatSetLabel,
   ToolChatResponseSuggestions,
   ToolChatCurrentDateTime,
@@ -44,6 +46,11 @@ export const chatContextCompressionSchema = z.object({
 });
 
 const dataSchemas = {
+  agentHandoff: z.object({
+    agentId: z.string().min(1),
+    agentName: z.string(),
+    context: z.string().min(1),
+  }),
   voice: voiceMessageSchema,
   contextCompression: chatContextCompressionSchema,
   file: chatFileDataSchema,
@@ -56,6 +63,7 @@ export async function validateChatMessages(messages: unknown) {
       {
         roleName?: string;
         roleId?: string;
+        mcpServers?: { id: string; name?: string; host: string }[];
         thinking?: boolean;
         timing?: {
           inputDuration: number;
@@ -71,6 +79,8 @@ export async function validateChatMessages(messages: unknown) {
           output: unknown;
         };
         calculator: ToolCalculator;
+        "agent-ask": ToolAgentAsk;
+        "agent-handoff": ToolAgentHandoff;
         "chat-set-label": ToolChatSetLabel;
         "chat-response-suggestions": ToolChatResponseSuggestions;
         "chat-current-date-time": ToolChatCurrentDateTime;

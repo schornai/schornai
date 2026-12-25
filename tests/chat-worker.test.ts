@@ -7,6 +7,8 @@ import { getChat } from "../packages/realtime/src/documents/chat/getChat";
 import { getActivities } from "../packages/realtime/src/documents/activity/getActivities";
 const mocks = vi.hoisted(() => ({
   handler: undefined as any,
+  choices: vi.fn(),
+  getAgent: vi.fn(),
   docs: [] as any[],
   activityDocs: [] as any[],
   stream: vi.fn(),
@@ -83,12 +85,10 @@ vi.mock(
   () => ({ getAllowedUserIdsByDocumentName: async () => ["user"] }),
 );
 vi.mock("@schornio/aibox-database/agent/getAgentById", () => ({
-  getAgentById: async () => ({
-    id: "agent",
-    roles: mocks.roles,
-    modelIdentifier: "default",
-    modelThinking: "optional-on",
-  }),
+  getAgentById: mocks.getAgent,
+}));
+vi.mock("@schornio/aibox-database/agent/getAgentChoices", () => ({
+  getAgentChoices: mocks.choices,
 }));
 vi.mock(
   "@schornio/aibox-database/documentRepositories/getDocumentRepositories",
@@ -215,6 +215,12 @@ beforeEach(() => {
       documentRepositoryMounts: [],
     },
   ];
+  mocks.getAgent.mockImplementation(async () => ({
+    id: "agent",
+    roles: mocks.roles,
+    modelIdentifier: "default",
+    modelThinking: "optional-on",
+  }));
   mocks.repositories.mockResolvedValue([]);
   mocks.storageAccess.mockResolvedValue(undefined);
   mocks.load.mockImplementation(async (messages) => messages);
@@ -1177,3 +1183,180 @@ describe("attachments still processing at submission", () => {
     ]);
   });
 });
+
+it.each([false, true])(
+  "hands off one reply and returns queued input to the main agent (prior research: %s)",
+  async (research) => {
+    const role = {
+      ...mocks.roles[0],
+      toolDelegation: { active: true, scope: "workspace" },
+    };
+    const expert = {
+      id: "expert",
+      name: "Expert",
+      description: "",
+      workspaceId: "work",
+      modelIdentifier: "target-model",
+      modelThinking: "optional-off",
+      roles: [
+        {
+          id: "target",
+          prompt: "Target instructions",
+          documentRepositoryMounts: [],
+        },
+      ],
+    };
+    const source = { ...expert, id: "agent", name: "Guide", roles: [role] };
+    mocks.getAgent.mockImplementation(async (id) =>
+      id === expert.id ? expert : source,
+    );
+    mocks.choices.mockResolvedValue([source, expert]);
+    mocks.select.mockImplementation(async (agent) => agent.roles[0]);
+    mocks.realUIStream = mocks.realProviderStream = true;
+    const ai = await vi.importActual<typeof import("ai")>("ai");
+    const { MockLanguageModelV4 } = await import("ai/test");
+    const { z } = await import("zod");
+    mocks.convert.mockImplementation(ai.convertToModelMessages);
+    mocks.stream.mockImplementation(ai.streamText);
+    mocks.approval.mockResolvedValue(undefined);
+    const input = { agentId: "expert", context: "Gross 703. Subtract 8." };
+    const step = (toolName: string, args: Record<string, string>) => ({
+      stream: ai.simulateReadableStream({
+        initialDelayInMs: null,
+        chunkDelayInMs: null,
+        chunks: [
+          {
+            type: "tool-call" as const,
+            toolName,
+            toolCallId: toolName,
+            input: JSON.stringify(args),
+          },
+          finish("tool-calls"),
+        ],
+      }),
+    });
+    const reply = (delta: string) => ({
+      stream: ai.simulateReadableStream({
+        initialDelayInMs: null,
+        chunkDelayInMs: null,
+        chunks: [
+          { type: "text-start" as const, id: "answer" },
+          { type: "text-delta" as const, id: "answer", delta },
+          { type: "text-end" as const, id: "answer" },
+          finish("stop"),
+        ],
+      }),
+    });
+    function finish(unified: "stop" | "tool-calls") {
+      return {
+        type: "finish" as const,
+        finishReason: { unified, raw: unified },
+        usage: {
+          inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+          outputTokens: { total: 1, text: 1, reasoning: 0 },
+        },
+      };
+    }
+    const lookup = (content: string) =>
+      ai.tool({
+        inputSchema: z.object({ path: z.string() }),
+        execute: async () => ({ ok: true, content }),
+      });
+    mocks.tools.mockResolvedValueOnce({
+      "storage-list": lookup("report.txt"),
+      "storage-read-file": lookup("37 packages of 19, deduct 8"),
+      calculator: ai.tool({
+        inputSchema: z.object({ expression: z.string() }),
+        execute: async () => ({ ok: true, result: 703 }),
+      }),
+    });
+    const investigation = research
+      ? [
+          step("storage-list", { path: "this_conversation" }),
+          step("storage-read-file", { path: "this_conversation/report.txt" }),
+          step("calculator", { expression: "37 * 19" }),
+        ]
+      : [];
+    const mainModel = new MockLanguageModelV4({
+      doStream: [
+        ...investigation,
+        step("agent-handoff", input),
+        reply("Main reply"),
+      ],
+    });
+    const expertModel = new MockLanguageModelV4({
+      doStream: [reply("Expert answer 695")],
+    });
+    mocks.model.mockImplementation(async (id) =>
+      id === "override" ? mainModel : expertModel,
+    );
+    queue({
+      type: "text",
+      text: "Do not repeat the raw history",
+      thinking: true,
+    });
+    queue({ type: "text", text: "Follow up" });
+    await run();
+    expect(mocks.stream).toHaveBeenCalledTimes(3);
+    expect(mainModel.doStreamCalls).toHaveLength(investigation.length + 2);
+    expect(expertModel.doStreamCalls).toHaveLength(1);
+    expect(mocks.stream.mock.calls[1][0]).toMatchObject({
+      instructions: "Target instructions",
+      messages: [
+        { role: "user", content: [{ type: "text", text: input.context }] },
+      ],
+      reasoning: "high",
+    });
+    const followUp = mocks.stream.mock.calls[2][0];
+    expect(followUp.instructions).toBe(role.prompt);
+    expect(followUp.messages.slice(-2)).toEqual([
+      {
+        role: "assistant",
+        content: [{ type: "text", text: "Expert answer 695" }],
+      },
+      { role: "user", content: [{ type: "text", text: "Follow up" }] },
+    ]);
+    expect(JSON.stringify(followUp.messages)).not.toContain("agent-handoff");
+    const messages = getChat(chat).messages!.toArray();
+    expect(messages).toMatchObject([
+      { role: "user" },
+      { role: "assistant", metadata: { roleId: "role" } },
+      { role: "assistant", metadata: { roleId: "target" } },
+      { role: "user" },
+      { role: "assistant", metadata: { roleId: "role" } },
+    ]);
+    expect(
+      messages[1]!.parts.filter((part) => part.type !== "step-start"),
+    ).toMatchObject([
+      ...(research
+        ? [
+            {
+              type: "tool-storage-list",
+              state: "output-available",
+              output: { content: "report.txt" },
+            },
+            {
+              type: "tool-storage-read-file",
+              state: "output-available",
+              output: { content: "37 packages of 19, deduct 8" },
+            },
+            {
+              type: "tool-calculator",
+              state: "output-available",
+              output: { result: 703 },
+            },
+          ]
+        : []),
+      { type: "data-agentHandoff", data: { ...input, agentName: "Expert" } },
+    ]);
+    if (research)
+      expect(JSON.stringify(followUp.messages)).toContain("report.txt");
+    expect(getActivities(activities).activities.size).toBe(1);
+    expect(activity()).toMatchObject({
+      id: "activity",
+      content: { type: "chat", chatbotId: "agent" },
+      state: "success",
+    });
+    expect(getChat(chat).state!.get("type")).toBe("idle");
+  },
+);

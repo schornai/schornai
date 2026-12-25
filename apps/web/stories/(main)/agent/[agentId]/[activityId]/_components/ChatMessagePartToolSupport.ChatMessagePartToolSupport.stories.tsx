@@ -1,3 +1,5 @@
+import { ChatAgentsContext } from "../../../../../../app/(main)/agent/[agentId]/[activityId]/_components/chatAgents";
+import { chatAgents } from "../../../../../../.storybook/chat-agent-fixtures";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { openDisclosure } from "../../../../../../.storybook/interaction-helpers";
 import { ChatMessagePartToolSupport } from "../../../../../../app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartToolSupport";
@@ -96,6 +98,33 @@ export const Suggestions: Story = {
       output: {
         ok: true,
         suggestions: ["Bitte ein Beispiel", "Weiter mit dem nächsten Schritt"],
+      },
+    },
+  },
+  play: openDisclosure,
+};
+
+export const Consultation: Story = {
+  decorators: [
+    (Story) => (
+      <ChatAgentsContext value={chatAgents}>
+        <Story />
+      </ChatAgentsContext>
+    ),
+  ],
+  args: {
+    part: {
+      type: "tool-agent-ask",
+      toolCallId: "consult",
+      state: "output-available",
+      input: {
+        agentId: "expert",
+        question: "Was kostet die Fahrt für zwei Personen?",
+      },
+      output: {
+        ok: true,
+        agentName: "Reiseplanung",
+        answer: "Bei 24 Euro pro Person kostet die Fahrt insgesamt 48 Euro.",
       },
     },
   },

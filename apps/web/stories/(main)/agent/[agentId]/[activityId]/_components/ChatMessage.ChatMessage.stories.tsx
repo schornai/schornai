@@ -1,3 +1,5 @@
+import { ChatAgentsContext } from "../../../../../../app/(main)/agent/[agentId]/[activityId]/_components/chatAgents";
+import { chatAgents } from "../../../../../../.storybook/chat-agent-fixtures";
 import { useState, type ComponentProps } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "@schornio/aibox-package-ui/components/button";
@@ -275,5 +277,43 @@ export const LiveToolCalls: Story = {
     await userEvent.click(
       canvas.getByRole("button", { name: "Erneut abspielen" }),
     );
+  },
+};
+
+export const HandoffAfterConsultation: Story = {
+  decorators: [
+    (Story) => (
+      <ChatAgentsContext value={chatAgents}>
+        <Story />
+      </ChatAgentsContext>
+    ),
+  ],
+  args: {
+    message: {
+      id: "handoff",
+      role: "assistant",
+      metadata: meta.args.message.metadata,
+      parts: [
+        { type: "text", text: "Ich habe die Reisedauer geprüft." },
+        {
+          type: "tool-agent-ask",
+          toolCallId: "consult",
+          state: "output-available",
+          input: {
+            agentId: "expert",
+            question: "Wie viel Zeit sollten wir einplanen?",
+          },
+          output: { ok: true, agentName: "Reiseplanung", answer: "Drei Tage." },
+        },
+        {
+          type: "data-agentHandoff",
+          data: {
+            agentId: "expert",
+            agentName: "Reiseplanung",
+            context: "Plane drei Tage in Wien.",
+          },
+        },
+      ],
+    },
   },
 };

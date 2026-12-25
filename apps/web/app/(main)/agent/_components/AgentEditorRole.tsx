@@ -1,4 +1,5 @@
 "use client";
+import { AgentEditorRoleDelegation } from "./AgentEditorRoleDelegation";
 import { AgentEditorRoleSupport } from "./AgentEditorRoleSupport";
 import { AgentEditorRolePlatformAccess } from "./AgentEditorRolePlatformAccess";
 
@@ -8,6 +9,7 @@ import {
   Globe,
   Plug,
   DraftingCompass,
+  UsersRound,
   Calculator,
   MessageSquareQuote,
 } from "lucide-react";
@@ -50,6 +52,7 @@ export function AgentEditorRole({
     (selectedTab === "tool-calculator" && !role.toolCalculator?.active) ||
     (selectedTab === "tool-chat-extensions" &&
       !role.toolChatAwareness?.active) ||
+    (selectedTab === "tool-delegation" && !role.toolDelegation?.active) ||
     (selectedTab === "tool-platform" && !role.toolPlatformAccess?.active);
 
   const { agent, defaultAgent, setAgentRole, hasValidationError, relations } =
@@ -139,6 +142,12 @@ export function AgentEditorRole({
               {t("tabCalculator")}
             </TabsTrigger>
           )}
+          {role.toolDelegation?.active && (
+            <TabsTrigger value="tool-delegation">
+              <UsersRound />
+              {t("tabDelegation")}
+            </TabsTrigger>
+          )}
           {role.toolPlatformAccess?.active && (
             <TabsTrigger value="tool-platform">
               <DraftingCompass />
@@ -225,6 +234,11 @@ export function AgentEditorRole({
           <AgentEditorRoleWebAccess role={role} />
         </TabsContent>
 
+        {role.toolDelegation?.active && (
+          <TabsContent value="tool-delegation">
+            <AgentEditorRoleDelegation role={role} />
+          </TabsContent>
+        )}
         {role.toolPlatformAccess?.active && (
           <TabsContent value="tool-platform">
             <AgentEditorRolePlatformAccess role={role} />

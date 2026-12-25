@@ -126,7 +126,7 @@ export function createPlatformTools(context: PlatformContext) {
 
   add(
     "platform_agent_create",
-    "Create an agent with an optional workspace-unique globalId (defaults to its title), optionally cloning retained MCP credentials with copyFromAgentId. Keep source role/MCP IDs and URLs unchanged for credential copying; null header values retain secrets server-side. Requires workspace administrator access to both source and target.",
+    "Create an agent with an optional workspace-unique globalId (defaults to its title), optionally cloning retained MCP credentials with copyFromAgentId. Keep source role/MCP IDs and URLs unchanged for credential copying; null header values retain secrets server-side. Requires workspace administrator access to both source and target. Role toolDelegation enables consultation and handoff within the workspace or to all agents accessible to the chat user.",
     "workspace",
     false,
     createAgentInputSchema,
@@ -143,7 +143,7 @@ export function createPlatformTools(context: PlatformContext) {
   );
   add(
     "platform_agent_update",
-    "Update an agent. Both saved and target workspaces require administrator access. Null MCP header values preserve credentials.",
+    "Update an agent, including role toolDelegation (active, scope workspace or user). Both saved and target workspaces require administrator access. Null MCP header values preserve credentials.",
     "workspace",
     false,
     z.object({ agent: agentSchema }),

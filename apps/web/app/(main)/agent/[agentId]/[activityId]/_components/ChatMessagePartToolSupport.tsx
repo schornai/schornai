@@ -1,5 +1,12 @@
 "use client";
-import { Calculator, Clock, MessageSquareQuote, Tag } from "lucide-react";
+import { useChatAgent } from "./chatAgents";
+import {
+  UsersRound,
+  Calculator,
+  Clock,
+  MessageSquareQuote,
+  Tag,
+} from "lucide-react";
 import { useT } from "next-i18next/client";
 import type { AppColor } from "@schornio/aibox-package-database/_shared/_types";
 import type { ChatMessage } from "@schornio/aibox-package-database/chat/_types";
@@ -14,6 +21,7 @@ export function ChatMessagePartToolSupport({
     ChatMessage["parts"][number],
     {
       type:
+        | "tool-agent-ask"
         | "tool-calculator"
         | "tool-chat-set-label"
         | "tool-chat-current-date-time"
@@ -24,10 +32,20 @@ export function ChatMessagePartToolSupport({
   const { t } = useT("agent", {
     keyPrefix: "_components.ChatMessagePartToolSupport",
   });
+  const target = useChatAgent(
+    part.type === "tool-agent-ask" ? part.input?.agentId : undefined,
+  );
   let input = "";
   let content;
   let icon;
   switch (part.type) {
+    case "tool-agent-ask":
+      input = part.input?.question ?? "";
+      icon = <UsersRound />;
+      content = part.output?.ok && (
+        <p className="whitespace-pre-wrap">{part.output.answer}</p>
+      );
+      break;
     case "tool-calculator":
       input = part.input?.expression ?? "";
       icon = <Calculator />;
@@ -70,11 +88,17 @@ export function ChatMessagePartToolSupport({
   }
   return (
     <ChatMessagePartToolWebLayout
-      agentColor={agentColor}
+      agentColor={target?.color ?? agentColor}
       part={part}
       icon={icon}
-      title={t(part.type)}
-      inputLabel={t("labelInput")}
+      title={
+        part.type === "tool-agent-ask" && part.output?.ok
+          ? t("labelAgentAnswer", { name: part.output.agentName })
+          : t(part.type)
+      }
+      inputLabel={t(
+        part.type === "tool-agent-ask" ? "labelQuestion" : "labelInput",
+      )}
       inputValue={input}
     >
       {content}

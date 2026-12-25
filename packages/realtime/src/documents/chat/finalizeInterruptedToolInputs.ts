@@ -1,6 +1,23 @@
 import { isToolUIPart } from "ai";
 import type { ChatMessage } from "@schornio/aibox-package-database/chat/_types";
 
+// Only data-agentHandoff commits a transfer. A successful tool result can
+// still be in the stream when cancellation or worker recovery takes over.
+function unfinishedDelegation(part: ChatMessage["parts"][number]) {
+  if (
+    (part.type === "tool-agent-ask" || part.type === "tool-agent-handoff") &&
+    part.state === "input-available"
+  )
+    return part;
+  if (
+    part.type === "tool-agent-handoff" &&
+    part.state === "output-available" &&
+    part.output.ok
+  )
+    return part;
+  return undefined;
+}
+
 /** Only call after generation has ended, or on history before a new generation. */
 export function finalizeInterruptedToolInputs(
   message: ChatMessage,
@@ -10,7 +27,10 @@ export function finalizeInterruptedToolInputs(
   let step = 0;
   for (const part of message.parts) {
     if (part.type === "step-start") step++;
-    if (isToolUIPart(part) && part.state === "input-streaming")
+    if (
+      (isToolUIPart(part) && part.state === "input-streaming") ||
+      unfinishedDelegation(part)
+    )
       interruptedSteps.add(step);
   }
   if (
@@ -39,6 +59,19 @@ export function finalizeInterruptedToolInputs(
         (part.type === "reasoning" || part.type === "reasoning-file")
       )
         return [];
+      const pending = unfinishedDelegation(part);
+      if (pending) {
+        return [
+          {
+            ...pending,
+            state: "output-error",
+            output: undefined,
+            callProviderMetadata: undefined,
+            errorText:
+              "AGENT_DELEGATION_INTERRUPTED: The agent did not complete this request.",
+          },
+        ];
+      }
       if (isToolUIPart(part) && part.state === "input-streaming") {
         return [
           {

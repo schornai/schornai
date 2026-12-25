@@ -105,6 +105,23 @@ adds to the draft; normal submission retains its authorization and queue checks.
 See [behavior tests](../tests/chat-support-calculator.test.ts) and
 [tool-session tests](../tests/agent-tools.test.ts).
 
+## Delegation within one chat
+
+[Role settings](<../apps/web/app/(main)/agent/_components/AgentEditorRoleDelegation.tsx>)
+enable both calls with one scope. [Agent choices](../packages/database/src/agent/getAgentChoices.ts)
+use the caller's row-level permissions. [Delegation tools](../apps/realtime/src/chat/agentDelegation.ts)
+recheck the target and use [the same role and model selection](../apps/realtime/src/chat/prepareAgentRun.ts)
+for consultations as for normal replies. Background calls expose only noninteractive read tools.
+
+The [worker](../apps/realtime/src/chat/worker.ts) commits a successful handoff at the end of
+the sending message and continues the same task and activity. [Agent resolution](../packages/realtime/src/documents/chat/resolveChatAgent.ts)
+uses that marker only until the next user message. The recipient starts with the prepared
+context and keeps its own tools and credentials during approval or retry. A subsequent
+user input restores the main agent with the visible reply text. The [handoff marker](<../apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartHandoff.tsx>)
+loads [current details](<../apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadAgentInfo.ts>) on demand.
+See [permission and recovery tests](../tests/agent-delegation.test.ts),
+[worker tests](../tests/chat-worker.test.ts) and [chat rendering tests](../tests/web/chat-rendering.test.tsx).
+
 ## Agent credentials
 
 Agent creation and updates authorize the saved source and requested target

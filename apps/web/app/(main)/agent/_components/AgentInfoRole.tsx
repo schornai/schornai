@@ -1,4 +1,5 @@
 "use client";
+import { AgentInfoToolDelegation } from "./AgentInfoToolDelegation";
 import { AgentInfoToolCalculator } from "./AgentInfoToolCalculator";
 import { AgentInfoToolChatExtensions } from "./AgentInfoToolChatExtensions";
 import { AgentInfoToolPlatformAccess } from "./AgentInfoToolPlatformAccess";
@@ -75,6 +76,13 @@ export function AgentInfoRole({
       )}
       {role.toolCalculator?.active && (
         <AgentInfoToolCalculator
+          editAgentPathname={editAgentPathname}
+          editRoleId={editable ? role.id : undefined}
+        />
+      )}
+      {role.toolDelegation?.active && (
+        <AgentInfoToolDelegation
+          scope={role.toolDelegation.scope}
           editAgentPathname={editAgentPathname}
           editRoleId={editable ? role.id : undefined}
         />

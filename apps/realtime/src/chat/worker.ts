@@ -26,21 +26,20 @@ import { StorageSession } from "@schornio/aibox-database/storage/_utils/StorageS
 import type { SupabaseClient } from "@schornio/aibox-database/_shared/_types";
 import { TaskQueue } from "@schornio/aibox-realtime/documents/taskQueue/TaskQueue";
 import { addChatMessage } from "@schornio/aibox-realtime/documents/chat/addChatMessage";
-import { getChatModel } from "@schornio/aibox-realtime/models/getChatModel";
+import { prepareAgentRun } from "./prepareAgentRun.ts";
 import { claimNextChatCurrentMessage } from "@schornio/aibox-realtime/documents/chatCurrentMessage/claimNextChatCurrentMessage";
 import { convertToModelMessages } from "ai";
 import { createClientWithClaims } from "@schornio/aibox-database/auth/createClientWithClaims";
 import { getActivitiesDocumentName } from "@schornio/aibox-realtime/documents/activity/_utils";
-import { getAgentById } from "@schornio/aibox-database/agent/getAgentById";
+import { resolveChatAgent } from "@schornio/aibox-realtime/documents/chat/resolveChatAgent";
 import { getAllowedUserIdsByDocumentName } from "@schornio/aibox-realtime/_lib/getAllowedUserIdsByDocumentName";
 import { getChat } from "@schornio/aibox-realtime/documents/chat/getChat";
 import { getChatCurrentMessageDocumentName } from "@schornio/aibox-realtime/documents/chatCurrentMessage/_utils";
 import { getChatDocumentName } from "@schornio/aibox-realtime/documents/chat/_utils";
 import { getChatInteraction } from "@schornio/aibox-realtime/documents/chat/getChatInteraction";
-import { getReasoning } from "../_utils/getReasoning.ts";
+import { createDelegationTools, finishHandoff } from "./agentDelegation.ts";
 import { loadMessageFiles } from "@schornio/aibox-database/chat/loadMessageFiles";
 import { respondToToolApproval } from "@schornio/aibox-realtime/documents/chat/respondToToolApproval";
-import { selectRole } from "./selectRole.ts";
 import { setChatState } from "@schornio/aibox-realtime/documents/chat/setChatState";
 import { streamText } from "ai-sdk-ollama";
 import { updateChatMessage } from "@schornio/aibox-realtime/documents/chat/updateChatMessage";
@@ -172,11 +171,12 @@ export async function chatWorker({
 
         let claimedCurrentChatMessage:
           | ReturnType<typeof claimNextInput>
-          | { content: { type: "retry"; thinking?: boolean } } = voice
-          ? undefined
-          : claimedTask.parameters.retry
-            ? { content: { type: "retry" } }
-            : claimNextInput();
+          | { content: { type: "retry" | "handoff"; thinking?: boolean } } =
+          voice
+            ? undefined
+            : claimedTask.parameters.retry
+              ? { content: { type: "retry" } }
+              : claimNextInput();
 
         setChatState(chat.document, {
           generationId: claimedTask.id,
@@ -277,7 +277,7 @@ export async function chatWorker({
           }
 
           const { messages: yMessages } = getChat(chat.document);
-          const messages: ChatMessage[] = (yMessages?.toArray() ?? [])
+          const history: ChatMessage[] = (yMessages?.toArray() ?? [])
             .filter(
               (message) =>
                 !message.parts.some((part) => part.type === "data-voice") ||
@@ -300,10 +300,12 @@ export async function chatWorker({
               };
             });
 
-          const agent = await getAgentById(claimedTask.parameters.agentId, {
-            abortSignal,
-            supabase,
-          });
+          const { agent, messages, allowHandoff } = await resolveChatAgent(
+            claimedTask.parameters.agentId,
+            history,
+            { abortSignal, supabase },
+          );
+          let handoffCallId: string | undefined;
           const repositories = messages.some((message) =>
             message.parts.some(
               (part) => part.type === "data-file" && part.data.attachment,
@@ -345,7 +347,7 @@ export async function chatWorker({
                       path: file.url,
                       roles: agent.roles,
                       repositories,
-                      agentId: agent.id,
+                      agentId: claimedTask.parameters.agentId,
                       activityId: claimedTask.parameters.activityId,
                     });
                     if (!agentPath) return undefined;
@@ -421,80 +423,68 @@ export async function chatWorker({
                   data: { state },
                 });
               };
-              const selectedRole =
-                resumedRole ??
-                (await selectRole(
-                  agent,
-                  modelMessages,
-                  {
-                    model: await getChatModel(agent.modelIdentifier, {
-                      onCompression,
-                      chat: {
-                        activityId: claimedTask.parameters.activityId,
-                        agentId: claimedTask.parameters.agentId,
-                      },
-                      supabaseServiceRole,
-                      abortSignal,
-                      serverToken,
-                      websocketProvider,
-                    }),
-                    thinking,
-                  },
-                  {
-                    abortSignal,
-                    chatMessages: messages,
-                  },
-                ));
-
-              const selectedRoleModelIdentifier =
-                selectedRole.modelIdentifierOverride ?? agent.modelIdentifier;
-
-              await using toolSession = new AgentToolSession(
-                claimedTask.parameters.activityId,
-                claimedTask.parameters.agentId,
-                selectedRole,
-                {
-                  supabaseServiceRole,
-                  userId: claimedTask.parameters.userId,
-                  userClaims: claimedTask.parameters.userClaims,
-                  abortSignal,
-                  serverToken,
-                  supabase,
-                  websocketProvider,
-                },
+              const { activityId, agentId, userId, userClaims } =
+                claimedTask.parameters;
+              const modelOptions = {
+                chat: { activityId, agentId },
+                supabaseServiceRole,
+                abortSignal,
+                serverToken,
+                websocketProvider,
+              };
+              const { role, settings } = await prepareAgentRun(
+                agent,
+                modelMessages,
+                thinking,
+                { ...modelOptions, onCompression },
+                messages,
+                resumedRole,
               );
-
+              const context = {
+                ...modelOptions,
+                userId,
+                userClaims,
+                supabase,
+                actingAgentId: agent.id,
+              };
+              await using toolSession = new AgentToolSession(
+                activityId,
+                agentId,
+                role,
+                context,
+              );
               writer.write({
                 type: "message-metadata",
                 messageMetadata: {
-                  roleId: selectedRole.id,
-                  roleName: selectedRole.name,
+                  roleId: role.id,
+                  roleName: role.name,
                   thinking,
+                  ...(agent.id !== agentId && {
+                    mcpServers: (role.mcps ?? []).map(({ id, name, url }) => ({
+                      id,
+                      name,
+                      host: new URL(url).host,
+                    })),
+                  }),
                 },
               });
 
+              const delegation = await createDelegationTools(agent, role, {
+                ...context,
+                thinking,
+                onHandoff: allowHandoff
+                  ? (id) => {
+                      handoffCallId = id;
+                    }
+                  : undefined,
+              });
               const result = await streamText({
-                abortSignal,
-                instructions: selectedRole?.prompt,
-                messages: modelMessages,
-                model: await getChatModel(selectedRoleModelIdentifier, {
-                  onCompression,
-                  chat: {
-                    activityId: claimedTask.parameters.activityId,
-                    agentId: claimedTask.parameters.agentId,
-                  },
-                  supabaseServiceRole,
-                  abortSignal,
-                  serverToken,
-                  websocketProvider,
-                }),
-                reasoning: getReasoning(
-                  selectedRole?.modelThinkingOverride ?? agent.modelThinking,
-                  thinking,
-                ),
-                stopWhen: isStepCount(20),
+                ...settings,
+                stopWhen: delegation["agent-handoff"]
+                  ? [isStepCount(20), () => handoffCallId !== undefined]
+                  : isStepCount(20),
                 toolApproval: await toolSession.toolApproval(),
-                tools: await toolSession.tools(),
+                tools: { ...(await toolSession.tools()), ...delegation },
               });
 
               writer.merge(
@@ -545,12 +535,15 @@ export async function chatWorker({
           }
 
           if (latestChatMessage) {
-            const finalized = finalizeInterruptedToolInputs(latestChatMessage);
-            if (finalized !== latestChatMessage) {
-              assertGenerationActive();
-              updateChatMessage(chat.document, finalized);
+            assertGenerationActive();
+            const completed =
+              handoffCallId !== undefined
+                ? finishHandoff(latestChatMessage, handoffCallId)
+                : latestChatMessage;
+            // On failure the catch block recovers the last persisted stream
+            // update, without committing a handoff from an interrupted step.
+            if (finalizeInterruptedToolInputs(completed) !== completed)
               throw new Error("TOOL_INPUT_INTERRUPTED");
-            }
             const timingEnd = performance.now();
             const inputDuration = timingFirstResponse
               ? timingFirstResponse - timingStart
@@ -559,10 +552,8 @@ export async function chatWorker({
               ? timingEnd - timingFirstResponse
               : undefined;
 
-            assertGenerationActive();
-
             updateChatMessage(chat.document, {
-              ...latestChatMessage,
+              ...completed,
               metadata: {
                 ...latestChatMessage.metadata,
                 timing:
@@ -576,22 +567,14 @@ export async function chatWorker({
                 usage,
               },
             });
+            if (completed.parts.at(-1)?.type === "data-agentHandoff") {
+              claimedCurrentChatMessage = {
+                content: { type: "handoff", thinking },
+              };
+              continue;
+            }
           }
 
-          // const generateLabel =
-
-          // for (const activityDocument of activites.documents) {
-          //   const thisActivityId = claimedTask.content.activityId;
-          //   const thisActivity = getActivities(activityDocument)
-          //     .activities?.toArray()
-          //     .find((activity) => activity.id === thisActivityId);
-
-          //   if (
-          //     thisActivity?.label === labelOnInsert &&
-          //     !thisActivity.labelUserInput
-          //   ) {
-          //   }
-          // }
           await currentChatMessage.waitForSynced();
           claimedCurrentChatMessage =
             voice || claimedTask.parameters.retry

@@ -39,6 +39,12 @@ _Avoid_: Task for a history entry; chat for every kind of activity.
 **Chat**: A conversation with an agent, associated with an activity and containing
 the exchanged messages and tool interactions.
 
+**Delegation**: A role's permission to involve another configured agent in the
+same chat. A consultation returns an answer to the requesting agent.
+
+**Handoff**: A delegation in which another agent completes the current reply
+using context prepared by the main agent. The main agent handles the next user message.
+
 **Chat input**: A prepared message or tool-approval response awaiting processing.
 A message batch can contain several inputs for the same chat.
 _Avoid_: Task or generated message for a prepared input.

@@ -160,6 +160,14 @@ export type ToolCalculator = ToolHelper<
   { expression: string },
   { expression: string; result: number }
 >;
+export type ToolAgentAsk = ToolHelper<
+  { agentId: string; question: string },
+  { agentName: string; answer: string }
+>;
+export type ToolAgentHandoff = ToolHelper<
+  { agentId: string; context: string },
+  { agentName: string }
+>;
 export type ToolChatSetLabel = ToolHelper<
   { label: string },
   { label: string; updated: boolean }

@@ -59,6 +59,7 @@ export class AgentToolSession {
     role: AgentRole,
     {
       abortSignal,
+      actingAgentId = agentId,
       userId,
       userClaims,
       serverToken,
@@ -67,6 +68,8 @@ export class AgentToolSession {
       websocketProvider,
     }: {
       abortSignal: AbortSignal;
+      // Files stay on the original activity. Credentials belong to the acting role.
+      actingAgentId?: string;
       userId: string;
       userClaims: UserClaims;
       serverToken: `Worker ${string}`;
@@ -89,7 +92,7 @@ export class AgentToolSession {
       role.mcps ?? [],
       userId,
       supabaseServiceRole,
-      agentId,
+      actingAgentId,
       abortSignal,
       role.id,
     );

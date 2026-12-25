@@ -1,3 +1,4 @@
+import { ChatMessagePartHandoff } from "./ChatMessagePartHandoff";
 import { ChatMessagePartToolSupport } from "./ChatMessagePartToolSupport";
 import { ChatMessagePartContextCompression } from "./ChatMessagePartContextCompression";
 import {
@@ -8,6 +9,8 @@ import { ChatMessagePartToolMCP } from "./ChatMessagePartToolMCP";
 import { ChatMessagePartToolStorageTransferFile } from "./ChatMessagePartToolStorageTransferFile";
 import {
   Calculator,
+  UsersRound,
+  ArrowRightLeft,
   Clock,
   Tag,
   MessageSquareQuote,
@@ -58,6 +61,11 @@ export function ChatMessagePartIcon({
   switch (partType) {
     case "data-contextCompression":
       return <Summary />;
+    case "tool-agent-ask":
+      return <UsersRound />;
+    case "data-agentHandoff":
+    case "tool-agent-handoff":
+      return <ArrowRightLeft />;
     case "tool-calculator":
       return <Calculator />;
     case "tool-chat-set-label":
@@ -103,6 +111,10 @@ export function ChatMessagePart({
   switch (part.type) {
     case "data-contextCompression":
       return <ChatMessagePartContextCompression part={part} />;
+    case "data-agentHandoff":
+    case "tool-agent-handoff":
+      return <ChatMessagePartHandoff part={part} />;
+    case "tool-agent-ask":
     case "tool-calculator":
     case "tool-chat-set-label":
     case "tool-chat-current-date-time":

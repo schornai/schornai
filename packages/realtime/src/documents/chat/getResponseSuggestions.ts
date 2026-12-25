@@ -6,6 +6,7 @@ export function getResponseSuggestions(messages: ChatMessage[]): string[] {
     if (message.role === "user") return [];
     if (message.role !== "assistant") continue;
     for (const part of message.parts.toReversed()) {
+      if (part.type === "data-agentHandoff") return [];
       if (
         part.type === "tool-chat-response-suggestions" &&
         part.state === "output-available" &&

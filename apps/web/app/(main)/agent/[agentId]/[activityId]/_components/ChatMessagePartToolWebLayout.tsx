@@ -61,6 +61,7 @@ export function ChatMessagePartToolWebLayout({
       type:
         | "tool-web-fetch"
         | "tool-web-search"
+        | "tool-agent-ask"
         | "tool-calculator"
         | "tool-chat-set-label"
         | "tool-chat-current-date-time"
@@ -105,7 +106,11 @@ export function ChatMessagePartToolWebLayout({
         <div className="flex min-w-0 flex-col gap-3 p-3 wrap-anywhere">
           {error && (
             <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
+              <AlertDescription>
+                {part.type === "tool-agent-ask"
+                  ? t("errorConsultation")
+                  : error}
+              </AlertDescription>
             </Alert>
           )}
           {!output && !error && <p role="status">{t(state)}</p>}

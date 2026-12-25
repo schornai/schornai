@@ -261,7 +261,8 @@
       "labelToolChatExtensions": "Werkzeug: Chat Erweiterung",
       "labelToolCalculator": "Werkzeug: Taschenrechner",
       "labelSystem": "System",
-      "labelToolPlatformAccess": "Werkzeug: schorn.ai Plattform Zugang"
+      "labelToolPlatformAccess": "Werkzeug: schorn.ai Plattform Zugang",
+      "labelToolDelegation": "Agenten einbinden"
     },
     "AgentEditorOverview": {
       "emptyTitle": "Neuer Agent",
@@ -332,7 +333,8 @@
       "toolWebAccess": "Internet Zugriff",
       "tabPlatform": "Plattformzugriff",
       "tabCalculator": "Taschenrechner",
-      "tabChatSupport": "Chat Support"
+      "tabChatSupport": "Chat Support",
+      "tabDelegation": "Agenten einbinden"
     },
     "AgentInfoMCPs": {
       "labelTitle": "Externe Werkzeuge (MCP)",
@@ -439,7 +441,8 @@
       "labelApproval": "Wartet auf Freigabe",
       "labelDenied": "Abgelehnt",
       "labelDone": "Abgeschlossen",
-      "errorRequest": "Anfrage fehlgeschlagen"
+      "errorRequest": "Anfrage fehlgeschlagen",
+      "errorConsultation": "Der Agent konnte die Frage nicht beantworten."
     },
     "ChatMessagePartToolWebSearch": {
       "labelSearch": "Websuche",
@@ -810,7 +813,8 @@
       "errorFileProcessing": "Ein Anhang konnte nicht verarbeitet werden. Prüfe die Datei und starte ihre Verarbeitung bei Bedarf erneut.",
       "errorVoiceTranscription": "Die Aufnahme konnte nicht transkribiert werden. Prüfe den Transkriptor und versuche es erneut.",
       "errorVoiceTimeout": "Der Transkriptionsdienst hat innerhalb von zehn Minuten kein Ergebnis geliefert. Prüfe, ob der Transkriptionsdienst das ausgewählte Modell erreicht, und versuche es erneut.",
-      "errorVoiceEmpty": "In der Aufnahme wurde keine Sprache erkannt."
+      "errorVoiceEmpty": "In der Aufnahme wurde keine Sprache erkannt.",
+      "errorHandoffUnavailable": "Der übernehmende Agent ist für diese Antwort nicht mehr verfügbar. Prüfe den Zugriff und die Einstellungen der Rolle oder sende eine neue Nachricht an den Hauptagenten."
     },
     "AgentEditorRoleSupport": {
       "labelCalculator": "Taschenrechner",
@@ -827,7 +831,10 @@
       "tool-chat-current-date-time": "Datum und Uhrzeit",
       "tool-chat-response-suggestions": "Antwortvorschläge",
       "labelInput": "Eingabe",
-      "labelManualTitlePreserved": "Manueller Titel beibehalten"
+      "labelManualTitlePreserved": "Manueller Titel beibehalten",
+      "tool-agent-ask": "Agent fragen",
+      "labelAgentAnswer": "Antwort von {{name}}",
+      "labelQuestion": "Frage"
     },
     "AgentEditorRoleRemoveTool": {
       "labelRemove": "Werkzeug entfernen",
@@ -870,6 +877,23 @@
       "errorTranscriberCheck": "Der Transkriptor konnte nicht geprüft werden. Lade den Chat erneut.",
       "errorPlayback": "Die Aufnahme konnte nicht abgespielt werden.",
       "errorSend": "Der Versand konnte nicht gestartet werden. Prüfe die Verbindung und versuche es erneut, sobald der Chat frei ist."
+    },
+    "AgentEditorRoleDelegation": {
+      "labelTitle": "Agenten einbinden",
+      "labelEdit": "Einstellungen für andere Agenten bearbeiten",
+      "description": "Der Hauptagent kann einen anderen Agenten im Hintergrund fragen und dessen Antwort verarbeiten. Bei einer Übergabe stellt er den Kontext zusammen und überlässt dem anderen Agenten die aktuelle Antwort. Deine nächste Nachricht geht wieder an den Hauptagenten.",
+      "labelScope": "Verfügbare Agenten",
+      "scope": {
+        "workspace": "Nur im selben Arbeitsplatz",
+        "user": "Alle Agenten des Benutzers"
+      },
+      "descriptionScope": "Es gelten die Zugriffsrechte der Person, die den Chat verwendet. Bei der Auswahl aller Agenten kann der Kontext auch an einen anderen Arbeitsplatz weitergegeben werden."
+    },
+    "ChatMessagePartHandoff": {
+      "labelClose": "Schließen",
+      "errorInfo": "Die Agenteninformationen konnten nicht geladen werden.",
+      "labelPending": "Antwort wird übergeben",
+      "errorHandoff": "Übergabe fehlgeschlagen"
     }
   },
   "page": {

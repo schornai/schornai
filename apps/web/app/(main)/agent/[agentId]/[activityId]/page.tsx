@@ -10,6 +10,7 @@ import { ensureActivity } from "@/lib/ensureActivity";
 import { getCurrentUser } from "@schornio/aibox-package-database/user/getCurrentUser";
 import { ChatComposeMessage } from "./_components/ChatComposeMessage";
 import { ChatComposeMessageContext } from "./_components/ChatComposeMessageContext";
+import { getChatAgents } from "../../../../_models/getChatAgents";
 import { ChatContext } from "./_components/ChatContext";
 import { ChatMessageItems } from "./_components/ChatMessageItems";
 import { ContainerChat } from "./_components/ContainerChat";
@@ -93,8 +94,9 @@ export default async function Page(
       throw error;
     }
   })();
+  const agents = await getChatAgents(agent);
   return (
-    <ChatContext activityId={activityId} agentId={agentId}>
+    <ChatContext activityId={activityId} agentId={agentId} agents={agents}>
       <ChatComposeMessageContext
         activityId={activityId}
         agentId={agentId}

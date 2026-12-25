@@ -60,7 +60,7 @@ export function addChatTools(
   );
   add(
     "platform_chat_read",
-    "Read a permitted chat's messages and generation state. Poll after submitting a message.",
+    "Read a permitted chat's messages and generation state. Poll after submitting a message. Consultations appear as tool-agent-ask. A data-agentHandoff marker identifies the agent completing just that reply.",
     "user",
     true,
     chatId,
@@ -106,7 +106,7 @@ export function addChatTools(
   );
   add(
     "platform_chat_send",
-    "Send text to an agent. Omit activityId to start a new chat. Returns immediately after queueing; use platform_chat_read for results. Fails if the chat is busy.",
+    "Send text to an agent. Omit activityId to start a new chat. Each new message goes to the main agent, even after a handoff in the previous reply. Returns immediately after queueing; use platform_chat_read for results. Fails if the chat is busy.",
     "user",
     false,
     z.object({

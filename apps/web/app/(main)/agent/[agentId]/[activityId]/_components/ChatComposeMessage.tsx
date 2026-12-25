@@ -17,6 +17,7 @@ import { ContainerStyled } from "@schornio/aibox-package-ui/components/container
 import { useT } from "next-i18next/client";
 import { getResponseSuggestions } from "@schornio/aibox-realtime/documents/chat/getResponseSuggestions";
 import { Button } from "@schornio/aibox-package-ui/components/button";
+import { useChatAgent } from "./chatAgents";
 import { useMessages } from "./ChatContext";
 
 export function ChatComposeMessage({
@@ -53,6 +54,11 @@ function ChatInteractionContent({
   mcpServers?: MCPServerDisplay[];
   interaction: ReturnType<typeof useChatComposeMessage>["interaction"];
 }) {
+  const target = useChatAgent(
+    interaction.type === "tool-approval"
+      ? interaction.request.agentId
+      : undefined,
+  );
   switch (interaction.type) {
     case "message-batch":
       return (
@@ -64,9 +70,9 @@ function ChatInteractionContent({
     case "tool-approval":
       return (
         <ChatToolApproval
-          agentColor={agentColor}
+          agentColor={target?.color ?? agentColor}
           key={interaction.request.approvalId}
-          mcpServers={mcpServers}
+          mcpServers={interaction.request.mcpServers ?? mcpServers}
           request={interaction.request}
         />
       );

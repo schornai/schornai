@@ -261,7 +261,8 @@
       "labelToolChatExtensions": "Tool: Chat Extensions",
       "labelToolCalculator": "Tool: Calculator",
       "labelSystem": "System",
-      "labelToolPlatformAccess": "Tool: schorn.ai platform access"
+      "labelToolPlatformAccess": "Tool: schorn.ai platform access",
+      "labelToolDelegation": "Involve other agents"
     },
     "AgentEditorOverview": {
       "emptyTitle": "New Agent",
@@ -332,7 +333,8 @@
       "labelPrompt": "Prompt",
       "tabPlatform": "Platform access",
       "tabCalculator": "Calculator",
-      "tabChatSupport": "Chat Support"
+      "tabChatSupport": "Chat Support",
+      "tabDelegation": "Involve other agents"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "Discard changes",
@@ -468,7 +470,8 @@
       "labelApproval": "Awaiting approval",
       "labelDenied": "Declined",
       "labelDone": "Completed",
-      "errorRequest": "Request failed"
+      "errorRequest": "Request failed",
+      "errorConsultation": "The agent could not answer the question."
     },
     "ChatMessagePartToolWebSearch": {
       "labelSearch": "Web search",
@@ -810,7 +813,8 @@
       "errorFileProcessing": "An attachment could not be processed. Check the file and restart its processing if needed.",
       "errorVoiceTranscription": "Could not transcribe the recording. Check the transcriber and try again.",
       "errorVoiceTimeout": "The transcription service did not return a result within ten minutes. Check that the transcription worker can reach the selected model and try again.",
-      "errorVoiceEmpty": "No speech was detected in the recording."
+      "errorVoiceEmpty": "No speech was detected in the recording.",
+      "errorHandoffUnavailable": "The receiving agent is no longer available for this reply. Check access and the role settings or send a new message to the main agent."
     },
     "AgentEditorRoleSupport": {
       "labelCalculator": "Calculator",
@@ -827,7 +831,10 @@
       "tool-chat-current-date-time": "Date and time",
       "tool-chat-response-suggestions": "Reply suggestions",
       "labelInput": "Input",
-      "labelManualTitlePreserved": "Manual title preserved"
+      "labelManualTitlePreserved": "Manual title preserved",
+      "tool-agent-ask": "Ask agent",
+      "labelAgentAnswer": "Answer from {{name}}",
+      "labelQuestion": "Question"
     },
     "AgentEditorRoleRemoveTool": {
       "labelRemove": "Remove tool",
@@ -870,6 +877,23 @@
       "errorTranscriberCheck": "Could not check the transcriber. Reload the chat to try again.",
       "errorPlayback": "The recording could not be played.",
       "errorSend": "Could not queue the message. Check your connection and try again when the chat is available."
+    },
+    "AgentEditorRoleDelegation": {
+      "labelTitle": "Involve other agents",
+      "labelEdit": "Edit agent delegation",
+      "description": "The main agent can ask another agent a question in the background and use its answer. For a handoff, the main agent prepares the context and lets the other agent finish the current reply. Your next message goes back to the main agent.",
+      "labelScope": "Available agents",
+      "scope": {
+        "workspace": "Same workspace only",
+        "user": "All agents available to the user"
+      },
+      "descriptionScope": "Access depends on the person using the chat. Selecting all agents allows context to be shared across workspaces."
+    },
+    "ChatMessagePartHandoff": {
+      "labelClose": "Close",
+      "errorInfo": "Could not load the agent details.",
+      "labelPending": "Handing off this reply",
+      "errorHandoff": "Handoff failed"
     }
   },
   "page": {

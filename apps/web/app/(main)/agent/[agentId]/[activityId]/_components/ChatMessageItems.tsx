@@ -1,4 +1,7 @@
 "use client";
+import { useContext } from "react";
+import { ChatAgentsContext } from "./chatAgents";
+import { getMessageAgentId } from "@schornio/aibox-realtime/documents/chat/getChatInteraction";
 import { ChatError } from "./ChatError";
 
 import type {
@@ -34,6 +37,7 @@ export function ChatMessageItems({
   const activity = activities.find((activity) => activity.id === activityId);
 
   const messages = useMessages();
+  const agents = useContext(ChatAgentsContext);
   const error = useChatError();
   const status = useChatStatus();
 
@@ -58,7 +62,10 @@ export function ChatMessageItems({
     <>
       {messages?.map((message, index) => (
         <ChatMessage
-          agentColor={agentColor}
+          agentColor={
+            agents?.byId.get(getMessageAgentId(messages, index) ?? "")?.color ??
+            agentColor
+          }
           key={message.id}
           message={message}
           generationPending={

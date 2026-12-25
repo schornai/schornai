@@ -67,6 +67,8 @@ Es gelten immer zusätzlich die Berechtigungen der ausführenden Person für die
 
 Im Chat zeigen Plattformaktionen verständliche Titel, Status und aufklappbare Vorschauen. Agenten und Dokumentenablagen erscheinen in ihrer Info-Ansicht, Dateiaktionen mit Pfad, Dateikacheln und der vorhandenen Datei-/Transkriptvorschau samt Link zur Datei. Vor einer Freigabe siehst du die geplanten Daten; danach das Ergebnis. Die Vorschauen zeigen Momentaufnahmen. Agenten- und Ablagekarten enthalten keine Bearbeitungsaktionen; Dateien verwenden die vorhandenen Dateiaktionen mit deren Berechtigungsprüfung. Passwörter und Zugangsdaten werden darin ausgeblendet; ausgegebene einmalige Reset-Schlüssel und Zugangsmails bleiben für ihre Übergabe sichtbar.
 
+Für eine Rückfrage oder die Übergabe einer einzelnen Antwort im selben Chat genügt das Rollenwerkzeug [Agenten einbinden](rollen.md#agenten-einbinden). Es funktioniert unabhängig vom Plattformzugriff. `platform_chat_send` ohne `activityId` beginnt dagegen einen eigenen Chat. Innerhalb eines bestehenden Chats erhält der Hauptagent jede neue Nachricht.
+
 ## Externe KI-Anwendung verbinden
 
 Trage in deinem MCP-Client `https://DEINE-BOX/mcp` mit der Domain deiner Instanz ein. Die Zugriffsstufe wählst du anschließend bei der OAuth-Freigabe:
@@ -113,6 +115,8 @@ Externe Clients entscheiden selbst, wann sie zusätzlich vor einzelnen Werkzeuga
 - Anmeldung und OAuth-Zustimmung bleiben Protokollschritte vor dem Werkzeugzugriff. Zum Abmelden einer MCP-Verbindung verwendet der Client den OAuth-Widerrufsendpunkt; eine Browsersitzung ist davon unabhängig.
 
 ## Zugehörige Werkzeuge
+
+`platform_agent_create` und `platform_agent_update` konfigurieren über `roles[].toolDelegation` die Reichweite für beide internen Aufrufe. Es gelten die in der Tabelle angegebenen Administratorrechte. `agent-ask` und `agent-handoff` gehören zur Ausführung der ausgewählten Rolle und können von externen Clients nicht direkt aufgerufen werden. `platform_chat_read` liefert Rückfragen und Übergaben im Verlauf des zugänglichen Chats.
 
 Die folgenden Namen sind die tatsächlichen MCP-Werkzeugnamen. Jede höhere Stufe enthält auch alle Werkzeuge der niedrigeren Stufen. Der jeweilige Arbeitsplatz muss zusätzlich zugänglich sein.
 
