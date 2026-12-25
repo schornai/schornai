@@ -23,9 +23,9 @@
   },
   "license": "AGPL-3.0-only",
   "devDependencies": {
-    "@electron-forge/cli": "8.0.1",
-    "@electron-forge/plugin-fuses": "8.0.1",
-    "@electron-forge/plugin-vite": "8.0.1",
+    "@electron-forge/cli": "8.1.2",
+    "@electron-forge/plugin-fuses": "8.1.2",
+    "@electron-forge/plugin-vite": "8.1.2",
     "@electron-forge/shared-types": "^8.0.1",
     "@electron/fuses": "2.1.3",
     "@eslint/js": "^10.0.1",
@@ -34,7 +34,7 @@
     "@storybook/react-vite": "^11.0.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/react-dom": "^19.3.0",
-    "electron": "45.7.0",
+    "electron": "45.8.2",
     "eslint": "^10.14.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "postcss": "^8.5.32",
@@ -43,7 +43,7 @@
     "storybook": "^11.0.0",
     "typescript": "^7.0.0",
     "typescript-eslint": "^8.71.2",
-    "vite": "8.4.4"
+    "vite": "8.4.5"
   },
   "dependencies": {
     "@schornio/aibox-package-ui": "*",
