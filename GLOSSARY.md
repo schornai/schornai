@@ -12,6 +12,9 @@ _Avoid_: Organization in new domain descriptions; repository for a workspace.
 **Agent**: A configured assistant with a default model and one or more agent roles.
 _Avoid_: Chatbot in new domain descriptions; worker for the assistant.
 
+**Default agent**: The agent selected for a new chat when a person opens the
+start page. The selection can be instance-wide or personal.
+
 **Agent role**: A named part of an agent's behavior, with instructions, model
 overrides, and available tools.
 _Avoid_: Unqualified role when access permissions are also being discussed.

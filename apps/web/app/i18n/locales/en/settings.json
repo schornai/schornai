@@ -385,10 +385,32 @@
     "cardSsoDescription": "Configure Single Sign-on via SAML 2.0 so that users can sign in with their existing account.",
     "cardXragLabel": "Upload XRAG",
     "cardXragDescription": "Install agents, documents, models or update the entire box via an XRAG package.",
+    "cardStartPageLabel": "System-wide start page",
+    "cardStartPageDescription": "Set a default agent or the dashboard and allow personal start pages.",
     "cardAppearanceLabel": "Appearance",
     "cardAppearanceDescription": "Customize the colors and appearance of the box to your liking.",
     "cardConnectionsLabel": "Connections",
     "cardConnectionsDescription": "Manage OAuth apps and search connections centrally."
+  },
+  "startPage": {
+    "labelPersonalTitle": "Start page",
+    "labelSystemTitle": "System-wide start page",
+    "labelPersonalChoice": "My start page",
+    "labelSystemChoice": "System default",
+    "labelDashboard": "Dashboard",
+    "labelSearch": "Search by agent or workspace",
+    "labelNoResults": "No matches",
+    "labelUnavailable": "Agent unavailable",
+    "descriptionUnavailable": "The previous default agent is unavailable. The dashboard will open until you make another choice.",
+    "descriptionPersonal": "Choose a default agent to start with a new chat. Choose the system default to follow future changes automatically.",
+    "descriptionSystem": "Choosing a default agent opens a new chat. People without access to the agent see the dashboard.",
+    "descriptionNoAgents": "No agents are currently available.",
+    "labelAllowOverride": "Allow personal start pages",
+    "descriptionAllowOverride": "Everyone can choose their own default agent or the dashboard. Turning this off applies the system default to everyone and keeps their saved preferences.",
+    "descriptionLocked": "Your administrator has set the start page for everyone.",
+    "labelSave": "Save",
+    "labelReset": "Reset",
+    "errorSave": "Could not save the start page. Please try again."
   },
   "users.page": {
     "labelTitle": "Users"

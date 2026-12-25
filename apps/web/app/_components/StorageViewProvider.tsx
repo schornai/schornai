@@ -9,6 +9,7 @@ import { createContext, useContext } from "react";
 import type { GroupSortFunctions } from "@/lib/groupSortView/hook";
 import type { Preferences } from "@/lib/groupSortView/types";
 import type { ReactNode } from "react";
+import type { SettingFavorites } from "@schornio/aibox-package-database/config/favoritesSchema";
 import type { Storage } from "@schornio/aibox-package-database/storage/_types";
 import type { StorageObjectTileVariant } from "./StorageObjectTile";
 import type { StorageRealtimeObject } from "@schornio/aibox-realtime/documents/storage/_types";
@@ -138,6 +139,7 @@ const storageViewContext = createContext<
       unconfirmedFilePaths: string[];
       canWrite: boolean;
       columnFolders?: StorageColumnFolder[];
+      favorites?: SettingFavorites;
     })
   | undefined
 >(undefined);
@@ -147,6 +149,7 @@ export function StorageViewProvider({
   basePathStorage,
   children,
   columnFolders,
+  favorites,
   id,
   storage,
   storageObjects,
@@ -160,6 +163,7 @@ export function StorageViewProvider({
   basePathStorage: string;
   children?: ReactNode;
   columnFolders?: StorageColumnFolder[];
+  favorites?: SettingFavorites;
   id: string;
   storage: Storage;
   storageObjects: StorageRealtimeObject[];
@@ -196,6 +200,7 @@ export function StorageViewProvider({
         unconfirmedFilePaths,
         canWrite,
         columnFolders,
+        favorites,
         ...valueFilter,
         ...valueGroupSortView,
       }}

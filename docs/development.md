@@ -184,6 +184,11 @@ is **Ausgewogen** (up to three recognition attempts per audio segment); **Schnel
 uses one, and **Gründlich** up to six. The configurable German/English sign-in
 welcome text displays the demo credentials. Sign in again after resetting.
 
+The demo opens on the dashboard. Use **Standardagent wählen** to try a new
+chat with **Lokaler Testagent** as your personal start page. Under
+**Einstellungen → Systemweite Startseite** the demo administrator can change
+the default for everyone and disable personal choices.
+
 External models are initially empty and can be added under **Modelle** with your
 own provider credentials and model identifiers. No external-model, search, or
 OAuth secrets are seeded. Configure optional shared provider connections under

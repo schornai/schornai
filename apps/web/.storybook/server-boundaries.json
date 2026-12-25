@@ -48,6 +48,18 @@
     "apps/web/.storybook/server-mocks/app/_models/currentUserConfigFavorites.ts"
   ],
   [
+    "apps/web/app/_models/getStartPageSettings.ts",
+    "apps/web/.storybook/server-mocks/app/_models/getStartPageSettings.ts"
+  ],
+  [
+    "apps/web/app/(settings)/me/start-page/_actions/savePersonalStartPage.ts",
+    "apps/web/.storybook/server-mocks/app/(settings)/me/start-page/_actions/savePersonalStartPage.ts"
+  ],
+  [
+    "apps/web/app/(settings)/settings/start-page/_actions/saveSystemStartPage.ts",
+    "apps/web/.storybook/server-mocks/app/(settings)/settings/start-page/_actions/saveSystemStartPage.ts"
+  ],
+  [
     "apps/web/app/(main)/_actions/updateFavorite.ts",
     "apps/web/.storybook/server-mocks/app/(main)/_actions/updateFavorite.ts"
   ],

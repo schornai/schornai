@@ -12,6 +12,7 @@ import { StorageView } from "../../../../../../_components/StorageView";
 import { StorageViewOptionsDropdown } from "../../../../../../_components/StorageViewOptionsDropdown";
 import { TabsDocumentRepository } from "../../_components/TabsDocumentRepository";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
+import { getCurrentUserConfigFavorites } from "../../../../../../_models/currentUserConfigFavorites";
 import { getGroupSortViewPreferences } from "@/lib/groupSortView/model";
 import { getRepositoryHtmlPreview } from "../../../../../../_models/getRepositoryHtmlPreview";
 import { getWorkspaceClaims } from "../../../../../../_models/getWorkspaceClaims";
@@ -63,7 +64,8 @@ export async function Folder({
     return <HtmlPreviewRedirect fileHref={preview.fileHref} />;
   }
 
-  const workspaceClaims = await getWorkspaceClaims();
+  const [workspaceClaims, { favorites, showInSidebar, version }] =
+    await Promise.all([getWorkspaceClaims(), getCurrentUserConfigFavorites()]);
   const canWrite =
     workspaceClaims.isAdmin ||
     workspaceClaims.claims.some(
@@ -108,6 +110,7 @@ export async function Folder({
       basePathApp={`/app/documents/${documentRepository.id}/files`}
       basePathStorage={resolvedPath}
       columnFolders={columnFolders}
+      favorites={{ favorites, showInSidebar, version }}
       id={APP_BASE_PATH}
       storage={storage}
       storageObjects={storageObjects}

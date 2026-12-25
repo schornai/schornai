@@ -385,10 +385,32 @@
     "cardSsoDescription": "Konfigurieren Sie Single Sign-on über SAML 2.0, damit sich Benutzer:innen mit ihrem bestehenden Account anmelden können.",
     "cardXragLabel": "XRAG hochladen",
     "cardXragDescription": "Installieren Sie Agenten, Dokumente, Modelle oder aktualisieren Sie die gesamte Box über ein XRAG-Paket.",
+    "cardStartPageLabel": "Systemweite Startseite",
+    "cardStartPageDescription": "Einen Standardagenten oder das Dashboard festlegen und persönliche Startseiten erlauben.",
     "cardAppearanceLabel": "Darstellung",
     "cardAppearanceDescription": "Passen Sie die Farben und die Darstellung der Box an Ihre Wünsche an.",
     "cardConnectionsLabel": "Verbindungen",
     "cardConnectionsDescription": "OAuth-Apps und Suchzugänge zentral verwalten."
+  },
+  "startPage": {
+    "labelPersonalTitle": "Startseite",
+    "labelSystemTitle": "Systemweite Startseite",
+    "labelPersonalChoice": "Meine Startseite",
+    "labelSystemChoice": "Systemvorgabe",
+    "labelDashboard": "Dashboard",
+    "labelSearch": "Nach Agent oder Arbeitsplatz suchen",
+    "labelNoResults": "Keine Treffer",
+    "labelUnavailable": "Agent nicht verfügbar",
+    "descriptionUnavailable": "Der bisherige Standardagent ist nicht verfügbar. Bis zur nächsten Auswahl öffnet sich das Dashboard.",
+    "descriptionPersonal": "Wähle einen Standardagenten, um direkt mit einem neuen Chat zu starten. Mit der Systemvorgabe übernimmst du auch künftige Änderungen.",
+    "descriptionSystem": "Mit einem Standardagenten öffnet sich ein neuer Chat. Wer keinen Zugriff auf den Agenten hat, sieht das Dashboard.",
+    "descriptionNoAgents": "Derzeit sind keine Agenten verfügbar.",
+    "labelAllowOverride": "Persönliche Startseite erlauben",
+    "descriptionAllowOverride": "Alle dürfen einen eigenen Standardagenten oder das Dashboard wählen. Bei ausgeschalteter Option gilt die Systemvorgabe für alle. Persönliche Einstellungen bleiben gespeichert.",
+    "descriptionLocked": "Die Administration hat die Startseite für alle festgelegt.",
+    "labelSave": "Speichern",
+    "labelReset": "Zurücksetzen",
+    "errorSave": "Die Startseite konnte nicht gespeichert werden. Bitte versuche es erneut."
   },
   "users.page": {
     "labelTitle": "Benutzer:innen"

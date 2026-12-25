@@ -2,7 +2,7 @@
   "_components": {
     "AlreadySignedIn": {
       "info": "You are already signed in",
-      "backToDashboard": "Back to Dashboard",
+      "labelBackToStartPage": "Back to start page",
       "signOut": "Sign out"
     },
     "PasswordSignIn": {

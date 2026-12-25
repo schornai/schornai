@@ -68,6 +68,8 @@ Tests and Storybook use fixtures and need no API keys or running AI services.
 To run the complete app, follow the [development guide](docs/development.md)
 for Docker, Supabase, private configuration, certificates, and optional models.
 Once configured, `npm run dev:service` starts the development services.
+The [local example data](docs/development.md#local-example-data) opens on the
+dashboard and lets you choose a test agent as your start page.
 The local demo agent can ask another agent in the same workspace for help or hand over the current reply.
 
 ## Find your way around

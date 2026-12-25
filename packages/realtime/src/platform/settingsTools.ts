@@ -23,6 +23,8 @@ import {
 } from "@schornio/aibox-database/config/themeSettings";
 import { designPresets } from "@schornio/aibox-database/config/themeDesign";
 import { saveThemeSettings } from "@schornio/aibox-database/config/saveThemeSettings";
+import { saveSystemStartPage } from "@schornio/aibox-database/config/saveSystemStartPage";
+import { systemStartPageSchema } from "@schornio/aibox-database/config/startPage";
 import { getSystemConfig } from "@schornio/aibox-database/config/getSystemConfig";
 import { getSSOProvider } from "@schornio/aibox-database/sso/getSSOProvider";
 import { getSAMLMetadata } from "@schornio/aibox-database/sso/getSAMLMetadata";
@@ -87,6 +89,17 @@ export function addSettingsTools(
     themeEditorSettingsSchema,
     async (input) => {
       await saveThemeSettings(input, options);
+      return { saved: true };
+    },
+  );
+  add(
+    "platform_system_start_page_update",
+    "Set the system-wide start page to a new chat with an agent or to the dashboard (agentId null). Read platform_start_page_get first. Set allowUserOverride to false to enforce this default. Users without access to the agent see the dashboard.",
+    "admin",
+    false,
+    systemStartPageSchema,
+    async (input) => {
+      await saveSystemStartPage(input, options);
       return { saved: true };
     },
   );

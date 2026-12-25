@@ -1,6 +1,8 @@
 import { savedAutomation } from "../app/automation/fixtures";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect } from "storybook/test";
 import DashboardFavorites from "../../../app/(main)/_components/DashboardFavorites";
+import { folderFavorites } from "./folderFavorites";
 
 const meta = {
   tags: ["async-component"],
@@ -39,6 +41,19 @@ export const DocumentRepository: Story = {
         ],
       },
     },
+  },
+};
+
+export const Folders: Story = {
+  parameters: {
+    serviceFixtures: {
+      getCurrentUserConfigFavorites: { favorites: folderFavorites },
+    },
+  },
+  async play({ canvas }) {
+    await expect(
+      await canvas.findByRole("heading", { name: "Projektübersicht" }),
+    ).toBeVisible();
   },
 };
 

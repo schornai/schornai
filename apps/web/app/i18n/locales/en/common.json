@@ -14,6 +14,11 @@
         "empty": "No favorites added yet.",
         "labelEdit": "Edit favorites"
       },
+      "DashboardStartPage": {
+        "labelTitle": "Start in a chat",
+        "description": "Choose your own default agent to open a new chat with it instead of the dashboard.",
+        "labelChooseAgent": "Choose default agent"
+      },
       "DashboardFavorites": {
         "labelNoFavorites": "No favorites",
         "descriptionNoFavorites": "You can add <agents>agents</agents>, <documents>document repositories</documents> and <transcribers>transcribers</transcribers> as favorites."
@@ -32,6 +37,7 @@
     "_components": {
       "Sidebar": {
         "labelProfile": "Profile",
+        "labelStartPage": "Start page",
         "labelFavorites": "Favorites",
         "labelPermissions": "Permissions",
         "labelModels": "Models",
@@ -41,9 +47,9 @@
         "labelWorkspaces": "Workspaces",
         "labelSSOProvider": "SSO Provider",
         "labelXRAGUpload": "Upload XRAG",
-        "labelSystemModel": "System model",
+        "labelSystemStartPage": "System-wide start page",
         "labelTheme": "Theme",
-        "labelBackToDashboard": "Back to dashboard",
+        "labelBackToStartPage": "Back to start page",
         "labelConnections": "Connections",
         "labelProviderConnections": "Connections",
         "labelService": "Service",
@@ -91,7 +97,7 @@
       "labelModels": "Models",
       "labelCluster": "Cluster",
       "labelSettings": "Settings",
-      "labelDashboard": "Dashboard",
+      "labelStartPage": "Start page",
       "labelProfile": "Profile"
     },
     "SidebarUserSignOut": {

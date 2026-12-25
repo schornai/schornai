@@ -109,6 +109,9 @@
   "apps/web/app/(settings)/me/connections/_actions/revokePlatformMcp.ts": {
     "tools": ["platform_personal_mcp_revoke"]
   },
+  "apps/web/app/(settings)/me/start-page/_actions/savePersonalStartPage.ts": {
+    "tools": ["platform_start_page_update"]
+  },
   "apps/web/app/(settings)/models/_actions/addExternalModel.ts": {
     "tools": ["platform_model_create"]
   },
@@ -144,6 +147,9 @@
   },
   "apps/web/app/(settings)/settings/sso/_actions/updateSAMLAttributeMapping.ts": {
     "tools": ["platform_sso_mapping_update"]
+  },
+  "apps/web/app/(settings)/settings/start-page/_actions/saveSystemStartPage.ts": {
+    "tools": ["platform_system_start_page_update"]
   },
   "apps/web/app/(settings)/settings/theme/_actions/updateAccessMessage.ts": {
     "tools": ["platform_theme_update"]

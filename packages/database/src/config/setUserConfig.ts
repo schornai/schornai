@@ -7,7 +7,10 @@ export async function setUserConfig(
   userId: string,
   key: UserConfigKey,
   patchValue: Record<string, Json>,
-  { supabase }: { supabase: SupabaseClient },
+  {
+    supabase,
+    replace = false,
+  }: { supabase: SupabaseClient; replace?: boolean },
 ) {
   const { data } = await supabase
     .from("settings_user")
@@ -17,7 +20,9 @@ export async function setUserConfig(
     .maybeSingle()
     .throwOnError();
   const value = {
-    ...(typeof data?.value === "object" && !Array.isArray(data.value)
+    ...(!replace &&
+    typeof data?.value === "object" &&
+    !Array.isArray(data.value)
       ? data.value
       : {}),
     ...patchValue,
@@ -28,6 +33,9 @@ export async function setUserConfig(
       .update({ value })
       .eq("id", data.id)
       .eq("user_id", userId)
+      .eq("key", key)
+      .select("id")
+      .single()
       .throwOnError();
   else
     await supabase

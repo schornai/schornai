@@ -1,6 +1,6 @@
 ---
 title: "Administration der Instanz"
-description: "Benutzer:innen, Arbeitsplätze, SSO, XRAG und Darstellung verwalten."
+description: "Benutzer:innen, Arbeitsplätze, Verbindungen, SSO, XRAG, Startseite und Darstellung verwalten."
 lang: de
 meta:
   app_urls: ["/settings"]
@@ -8,11 +8,12 @@ meta:
   role_scope: "Gesamte Instanz"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-11-21"
+  last_verified: "2026-12-25"
   source_files:
     [
       "apps/web/app/(settings)/settings/workspace/[workspaceId]/page.tsx",
       "apps/web/app/(settings)/settings/page.tsx",
+      "apps/web/app/(settings)/settings/start-page/page.tsx",
       "apps/web/app/(settings)/_components/Sidebar.tsx",
     ]
 ---
@@ -23,14 +24,15 @@ Globale Administrator:innen öffnen die **Einstellungen** über das Kontomenü o
 
 Die Kachelübersicht enthält auch **Verbindungen** für die zentralen OAuth-Apps und Suchzugänge.
 
-| Bereich                             | Aufgabe                                                               |
-| ----------------------------------- | --------------------------------------------------------------------- |
-| [Benutzer:innen](user/index.md)     | Lokale Konten anlegen, Profile und Rechte verwalten                   |
-| [Arbeitsplätze](workspace/index.md) | Bereiche anlegen, beschreiben und Berechtigungen zuweisen             |
-| [Verbindungen](connections.md)      | OAuth-Apps und Staan-/Brave-Suchzugänge zentral verwalten             |
-| [SSO Anbieter](sso.md)              | Einen SAML-2.0-Anbieter und Attributzuordnungen einrichten            |
-| [XRAG hochladen](xrag.md)           | Bereitgestellte Pakete zur Installation oder Aktualisierung übergeben |
-| [Darstellung](theme.md)             | Logo, Texte, Farbpalette und Design der Web-App verwalten             |
+| Bereich                                 | Aufgabe                                                                  |
+| --------------------------------------- | ------------------------------------------------------------------------ |
+| [Benutzer:innen](user/index.md)         | Lokale Konten anlegen, Profile und Rechte verwalten                      |
+| [Arbeitsplätze](workspace/index.md)     | Bereiche anlegen, beschreiben und Berechtigungen zuweisen                |
+| [Verbindungen](connections.md)          | OAuth-Apps und Staan-/Brave-Suchzugänge zentral verwalten                |
+| [SSO Anbieter](sso.md)                  | Einen SAML-2.0-Anbieter und Attributzuordnungen einrichten               |
+| [XRAG hochladen](xrag.md)               | Bereitgestellte Pakete zur Installation oder Aktualisierung übergeben    |
+| [Systemweite Startseite](start-page.md) | Dashboard oder Standardagenten vorgeben und persönliche Auswahl erlauben |
+| [Darstellung](theme.md)                 | Logo, Texte, Farbpalette und Design der Web-App verwalten                |
 
 ## Einen neuen Bereich für ein Team vorbereiten
 
@@ -46,6 +48,8 @@ Die Begleitprogramme [Desktop-App](../desktop/index.md) und [Service und Mac-App
 
 Unter [Cluster](../cluster/index.md) findest du eine Kachelübersicht zu [Service](../service/index.md), [Aufgabenstapel](../tasks/index.md) und [Artefakten](../artifacts/index.md). Dieselben Ziele stehen als Unterpunkte in der Navigation.
 
-## Zugehörige MCP-Werkzeuge für Modelle
+## Zugehörige MCP-Werkzeuge
+
+`platform_start_page_get` zeigt ab Stufe **Benutzer:in** die Systemvorgabe und die für das Konto verfügbaren Agenten. Mit `platform_system_start_page_update` ändern globale Administrator:innen auf Stufe **Globale:r Administrator:in** die Vorgabe und die Freigabe persönlicher Startseiten. Zugriffsrechte auf Agenten bleiben unverändert.
 
 `platform_models_list` zeigt ab Stufe **Benutzer:in** lesbare Modellmetadaten. `platform_xrag_export` liefert ein lokales Modellarchiv und `platform_xrag_saved_package_add` nimmt ein lokales Modell in das eigene Paket auf. Beide benötigen mindestens **Arbeitsplatzadministrator:in** und Zugriff auf das Modell. Der Export nutzt die Modelldateien auf dem Core-Host oder ein veröffentlichtes Archiv. [Werkzeuge der Modellverwaltung](models.md#zugehörige-mcp-werkzeuge).

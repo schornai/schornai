@@ -8,12 +8,12 @@ meta:
   role_scope: "Eigenes Konto"
   prerequisites: "Ein abgeschlossener Passwortwechsel."
   status: "verfügbar"
-  last_verified: "2026-10-15"
+  last_verified: "2026-12-25"
   source_files: ["apps/web/app/(settings)/me/reset-password-success/page.tsx"]
 ---
 
 # Neues Passwort gesetzt
 
-Nach einem erfolgreichen Passwortwechsel kehrst du mit **Zum Dashboard** auf die Startseite zurück.
+Nach einem erfolgreichen Passwortwechsel öffnest du mit **Zur Startseite** das Dashboard oder einen neuen Chat mit deinem [Standardagenten](start-page.md).
 
 Der aktuelle Ablauf mit einem einmaligen Reset-Schlüssel läuft unter [Passwort zurücksetzen](../signin/reset.md). Dort erscheint die Erfolgsmeldung direkt nach dem Speichern; anschließend meldest du dich mit dem neuen Passwort an.

@@ -5,6 +5,7 @@ import { Ellipsis, X } from "lucide-react";
 import { useT } from "next-i18next/client";
 import type { StorageRealtimeObject } from "@schornio/aibox-realtime/documents/storage/_types";
 import { Button } from "@schornio/aibox-package-ui/components/button";
+import { DocumentRepositoryIconGroupActionFavorite } from "../(main)/app/documents/_components/DocumentRepositoryIconGroupActionFavorite";
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -14,13 +15,17 @@ import { StorageFileActions } from "./StorageFileActions";
 import { StorageDialogRemove } from "./StorageDialogRemove";
 import { useStorageView } from "./StorageViewProvider";
 
-type Props = Omit<ComponentProps<typeof StorageFileActions>, "file"> & {
+type Props = Omit<
+  ComponentProps<typeof StorageFileActions>,
+  "file" | "favorites"
+> & {
   storageObject: StorageRealtimeObject;
 };
 
 export function StorageObjectActions({ storageObject, ...props }: Props) {
+  const { favorites } = useStorageView();
   return storageObject.file ? (
-    <StorageFileActions file={storageObject} {...props} />
+    <StorageFileActions file={storageObject} favorites={favorites} {...props} />
   ) : (
     <StorageFolderActions storageObject={storageObject} {...props} />
   );
@@ -32,7 +37,7 @@ function StorageFolderActions({
   busy,
   children,
 }: Props) {
-  const { basePathStorage, storage } = useStorageView();
+  const { basePathStorage, favorites, storage } = useStorageView();
   const { t } = useT("common", {
     keyPrefix: "_components.StorageObjectActions",
   });
@@ -45,7 +50,15 @@ function StorageFolderActions({
     path &&
     path !== currentPath &&
     !currentPath.startsWith(`${path}/`);
-  if (!canRemove) return children?.(null) ?? null;
+  const favorite = storage.type === "documentRepository" && favorites && (
+    <DocumentRepositoryIconGroupActionFavorite
+      display="menu"
+      documentRepository={{ id: storage.documentRepositoryId }}
+      target={{ folderPath: path }}
+      favorites={favorites}
+    />
+  );
+  if (!canRemove && !favorite) return children?.(null) ?? null;
   return (
     <>
       <StorageActionMenu
@@ -61,27 +74,32 @@ function StorageFolderActions({
         }
         items={
           <DropdownMenuGroup>
-            <DropdownMenuItem
-              variant="destructive"
-              disabled={busy}
-              onClick={() => setRemoveOpen(true)}
-            >
-              <X />
-              {t(
-                storage.type === "documentRepository"
-                  ? "labelTrash"
-                  : "labelDelete",
-              )}
-            </DropdownMenuItem>
+            {favorite}
+            {canRemove && (
+              <DropdownMenuItem
+                variant="destructive"
+                disabled={busy}
+                onClick={() => setRemoveOpen(true)}
+              >
+                <X />
+                {t(
+                  storage.type === "documentRepository"
+                    ? "labelTrash"
+                    : "labelDelete",
+                )}
+              </DropdownMenuItem>
+            )}
           </DropdownMenuGroup>
         }
       />
-      <StorageDialogRemove
-        open={removeOpen}
-        onOpenChange={setRemoveOpen}
-        path={path}
-        type="folder"
-      />
+      {canRemove && (
+        <StorageDialogRemove
+          open={removeOpen}
+          onOpenChange={setRemoveOpen}
+          path={path}
+          type="folder"
+        />
+      )}
     </>
   );
 }
