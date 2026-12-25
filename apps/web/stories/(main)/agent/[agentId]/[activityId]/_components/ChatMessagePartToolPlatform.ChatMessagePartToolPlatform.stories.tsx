@@ -1,3 +1,4 @@
+import { databaseRowInput } from "../../../../../../.storybook/agent-database-fixtures";
 import { expect } from "storybook/test";
 import {
   platformPreviewFile,
@@ -83,4 +84,17 @@ export const Close: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Schließen" }));
     await expect(canvas.queryByText("Dokument.md")).not.toBeInTheDocument();
   },
+};
+
+export const DatabaseRow: Story = {
+  args: {
+    part: {
+      type: "tool-database-add-row",
+      toolCallId: "row",
+      state: "output-available",
+      input: databaseRowInput,
+      output: { rowId: "66666666-6666-4666-8666-666666666666" },
+    },
+  },
+  play: openDisclosure,
 };

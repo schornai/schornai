@@ -7,7 +7,14 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   update: vi.fn(),
   revalidate: vi.fn(),
+  notify: vi.fn(),
 }));
+vi.mock(
+  "@schornio/aibox-realtime/documents/database/notifyDatabaseChange",
+  () => ({
+    notifyDatabaseChange: mocks.notify,
+  }),
+);
 vi.mock("@/lib/serverActionClient", () => ({
   serverActionClient: {
     inputSchema: (schema: any) => ({
@@ -64,6 +71,7 @@ describe("SSO provider actions", () => {
   });
   it("deletes a provider and invalidates cached pages", async () => {
     await deleteSSOProvider();
+    expect(mocks.notify).toHaveBeenCalledExactlyOnceWith();
     expect(mocks.remove).toHaveBeenCalledWith(
       expect.objectContaining({
         supabaseServiceRoleConfig: expect.any(Object),
@@ -89,6 +97,7 @@ describe("SSO provider actions", () => {
     "sanitizes mapping attributes and falls back to defaults for %j",
     async (input) => {
       await updateSAMLAttributeMapping(input);
+      expect(mocks.notify).toHaveBeenCalledExactlyOnceWith();
       const keys = mocks.update.mock.lastCall![0].keys;
       for (const attribute of Object.values(keys) as any[])
         expect(attribute.name.length).toBeGreaterThan(0);

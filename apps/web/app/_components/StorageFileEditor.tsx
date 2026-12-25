@@ -1,106 +1,109 @@
 "use client";
-import { useState } from "react";
-import { useRouter, usePathname } from "next/navigation";
-import { useAction } from "next-safe-action/hooks";
-import { useT } from "next-i18next/client";
-import type {
-  Storage,
-  StorageFileObject,
-  StorageFileContent,
-} from "@schornio/aibox-package-database/storage/_types";
-import { transcriptionToText } from "@schornio/aibox-package-database/storage/transcriptionToText";
-import { Field, FieldGroup } from "@schornio/aibox-package-ui/components/field";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Textarea } from "@schornio/aibox-package-ui/components/textarea";
-import { Button } from "@schornio/aibox-package-ui/components/button";
-import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
-import { storageUpdateFileText } from "../_actions/storageUpdateFileText";
+import type { editor } from "monaco-editor/editor/editor.api.js";
+import type { fileEditor } from "@/lib/fileEditor";
+import { useT } from "next-i18next/client";
+import { useTheme } from "next-themes";
 
 export function StorageFileEditor({
-  file,
-  storage,
-  content,
+  path,
+  value,
+  readOnly,
+  onChange,
+  onSave,
 }: {
-  file: StorageFileObject;
-  storage: Storage;
-  content: NonNullable<StorageFileContent>;
+  path: string;
+  value: string;
+  readOnly: boolean;
+  onChange: (text: string) => void;
+  onSave: () => void;
 }) {
   const { t } = useT("common", { keyPrefix: "_components.StorageFileEditor" });
-  const router = useRouter();
-  const pathname = usePathname();
-  const [expectedText, setExpectedText] = useState(() =>
-    content.type === "mdc" ? content.current : transcriptionToText(content),
+  const { forcedTheme, resolvedTheme } = useTheme();
+  const dark = (forcedTheme ?? resolvedTheme) === "dark";
+  const element = useRef<HTMLDivElement>(null);
+  const instance = useRef<editor.IStandaloneCodeEditor | null>(null);
+  const setTheme = useRef<((dark: boolean) => void) | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
+  const update = useEffectEvent((text: string) => {
+    if (text !== value && !readOnly) onChange(text);
+  });
+  const save = useEffectEvent(() => onSave());
+  const mount = useEffectEvent(
+    ({
+      editor,
+      language,
+      saveKey,
+      theme,
+    }: Awaited<ReturnType<typeof fileEditor>>) => {
+      const current = editor.create(element.current!, {
+        ariaLabel: t("labelContent"),
+        automaticLayout: true,
+        fixedOverflowWidgets: true,
+        fontSize: 14,
+        language,
+        lineHeight: 22,
+        lineNumbersMinChars: 3,
+        minimap: { enabled: false },
+        padding: { bottom: 10, top: 10 },
+        readOnly,
+        scrollBeyondLastLine: false,
+        tabSize: 2,
+        theme: theme(dark),
+        value,
+        wordWrap: "on",
+      });
+      instance.current = current;
+      setTheme.current = (isDark) => editor.setTheme(theme(isDark));
+      current.onDidChangeModelContent(() => update(current.getValue()));
+      current.addCommand(saveKey, () => save());
+    },
   );
-  const [text, setText] = useState(expectedText);
-  const [error, setError] = useState<string>();
-  const { executeAsync, isPending } = useAction(storageUpdateFileText);
-  const close = () => {
-    router.replace(pathname);
-    router.refresh();
-  };
-  return (
-    <form
-      className="flex flex-col gap-4"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if (isPending) return;
-        setError(undefined);
-        try {
-          const result = await executeAsync({
-            storage,
-            path: file.path,
-            text,
-            expectedText,
-          });
-          if (!result?.data) throw new Error();
-          if (result.data.status === "conflict") {
-            setError("errorConflict");
-            return;
-          }
-          if (result.data.status === "recoveryRequired") {
-            setError("errorRecovery");
-            return;
-          }
-          setExpectedText(text);
-          if (!result.data.indexQueued) {
-            setError("errorIndex");
-            return;
-          }
-          close();
-        } catch {
-          setError("errorSave");
-        }
-      }}
-    >
-      <FieldGroup>
-        <Field data-disabled={isPending}>
-          <Textarea
-            aria-label={t("labelContent")}
-            className="min-h-[60vh] resize-y font-mono text-sm"
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            disabled={isPending}
-            spellCheck={false}
-          />
-        </Field>
-      </FieldGroup>
-      {error && (
-        <p role="alert" className="text-destructive text-sm">
-          {t(error)}
+  useEffect(() => {
+    let active = true;
+    void import("@/lib/fileEditor")
+      .then(({ fileEditor }) => fileEditor(path))
+      .then((config) => {
+        if (active) mount(config);
+      })
+      .catch(() => {
+        if (active) setUnavailable(true);
+      });
+    return () => {
+      active = false;
+      instance.current?.dispose();
+      instance.current = null;
+      setTheme.current = null;
+    };
+  }, [path]);
+  useEffect(() => {
+    const current = instance.current;
+    if (current && current.getValue() !== value) current.setValue(value);
+  }, [value]);
+  useEffect(() => {
+    instance.current?.updateOptions({ readOnly });
+  }, [readOnly]);
+  useEffect(() => {
+    setTheme.current?.(dark);
+  }, [dark]);
+  if (unavailable)
+    return (
+      <div className="flex h-full flex-col gap-2">
+        <p role="alert" className="px-3 text-sm">
+          {t("errorLoad")}
         </p>
-      )}
-      <div className="flex justify-end gap-2">
-        <Button
-          variant="outline"
-          type="button"
-          disabled={isPending}
-          onClick={close}
-        >
-          {t("labelCancel")}
-        </Button>
-        <ButtonAction type="submit" isPending={isPending}>
-          {t("labelSave")}
-        </ButtonAction>
+        <Textarea
+          className="min-h-0 flex-1 resize-none font-mono"
+          aria-label={t("labelContent")}
+          value={value}
+          readOnly={readOnly}
+          spellCheck={false}
+          onChange={(event) => onChange(event.target.value)}
+        />
       </div>
-    </form>
+    );
+  return (
+    <div ref={element} className="h-full min-h-0 w-full overflow-hidden" />
   );
 }

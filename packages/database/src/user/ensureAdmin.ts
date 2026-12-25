@@ -1,5 +1,5 @@
-import type { SupabaseClient } from "../_shared/_types";
-import { isAdmin } from "./isAdmin";
+import type { SupabaseClient } from "../_shared/_types.ts";
+import { isAdmin } from "./isAdmin.ts";
 
 export async function ensureAdmin({ supabase }: { supabase: SupabaseClient }) {
   const admin = await isAdmin({ supabase });

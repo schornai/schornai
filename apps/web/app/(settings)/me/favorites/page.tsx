@@ -17,6 +17,10 @@ export default async function Page() {
     getT("me", { keyPrefix: "favorites" }),
   ]);
   const appearances = Object.fromEntries([
+    ...(config.databases ?? []).map((item) => [
+      `database:${item.id}`,
+      { color: item.color, icon: item.icon, name: item.name },
+    ]),
     ...(config.automations ?? []).map((item) => [
       `automation:${item.id}`,
       { name: item.name, color: item.color, icon: item.icon },

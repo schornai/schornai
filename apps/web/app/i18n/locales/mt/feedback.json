@@ -3,7 +3,7 @@
     "Actions": {
       "copyFeedbackToClipboard": "Ikkopja t-test tal-feedback fil-clipboard",
       "feedbackText": "Test tal-feedback",
-      "feedbackTextRecommendation": "Grazzi, sempliċement ibgħatilna dan it-test fuq ",
+      "feedbackTextRecommendation": "Ibgħat dan it-test lil ",
       "sendFeedback": "Ibgħat feedback bl-email",
       "showFeedbackText": "Uri t-test tal-feedback",
       "thankYou": "Grazzi talli ħadt il-ħin biex tagħti feedback"
@@ -15,8 +15,8 @@
       "actionDeleteAllShort": "Ħassar messaġġi ta’ żball",
       "actionDeselectAll": "Neħħi l-għażla tal-messaġġi kollha ta’ żball",
       "actionSelectAll": "Agħżel il-messaġġi kollha ta’ żball",
-      "explainer": "Il-messaġġi ta’ żball huma wkoll parti mill-feedback. Xi problemi jiġu solvuti awtomatikament mis-sistema u l-operazzjonijiet tiegħek ikomplu mingħajr interruzzjoni. Madankollu, jgħinna nkunu infurmati dwar dawn l-iżbalji sabiex inkunu nistgħu nsolvuhom.",
-      "explainerSecrecy": "Kun żgur li l-messaġġi ta’ żball ma fihomx data kunfidenzjali u/jew personali. Is-sistema hija mfassla fil-prinċipju biex tiżgura li l-messaġġi ta’ żball ma jinkludux data bħal din. Madankollu, il-messaġġi ta’ żball jirrigwardaw ċirkostanzi mhux previsti. Għalhekk, irrevedi l-feedback personalment għal raġunijiet ta’ sigurtà.",
+      "explainer": "Il-kummenti tiegħek jinkludu l-messaġġi tal-iżball magħżula.",
+      "explainerSecrecy": "Irrivedi l-messaġġi tal-iżball qabel tibgħathom. Neħħi l-għażla minn dawk li fihom data kunfidenzjali jew personali.",
       "explainerSecrecyHeading": "Ebda data kunfidenzjali",
       "heading": "Żbalji",
       "tableColumnPartOfFeedback": "Parti mill-feedback",

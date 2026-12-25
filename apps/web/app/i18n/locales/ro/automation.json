@@ -8,9 +8,9 @@
   "labelMessage": "Mesaj",
   "labelEnabled": "Activă",
   "labelPaused": "În pauză",
-  "labelTrigger": "declanșare",
+  "labelTrigger": "Declanșator",
   "labelSchedule": "programare",
-  "descriptionInterval": "Începe la următoarea oră completă, apoi se repetă la fiecare număr specific de ore.",
+  "descriptionInterval": "Începe la următoarea oră fixă, apoi se repetă la intervalul de ore specificat.",
   "labelWeekdays": "zile ale săptămânii",
   "labelMonthday": "zi din lună",
   "descriptionMonthday": "Dacă ziua nu există în lună, este omisă.",
@@ -27,7 +27,7 @@
   "descriptionAttachment": "Referințele necesită un folder montat în Agent. Fișierele procesate trebuie să fie complet procesate înainte. Fișierele șterse sunt menționate doar prin cale.",
   "labelSave": "Salvează",
   "errorInvalid": "Corectă câmpurile marcate în taburile evidențiate.",
-  "errorSave": "Automatizarea nu a putut fi salvată. Datele tale au fost păstrate. Încearcă din nou.",
+  "errorSave": "Nu s-a putut salva automatizarea. Încearcă din nou.",
   "labelDelete": "Șterge automatizare",
   "descriptionDelete": "Automatizarea și istoricul execuției vor fi șterse. Conversațiile inițiate vor fi păstrate.",
   "labelCancel": "Anulează",
@@ -37,7 +37,7 @@
   "labelRuns": "Execuții",
   "labelEmpty": "Nicio automatizare încă",
   "labelChat": "Deschide conversație",
-  "descriptionApp": "Inițiază conversații personale la un program sau când fișierele se modifică.",
+  "descriptionApp": "Pornește conversații personale după un program, la evenimente legate de fișiere sau la modificarea rândurilor unui tabel.",
   "options": {
     "time": "Pe bază de timp",
     "storage": "Bazat pe fișier",
@@ -58,7 +58,8 @@
     "paused": "În pauză",
     "interval": "La fiecare oră",
     "favorite": "Favorite",
-    "other": "Alte automatizări"
+    "other": "Alte automatizări",
+    "database": "Bază de date"
   },
   "states": {
     "pending": "În așteptare",
@@ -77,11 +78,11 @@
   "labelSaveView": "Salvează vizualizarea",
   "labelStartChat": "Începe conversație",
   "descriptionEnabled": "Odată salvată, această automatizare începe o nouă conversație pentru fiecare declanșator corespunzător.",
-  "descriptionPaused": "Această automatizare rămâne salvată și nu începe conversații noi.",
+  "descriptionPaused": "Această automatizare nu pornește conversații noi.",
   "labelRunNow": "Rulează acum",
   "labelTestFile": "Selectează un fișier pentru rulare de test",
   "descriptionTestFile": "Selectează un fișier existent din {{folder}} în depozitul configurat. Testul folosește setările salvate și nu modifică programarea.",
-  "errorRun": "Testul nu a putut fi inițiat. Verifică fișierul și permisiunile și încearcă din nou.",
+  "errorRun": "Nu s-a putut porni testul. Verifică declanșatorul și permisiunile tale și încearcă din nou.",
   "labelView": "Afișare",
   "labelCards": "Carduri",
   "labelTable": "Tabel",
@@ -101,14 +102,13 @@
   "labelIntervalDays": "Interval în zile",
   "descriptionSearch": "Caută după numele sau mesajul unei automatizări",
   "descriptionOptions": "Folosește Opțiuni pentru a comuta între carduri și tabele, a sorta și a grupa automațiile tale, sau pentru a salva vizualizarea preferată.",
-  "descriptionEditorOverview": "Definește declanșatorul și Conversația, apoi dă un nume automatizării în Setări. Activează sau oprește-o aici și verifică draftul curent.",
-  "descriptionTrigger": "Alege dacă Conversația va începe după un program sau la o dată specifică.",
-  "descriptionStartChat": "Selectează Agentul și mesajul pentru noua Conversație.",
+  "descriptionTrigger": "Alege un program sau un eveniment legat de un fișier sau un rând pentru a porni conversația.",
   "descriptionSchedule": "Alege intervalul de repetare, apoi ajustează intervalul sau data de mai jos.",
   "descriptionFolderScope": "Selectează depozitul și folderul împreună în dialog. Folderul principal acoperă întregul depozit selectat.",
   "descriptions": {
     "time": "Începe după un program sau la o dată unică.",
-    "storage": "Răspunde la fișiere din depozit sau folder."
+    "storage": "Răspunde la fișiere din depozit sau folder.",
+    "database": "Se declanșează la crearea, actualizarea sau ștergerea rândurilor dintr-un tabel."
   },
   "summary": {
     "hours_one": "La fiecare oră",
@@ -121,7 +121,6 @@
     "days_few": "La fiecare {{count}} zile"
   },
   "labelAppearance": "Aspect",
-  "descriptionAppearance": "Selectează un icon și o culoare pentru cardul aplicației.",
   "labelIcon": "Pictogramă",
   "labelDefaultIcon": "Pictograma automatizării",
   "labelColor": "Culoare",
@@ -141,7 +140,7 @@
   "labelDefineName": "Denumește automatizarea",
   "descriptionDefineName": "Introdu numele, descrierea și aspectul în Setări.",
   "labelDefineTrigger": "Definește declanșatorul",
-  "descriptionDefineTrigger": "Selectează o programare sau evenimente/foldere.",
+  "descriptionDefineTrigger": "Alege un program sau evenimente legate de fișiere sau rânduri.",
   "labelDefineChat": "Pregătește Conversația",
   "descriptionDefineChat": "Alege un Agent și scrie un mesaj.",
   "labelInformation": "Informații",
@@ -158,7 +157,6 @@
   "labelOldestFirst": "Cele mai vechi primele",
   "labelNoMatchingRuns": "Nu au fost găsite rezultate",
   "descriptionNoMatchingRuns": "Ajustați căutarea.",
-  "descriptionNoRuns": "Rezultatele apar aici după executarea automatizării.",
   "descriptionRuns": "Cele mai recente 50 de execuții. Datele și orele folosesc fusul orar al dispozitivului: {{timezone}}.",
   "labelStorageOptions": "Mai multe opțiuni",
   "labelScopeRecursive": "Include subdirectoare",
@@ -168,7 +166,7 @@
   "labelNoNextRun": "Nicio execuție viitoare",
   "labelAfterSave": "după salvare",
   "labelOnFileEvent": "La un eveniment de fișier",
-  "descriptionNextRun": "Folosește limba și fusul orar al dispozitivului pentru date și ore. Modificările ne-salvate vor afișa o previzualizare după salvare.",
+  "descriptionNextRun": "Orele sunt afișate în fusul orar al dispozitivului tău.",
   "errorName": "Introdu un nume cu 1 la 200 de caractere.",
   "errorDescription": "Descrierea nu trebuie să depășească 10.000 de caractere.",
   "errorAgent": "Selectează un agent pentru conversația nouă.",
@@ -182,5 +180,19 @@
   "errorTimezone": "Introdu un fus orar valid, de exemplu Europe/Vienna.",
   "errorWeekdays": "Selectați cel puțin o zi lucrătoare.",
   "errorOnce": "Introduceți o dată și o oră valide.",
-  "descriptionRunsConnecting": "Conectare la actualizări în timp real. Datele afișate se vor actualiza automat după conectare."
+  "descriptionRunsConnecting": "Se conectează la actualizările în timp real.",
+  "labelDatabaseTable": "Bază de date și tabel",
+  "labelChooseDatabaseTable": "Selectează un tabel",
+  "labelNoDatabaseTables": "Niciun tabel disponibil",
+  "labelDatabaseEvents": "Evenimente de rând",
+  "labelOnDatabaseEvent": "La un eveniment de rând",
+  "descriptionDatabaseEvents": "Conversația primește tipul evenimentului, data și ora și ID-urile bazei de date, tabelului, rândului și modificării. Agentul are nevoie de acces propriu pentru a citi valorile celulelor. Modificările din conversațiile pornite de evenimente de rând și importurile XRAG nu pornesc alte conversații.",
+  "errorDatabaseTable": "Selectează un tabel din baza de date.",
+  "errorDatabaseUnavailable": "Tabelul selectat nu mai este disponibil.",
+  "errorDatabaseEvents": "Selectează cel puțin un eveniment de rând.",
+  "rowEvents": {
+    "created": "Rând creat",
+    "updated": "Rând actualizat",
+    "deleted": "Rând șters"
+  }
 }

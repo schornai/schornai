@@ -233,6 +233,49 @@ it("authorizes a repository and streams an importable single archive without upl
   expect(state.sign).not.toHaveBeenCalled();
 });
 
+it("streams a database archive with the saved global ID and its attachment", async () => {
+  const selection = {
+    kind: "database",
+    id: "22222222-2222-4222-8222-222222222222",
+  } as const;
+  const resource = {
+    ...repository,
+    resourceType: selection.kind,
+    id: "films",
+    data: { name: "Films" },
+  };
+  const { url } = await exportXRAG(selection);
+  expect(url).toBe(`/api/xrag/download/resource/database/${selection.id}`);
+  const file = {
+    path: "attachments/notes.txt",
+    size: 5,
+    contentType: "text/plain",
+  };
+  state.resource.mockResolvedValue({
+    resource,
+    files: [{ ...file, content: Readable.from([Buffer.from("notes")]) }],
+  });
+  const response = await download(url);
+  expect(state.context).toHaveBeenCalledTimes(2);
+  expect(state.context).toHaveBeenLastCalledWith({ selection });
+  expect(state.resource).toHaveBeenCalledWith(
+    selection.kind,
+    selection.id,
+    expect.objectContaining({ signal: expect.any(AbortSignal) }),
+  );
+  expect(response.headers.get("content-disposition")).toContain(
+    "database-films.xrag.tar",
+  );
+  const archive = await inspectArchive(
+    Readable.fromWeb(response.body as import("node:stream/web").ReadableStream),
+  );
+  expect(archive.xrag).toEqual(resource);
+  expect(archive.resourceFiles).toEqual([file]);
+  state.context.mockRejectedValueOnce(new Error("NOT_AUTHORIZED"));
+  expect((await download(url)).status).toBe(404);
+  expect(state.resource).toHaveBeenCalledTimes(1);
+});
+
 it("propagates cancellation to an active large document download", async () => {
   let ended = false;
   let signal: AbortSignal | undefined;

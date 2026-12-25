@@ -26,8 +26,7 @@
       "tableColumnName": "Name",
       "tableColumnPermission": "Permission",
       "tableColumnDescription": "Description",
-      "infoEmpty": "No permissions",
-      "infoEmptyDescription": "No functions of the schorn.ai box are available.",
+      "infoEmpty": "No workspace permissions",
       "infoEmptyAdminDescription": "As an admin you can create the first workspace.",
       "infoEmptyAdminAction": "Create first workspace",
       "infoUser": "Can view organization content (chatbots, transcribers, documents, repositories, etc.), but cannot edit it.",
@@ -37,8 +36,6 @@
   },
   "page": {
     "title": "Profile",
-    "infoPersonalize": "Personalize",
-    "infoPersonalizeDescription": "You can upload your profile picture and customize your name here.",
     "cardFavoritesLabel": "Favorites",
     "cardFavoritesDescription": "Sort, remove and show favorites in the sidebar.",
     "cardPermissionsLabel": "Permissions",
@@ -48,7 +45,7 @@
   },
   "resetPasswordSuccess.page": {
     "title": "New password set",
-    "description": "Setting the new password was successful. You are now signed in with the new password.",
+    "description": "You are signed in with your new password.",
     "buttonBackToDashboard": "To the dashboard"
   },
   "connections": {
@@ -72,7 +69,7 @@
       "labelExpired": "Expired",
       "labelRevoke": "Revoke access",
       "labelRevokeNamed": "Revoke access for {{name}}",
-      "descriptionRevoke": "Revoke access for “{{name}}”? All access and refresh tokens for this authorization will become invalid. Requests already running may still finish. Reconnecting requires your authorization.",
+      "descriptionRevoke": "“{{name}}” will lose access under this authorization. Requests already running may still finish. Reconnecting requires your approval.",
       "labelCancel": "Cancel",
       "errorRevoke": "Access could not be revoked. Please try again.",
       "labelApplication": "Application",
@@ -96,10 +93,10 @@
     },
     "labelConnectTitle": "Your tools. Your permission.",
     "descriptionConnect": "Connect an AI application to schorn.ai and decide which access to allow.",
-    "descriptionPermissions": "Your existing permissions still apply. Authorizing an application does not expand your rights.",
-    "descriptionExpiry": "Authorization lasts for up to 30 days. Applications that support refresh tokens renew access automatically in the background.",
+    "descriptionPermissions": "Access is limited to your existing permissions.",
+    "descriptionExpiry": "Authorization lasts for up to 30 days. Some applications renew access automatically during this time.",
     "labelPlatformAccess": "Platform access",
-    "descriptionLevel": "Choose the highest access level to allow this application. Only levels within your current permissions are available.",
+    "descriptionLevel": "Choose the highest access level to allow this application.",
     "descriptionNoAccess": "Your account currently has no permission to access the platform."
   },
   "favorites": {
@@ -114,6 +111,7 @@
     "labelShowInSidebar": "Show in sidebar",
     "errorSave": "Could not save favorites. Please try again.",
     "types": {
+      "database": "Database",
       "agent": "Agent",
       "workspace": "Workspace",
       "transcriber": "Transcriber",

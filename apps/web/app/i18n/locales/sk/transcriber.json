@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Schopnosti",
       "tableColumnNameActions": "Akcie",
       "emptyTitle": "Žiadne prepisovače",
-      "emptyDescription": "Zatiaľ neboli vytvorené žiadne prepisovače.",
       "labelOtherTranscribers": "Ďalšie prepisovače",
       "labelFavorites": "Obľúbené",
       "labelNoGroup": "Bez zoskupenia",
@@ -89,37 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "Nový prepisovač",
-      "emptyDescription": "Nastavte správanie a vzhľad prepisovača.",
       "labelDefinePrompt": "Napíšte prompt",
-      "descriptionDefinePrompt": "Krátky prompt pomáha prepisovaču porozumieť menám, odborným výrazom a názvom produktov a zapísať ich správne podľa vašich očakávaní.",
-      "helpTitle": "Pomoc",
-      "helpPromptDescription": "Vďaka promptu potrebuje prepis menej následných opráv a pri dlhších alebo tematicky zameraných nahrávkach získate konzistentnejší výsledok."
+      "descriptionDefinePrompt": "Pokyn pomáha prepisovaču správne zapisovať mená a odborné výrazy."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Prompt",
-      "descriptionWhisperPrompt": "Prompt sa odovzdá modelu na prepis (Whisper), aby lepšie porozumel odborným výrazom."
+      "descriptionExternalPrompt": "Externý poskytovateľ dostane tento pokyn spolu so zvukom ako pomôcku pri rozpoznávaní alebo slovnú zásobu.",
+      "descriptionWhisperPrompt": "Zadajte mená a odborné výrazy v požadovanom pravopise."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Vzhľad",
-      "description": "Vyberte farbu a ikonu, ktoré prepisovač najlepšie vystihujú.",
       "labelIcon": "Ikona",
       "labelColor": "Farba"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Popis",
-      "description": "Vyberte vhodný názov prepisovača. Môžete uložiť aj krátky popis.",
       "labelName": "Názov",
-      "labelDescription": "Popis"
+      "labelDescription": "Popis (voliteľné)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Model",
-      "description": "Model na prepis, ktorý prepisovač používa.",
       "labelName": "Model",
       "labelSelectModel": "Vyberte model"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Pracovný priestor",
-      "description": "Vyberte pracovný priestor, v ktorom sa má prepisovač vytvoriť.",
       "labelName": "Pracovný priestor",
       "labelSelectWorkspace": "Vyberte pracovný priestor."
     },
@@ -145,7 +138,7 @@
       "labelDiscard": "Zahodiť nahrávku",
       "labelPreview": "Náhľad nahrávky",
       "descriptionSaved": "Nahrávka sa uložila. Prepis sa spustí automaticky.",
-      "errorUnsupported": "Nahrávanie zvuku vyžaduje podporovaný prehliadač a zabezpečené pripojenie (HTTPS alebo localhost).",
+      "errorUnsupported": "Nahrávanie zvuku vyžaduje podporovaný prehliadač a zabezpečené pripojenie (HTTPS).",
       "errorPermission": "Prístup k mikrofónu bol zamietnutý. Povoľte ho v prehliadači a skúste to znova.",
       "errorRecording": "Mikrofón nemohol zaznamenať zvuk. Skontrolujte zariadenie a skúste to znova.",
       "errorEmpty": "Nahrávka neobsahuje žiadny zvuk. Nahrajte ju znova.",
@@ -162,7 +155,7 @@
       "labelFast": "Rýchlo",
       "labelBalanced": "Vyvážene",
       "labelThorough": "Dôkladne",
-      "descriptionFast": "Jeden pokus na zvukový úsek, bez automatického opakovania.",
+      "descriptionFast": "Jeden pokus na každý úsek zvuku.",
       "descriptionBalanced": "Až 3 pokusy na zvukový úsek.",
       "descriptionThorough": "Až 6 pokusov na zvukový úsek.",
       "errorLevel": "Vyberte jednu z troch úrovní."
@@ -171,10 +164,9 @@
   "page": {
     "labelTitle": "Prepis",
     "emptyTitle": "Žiadne prepisovače",
-    "emptyDescription": "Zatiaľ neboli vytvorené žiadne prepisovače.",
     "labelNewTranscriber": "Nový prepisovač",
     "helpTitle": "Pomoc",
-    "helpSearchDescription": "Prepisovače môžete vyhľadávať. Vyhľadávanie zahŕňa okrem iného názov a popis prepisovača aj jeho model.",
-    "helpSortDescription": "Prepisovače možno zoradiť podľa názvu a rozdeliť do rôznych skupín. Možno ich zobraziť ako karty alebo v tabuľke."
+    "helpSearchDescription": "Hľadajte podľa názvu, popisu alebo ID modelu.",
+    "helpSortDescription": "V ponuke Možnosti môžete triediť podľa názvu, zoskupovať položky a prepínať medzi kartami a tabuľkou."
   }
 }

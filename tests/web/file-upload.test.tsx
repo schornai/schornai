@@ -90,6 +90,33 @@ describe("resumable file uploads", () => {
     ]);
     expect(afterUpload).toHaveBeenCalledOnce();
   });
+  it("keeps a failed finalization in the upload display and result after a successful transfer", async () => {
+    const onFileUploadError = vi.fn();
+    const hook = mount({
+      onFileUploadError,
+      afterUpload: ([first]: any[], { reportError }: any) =>
+        reportError(first, "busy"),
+    });
+    let pending!: Promise<unknown>;
+    act(() => {
+      pending = hook.result.current.queueFileUploadsByFiles([
+        file("busy.txt"),
+        file("ok.txt"),
+      ]);
+    });
+    await waitFor(() => expect(state.uploads).toHaveLength(1));
+    await act(async () => state.uploads[0].options.onSuccess());
+    await act(async () => state.uploads[1].options.onSuccess());
+    const expected = [
+      { path: "folder/busy.txt", state: "error", errorMessage: "busy" },
+      { path: "folder/ok.txt", state: "success" },
+    ];
+    await expect(pending).resolves.toMatchObject(expected);
+    expect(hook.result.current.uploads).toMatchObject(expected);
+    expect(onFileUploadError).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining(expected[0]),
+    );
+  });
   it("requires its provider and ignores missing file lists", () => {
     expect(() => renderHook(useFileUpload)).toThrow(/outside provider/);
     const hook = mount();

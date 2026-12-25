@@ -1,14 +1,18 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fireEvent, userEvent, within } from "storybook/test";
 import { StorageObjectActions } from "../../app/_components/StorageObjectActions";
+import { historyStorage } from "./storageHistoryFixtures";
 const meta = {
   title: "Web/StorageObjectActions",
   component: StorageObjectActions,
   args: {
     storageObject: { folder: true, name: "Reports", path: "Reports" },
-    storage: { type: "documentRepository", documentRepositoryId: "repository" },
+    storage: historyStorage,
     canWrite: true,
     children: (actions) => <div className="min-h-32 p-4">Reports{actions}</div>,
+  },
+  parameters: {
+    contextFixtures: { useStorageView: { storage: historyStorage } },
   },
 } satisfies Meta<typeof StorageObjectActions>;
 export default meta;
@@ -19,7 +23,7 @@ const open: Story["play"] = async ({ canvasElement }) => {
     clientY: 80,
   });
   await within(canvasElement.ownerDocument.body).findByRole("menuitem", {
-    name: /Ordner löschen|Delete folder/,
+    name: /In den Papierkorb|Move to trash/,
   });
 };
 export const Default: Story = { play: open };
@@ -29,7 +33,7 @@ export const ReadOnly: Story = {
     fireEvent.contextMenu(within(context.canvasElement).getByText("Reports"));
     expect(
       within(context.canvasElement.ownerDocument.body).queryByRole("menuitem", {
-        name: /Ordner löschen|Delete folder/,
+        name: /In den Papierkorb|Move to trash/,
       }),
     ).toBeNull();
   },
@@ -49,7 +53,7 @@ export const Delete: Story = {
     await open(context);
     const body = within(context.canvasElement.ownerDocument.body);
     await userEvent.click(
-      body.getByRole("menuitem", { name: /Ordner löschen|Delete folder/ }),
+      body.getByRole("menuitem", { name: /In den Papierkorb|Move to trash/ }),
     );
     await expect(await body.findByRole("alertdialog")).toHaveTextContent(
       "Reports",

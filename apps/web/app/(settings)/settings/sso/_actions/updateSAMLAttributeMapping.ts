@@ -1,8 +1,8 @@
 "use server";
-import { saveSSOAttributeMapping } from "@schornio/aibox-package-database/sso/saveSSOAttributeMapping";
-import { samlMappingSchema } from "@schornio/aibox-package-database/sso/_schemas";
 import { revalidatePath } from "next/cache";
+import { samlMappingSchema } from "@schornio/aibox-package-database/sso/_schemas";
 import { saveGetSupabaseServiceRoleConfig } from "@/lib/supabase/saveGetSupabaseServiceRoleConfig";
+import { saveSSOAttributeMapping } from "@schornio/aibox-realtime/documents/database/accessChanges";
 import { serverActionClient } from "@/lib/serverActionClient";
 export const updateSAMLAttributeMapping = serverActionClient
   .inputSchema(samlMappingSchema)

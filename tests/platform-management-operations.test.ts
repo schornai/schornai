@@ -6,6 +6,7 @@ import {
   platformPreviewRepository as repository,
 } from "../apps/web/.storybook/platform-tool-fixtures";
 const io = vi.hoisted(() => ({
+  notify: vi.fn(),
   getWorkspaces: vi.fn(),
   getAgents: vi.fn(),
   getAgentById: vi.fn(),
@@ -66,6 +67,12 @@ const io = vi.hoisted(() => ({
   publish: vi.fn(),
   removeArtifact: vi.fn(),
 }));
+vi.mock(
+  "@schornio/aibox-realtime/documents/database/notifyDatabaseChange",
+  () => ({
+    notifyDatabaseChange: io.notify,
+  }),
+);
 vi.mock("../packages/database/src/xrag/publishArtifact.ts", () => ({
   publishArtifact: io.publish,
 }));
@@ -295,6 +302,9 @@ beforeEach(() => {
   Object.values(io).forEach((f) => f.mockReset());
   io.getAgentById.mockResolvedValue(agent);
   io.getDocumentRepositoryById.mockResolvedValue(repository);
+  io.createDocumentRepository.mockResolvedValue({
+    documentRepositoryId: "created-repo",
+  });
   io.getTranscriberById.mockResolvedValue(transcriber);
   io.getUserById.mockResolvedValue({
     email: "alice@example.test",
@@ -313,7 +323,6 @@ describe("platform management operations", () => {
       { supabase },
       { id: agent.id },
     ],
-    ["platform_repositories_list", "getDocumentRepositories", [], { supabase }],
     ["platform_transcribers_list", "getTranscribers", [], { supabase }],
     ["platform_users_list", "getUsers", [], { supabaseServiceRole: service }],
     ["platform_connections_list", "listConnections", [], { supabase: service }],
@@ -357,6 +366,19 @@ describe("platform management operations", () => {
       expect(io[operation]).toHaveBeenCalledExactlyOnceWith(...args, options);
     },
   );
+  it("links repositories by their local ID and preserves their mount identifier and workspace", async () => {
+    io.getDocumentRepositories.mockResolvedValue([repository]);
+    const tool = createPlatformTools(context({ level: "user" })).find(
+      ({ name }) => name === "platform_repositories_list",
+    )!;
+    expect(tool.description).toContain("appUrl unchanged");
+    expect(await tool.execute({})).toEqual([
+      { ...repository, appUrl: "/app/documents/demo-repository/files" },
+    ]);
+    expect(io.getDocumentRepositories).toHaveBeenCalledExactlyOnceWith({
+      supabase,
+    });
+  });
   it("lists public model data and retains connection metadata only for administrative access", async () => {
     const local = {
       id: "local",
@@ -447,7 +469,11 @@ describe("platform management operations", () => {
       expect(io[update]).not.toHaveBeenCalled();
       expect(
         await execute(`platform_${kind}_update`, { [kind]: value }, restricted),
-      ).toEqual({ id: value.id });
+      ).toEqual(
+        kind === "repository"
+          ? { id: value.id, appUrl: "/app/documents/demo-repository/files" }
+          : { id: value.id },
+      );
       expect(io[update]).toHaveBeenCalledWith(
         value,
         kind === "agent"
@@ -460,14 +486,50 @@ describe("platform management operations", () => {
       expect(io[remove]).toHaveBeenCalledWith(value.id, { supabase });
     },
   );
+  it("validates HTML start files on repository creation and update", async () => {
+    const configured = {
+      ...repository,
+      htmlPreview: { autoOpen: true, startFiles: ["Home.HTML", "index.htm"] },
+    };
+    for (const [tool, write] of [
+      ["platform_repository_create", io.createDocumentRepository],
+      ["platform_repository_update", io.updateDocumentRepository],
+    ] as const) {
+      for (const startFiles of [
+        [],
+        [""],
+        [".html"],
+        ["index.html", "index.html"],
+        ["index.js"],
+        ["../index.htm"],
+        ["a\\b.html"],
+        ["a／b.html"],
+        ["a%2fb.html"],
+      ]) {
+        await expect(
+          execute(tool, {
+            repository: {
+              ...repository,
+              htmlPreview: { autoOpen: true, startFiles },
+            },
+          }),
+        ).rejects.toThrow();
+      }
+      expect(write).not.toHaveBeenCalled();
+      await execute(tool, { repository: configured });
+      expect(write).toHaveBeenCalledWith(configured, { supabase });
+    }
+  });
   it("creates resources only in administered workspaces", async () => {
     const c = context({
       claims: [{ organization_id: workspaceId, role: "workspace-admin" }],
     });
-    io.createDocumentRepository.mockResolvedValue({ id: repository.id });
     expect(
       await execute("platform_repository_create", { repository }, c),
-    ).toEqual({ id: repository.id });
+    ).toEqual({
+      documentRepositoryId: "created-repo",
+      appUrl: "/app/documents/created-repo/files",
+    });
     expect(io.createDocumentRepository).toHaveBeenCalledWith(repository, {
       supabase,
     });
@@ -484,6 +546,24 @@ describe("platform management operations", () => {
         c,
       ),
     ).rejects.toThrow("NOT_AUTHORIZED");
+  });
+  it("waits for a committed membership change before notifying active database sessions", async () => {
+    const pending = Promise.withResolvers<void>();
+    io.updateUserPermission.mockReturnValueOnce(pending.promise);
+    const input = { workspaceId, userId, role: "none" };
+    const update = execute("platform_user_permission_update", input);
+    await vi.waitFor(() =>
+      expect(io.updateUserPermission).toHaveBeenCalledOnce(),
+    );
+    expect(io.notify).not.toHaveBeenCalled();
+    pending.resolve();
+    await update;
+    expect(io.notify).toHaveBeenCalledExactlyOnceWith();
+    io.updateUserPermission.mockRejectedValueOnce(new Error("rejected"));
+    await expect(
+      execute("platform_user_permission_update", input),
+    ).rejects.toThrow("rejected");
+    expect(io.notify).toHaveBeenCalledOnce();
   });
   it("updates workspace descriptions/documentation and administrator membership settings", async () => {
     const options = { supabaseServiceRole: service };
@@ -559,6 +639,9 @@ describe("platform management operations", () => {
       { firstName: "Ada", lastName: "Lovelace" },
       options,
     );
+    // Both workspace description writes, the role, auto-join, SSO and admin.
+    // New workspaces and profile names do not affect existing sessions.
+    expect(io.notify).toHaveBeenCalledTimes(6);
   });
   it("validates external model credentials and preserves empty update credentials for the database operation", async () => {
     const input = {
@@ -654,6 +737,7 @@ describe("platform management operations", () => {
     expect(io.deleteSSOProvider).toHaveBeenCalledWith(options);
     await execute("platform_sso_mapping_update", {});
     expect(io.saveSSOAttributeMapping).toHaveBeenCalledWith({}, options);
+    expect(io.notify).toHaveBeenCalledTimes(2);
     await expect(
       execute("platform_sso_get", {}, context({ getSsoConfig: undefined })),
     ).rejects.toThrow("SSO_NOT_CONFIGURED");
@@ -764,6 +848,36 @@ describe("platform management operations", () => {
       { id: "agents", preferences: { view: "table" } },
       c,
     );
+    const tableViewId = `/app/databases/${userId}/${userId}`;
+    const ratingId = crypto.randomUUID();
+    const genreId = crypto.randomUUID();
+    const columns = [
+      { id: ratingId, hidden: false },
+      { id: genreId, hidden: true },
+      { id: "date", hidden: false, separateTime: true },
+    ];
+    const filters = [
+      { columnId: ratingId, operator: "gte", value: 4.5 },
+      { columnId: genreId, operator: "equals", value: "Drama", open: 1 },
+      {
+        columnId: genreId,
+        operator: "equals",
+        value: "Comedy",
+        join: "or",
+        close: 1,
+      },
+    ];
+    await execute(
+      "platform_view_preferences_update",
+      { id: tableViewId, preferences: { columns, filters } },
+      c,
+    );
+    expect(io.setUserConfig).toHaveBeenCalledWith(
+      userId,
+      `groupSortView-${tableViewId}`,
+      { columns, filters },
+      { supabase },
+    );
     await execute(
       "platform_personal_mcp_disconnect",
       { serverUrl: "https://mcp.test" },
@@ -860,5 +974,6 @@ describe("platform management operations", () => {
         }),
       ).rejects.toThrow("EMAIL_ACCOUNT_REQUIRED");
     }
+    expect(io.notify.mock.calls).toEqual([[], []]);
   });
 });

@@ -140,6 +140,38 @@ export const webAccessConfigSchema = z
     }),
   );
 
+const databaseMountsSchema = z
+  .array(
+    // Misspelled table restrictions must never become whole-database grants.
+    z.strictObject({
+      databaseId: z.uuid(),
+      id: z.uuid(),
+      permission: z.enum(["read-only", "confirm-write", "write"]),
+      tableId: z.optional(z.uuid()),
+    }),
+  )
+  .check(
+    z.refine((mounts) => {
+      const byDatabase = new Map<string, Set<string | undefined>>();
+      const ids = new Set<string>();
+      for (const { id, databaseId, tableId } of mounts) {
+        const tables = byDatabase.get(databaseId) ?? new Set();
+        // A whole-database grant must never shadow a narrower table grant.
+        if (
+          ids.has(id) ||
+          tables.has(undefined) ||
+          tables.has(tableId) ||
+          (!tableId && tables.size)
+        )
+          return false;
+        ids.add(id);
+        tables.add(tableId);
+        byDatabase.set(databaseId, tables);
+      }
+      return true;
+    }, "Database connections must not overlap."),
+  );
+
 export const agentConfigSchema = z.object({
   additionalFunctions: z.object({
     batch: z._default(z.boolean(), true),
@@ -160,6 +192,7 @@ export const agentConfigSchema = z.object({
   recommendedMessages: z.array(recommendedMessageSchema),
   roles: z.array(
     z.object({
+      databaseMounts: z.optional(databaseMountsSchema),
       documentRepositoryMounts: z.array(
         z.object({
           documentRepositoryIdentifier: z.string(),

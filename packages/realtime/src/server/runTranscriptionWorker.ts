@@ -1,3 +1,7 @@
+import {
+  captureVersion,
+  publishChange,
+} from "@schornio/aibox-database/storage/_utils/repositoryHistory";
 import type { SupabaseClient } from "@schornio/aibox-database/_shared/_types";
 import { withStorageFileLock } from "@schornio/aibox-database/storage/withStorageFileLock";
 /* eslint-disable no-console */
@@ -78,6 +82,12 @@ export async function runTranscriptionWorker({
             abortSignal,
             serverToken,
             storage: claimedTask.parameters.storage,
+            history: {
+              supabase,
+              createServiceClient: () => supabaseServiceRole,
+              userId: claimedTask.parameters.userId,
+              agentId: claimedTask.parameters.agentId,
+            },
             supabaseStorage: supabase.storage,
             websocketProvider,
           });
@@ -150,11 +160,16 @@ export async function runTranscriptionWorker({
               });
               return;
             }
+            const replacing =
+              target.readableContent === "transcript" &&
+              storageSession.storage.type === "documentRepository";
+            if (replacing) await captureVersion(storageSession, target.path);
             await createDocumentTranscription(
               target,
               transcription,
               storageSession,
             );
+            if (replacing) await publishChange(storageSession, target.path);
             if (storageSession.storage.type === "documentRepository") {
               const repository = await getDocumentRepositoryById(
                 storageSession.storage.documentRepositoryId,

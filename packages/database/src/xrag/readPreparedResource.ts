@@ -23,7 +23,11 @@ export async function readPreparedResource(
   directory: string,
   options: XRAGOptions,
 ): Promise<ImportDocumentFile[]> {
-  if (archive.files) return archive.files;
+  if (archive.files) {
+    // Inventories prepared before an upgrade may predate current path rules.
+    validateRepositoryFiles(archive.files);
+    return archive.files;
+  }
   if (!archive.source) throw new Error("XRAG_TRANSFER_UNAVAILABLE");
   const signed = await options.supabaseServiceRole.storage
     .from(archive.source.bucket)

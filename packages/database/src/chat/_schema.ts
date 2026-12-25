@@ -18,7 +18,7 @@ import type {
 import { validateUIMessages } from "ai";
 import { z } from "zod/v4";
 
-export const chatRoleDataSchema = z.union([
+const chatRoleDataSchema = z.union([
   z.object({
     currentTry: z.number(),
     state: z.literal("pending"),
@@ -66,7 +66,7 @@ export async function validateChatMessages(messages: unknown) {
       },
       { [key in keyof typeof dataSchemas]: z.infer<(typeof dataSchemas)[key]> },
       {
-        [name: `platform_${string}`]: {
+        [name: `platform_${string}` | `database-${string}`]: {
           input: Record<string, unknown>;
           output: unknown;
         };

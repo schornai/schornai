@@ -1,7 +1,7 @@
 "use server";
 
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/createSupabaseServiceRoleClient";
-import { redeemPasswordResetKey } from "@schornio/aibox-package-database/user/redeemPasswordResetKey";
+import { redeemPasswordResetKey } from "@schornio/aibox-realtime/documents/database/accessChanges";
 import { serverActionClient } from "@/lib/serverActionClient";
 import { z } from "zod";
 

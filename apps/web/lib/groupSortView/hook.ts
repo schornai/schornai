@@ -78,6 +78,7 @@ export function useGroupSortView<
     searchParamNameGroup?: string;
     searchParamNameSort?: string;
     searchParamNameView?: string;
+    tablePreferences?: Pick<NonNullable<Preferences>, "columns" | "filters">;
   },
 ) {
   const searchParamNameGroup = config?.searchParamNameGroup ?? "group";
@@ -212,7 +213,7 @@ export function useGroupSortView<
   const savePreferences = () => {
     savePreferencesExecute({
       id,
-      preferences,
+      preferences: { ...preferences, ...config?.tablePreferences },
     });
   };
 

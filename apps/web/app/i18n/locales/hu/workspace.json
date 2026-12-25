@@ -2,9 +2,8 @@
   "_components": {
     "WorkspaceEditorDescription": {
       "legend": "Leírás",
-      "description": "Válasszon megfelelő nevet a munkaterületnek. Emellett rövid leírást is menthet.",
       "labelName": "Név",
-      "labelDescription": "Leírás",
+      "labelDescription": "Leírás (nem kötelező)",
       "buttonSave": "Mentés",
       "buttonReset": "Visszaállítás"
     },
@@ -30,15 +29,15 @@
     },
     "WorkspaceEditorAutoJoin": {
       "legend": "Automatikus felhasználó",
-      "description": "Az „Automatikus felhasználó” engedélyezésekor mindenki, aki be tud jelentkezni a boxba, automatikusan felhasználói jogosultságot kap ebben a szervezetben.",
+      "description": "Ha engedélyezi, mindenki, aki be tud jelentkezni erre a boxba, felhasználói szerepkört kap ezen a munkaterületen.",
       "labelActive": "Automatikus felhasználó engedélyezve",
       "labelInactive": "Automatikus felhasználó letiltva"
     },
     "WorkspaceCreator": {
       "labelTitle": "Új munkaterület",
-      "descriptionWorkspace": "Válasszon nevet, és opcionálisan adjon meg leírást. További beállításokat a munkaterület létrehozása után adhat meg.",
+      "descriptionWorkspace": "A munkaterület létrehozása után további beállításokat is megadhat.",
       "labelName": "Név",
-      "labelDescription": "Leírás",
+      "labelDescription": "Leírás (nem kötelező)",
       "labelCreate": "Munkaterület létrehozása",
       "labelCancel": "Mégse",
       "errorCreate": "A munkaterületet nem sikerült létrehozni. Próbálja újra."
@@ -91,7 +90,7 @@
   "page": {
     "labelYourRole": "Az Ön szerepe",
     "labelEmpty": "Még nincs tartalom",
-    "descriptionEmpty": "Ebben a munkaterületben még nincsenek elérhető ügynökök, dokumentumtárak vagy átírók.",
+    "descriptionEmpty": "Ezen a munkaterületen még nem érhetők el ügynökök, dokumentumtárak, adatbázisok vagy átírók.",
     "labelTitle": "Munkaterületek"
   }
 }

@@ -3,7 +3,7 @@
     "Actions": {
       "copyFeedbackToClipboard": "Cóipeáil téacs an aiseolais chuig an ngearrthaisce",
       "feedbackText": "Téacs an aiseolais",
-      "feedbackTextRecommendation": "Go raibh maith agat, seol an téacs seo chugainn ag ",
+      "feedbackTextRecommendation": "Seol an téacs seo chuig ",
       "sendFeedback": "Seol aiseolas trí ríomhphost",
       "showFeedbackText": "Taispeáin téacs an aiseolais",
       "thankYou": "Go raibh maith agat as am a ghlacadh chun aiseolas a thabhairt"
@@ -15,8 +15,8 @@
       "actionDeleteAllShort": "Scrios teachtaireachtaí earráide",
       "actionDeselectAll": "Díroghnaigh gach teachtaireacht earráide",
       "actionSelectAll": "Roghnaigh gach teachtaireacht earráide",
-      "explainer": "Tá teachtaireachtaí earráide mar chuid den aiseolas freisin. Réitíonn an córas roinnt fadhbanna go huathoibríoch agus leanann d’oibríochtaí ar aghaidh gan bhriseadh. Mar sin féin, is mór an chabhair dúinn eolas a fháil faoi na hearráidí seo ionas gur féidir linn iad a réiteach.",
-      "explainerSecrecy": "Cinntigh nach bhfuil sonraí rúnda agus/nó pearsanta sna teachtaireachtaí earráide. Tá an córas deartha i bprionsabal chun a chinntiú nach mbíonn sonraí den sórt sin i dteachtaireachtaí earráide. Baineann teachtaireachtaí earráide le cúinsí gan choinne, áfach. Mar sin, déan athbhreithniú pearsanta ar an aiseolas ar mhaithe le slándáil.",
+      "explainer": "Tá na teachtaireachtaí earráide roghnaithe san aiseolas agat.",
+      "explainerSecrecy": "Seiceáil na teachtaireachtaí earráide roimh sheoladh. Díroghnaigh aon cheann ina bhfuil sonraí rúnda nó pearsanta.",
       "explainerSecrecyHeading": "Gan sonraí rúnda",
       "heading": "Earráidí",
       "tableColumnPartOfFeedback": "Mar chuid den aiseolas",

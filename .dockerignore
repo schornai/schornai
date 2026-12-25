@@ -24,7 +24,6 @@ supabase
 !packages/database
 !packages/eslint-config
 !packages/ui
-!packages/markdown-changelog
 !packages/realtime
 !packages/utils
 !packages/xrag/package.json

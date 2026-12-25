@@ -1,0 +1,1 @@
+export const saveDatabase = async () => ({});

@@ -9,7 +9,6 @@ import {
   Field,
   FieldSet,
   FieldLegend,
-  FieldDescription,
   FieldGroup,
   FieldLabel,
 } from "@schornio/aibox-package-ui/components/field";
@@ -45,7 +44,6 @@ export function AutomationEditorAppearance({
     <ContainerMain>
       <FieldSet disabled={disabled}>
         <FieldLegend>{t("labelAppearance")}</FieldLegend>
-        <FieldDescription>{t("descriptionAppearance")}</FieldDescription>
         <FieldGroup>
           <FieldLabel>
             {t("labelIcon")}{" "}

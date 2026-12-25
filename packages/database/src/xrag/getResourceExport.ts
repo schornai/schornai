@@ -1,4 +1,7 @@
 import { isExternalAIModel } from "../aiModel/_types.ts";
+import { getDatabases } from "../database/getDatabases.ts";
+import { getDatabaseTableOrigins } from "./getDatabaseTableOrigins.ts";
+import { getDatabaseExport } from "./getDatabaseExport.ts";
 import { getAgents } from "../agent/getAgents.ts";
 import { getAIModels } from "../aiModel/getAIModels.ts";
 import type { XRAGResource } from "xrag/schema";
@@ -10,6 +13,7 @@ import { getDocumentRepositories } from "../documentRepositories/getDocumentRepo
 import { getRepositoryExportFiles } from "./getRepositoryExportFiles.ts";
 import { getResourceIdentity } from "./getResourceIdentity.ts";
 import {
+  databaseReferences,
   parseResourceData,
   resourceDependencies,
   serializeResource,
@@ -27,6 +31,8 @@ export async function getResourceExport(
     supabase,
     authenticated,
   });
+  if (kind === "database")
+    return getDatabaseExport(object.id, object.workspaceId, options);
   const parsed = parseResourceData(kind, object);
   const dependencies = resourceDependencies(parsed);
   const repositories = dependencies.some(
@@ -47,6 +53,31 @@ export async function getResourceExport(
     : [];
   const references: XRAGResource["references"] = [];
   for (const reference of dependencies) {
+    if (reference.kind === "database") {
+      const [database] = await getDatabases(options, [reference.identifier]);
+      if (!database) throw new Error("XRAG_REFERENCE_UNAVAILABLE");
+      const mounts = databaseReferences(parsed).filter(
+        (ref) => ref.databaseId === database.id && ref.tableId,
+      );
+      if (mounts.length) {
+        const tables = await getDatabaseTableOrigins(database.id, options);
+        for (const mount of mounts) {
+          const table = tables.find((table) => table.id === mount.tableId);
+          if (!table) throw new Error("XRAG_REFERENCE_UNAVAILABLE");
+          mount.tableId = table.originId;
+        }
+      }
+      references.push({
+        ...reference,
+        id: await getResourceIdentity(
+          "database",
+          database.id,
+          database.workspaceId,
+          { supabase: supabaseServiceRole, name: database.name },
+        ),
+      });
+      continue;
+    }
     if (reference.kind === "model") {
       const model = externalModels.find(
         (model) => model.identifier === reference.identifier,
@@ -122,7 +153,7 @@ export async function getResourceExport(
     { supabase: supabaseServiceRole, name: object.name },
   );
   return {
-    resource: serializeResource(kind, object, origin, references),
+    resource: serializeResource(kind, parsed.data, origin, references),
     workspaceId: object.workspaceId,
     files:
       kind === "documentRepository"

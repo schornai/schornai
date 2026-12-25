@@ -1,3 +1,8 @@
+import {
+  updateUserPermission,
+  updateWorkspaceDescription,
+  updateWorkspaceDocumentation,
+} from "../documents/database/accessChanges.ts";
 import { isExternalAIModel } from "@schornio/aibox-database/aiModel/_types";
 import { addXRAGTools } from "./xragTools.ts";
 import {
@@ -25,6 +30,8 @@ import {
   agentSchema,
   createAgentInputSchema,
 } from "@schornio/aibox-database/agent/_schemas";
+import { addDatabaseTools } from "./databaseTools.ts";
+import { documentAppPath } from "@schornio/aibox-package-utils/appPaths";
 import { getDocumentRepositories } from "@schornio/aibox-database/documentRepositories/getDocumentRepositories";
 import { getDocumentRepositoryById } from "@schornio/aibox-database/documentRepositories/getDocumentRepositoryById";
 import { createDocumentRepository } from "@schornio/aibox-database/documentRepositories/createDocumentRepository";
@@ -39,15 +46,17 @@ import { deleteTranscriber } from "@schornio/aibox-database/transcriber/deleteTr
 import { transcriberSchema } from "@schornio/aibox-database/transcriber/_schemas";
 import { getAIModels } from "@schornio/aibox-database/aiModel/getAIModels";
 import { createWorkspace } from "@schornio/aibox-database/workspace/createWorkspace";
-import { updateWorkspaceDescription } from "@schornio/aibox-database/workspace/updateWorkspaceDescription";
-import { updateWorkspaceDocumentation } from "@schornio/aibox-database/workspace/updateWorkspaceDocumentation";
 import { getUsers } from "@schornio/aibox-database/user/getUsers";
-import { updateUserPermission } from "@schornio/aibox-database/user/updateUserPermission";
+import { requireDatabaseMounts } from "@schornio/aibox-database/agent/requireDatabaseMounts";
 import { addStorageTools } from "./storageTools.ts";
 
-export function createPlatformTools(context: PlatformContext) {
-  const registry = platformRegistry(context);
+export function createPlatformTools(
+  context: PlatformContext,
+  selectedTool?: string,
+) {
+  const registry = platformRegistry(context, selectedTool);
   addAutomationTools(context, registry);
+  if (!context.hasDatabaseMounts) addDatabaseTools(context, registry);
   addXRAGTools(context, registry);
   const { add, workspace } = registry;
   const { supabase, supabaseServiceRole } = context;
@@ -79,11 +88,15 @@ export function createPlatformTools(context: PlatformContext) {
   );
   add(
     "platform_repositories_list",
-    "List accessible document repositories and their workspace IDs.",
+    "List accessible document repositories, workspace IDs and HTML preview settings. Use each repository's root-relative appUrl unchanged when linking to it. Use id for file tools and identifier for agent mounts. If htmlPreview is absent, folders do not open a preview automatically.",
     "user",
     true,
     empty,
-    () => getDocumentRepositories({ supabase }),
+    async () =>
+      (await getDocumentRepositories({ supabase })).map((repository) => ({
+        ...repository,
+        appUrl: documentAppPath(repository.id),
+      })),
   );
   add(
     "platform_transcribers_list",
@@ -126,7 +139,7 @@ export function createPlatformTools(context: PlatformContext) {
 
   add(
     "platform_agent_create",
-    "Create an agent with an optional workspace-unique globalId (defaults to its title), optionally cloning retained MCP credentials with copyFromAgentId. Keep source role/MCP IDs and URLs unchanged for credential copying; null header values retain secrets server-side. Requires workspace administrator access to both source and target.",
+    "Create an agent with an optional workspace-unique globalId (defaults to its title), optionally cloning retained MCP credentials with copyFromAgentId. Keep source role/MCP IDs and URLs unchanged for credential copying; null header values retain secrets server-side. Requires workspace administrator access to both source and target. For a role's databaseMounts omit tableId to include future tables, or specify individual tables with non-overlapping grants. Connections replace that role's platform database tools.",
     "workspace",
     false,
     createAgentInputSchema,
@@ -138,12 +151,13 @@ export function createPlatformTools(context: PlatformContext) {
         workspace("workspace", source.workspaceId);
         copyFrom = { agentId: source.id, workspaceId: source.workspaceId };
       }
+      await requireDatabaseMounts(agent, { supabase });
       return createAgent(agent, { supabaseServiceRole, copyFrom, globalId });
     },
   );
   add(
     "platform_agent_update",
-    "Update an agent. Both saved and target workspaces require administrator access. Null MCP header values preserve credentials.",
+    "Update an agent. Both saved and target workspaces require administrator access. Null MCP header values preserve credentials. A role's non-overlapping databaseMounts replace its platform database tools. Omit tableId to include all current and future tables.",
     "workspace",
     false,
     z.object({ agent: agentSchema }),
@@ -151,6 +165,7 @@ export function createPlatformTools(context: PlatformContext) {
       const saved = await getAgentById(agent.id, { supabase });
       workspace("workspace", saved.workspaceId);
       workspace("workspace", agent.workspaceId);
+      await requireDatabaseMounts(agent, { supabase });
       await updateAgent(agent, {
         supabaseServiceRole,
         expectedWorkspaceId: saved.workspaceId,
@@ -175,18 +190,25 @@ export function createPlatformTools(context: PlatformContext) {
   );
   add(
     "platform_repository_create",
-    "Create a document repository in an administered workspace.",
+    "Create a document repository in an administered workspace. Use the returned documentRepositoryId for file tools and the returned appUrl unchanged for links. Optional htmlPreview.autoOpen shows the first matching file in each folder. Supply startFiles in priority order as distinct, case-sensitive .html or .htm filenames without paths.",
     "workspace",
     false,
     z.object({ repository: documentRepositorySchema }),
     async ({ repository }) => {
       workspace("workspace", repository.workspaceId);
-      return createDocumentRepository(repository, { supabase });
+      const { documentRepositoryId } = await createDocumentRepository(
+        repository,
+        { supabase },
+      );
+      return {
+        appUrl: documentAppPath(documentRepositoryId),
+        documentRepositoryId,
+      };
     },
   );
   add(
     "platform_repository_update",
-    "Update a document repository; authorize both source and target workspace.",
+    "Replace a document repository configuration in authorized source and target workspaces. Use the returned appUrl unchanged for links. Preserve htmlPreview unless changing it. autoOpen shows the first match in startFiles, an ordered list of distinct, case-sensitive .html or .htm filenames without paths.",
     "workspace",
     false,
     z.object({ repository: documentRepositorySchema }),
@@ -198,7 +220,7 @@ export function createPlatformTools(context: PlatformContext) {
       );
       workspace("workspace", repository.workspaceId);
       await updateDocumentRepository(repository, { supabase });
-      return { id: repository.id };
+      return { appUrl: documentAppPath(repository.id), id: repository.id };
     },
   );
   add(

@@ -32,7 +32,7 @@ function StorageFolderActions({
   busy,
   children,
 }: Props) {
-  const { basePathStorage } = useStorageView();
+  const { basePathStorage, storage } = useStorageView();
   const { t } = useT("common", {
     keyPrefix: "_components.StorageObjectActions",
   });
@@ -67,7 +67,11 @@ function StorageFolderActions({
               onClick={() => setRemoveOpen(true)}
             >
               <X />
-              {t("labelDelete")}
+              {t(
+                storage.type === "documentRepository"
+                  ? "labelTrash"
+                  : "labelDelete",
+              )}
             </DropdownMenuItem>
           </DropdownMenuGroup>
         }

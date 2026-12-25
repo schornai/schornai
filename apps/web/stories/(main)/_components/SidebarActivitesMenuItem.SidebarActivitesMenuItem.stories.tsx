@@ -1,3 +1,5 @@
+import { mocked } from "storybook/test";
+import { useActivityTypeInfos } from "../../../app/(main)/_components/ActivityContextProvider";
 import { openMenu } from "../../../.storybook/interaction-helpers";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { SidebarActivitesMenuItem } from "../../../app/(main)/_components/SidebarActivitesMenuItem";
@@ -165,4 +167,17 @@ export const Empty: Story = { parameters: { scenario: "empty" } };
 export const Pending: Story = { parameters: { scenario: "pending" } };
 export const Error: Story = { parameters: { scenario: "error" } };
 export const Success: Story = { parameters: { scenario: "success" } };
-export const MenuOpened: Story = { play: openMenu };
+export const MenuOpened: Story = {
+  render: (args) => {
+    mocked(useActivityTypeInfos).mockReturnValue(
+      new Map([
+        [
+          meta.args.activity.content.chatbotId,
+          { name: "Filmchronist", color: undefined, icon: undefined },
+        ],
+      ]),
+    );
+    return <SidebarActivitesMenuItem {...args} />;
+  },
+  play: openMenu,
+};

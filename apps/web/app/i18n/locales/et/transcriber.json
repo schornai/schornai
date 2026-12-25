@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Võimalused",
       "tableColumnNameActions": "Toimingud",
       "emptyTitle": "Transkribeerijaid pole",
-      "emptyDescription": "Ühtegi transkribeerijat pole veel loodud.",
       "labelOtherTranscribers": "Teised transkribeerijad",
       "labelFavorites": "Lemmikud",
       "labelNoGroup": "Rühmitamata",
@@ -89,37 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "Uus transkribeerija",
-      "emptyDescription": "Määra transkribeerija käitumine ja välimus.",
       "labelDefinePrompt": "Kirjuta viip",
-      "descriptionDefinePrompt": "Lühike viip aitab transkribeerijal mõista ja õigesti kirjutada nimesid, erialatermineid ning tootenimesid nii, nagu eeldad.",
-      "helpTitle": "Abi",
-      "helpPromptDescription": "Viiba abil vajab transkriptsioon hiljem vähem parandusi ning pikemate või kindla teemaga salvestiste tulemus on ühtlasem."
+      "descriptionDefinePrompt": "Viip aitab transkribeerijal nimesid ja erialatermineid õigesti kirjutada."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Viip",
-      "descriptionWhisperPrompt": "Viip edastatakse transkribeerimismudelile (Whisper), et aidata sellel mõista valdkonnaspetsiifilisi termineid."
+      "descriptionExternalPrompt": "Väline teenusepakkuja saab selle viiba koos heliga tuvastusvihjete või sõnastikuna.",
+      "descriptionWhisperPrompt": "Sisesta nimed ja erialaterminid soovitud kirjapildis."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Välimus",
-      "description": "Vali värv ja ikoon, mis transkribeerijat kõige paremini iseloomustavad.",
       "labelIcon": "Ikoon",
       "labelColor": "Värv"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Kirjeldus",
-      "description": "Vali transkribeerijale sobiv nimi. Lisaks saad salvestada lühikese kirjelduse.",
       "labelName": "Nimi",
-      "labelDescription": "Kirjeldus"
+      "labelDescription": "Kirjeldus (valikuline)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Mudel",
-      "description": "Transkribeerija kasutatav transkribeerimismudel.",
       "labelName": "Mudel",
       "labelSelectModel": "Vali mudel"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Tööruum",
-      "description": "Vali tööruum, kuhu transkribeerija luua.",
       "labelName": "Tööruum",
       "labelSelectWorkspace": "Vali tööruum."
     },
@@ -145,7 +138,7 @@
       "labelDiscard": "Loobu salvestisest",
       "labelPreview": "Salvestise eelvaade",
       "descriptionSaved": "Salvestis salvestati. Transkribeerimine algab automaatselt.",
-      "errorUnsupported": "Heli salvestamine nõuab toetatud brauserit ja turvalist ühendust (HTTPS või localhost).",
+      "errorUnsupported": "Heli salvestamiseks on vaja toetatud brauserit ja turvalist ühendust (HTTPS).",
       "errorPermission": "Juurdepääs mikrofonile keelati. Luba brauseris juurdepääs mikrofonile ja proovi uuesti.",
       "errorRecording": "Mikrofon ei saanud heli salvestada. Kontrolli oma seadet ja proovi uuesti.",
       "errorEmpty": "Salvestis ei sisalda heli. Salvesta uuesti.",
@@ -162,7 +155,7 @@
       "labelFast": "Kiire",
       "labelBalanced": "Tasakaalus",
       "labelThorough": "Põhjalik",
-      "descriptionFast": "Üks katse helilõigu kohta, ilma automaatse korduseta.",
+      "descriptionFast": "Üks katse helilõigu kohta.",
       "descriptionBalanced": "Kuni 3 katset helilõigu kohta.",
       "descriptionThorough": "Kuni 6 katset helilõigu kohta.",
       "errorLevel": "Vali üks kolmest tasemest."
@@ -171,10 +164,9 @@
   "page": {
     "labelTitle": "Transkriptsioon",
     "emptyTitle": "Transkribeerijaid pole",
-    "emptyDescription": "Ühtegi transkribeerijat pole veel loodud.",
     "labelNewTranscriber": "Uus transkribeerija",
     "helpTitle": "Abi",
-    "helpSearchDescription": "Saad transkribeerijaid otsida. Otsing hõlmab muu hulgas transkribeerija nime, kirjeldust ja mudelit.",
-    "helpSortDescription": "Transkribeerijaid saab sortida nime järgi ja jagada erinevatesse rühmadesse. Neid saab kuvada kaartidena või tabelina."
+    "helpSearchDescription": "Otsi nime, kirjelduse või mudeli ID järgi.",
+    "helpSortDescription": "Menüüs „Valikud“ saad nime järgi sortida, kirjeid rühmitada ning kaardi- ja tabelivaate vahel vahetada."
   }
 }

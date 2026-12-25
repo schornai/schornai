@@ -2,7 +2,6 @@
 
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -50,7 +49,6 @@ export function TranscriberEditorSettingsModel() {
     <ContainerMain id="model" className="scroll-mt-32">
       <FieldSet>
         <FieldLegend>{t("labelTitle")}</FieldLegend>
-        <FieldDescription>{t("description")}</FieldDescription>
         <FieldGroup>
           <Field data-invalid={Boolean(validationErrors?.modelIdentifier)}>
             <FieldLabel>

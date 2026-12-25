@@ -1,6 +1,7 @@
 import { userEvent, within, expect, waitFor } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { XRAGTransfer } from "../../../../../app/(main)/app/xrag/_components/XRAGTransfer";
+import { database } from "../../databases/fixtures";
 import { externalModelPreview, modelPreview } from "./externalModels.fixture";
 const meta = {
   title: "Web/(main)/app/xrag/XRAGTransfer",
@@ -52,6 +53,42 @@ export const PlatformOnly: Story = {
     await expect(
       canvas.queryByRole("combobox", { name: "Arbeitsplatz" }),
     ).not.toBeInTheDocument();
+  },
+};
+export const DatabaseReplacement: Story = {
+  parameters: {
+    serviceFixtures: {
+      actionResult: {
+        ...externalModelPreview,
+        source: {
+          path: "user/archive/films.xrag.tar",
+          name: "Kinoclub.xrag.tar",
+        },
+        externalModels: [],
+        entries: [
+          {
+            ...externalModelPreview.entries[0],
+            ...database,
+            kind: "database",
+            id: "kinoclub/filmtagebuch",
+            revision: "a".repeat(32),
+          },
+        ],
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole("button", { name: "Filmtagebuch auswählen" });
+    await userEvent.click(canvas.getByRole("button", { name: "Importieren" }));
+    const checkbox = await canvas.findByRole("checkbox", {
+      name: /Datenbank „Filmtagebuch“.*vollständig ersetzen/,
+    });
+    await expect(checkbox).toHaveAccessibleDescription(/Änderungsverlauf/);
+    await expect(checkbox).not.toBeChecked();
+    await expect(
+      canvas.getByRole("button", { name: "Importieren" }),
+    ).toBeDisabled();
   },
 };
 export const ExternalModelSelection: Story = {

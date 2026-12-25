@@ -10,8 +10,11 @@ import {
   requireXRAGArchiveAccess,
   requireImportAccess,
 } from "./requireImportAccess.ts";
+import { getWorkerClaims } from "../auth/getWorkerClaims.ts";
 import { getXRAGClaims } from "./authentication.ts";
+import { requirePlatformAccess } from "../mcp/platformAccess.ts";
 import type { XRAGOptions } from "./authentication.ts";
+import type { DatabaseOptions } from "../database/_types.ts";
 import { prepareXRAGTransfer } from "./prepareXRAGTransfer.ts";
 import {
   readPreparedResource,
@@ -24,12 +27,11 @@ import { importedArtifactPath } from "./artifactObject.ts";
 import { StorageSession } from "../storage/_utils/StorageSession.ts";
 import { resolvePath } from "@schornio/aibox-package-utils/resolvePath";
 import {
-  MDC_FILE_EXTENSION,
+  MARKDOWN_FILE_EXTENSION,
   TRANSCRIPT_FILE_EXTENSION,
   EMPTY_FOLDER_PLACEHOLDER,
 } from "../storage/_utils/toStorageObjectArray.ts";
 import {
-  IMPORT_STAGING_BUCKET,
   importPlanSchema,
   importResultSchema,
   json,
@@ -37,15 +39,18 @@ import {
   setImportApplying,
   type ImportPlan,
 } from "./importTransaction.ts";
+import { getImportBackups } from "./getImportBackups.ts";
 import { createImportStorageClient } from "./createImportStorageClient.ts";
 import { recoverXRAGImport } from "./recoverXRAGImport.ts";
 import { withImportLease } from "./withImportLease.ts";
+import { stageDatabaseImport } from "./stageDatabaseImport.ts";
+import { createTableBudget, databaseManifest } from "./_databaseSnapshot.ts";
 
 /** Authorize and prepare everything before publishing metadata and durable work.
  * Storage mutations have persistent undo records and fenced recovery credentials. */
 export async function importXRAGTransfer(
   input: z.infer<typeof importTransferInputSchema>,
-  options: XRAGOptions,
+  options: XRAGOptions & Pick<DatabaseOptions, "notifyDatabaseChange">,
 ) {
   const {
     source,
@@ -54,12 +59,25 @@ export async function importXRAGTransfer(
     modelSelections,
     selectedEntries,
   } = importTransferInputSchema.parse(input);
-  const { entries: allArchives } = await prepareXRAGTransfer(source, options);
   const userId = await getXRAGUserId(options);
+  // Use the intersection with live roles for all planning, including the
+  // access level assigned to imported automations. Never widen a tool grant.
+  const claims = await getWorkerClaims(
+    userId,
+    await getXRAGClaims(options),
+    options,
+  );
+  requirePlatformAccess(
+    claims,
+    "admin",
+    target?.newWorkspaceName === undefined ? "workspace" : "admin",
+    target?.workspaceId,
+  );
+  options = { ...options, authenticated: { claims, userId } };
+  const { entries: allArchives } = await prepareXRAGTransfer(source, options);
   const directory = await mkdtemp(join(tmpdir(), "xrag-install-"));
   let reserved = false;
   try {
-    const claims = await getXRAGClaims(options);
     requireXRAGArchiveAccess(
       allArchives.map((a) => a.xrag),
       claims,
@@ -88,6 +106,7 @@ export async function importXRAGTransfer(
     const id = crypto.randomUUID();
     const token = crypto.randomUUID();
     const plan: ImportPlan = {
+      agentId: options.agentId,
       source: {
         path: source.path,
         uploadId: source.path.split("/")[1]!.toLowerCase(),
@@ -116,26 +135,39 @@ export async function importXRAGTransfer(
     if (reservation.error?.message === "XRAG_TRANSFER_EXPIRED")
       throw new Error("XRAG_TRANSFER_EXPIRED");
     if (reservation.error) throw new Error("XRAG_IMPORT_PREPARE_FAILED");
+    let result: z.infer<typeof importResultSchema>;
     try {
-      const result = await withImportLease(
+      result = await withImportLease(
         id,
         token,
         supabase,
         options.signal,
         async (signal) => {
           const uploads = new Map<string, ImportDocumentFile>();
+          // Recheck older prepared inventories before loading any JSON or
+          // staging the first attachment for this transaction.
+          const reserveTableBytes = createTableBudget();
+          const databases = [];
           for (const resource of resources) {
             if (
               resource.xrag.xrag_type !== "resource" ||
-              resource.xrag.resourceType !== "documentRepository"
+              (resource.xrag.resourceType !== "documentRepository" &&
+                resource.xrag.resourceType !== "database")
             )
               continue;
             const originId = resource.xrag.id;
-            const entry = entries.find((e) => e.originId === originId)!;
+            const index = entries.findIndex((e) => e.originId === originId);
+            const entry = entries[index]!;
             const manifest = await readPreparedResource(resource, directory, {
               ...options,
               signal,
             });
+            if (resource.xrag.resourceType === "database") {
+              const files = databaseManifest(manifest);
+              reserveTableBytes(files.payload.size);
+              databases.push({ index, entry, files });
+              continue;
+            }
             const storage = {
               type: "documentRepository" as const,
               documentRepositoryId: entry.localId,
@@ -145,7 +177,7 @@ export async function importXRAGTransfer(
             for (const file of manifest) {
               const normalized = resolvePath(file.path);
               const suffix = [
-                MDC_FILE_EXTENSION,
+                MARKDOWN_FILE_EXTENSION,
                 TRANSCRIPT_FILE_EXTENSION,
               ].find((s) => normalized.endsWith(s));
               const base = suffix
@@ -154,12 +186,11 @@ export async function importXRAGTransfer(
               groups.set(base, [...(groups.get(base) ?? []), file]);
             }
             for (const [base, files] of groups) {
-              const original = files.some((f) => resolvePath(f.path) === base);
               const desired: ImportDocumentFile[] = [...files];
               // A replacement must never reuse a previous version's extracted content.
-              if (original && !base.endsWith(EMPTY_FOLDER_PLACEHOLDER)) {
+              if (base.split("/").at(-1) !== EMPTY_FOLDER_PLACEHOLDER) {
                 for (const suffix of [
-                  MDC_FILE_EXTENSION,
+                  MARKDOWN_FILE_EXTENSION,
                   TRANSCRIPT_FILE_EXTENSION,
                 ]) {
                   if (!files.some((f) => resolvePath(f.path) === base + suffix))
@@ -171,6 +202,7 @@ export async function importXRAGTransfer(
                 }
                 plan.processing.push({
                   id: crypto.randomUUID(),
+                  versionId: crypto.randomUUID(),
                   storage,
                   path: base,
                   useSavedContent: files.some(
@@ -199,6 +231,16 @@ export async function importXRAGTransfer(
               }
             }
           }
+          for (const { index, entry, files } of databases) {
+            const config = await stageDatabaseImport(entry, files, {
+              ...options,
+              signal,
+              importId: id,
+            });
+            plan.entries[index] = JSON.parse(
+              JSON.stringify({ ...entry, config }),
+            );
+          }
           for (const archive of archives.filter(
             (a) => a.xrag.xrag_type !== "resource",
           )) {
@@ -219,13 +261,12 @@ export async function importXRAGTransfer(
             throw new Error("XRAG_IMPORT_PREPARE_FAILED");
           const prepared = importPlanSchema.parse(planned.data);
           const storage = createImportStorageClient(id, token).storage;
-          for (const file of prepared.files) {
+          for (const [sourcePath, destination] of getImportBackups(prepared)) {
             signal.throwIfAborted();
-            if (!file.hadOriginal) continue;
             const backup = await storage
               .from("database_files")
-              .copy(file.path, file.backup, {
-                destinationBucket: IMPORT_STAGING_BUCKET,
+              .copy(sourcePath, destination.path, {
+                destinationBucket: destination.bucket,
               });
             if (backup.error) throw new Error("XRAG_IMPORT_BACKUP_FAILED");
           }
@@ -274,29 +315,46 @@ export async function importXRAGTransfer(
                 throw new Error("XRAG_FILE_IMPORT_FAILED");
             }
           }
+          // A prepared plan can contain administrator-level automations or
+          // distribution files. A downgrade must roll it back, never republish
+          // it under a different role. SQL fences changes during the commit.
+          const current = await getWorkerClaims(userId, claims, options);
+          requirePlatformAccess(
+            current,
+            "admin",
+            claims === "admin" ? "admin" : "workspace",
+            target?.workspaceId,
+          );
           signal.throwIfAborted();
           const committed = await supabase.rpc("commit_xrag_import", {
             p_id: id,
             p_token: token,
           });
+          if (committed.error?.message === "NOT_AUTHORIZED")
+            throw new Error("NOT_AUTHORIZED");
           if (committed.error) throw new Error("XRAG_IMPORT_COMMIT_UNCERTAIN");
           return importResultSchema.parse(committed.data);
         },
       );
-      // Delete resources, unselected children and undo copies immediately.
-      // A cleanup outage is retried by the scheduler, never reported as a failed commit.
-      await recoverXRAGImport(id, { supabase }).catch(() => {});
-      return result;
     } catch (error) {
       // Commit might have succeeded despite a failed response. Never undo it.
       const saved = await readImport(id, supabase);
-      if (saved.state === "committed") {
-        await recoverXRAGImport(id, { supabase }).catch(() => {});
-        return importResultSchema.parse(saved.result);
+      if (saved.state !== "committed") {
+        await recoverXRAGImport(id, { supabase, token });
+        throw error;
       }
-      await recoverXRAGImport(id, { supabase, token });
-      throw error;
+      result = importResultSchema.parse(saved.result);
     }
+    // One transaction can replace several databases and their access rules.
+    const databases = result.imported.filter(({ kind }) => kind === "database");
+    if (target?.newWorkspaceName !== undefined || databases.length > 1)
+      await options.notifyDatabaseChange?.();
+    else if (databases.length === 1)
+      await options.notifyDatabaseChange?.(databases[0]!.localId);
+    // Delete resources, unselected children and undo copies immediately.
+    // A cleanup outage is retried by the scheduler, never reported as a failed commit.
+    await recoverXRAGImport(id, { supabase }).catch(() => {});
+    return result;
   } catch (error) {
     // These are requests for a user decision, not failed installations.
     const pendingDecision =

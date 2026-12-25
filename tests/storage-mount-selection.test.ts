@@ -165,6 +165,30 @@ it("prevents direct execution of a forbidden move and reports successful transfe
   });
 });
 
+it("links the final repository path after a copy from this conversation", async () => {
+  transfer.mockResolvedValueOnce({
+    file: { path: "target/Report 1.txt" },
+    storage,
+    processing: "queued",
+  });
+  const tool = storageTransferFileTool(false, toolContext, {
+    supabase: {} as any,
+    websocketProvider: {} as any,
+    serverToken: "Worker test",
+    createServiceClient: vi.fn(),
+  });
+  expect(
+    await tool.execute!(
+      { fromPath: "this_conversation/a.txt", toPath: "target/Report 1.txt" },
+      { toolCallId: "call", messages: [] },
+    ),
+  ).toMatchObject({
+    ok: true,
+    storagePath: "target/Report 1.txt",
+    appUrl: "/app/documents/repo/files/target/Report%201.txt",
+  });
+});
+
 it.each([false, true])(
   "requires source confirmation only for a move: move=%s",
   (move) => {

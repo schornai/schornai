@@ -48,13 +48,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "Apraksts",
-      "description": "Izvēlieties aģentam piemērotu nosaukumu. Varat saglabāt arī īsu aprakstu.",
       "labelName": "Nosaukums",
-      "labelDescription": "Apraksts"
+      "labelDescription": "Apraksts (neobligāts)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "Darbvieta",
-      "description": "Izvēlieties darbvietu, kurā izveidot aģentu.",
       "labelName": "Darbvieta",
       "errorNoPermissions": "Jums nav atļaujas izveidot aģentus",
       "errorNoWorkspaceSelected": "Nav izvēlēta darbvieta",
@@ -62,7 +60,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "Papildu funkcijas",
-      "description": "Papildiniet aģentu ar noderīgām funkcijām, lai darbu padarītu vēl vienkāršāku.",
       "labelFileUpload": "Failu augšupielāde",
       "descriptionFileUpload": "Lietotāji var augšupielādēt failus, kuru saturs aģentam ir pieejams kā teksts.",
       "labelBatch": "Pakešapstrāde",
@@ -145,7 +142,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "Izskats",
-      "description": "Izvēlieties krāsu un ikonu, kas vislabāk raksturo aģentu.",
       "labelIcon": "Ikona",
       "labelColor": "Krāsa"
     },
@@ -160,7 +156,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Nezināma darbvieta",
-      "labelModelUnknown": "Nezināms modelis"
+      "labelModelUnknown": "Nezināms modelis",
+      "labelDatabases": "Datubāzes"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Piekļuve tīmeklim",
@@ -261,7 +258,8 @@
       "labelToolChatExtensions": "Rīks: Sarunas paplašinājumi",
       "labelToolCalculator": "Rīks: Kalkulators",
       "labelSystem": "Sistēma",
-      "labelToolPlatformAccess": "Rīks: Piekļuve schorn.ai platformai"
+      "labelToolPlatformAccess": "Rīks: Piekļuve schorn.ai platformai",
+      "labelConnectDatabase": "Pievienot datubāzi"
     },
     "AgentEditorOverview": {
       "emptyTitle": "Jauns aģents",
@@ -281,15 +279,14 @@
       "descriptionRecommendedMessages": "Palīdziet lietotājiem ar ziņojumu ieteikumiem, kas parāda, kā vislabāk izmantot aģentu.",
       "labelAddMessage": "Pievienot ziņojumu ",
       "labelDocumentation": "Dokumentācija",
-      "descriptionDocumentation": "Kopīgojiet šeit ar lietotājiem papildu informāciju par šo aģentu",
+      "descriptionDocumentation": "Dokumentācija tiek parādīta, kad lietotājs sāk jaunu sarunu.",
       "labelShowPreview": "Rādīt priekšskatījumu",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "Dokumentācija palīdz lietotājiem izmantot aģentu. Tā tiek rādīta, kad lietotājs sāk jaunu sarunu.",
       "descriptionMarkdownHelp": "Markdown ir vienkārša iezīmēšanas valoda ātrai un ērtai teksta formatēšanai.\n\n* **Struktūra:** Virsraksti (`#`), saraksti (numurēti `1.` un nenumurēti `-`), horizontālas līnijas.\n* **Teksta stils:** **Treknraksts** `**Treknraksts**`, *Slīpraksts* `*Slīpraksts*`, ~~Pārsvītrojums~~ `~~Pārsvītrojums~~`.\n* **Kods:** Iekļauts kods (`code`) un koda bloki ar sintakses izcelšanu.\n* **Organizācija:** Citāti (`>`), kontrolsaraksti (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "Nav lomu",
-      "descriptionNoRoles": "Aģentam nav definēta neviena loma. Bez lomas aģents nedarbosies.",
+      "descriptionNoRoles": "Bez lomas aģents nedarbosies.",
       "labelAddRole": "Pievienot lomu ",
       "infoMultipleRoles": "Aģentiem var būt vairākas lomas. Katra loma var labāk koncentrēties uz uzdevuma daļu.",
       "infoTools": "Aģenti var izmantot rīkus, lai labāk atbildētu uz lietotāju pieprasījumiem (meklēt dokumentus, izveidot dokumentus utt.)."
@@ -332,7 +329,8 @@
       "labelPrompt": "Uzvedne",
       "tabPlatform": "Piekļuve platformai",
       "tabCalculator": "Kalkulators",
-      "tabChatSupport": "Sarunu atbalsts"
+      "tabChatSupport": "Sarunu atbalsts",
+      "tabDatabases": "Datubāzes"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "Atmest izmaiņas",
@@ -448,6 +446,28 @@
       "labelTitle": "Meklēt tīmeklī",
       "descriptionSearch": "Vai atļaut aģentam nosūtīt šo vaicājumu konfigurētajam meklēšanas pakalpojuma sniedzējam?"
     },
+    "ChatToolCallStorage": {
+      "labelList": "Parādīt mapes saturu",
+      "labelSearch": "Meklēt dokumentus",
+      "labelRead": "Lasīt dokumentu",
+      "labelWrite": "Rakstīt dokumentu",
+      "labelWritePending": "Notiek rakstīšana",
+      "labelWriteApproval": "Gaida rakstīšanas atļauju",
+      "labelWriteDenied": "Rakstīšana liegta",
+      "labelWritten": "Dokuments ierakstīts",
+      "errorWrite": "Kļūda, rakstot dokumentu",
+      "labelOpenDocument": "Atvērt dokumentu",
+      "labelClose": "Aizvērt"
+    },
+    "ChatMessagePartReasoning": {
+      "labelThinking": "Spriešana",
+      "labelClose": "Aizvērt"
+    },
+    "ChatMessageStep": {
+      "labelSteps_one": "{{count}} solis",
+      "labelSteps_other": "{{count}} soļi",
+      "labelSteps_zero": "{{count}} soļu"
+    },
     "ChatMessagePartToolWebLayout": {
       "labelClose": "Aizvērt",
       "labelPending": "Darbojas",
@@ -536,7 +556,7 @@
         "ask": "Pieprasīt apstiprinājumu",
         "off": "Izslēgts"
       },
-      "descriptionModes": "Katram līmenim ir savs noteikums, arī lasīšanas darbībām. Atspējotas darbības nav pieejamas. Pēc noklusējuma lietotāju un redaktoru darbības tiek veiktas automātiski, darbvietas administratoru darbībām vajadzīgs apstiprinājums, bet globālo administratoru darbības ir izslēgtas. Atļauja izmantot rīku citā tērzēšanā vienmēr ir jāapstiprina."
+      "descriptionModes": "Katram līmenim ir savs noteikums, kas attiecas arī uz lasīšanu. Pēc noklusējuma lietotāja un redaktora darbības tiek veiktas automātiski, darbvietas administratora darbībām vajag apstiprinājumu, bet globālā administratora darbības ir izslēgtas. Atļauja izmantot rīku citā sarunā vienmēr jāapstiprina."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Piekļuve platformai",
@@ -608,6 +628,7 @@
         "mimeType": "Faila tips",
         "folder": "Mape",
         "url": "URL",
+        "appUrl": "Lietotnes saite",
         "language": "Valoda",
         "timeZone": "Laika zona",
         "applicationUrl": "Programmas URL",
@@ -625,7 +646,47 @@
         "text": "Saturs",
         "expectedText": "Ievadīt iepriekšējo saturu",
         "createIfMissing": "Atļaut izveidot failu",
-        "apiKey": "API atslēga"
+        "apiKey": "API atslēga",
+        "databaseId": "Datubāzes ID",
+        "tableId": "Tabulas ID",
+        "ownRowsOnly": "Tikai savas rindas",
+        "editorsReadOnly": "Redaktoriem tikai lasīšanas piekļuve",
+        "rowId": "Rindas ID",
+        "columnId": "Kolonnas ID",
+        "cells": "Šūnas",
+        "column": "Kolonna",
+        "expectedColumn": "Sākotnējā kolonnas definīcija",
+        "columns": "Kolonnas",
+        "tables": "Tabulas",
+        "rows": "Rindas",
+        "value": "Vērtība",
+        "values": "Vērtības",
+        "locked": "Bloķēts",
+        "targetTableId": "Mērķa tabula",
+        "timeColumnId": "Saistītā laika kolonna",
+        "newTimeColumnName": "Jaunās laika kolonnas nosaukums",
+        "separateTime": "Rādīt laiku atsevišķi",
+        "useGrouping": "Rādīt tūkstošu atdalītājus",
+        "fixedDecimals": "Fiksēts zīmju skaits aiz komata",
+        "scale": "Mērogs",
+        "currency": "Valūta",
+        "min": "Minimums",
+        "max": "Maksimums",
+        "defaultValue": "Noklusējuma vērtība",
+        "options": "Opcijas",
+        "multiple": "Vairāku variantu izvēle",
+        "halfStars": "Puszvaigznes",
+        "imagesOnly": "Tikai attēli",
+        "search": "Meklēt",
+        "offset": "Nobīde",
+        "fromId": "Sākotnējā versija",
+        "toId": "Salīdzināmā versija",
+        "currentCreatedAtISO": "Pašreizējās versijas laika zīmogs",
+        "before": "Pirms",
+        "after": "Pēc",
+        "kind": "Satura veids",
+        "limit": "Ierobežojums",
+        "nextOffset": "Nākamā nobīde"
       },
       "tools": {
         "platform_workspaces_list": "Darbvietu saraksts",
@@ -651,6 +712,9 @@
         "platform_files_list": "Uzskaitīt failus",
         "platform_file_read": "Lasīt failu",
         "platform_documents_search": "Meklēt dokumentos",
+        "platform_file_history": "Rādīt failu versijas un atkritni",
+        "platform_file_compare": "Salīdzināt faila versijas",
+        "platform_file_restore": "Atjaunot failu",
         "platform_file_write": "Rakstīt failā",
         "platform_activity_file_write": "Rakstīt failā (sarunu vai transkripciju faili)",
         "platform_file_transfer": "Kopēt vai pārvietot failu",
@@ -759,7 +823,29 @@
         "platform_xrag_export_delete": "Dzēst XRAG eksportu",
         "platform_xrag_export_cancel": "Atcel XRAG eksportu",
         "platform_xrag_export_download": "Leikt XRAG eksportu",
-        "platform_chat_voice_send": "Nosūtīt balsošanas ziņojumu"
+        "platform_chat_voice_send": "Nosūtīt balsošanas ziņojumu",
+        "platform_databases_list": "Rādīt datubāzes",
+        "platform_database_read": "Lasīt datubāzes shēmu",
+        "platform_database_rows": "Lasīt datubāzes rindas",
+        "platform_database_changes": "Lasīt tabulas vēsturi",
+        "platform_database_row_undo": "Atsaukt rindas izmaiņas",
+        "platform_database_column_undo": "Atsaukt kolonnas izmaiņas",
+        "platform_database_save": "Saglabāt datubāzi",
+        "platform_database_delete": "Dzēst datubāzi",
+        "platform_database_table_add": "Izveidot tabulu",
+        "platform_database_table_row_access": "Mainīt piekļuvi tabulas rindām",
+        "platform_database_column_save": "Saglabāt kolonnu",
+        "platform_database_column_delete": "Dzēst kolonnu",
+        "platform_database_row_add": "Pievienot rindu",
+        "platform_database_row_update": "Atjaunināt rindu",
+        "platform_database_row_delete": "Dzēst rindu",
+        "platform_database_attachment_upload": "Augšupielādēt pielikumu",
+        "platform_database_attachment_download": "Lejupielādēt pielikumu",
+        "database-list": "Rādīt pievienotās datubāzes",
+        "database-read": "Lasīt tabulas rindas",
+        "database-add-row": "Pievienot rindu",
+        "database-update-row": "Atjaunināt rindu",
+        "database-delete-row": "Dzēst rindu"
       },
       "labelClose": "Aizvērt",
       "labelOpenFile": "Atvērt dokumentu",
@@ -795,7 +881,7 @@
       "errorFileTimeout": "Pielikuma apstrāde aizņem vairāk laika, nekā gaidīts. Kad tas būs gatavs, varēsiet atkārtoti pieprasīt atbildi.",
       "errorFileProcessing": "Pielikumu neizdevās apstrādāt. Pārbaudiet failu un, ja nepieciešams, sāciet tā apstrādi no jauna.",
       "errorVoiceTranscription": "Nevarēja transkribēt ierakstu. Pārbaudiet transkribētāju un mēģini vēlreiz.",
-      "errorVoiceTimeout": "Transkripcijas pakalpojums desmit minūšu laikā neatgrieza rezultātu. Pārbaudiet, vai darbojas transkripcijas process ar izvēlēto Whisper modeli, un mēģiniet vēlreiz.",
+      "errorVoiceTimeout": "Transkripcijas pakalpojums desmit minūšu laikā nesniedza rezultātu. Pārbaudiet, vai transkripcijas process var piekļūt izvēlētajam modelim, un mēģiniet vēlreiz.",
       "errorVoiceEmpty": "Ierakstā netika konstatēta runa."
     },
     "AgentEditorRoleSupport": {
@@ -852,16 +938,39 @@
       "labelAwaitingTranscript": "Transkripcijas vēl nav",
       "errorTranscriberRequired": "Balss ziņojums nav pieejams.",
       "errorTranscriberNotFound": "Piešķirtais transkripcijas rīks nav pieejams vai jums nav piekļuves tam. Lūdziet darbvietas administratoram aģenta iestatījumu sadaļā “Papildu funkcijas” izvēlēties pieejamu transkripcijas rīku.",
-      "errorTranscriberModel": "Transkripcijas rīkam nav pieejams runas atpazīšanas modelis. Lūdziet darbvietas administratoram rīka iestatījumos izvēlēties Whisper modeli.",
+      "errorTranscriberModel": "Transkribētājam nav pieejams runas atpazīšanas modelis. Lūdziet darbvietas administratoram transkribētāja iestatījumos izvēlēties transkripcijas modeli.",
       "errorTranscriberCheck": "Neizdevās pārbaudīt transkripcijas rīku. Pārlādējiet sarunu un mēģiniet vēlreiz.",
       "errorPlayback": "Ierakstu neizdevās atskaņot.",
       "errorSend": "Ziņojumu neizdevās pievienot nosūtīšanas rindai. Pārbaudiet savienojumu un mēģiniet vēlreiz, kad saruna būs pieejama."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Datubāzes",
+      "labelDatabase": "Datubāze",
+      "labelTable": "Tabula",
+      "labelChoose": "Izvēlieties datubāzi",
+      "labelUnavailable": "Nav pieejams",
+      "labelAll": "Visas pašreizējās un turpmākās tabulas",
+      "labelPermission": "Atļauja",
+      "labelAdd": "Pievienot savienojumu",
+      "labelRemove": "Noņemt savienojumu",
+      "labelEdit": "Rediģēt piekļuvi datubāzei",
+      "labelToggleDetails": "Rādīt vai slēpt informāciju par piekļuvi datubāzei",
+      "labelCancel": "Atcelt",
+      "description": "Lai iestatītu dažādas atļaujas, pievienojiet katru tabulu atsevišķi. Aģents var piekļūt tikai tiem datiem, ko drīkst izmantot sarunas dalībnieks.",
+      "descriptionEmpty": "Jums vēl nav piekļuves nevienai datubāzei. Lai saglabātu bez datubāzes, noņemiet šo savienojumu.",
+      "descriptionPlatform": "Kamēr savienojums ir aktīvs, šī loma platformas datubāzu rīku vietā izmanto šīs atļaujas.",
+      "descriptionRemove": "Aģents zaudēs piekļuvi, ko nodrošina šis savienojums. Dati tiks saglabāti.",
+      "descriptionRemoveLast": "Noņemot pēdējo savienojumu, tiek atjaunotas platformas atļaujas. Tādējādi aģents var iegūt piekļuvi vēl citām datubāzēm.",
+      "permission": {
+        "read-only": "Tikai lasīšana",
+        "confirm-write": "Jautāt pirms izmaiņu veikšanas",
+        "write": "Lasīšana un rakstīšana"
+      }
     }
   },
   "page": {
     "labelTitle": "Aģenti",
     "emptyTitle": "Nav aģentu",
-    "emptyDescription": "Vēl nav izveidots neviens aģents.",
     "labelNewAgent": "Jauns aģents",
     "helpSearchTitle": "Meklēt",
     "helpSearchDescription": "Varat meklēt aģentus. Meklēšana cita starpā ietver aģenta nosaukumu, aprakstu un modeli.",

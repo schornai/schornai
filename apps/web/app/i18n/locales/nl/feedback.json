@@ -3,7 +3,7 @@
     "Actions": {
       "copyFeedbackToClipboard": "Feedbacktekst naar klembord kopiëren",
       "feedbackText": "Feedbacktekst",
-      "feedbackTextRecommendation": "Bedankt! Stuur ons deze tekst op ",
+      "feedbackTextRecommendation": "Stuur deze tekst naar ",
       "sendFeedback": "Feedback per e-mail verzenden",
       "showFeedbackText": "Feedbacktekst tonen",
       "thankYou": "Bedankt dat je de tijd neemt om feedback te geven"
@@ -15,8 +15,8 @@
       "actionDeleteAllShort": "Foutmeldingen verwijderen",
       "actionDeselectAll": "Alle foutmeldingen deselecteren",
       "actionSelectAll": "Alle foutmeldingen selecteren",
-      "explainer": "Foutmeldingen maken ook deel uit van de feedback. Sommige problemen worden automatisch opgelost, zodat je werkzaamheden ononderbroken doorgaan. Toch helpt het ons om deze fouten te kennen, zodat we ze kunnen verhelpen.",
-      "explainerSecrecy": "Controleer of foutmeldingen geen vertrouwelijke of persoonlijke gegevens bevatten. Het systeem is in principe ontworpen om zulke gegevens buiten foutmeldingen te houden. Fouten hebben echter betrekking op onvoorziene omstandigheden. Controleer de feedback daarom zelf om veiligheidsredenen.",
+      "explainer": "Je feedback bevat de geselecteerde foutmeldingen.",
+      "explainerSecrecy": "Controleer de foutmeldingen voordat je ze verstuurt. Deselecteer meldingen met vertrouwelijke gegevens of persoonsgegevens.",
       "explainerSecrecyHeading": "Geen vertrouwelijke gegevens",
       "heading": "Fouten",
       "tableColumnPartOfFeedback": "Onderdeel van feedback",

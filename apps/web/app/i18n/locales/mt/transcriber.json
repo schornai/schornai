@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Kapaċitajiet",
       "tableColumnNameActions": "Azzjonijiet",
       "emptyTitle": "Ebda traskrittur",
-      "emptyDescription": "Għadu ma nħoloq ebda traskrittur.",
       "labelOtherTranscribers": "Traskritturi oħra",
       "labelFavorites": "Favoriti",
       "labelNoGroup": "Mingħajr grupp",
@@ -89,37 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "Traskrittur ġdid",
-      "emptyDescription": "Iddefinixxi l-imġiba u d-dehra tat-traskrittur.",
       "labelDefinePrompt": "Iddefinixxi istruzzjoni",
-      "descriptionDefinePrompt": "Istruzzjoni qasira tgħin lit-traskrittur jifhem u jikteb sewwa ismijiet, termini tekniċi u ismijiet ta’ prodotti kif tistenniehom.",
-      "helpTitle": "Għajnuna",
-      "helpPromptDescription": "B’istruzzjoni, it-traskrizzjoni teħtieġ inqas korrezzjonijiet wara u tikseb riżultat aktar konsistenti għal reġistrazzjonijiet itwal jew dwar suġġett speċifiku."
+      "descriptionDefinePrompt": "Struzzjoni tgħin lit-traskrittur jikteb l-ismijiet u t-termini tekniċi b’mod korrett."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Istruzzjoni",
-      "descriptionWhisperPrompt": "L-istruzzjoni tingħata lill-mudell tat-traskrizzjoni (Whisper) biex tgħinu jifhem termini speċifiċi għall-qasam."
+      "descriptionExternalPrompt": "Il-fornitur estern jirċievi din l-istruzzjoni flimkien mal-awdjo bħala ħjiel għar-rikonoxximent jew vokabularju.",
+      "descriptionWhisperPrompt": "Daħħal l-ismijiet u t-termini tekniċi bl-ortografija li tippreferi."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Dehra",
-      "description": "Agħżel kulur u ikona li jirrappreżentaw it-traskrittur bl-aħjar mod.",
       "labelIcon": "Ikona",
       "labelColor": "Kulur"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Deskrizzjoni",
-      "description": "Agħżel isem adattat għat-traskrittur. Tista’ wkoll tissejvja deskrizzjoni qasira.",
       "labelName": "Isem",
-      "labelDescription": "Deskrizzjoni"
+      "labelDescription": "Deskrizzjoni (mhux obbligatorja)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Mudell",
-      "description": "Il-mudell tat-traskrizzjoni li juża t-traskrittur.",
       "labelName": "Mudell",
       "labelSelectModel": "Agħżel mudell"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Spazju tax-xogħol",
-      "description": "Agħżel l-ispazju tax-xogħol fejn għandu jinħoloq it-traskrittur.",
       "labelName": "Spazju tax-xogħol",
       "labelSelectWorkspace": "Agħżel spazju tax-xogħol."
     },
@@ -145,7 +138,7 @@
       "labelDiscard": "Armi r-reġistrazzjoni",
       "labelPreview": "Previżjoni tar-reġistrazzjoni",
       "descriptionSaved": "Ir-reġistrazzjoni ġiet issejvjata. It-traskrizzjoni tibda awtomatikament.",
-      "errorUnsupported": "Ir-reġistrazzjoni tal-awdjo teħtieġ browser appoġġjat u konnessjoni sigura (HTTPS jew localhost).",
+      "errorUnsupported": "Biex tirrekordja l-awdjo jeħtieġlek brawżer appoġġjat u konnessjoni sigura (HTTPS).",
       "errorPermission": "L-aċċess għall-mikrofonu ġie miċħud. Ippermetti l-aċċess għall-mikrofonu fil-browser tiegħek u erġa’ pprova.",
       "errorRecording": "Il-mikrofonu ma setax jirreġistra awdjo. Iċċekkja t-tagħmir tiegħek u erġa’ pprova.",
       "errorEmpty": "Ir-reġistrazzjoni ma fiha ebda awdjo. Erġa’ rreġistra.",
@@ -162,7 +155,7 @@
       "labelFast": "Malajr",
       "labelBalanced": "Ibbilanċjat",
       "labelThorough": "Bir-reqqa",
-      "descriptionFast": "Tentattiv wieħed għal kull parti mill-awdjo, mingħajr ripetizzjoni awtomatika.",
+      "descriptionFast": "Tentattiv wieħed għal kull sezzjoni tal-awdjo.",
       "descriptionBalanced": "Sa 3 tentattivi għal kull parti mill-awdjo.",
       "descriptionThorough": "Sa 6 tentattivi għal kull parti mill-awdjo.",
       "errorLevel": "Agħżel wieħed mit-tliet livelli."
@@ -171,10 +164,9 @@
   "page": {
     "labelTitle": "Traskrizzjoni",
     "emptyTitle": "Ebda traskrittur",
-    "emptyDescription": "Għadu ma nħoloq ebda traskrittur.",
     "labelNewTranscriber": "Traskrittur ġdid",
     "helpTitle": "Għajnuna",
-    "helpSearchDescription": "Tista’ tfittex traskritturi. It-tfittxija tinkludi, fost affarijiet oħra, l-isem u d-deskrizzjoni tat-traskrittur, kif ukoll il-mudell tiegħu.",
-    "helpSortDescription": "It-traskritturi jistgħu jiġu ssortjati skont l-isem u mqassma fi gruppi differenti. Jistgħu jintwerew bħala kards jew bħala tabella."
+    "helpSearchDescription": "Fittex skont l-isem, id-deskrizzjoni jew l-ID tal-mudell.",
+    "helpSortDescription": "Uża Għażliet biex tissortja skont l-isem, tiġbor l-entrati fi gruppi u taqleb bejn kards u tabella."
   }
 }

@@ -173,6 +173,7 @@ it("offers existing XRAG-Packages and adds only checked connected objects", asyn
       { kind: "documentRepository", id: "docs", name: "Files" },
       { kind: "transcriber", id: "speech", name: "Speech" },
       { kind: "model", id: "model", name: "Model" },
+      { kind: "database", id: packageId, name: "Films" },
     ],
   };
   state.actions.options.result = { data };
@@ -181,14 +182,21 @@ it("offers existing XRAG-Packages and adds only checked connected objects", asyn
   expect(screen.queryByRole("textbox")).toBeNull();
   expect(screen.queryByRole("link", { name: "labelCreate" })).toBeNull();
   const choices = screen.getAllByRole("checkbox");
+  expect(screen.getByText(/descriptionRelatedDatabase/)).toBeTruthy();
   fireEvent.click(choices[0]);
   fireEvent.click(choices[1]);
   fireEvent.click(choices[1]);
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: /Films.*kind.database/ }),
+  );
   fireEvent.click(button("labelAdd"));
   expect(state.actions.addItem.execute).toHaveBeenCalledWith({
     packageId,
     selection: { kind: "agent", id: "agent" },
-    related: [{ kind: "documentRepository", id: "docs" }],
+    related: [
+      { kind: "documentRepository", id: "docs" },
+      { kind: "database", id: packageId },
+    ],
   });
   act(() => state.actions.addItem.callbacks.onSuccess({}));
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -404,14 +412,17 @@ it("restores job progress and offers cancellation, download or deletion by state
   });
 });
 
-it.each(["agent", "documentRepository", "transcriber", "automation"] as const)(
-  "exports a single %s with its own kind",
-  async (kind) => {
-    render(<XRAGExportButton kind={kind} id="resource" />);
-    await userEvent.click(button("labelExport"));
-    expect(state.actions.export.execute).toHaveBeenCalledWith({
-      kind,
-      id: "resource",
-    });
-  },
-);
+it.each([
+  "agent",
+  "database",
+  "documentRepository",
+  "transcriber",
+  "automation",
+] as const)("exports a single %s with its own kind", async (kind) => {
+  render(<XRAGExportButton kind={kind} id="resource" />);
+  await userEvent.click(button("labelExport"));
+  expect(state.actions.export.execute).toHaveBeenCalledWith({
+    kind,
+    id: "resource",
+  });
+});

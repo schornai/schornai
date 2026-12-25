@@ -1,0 +1,1 @@
+export const saveColumn = async () => ({});

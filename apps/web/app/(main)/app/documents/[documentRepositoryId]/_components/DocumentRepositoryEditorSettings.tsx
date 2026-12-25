@@ -3,6 +3,7 @@ import { XRAGIdentitySettings } from "../../../../../_components/xrag/XRAGIdenti
 import { useDocumentRepositoryEditor } from "./DocumentRepositoryEditor";
 import { DocumentRepositoryEditorSettingsAppearance } from "./DocumentRepositoryEditorSettingsAppearance";
 import { DocumentRepositoryEditorSettingsDescription } from "./DocumentRepositoryEditorSettingsDescription";
+import { DocumentRepositoryEditorSettingsHtmlPreview } from "./DocumentRepositoryEditorSettingsHtmlPreview";
 import { DocumentRepositoryEditorSettingsWorkspace } from "./DocumentRepositoryEditorSettingsWorkspace";
 
 export function DocumentRepositoryEditorSettings({
@@ -18,6 +19,10 @@ export function DocumentRepositoryEditorSettings({
       <hr className="my-10" />
 
       <DocumentRepositoryEditorSettingsAppearance />
+
+      <hr className="my-10" />
+
+      <DocumentRepositoryEditorSettingsHtmlPreview />
 
       <hr className="my-10" />
 

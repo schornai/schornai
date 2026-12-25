@@ -9,12 +9,14 @@ import { getWorkspaceClaims } from "../../../_models/getWorkspaceClaims";
 import { initialAppColor } from "@/lib/defaultColors";
 import { pickRandom } from "@schornio/aibox-package-utils/pickRandom";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
+import { getDatabaseCatalog } from "@schornio/aibox-package-database/database/getDatabaseCatalog";
 import { getTranscribers } from "@schornio/aibox-package-database/transcriber/getTranscribers";
 
 export default async function Page() {
   const supabase = await createSupabaseServerClient();
   const [
     connections,
+    databases,
     documentRepositories,
     models,
     transcribers,
@@ -22,6 +24,7 @@ export default async function Page() {
     { claims: workspaces },
   ] = await Promise.all([
     getAgentConnections(),
+    getDatabaseCatalog({ supabase }),
     getDocumentRepositories(),
     getAIModels(),
     getTranscribers({ supabase }),
@@ -61,6 +64,7 @@ export default async function Page() {
       mode="create"
       relations={{
         connections,
+        databases,
         documentRepositories,
         models,
         transcribers,

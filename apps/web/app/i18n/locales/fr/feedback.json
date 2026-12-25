@@ -3,7 +3,7 @@
     "Actions": {
       "copyFeedbackToClipboard": "Copier le texte de l’avis dans le presse-papiers",
       "feedbackText": "Texte de l’avis",
-      "feedbackTextRecommendation": "Envoyez-nous simplement ce texte à ",
+      "feedbackTextRecommendation": "Envoyez ce texte à ",
       "sendFeedback": "Envoyer un avis par e-mail",
       "showFeedbackText": "Afficher le texte de l’avis",
       "thankYou": "Merci d’avoir pris le temps de donner votre avis"
@@ -15,8 +15,8 @@
       "actionDeleteAllShort": "Supprimer les messages d’erreur",
       "actionDeselectAll": "Désélectionner tous les messages d’erreur",
       "actionSelectAll": "Sélectionner tous les messages d’erreur",
-      "explainer": "Les messages d’erreur font également partie de l’avis. Certains problèmes sont résolus automatiquement par le système sans interrompre vos opérations. Il nous est toutefois utile d’en être informés pour pouvoir les corriger.",
-      "explainerSecrecy": "Assurez-vous que les messages d’erreur ne contiennent aucune donnée confidentielle ou personnelle. Le système est conçu pour exclure ces données, mais les erreurs concernent des situations imprévues. Veuillez donc vérifier vous-même le contenu de votre avis par mesure de sécurité.",
+      "explainer": "Votre retour inclut les messages d’erreur sélectionnés.",
+      "explainerSecrecy": "Vérifiez les messages d’erreur avant l’envoi. Décochez ceux qui contiennent des données confidentielles ou personnelles.",
       "explainerSecrecyHeading": "Aucune donnée confidentielle",
       "heading": "Erreurs",
       "tableColumnPartOfFeedback": "Inclus dans l’avis",

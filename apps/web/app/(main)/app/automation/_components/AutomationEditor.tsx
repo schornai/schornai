@@ -6,6 +6,7 @@ import {
 } from "../../../../_components/EditorActions";
 import { AgentRecommendedMessage } from "../../../agent/_components/AgentRecommendedMessage";
 import { AutomationScheduleFields } from "./AutomationScheduleFields";
+import { AutomationDatabaseFields } from "./AutomationDatabaseFields";
 import { AutomationEditorAppearance } from "./AutomationEditorAppearance";
 import { AutomationEditorDiscard } from "./AutomationEditorDiscard";
 import type { Theme } from "../../../../_models/systemConfigTheme";
@@ -20,6 +21,7 @@ import {
   ArrowDownToLine,
   CirclePlus,
   Clock,
+  Database,
   CalendarDays,
   CalendarRange,
   CalendarCheck,
@@ -63,6 +65,7 @@ import {
   type ResourceSlotProps,
 } from "../../../../_components/ResourceSlot";
 import type { Agent } from "@schornio/aibox-package-database/agent/_types";
+import type { DatabaseCatalog } from "@schornio/aibox-package-database/database/_types";
 import type { DocumentRepository } from "@schornio/aibox-package-database/documentRepositories/_types";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonDiscardChanges } from "@schornio/aibox-package-ui/components/button-discard-changes";
@@ -103,6 +106,7 @@ import { saveAutomation } from "../_actions/saveAutomation";
 export function AutomationEditor({
   initial,
   agents,
+  databases = [],
   repositories = [],
   theme,
   models,
@@ -111,6 +115,7 @@ export function AutomationEditor({
   initial?: AutomationInput & { nextRunAt?: string | null };
   theme?: Theme;
   agents: Agent[];
+  databases?: DatabaseCatalog;
   repositories?: DocumentRepository[];
   models?: ResourceSlotProps["models"];
   workspaces?: ResourceSlotProps["workspaces"];
@@ -211,6 +216,7 @@ export function AutomationEditor({
   const icons = {
     time: Clock,
     storage: Files,
+    database: Database,
     hours: Timer,
     days: CalendarDays,
     weekly: CalendarRange,
@@ -335,10 +341,7 @@ export function AutomationEditor({
                 {t("labelOptions")}
               </span>
             </DropdownMenuTrigger>
-            <DropdownMenuContent
-              className="w-max max-w-[calc(100vw-2rem)]"
-              align="end"
-            >
+            <DropdownMenuContent align="end">
               <DropdownMenuGroup>
                 <EditorActions display="menu" actions={actions} />
               </DropdownMenuGroup>
@@ -457,6 +460,7 @@ export function AutomationEditor({
             nextRunAt: changed ? undefined : initial?.nextRunAt,
           }}
           agents={agents}
+          databases={databases}
           repositories={repositories}
         />
         <EditorActions display="overview" actions={actions} />
@@ -469,10 +473,13 @@ export function AutomationEditor({
               <ChoiceCards
                 label={t("labelTrigger")}
                 value={trigger.type}
-                options={options(["time", "storage"]).map((option) => ({
-                  ...option,
-                  description: t(`descriptions.${option.value}`),
-                }))}
+                className="grid-cols-1 sm:grid-cols-3"
+                options={options(["time", "storage", "database"]).map(
+                  (option) => ({
+                    ...option,
+                    description: t(`descriptions.${option.value}`),
+                  }),
+                )}
                 onValueChange={(type) =>
                   setValue({
                     ...value,
@@ -489,17 +496,24 @@ export function AutomationEditor({
                                   .timeZone,
                             },
                           }
-                        : {
-                            type: "storage",
-                            storage: {
-                              type: "documentRepository",
-                              documentRepositoryId: "",
+                        : type === "database"
+                          ? {
+                              type: "database",
+                              databaseId: "",
+                              tableId: "",
+                              events: ["created"],
+                            }
+                          : {
+                              type: "storage",
+                              storage: {
+                                type: "documentRepository",
+                                documentRepositoryId: "",
+                              },
+                              events: ["processed"],
+                              folder: "",
+                              includeSubfolders: true,
+                              attachment: "copy",
                             },
-                            events: ["processed"],
-                            folder: "",
-                            includeSubfolders: true,
-                            attachment: "copy",
-                          },
                   })
                 }
               />
@@ -529,6 +543,19 @@ export function AutomationEditor({
                   enabled={value.enabled}
                   nextRunAt={changed ? undefined : initial?.nextRunAt}
                   onChange={setSchedule}
+                />
+              )}
+              {trigger.type === "database" && (
+                <AutomationDatabaseFields
+                  trigger={trigger}
+                  databases={databases}
+                  workspaces={workspaces}
+                  invalidTable={
+                    hasError("trigger.tableId") ||
+                    hasError("trigger.databaseId")
+                  }
+                  invalidEvents={hasError("trigger.events")}
+                  onChange={(trigger) => setValue({ ...value, trigger })}
                 />
               )}
               {trigger.type === "storage" && (
@@ -788,7 +815,6 @@ export function AutomationEditor({
         <ContainerMain>
           <FieldSet disabled={pending}>
             <FieldLegend>{t("labelStartChat")}</FieldLegend>
-            <FieldDescription>{t("descriptionStartChat")}</FieldDescription>
             <FieldGroup>
               <Field
                 data-invalid={hasError("agentId")}

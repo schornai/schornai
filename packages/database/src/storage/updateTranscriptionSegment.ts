@@ -1,3 +1,4 @@
+import { captureVersion, publishChange } from "./_utils/repositoryHistory.ts";
 import type { StorageRealtimeSession, StorageTranscription } from "./_types.ts";
 import { inspect } from "./inspect.ts";
 import { getDocumentContent } from "./getDocumentContent.ts";
@@ -31,6 +32,10 @@ export async function updateTranscriptionSegment(
       index === input.segmentIndex ? updated : item,
     ),
   };
+  if (JSON.stringify(segment) === JSON.stringify(updated))
+    return { status: "saved" as const, transcription };
+  await captureVersion(session, target.path);
   await createDocumentTranscription(target, transcription, session);
+  await publishChange(session, target.path);
   return { status: "saved" as const, transcription };
 }

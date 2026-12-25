@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Funktioner",
       "tableColumnNameActions": "Åtgärder",
       "emptyTitle": "Inga transkriberare",
-      "emptyDescription": "Inga transkriberare har skapats ännu.",
       "labelOtherTranscribers": "Andra transkriberare",
       "labelFavorites": "Favoriter",
       "labelNoGroup": "Ingen grupp",
@@ -89,37 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "Ny transkriberare",
-      "emptyDescription": "Ange transkriberarens beteende och utseende.",
       "labelDefinePrompt": "Ange en prompt",
-      "descriptionDefinePrompt": "En kort prompt hjälper transkriberaren att förstå och skriva namn, facktermer och produktnamn på det sätt du förväntar dig.",
-      "helpTitle": "Hjälp",
-      "helpPromptDescription": "Med en prompt behöver transkriptionen färre korrigeringar i efterhand och resultatet blir mer konsekvent för längre eller ämnesspecifika inspelningar."
+      "descriptionDefinePrompt": "En prompt hjälper transkriberaren att stava namn och facktermer rätt."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Prompt",
-      "descriptionWhisperPrompt": "Prompten skickas till transkriptionsmodellen Whisper för att hjälpa den att förstå ämnesspecifika termer."
+      "descriptionExternalPrompt": "Den externa leverantören får prompten tillsammans med ljudet som stöd för igenkänning eller som ordlista.",
+      "descriptionWhisperPrompt": "Ange namn och facktermer med den stavning du föredrar."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Utseende",
-      "description": "Välj en färg och en ikon som bäst representerar transkriberaren.",
       "labelIcon": "Ikon",
       "labelColor": "Färg"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Beskrivning",
-      "description": "Välj ett lämpligt namn för transkriberaren. Du kan även spara en kort beskrivning.",
       "labelName": "Namn",
-      "labelDescription": "Beskrivning"
+      "labelDescription": "Beskrivning (valfri)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Modell",
-      "description": "Transkriptionsmodellen som transkriberaren använder.",
       "labelName": "Modell",
       "labelSelectModel": "Välj en modell"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Arbetsyta",
-      "description": "Välj den arbetsyta där transkriberaren ska skapas.",
       "labelName": "Arbetsyta",
       "labelSelectWorkspace": "Välj en arbetsyta."
     },
@@ -145,7 +138,7 @@
       "labelDiscard": "Kasta inspelning",
       "labelPreview": "Förhandslyssna på inspelning",
       "descriptionSaved": "Inspelningen har sparats. Transkriberingen startar automatiskt.",
-      "errorUnsupported": "Ljudinspelning kräver en webbläsare som stöds och en säker anslutning (HTTPS eller localhost).",
+      "errorUnsupported": "Ljudinspelning kräver en webbläsare som stöds och en säker anslutning (HTTPS).",
       "errorPermission": "Åtkomst till mikrofonen nekades. Tillåt mikrofonåtkomst i webbläsaren och försök igen.",
       "errorRecording": "Mikrofonen kunde inte spela in ljud. Kontrollera enheten och försök igen.",
       "errorEmpty": "Inspelningen innehåller inget ljud. Spela in igen.",
@@ -162,7 +155,7 @@
       "labelFast": "Snabb",
       "labelBalanced": "Balanserad",
       "labelThorough": "Grundlig",
-      "descriptionFast": "Ett försök per ljudavsnitt, utan automatiska omförsök.",
+      "descriptionFast": "Ett försök per ljudavsnitt.",
       "descriptionBalanced": "Upp till 3 försök per ljudavsnitt.",
       "descriptionThorough": "Upp till 6 försök per ljudavsnitt.",
       "errorLevel": "Välj en av de tre nivåerna."
@@ -171,10 +164,9 @@
   "page": {
     "labelTitle": "Transkription",
     "emptyTitle": "Inga transkriberare",
-    "emptyDescription": "Inga transkriberare har skapats ännu.",
     "labelNewTranscriber": "Ny transkriberare",
     "helpTitle": "Hjälp",
-    "helpSearchDescription": "Du kan söka efter transkriberare. Sökningen omfattar bland annat transkriberarens namn, beskrivning och modell.",
-    "helpSortDescription": "Transkriberare kan sorteras efter namn och delas in i olika grupper. De kan visas som kort eller som en tabell."
+    "helpSearchDescription": "Sök efter namn, beskrivning eller modell-ID.",
+    "helpSortDescription": "Använd Alternativ för att sortera efter namn, gruppera poster och växla mellan kort och tabell."
   }
 }

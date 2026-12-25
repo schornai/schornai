@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "Sähköposti",
-      "headerSub": "Kirjaudu sähköpostilla ja salasanalla",
       "inputEmailLabel": "Sähköposti",
       "inputPasswordLabel": "Salasana",
       "buttonSignIn": "Kirjaudu sähköpostilla",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Kirjaudu SSO-palveluntarjoajan kautta",
       "buttonSignIn": "Kirjaudu palvelulla {{name}}"
     },
     "ResetPassword": {
       "labelTitle": "Palauta salasana",
-      "descriptionKey": "Anna sähköpostiosoitteesi ja ylläpitäjän antama palautusavain. Avainta voi käyttää kerran, ja se on voimassa 7 päivää.",
+      "descriptionKey": "Saat palautusavaimen ylläpitäjältä. Avainta voi käyttää kerran, ja se on voimassa 7 päivää.",
       "labelEmail": "Sähköposti",
       "labelKey": "Salasanan palautusavain",
       "labelPassword": "Uusi salasana",

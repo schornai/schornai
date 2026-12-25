@@ -1,8 +1,4 @@
 {
-  "compilerOptions": {
-    "lib": ["dom", "ESNext"],
-    "types": ["node"]
-  },
   "extends": "../../tsconfig.base.json",
   "include": ["src", "eslint.config.ts"]
 }

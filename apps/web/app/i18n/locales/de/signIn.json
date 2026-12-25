@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "E-Mail",
-      "headerSub": "Anmelden mit E-Mail-Adresse und Passwort",
       "inputEmailLabel": "E-Mail",
       "inputPasswordLabel": "Password",
       "buttonSignIn": "Mit E-Mail anmelden",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Anmeldung mit SSO-Anbieter",
       "buttonSignIn": "Mit {{name}} anmelden"
     },
     "ResetPassword": {
       "labelTitle": "Passwort zurücksetzen",
-      "descriptionKey": "Gib deine E-Mail-Adresse und den Reset-Schlüssel ein, den du von deiner Administration erhalten hast. Der Schlüssel ist einmalig verwendbar und 7 Tage gültig.",
+      "descriptionKey": "Den Reset-Schlüssel erhältst du von deiner Administration. Er ist einmalig verwendbar und 7 Tage gültig.",
       "labelEmail": "E-Mail",
       "labelKey": "Passwort-Reset-Schlüssel",
       "labelPassword": "Neues Passwort",

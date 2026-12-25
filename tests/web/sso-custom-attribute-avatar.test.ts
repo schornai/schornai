@@ -7,7 +7,14 @@ import { getCurrentUserProfile } from "../../packages/database/src/user/getCurre
 
 const state = vi.hoisted(() => ({
   supabase: undefined as unknown as SupabaseClient,
+  notify: vi.fn(),
 }));
+vi.mock(
+  "@schornio/aibox-realtime/documents/database/notifyDatabaseChange",
+  () => ({
+    notifyDatabaseChange: state.notify,
+  }),
+);
 vi.mock("@/lib/serverActionClient", () => ({
   serverActionClient: {
     inputSchema: (schema: any) => ({
@@ -42,6 +49,7 @@ it("maps arbitrary SAML source attributes to stable profile keys and restores em
     samlMappingAttributeAvatarUrl: "employeePhoto",
     samlMappingAttributePermissionGroups: "employeeGroups",
   });
+  expect(state.notify).toHaveBeenCalledExactlyOnceWith();
   expect(fetch).toHaveBeenLastCalledWith(
     "https://supabase.test/auth/v1/admin/sso/providers/provider",
     expect.objectContaining({ method: "PUT" }),

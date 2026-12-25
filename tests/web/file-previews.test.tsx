@@ -89,16 +89,14 @@ describe("file previews", () => {
   ])("previews supported content or pending extraction for %s", (path) => {
     const view = render(
       <StorageFilePreview
-        fileContent={{ type: "mdc", current: "Content", versions: [] }}
+        fileContent={{ type: "markdown", current: "Content" }}
         fileObject={
           { file: true, path, name: path, readableContent: true } as any
         }
         storage={storage}
       />,
     );
-    expect(view.container.textContent).toContain(
-      path.endsWith("xyz") ? "?" : "Content",
-    );
+    expect(view.container.textContent).toContain("Content");
     if (path.endsWith(".png"))
       expect(
         view.container.querySelector("img")!.getAttribute("src"),
@@ -107,12 +105,12 @@ describe("file previews", () => {
   it("shows a pending extraction state and unknown file content fallback", () => {
     const view = render(
       <StorageFilePreview
-        fileContent={{ type: "mdc", current: "", versions: [] }}
+        fileContent={{ type: "markdown", current: "" }}
         fileObject={{ file: true, path: "doc.pdf", name: "doc.pdf" } as any}
         storage={storage}
       />,
     );
-    expect(screen.getByText("Noch nicht verarbeitet")).toBeTruthy();
+    expect(screen.getByText("descriptionEmpty")).toBeTruthy();
     view.rerender(
       <StorageFilePreview
         fileContent={{ type: "unknown" } as any}
@@ -122,7 +120,7 @@ describe("file previews", () => {
         storage={storage}
       />,
     );
-    expect(screen.getByText(/Unbekanntes Dateiformat/)).toBeTruthy();
+    expect(screen.getByText("descriptionUnknown")).toBeTruthy();
   });
   it("renders empty and populated transcripts with reviewed percentage", () => {
     const view = render(
@@ -150,6 +148,9 @@ describe("file previews", () => {
     );
     expect(screen.getByText("50 %")).toBeTruthy();
     expect(screen.getAllByText("Hello")).toHaveLength(2);
+    expect(
+      screen.queryByRole("button", { name: "labelEditSegment" }),
+    ).toBeNull();
   });
   it("plays the selected segment without offering unsaved edits", () => {
     render(<TranscriptionSegment segment={segment} segmentIndex={0} />);
@@ -159,10 +160,43 @@ describe("file previews", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });
+  it("preserves an open segment correction while switching to the media preview", () => {
+    render(
+      <StorageFilePreview
+        detailView
+        canWrite
+        fileContent={{ type: "transcript", segments: [segment] }}
+        fileObject={
+          {
+            file: true,
+            type: "audio/webm",
+            path: "audio.webm",
+            name: "audio.webm",
+          } as any
+        }
+        storage={storage}
+      />,
+    );
+    const show = (name: string) =>
+      fireEvent.click(screen.getByRole("tab", { name }));
+    show("labelTranscript");
+    fireEvent.click(screen.getByRole("button", { name: "labelEditSegment" }));
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "local correction" },
+    });
+    show("labelPreview");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    show("labelTranscript");
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
+      "local correction",
+    );
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
   it("keeps failed edits, persists corrections, and regenerates the SRT download", async () => {
     const content = { type: "transcript" as const, segments: [segment] };
     render(
       <StorageFilePreview
+        canWrite
         fileContent={content}
         fileObject={{ file: true, path: "audio.mp3", name: "audio.mp3" } as any}
         storage={storage}

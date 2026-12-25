@@ -48,13 +48,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "Deskrizzjoni",
-      "description": "Agħżel isem adattat għall-aġent. Tista’ wkoll tissejvja deskrizzjoni qasira.",
       "labelName": "Isem",
-      "labelDescription": "Deskrizzjoni"
+      "labelDescription": "Deskrizzjoni (mhux obbligatorja)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "Spazju tax-xogħol",
-      "description": "Agħżel l-ispazju tax-xogħol fejn għandu jinħoloq l-aġent.",
       "labelName": "Spazju tax-xogħol",
       "errorNoPermissions": "M’għandekx permess biex toħloq aġenti",
       "errorNoWorkspaceSelected": "Ma għażiltx spazju tax-xogħol",
@@ -62,7 +60,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "Funzjonijiet addizzjonali",
-      "description": "Żid funzjonijiet utli mal-aġent biex tagħmel ix-xogħol aktar faċli.",
       "labelFileUpload": "Tella’ fajls",
       "descriptionFileUpload": "L-utenti jistgħu jtellgħu fajls li l-kontenut tagħhom ikun disponibbli għall-aġent bħala test.",
       "labelBatch": "Ipproċessar f’lottijiet",
@@ -148,7 +145,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "Dehra",
-      "description": "Agħżel kulur u ikona li jirrappreżentaw l-aġent bl-aħjar mod.",
       "labelIcon": "Ikona",
       "labelColor": "Kulur"
     },
@@ -163,7 +159,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Spazju tax-xogħol mhux magħruf",
-      "labelModelUnknown": "Mudell mhux magħruf"
+      "labelModelUnknown": "Mudell mhux magħruf",
+      "labelDatabases": "Bażijiet tad-data"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Aċċess għall-web",
@@ -264,7 +261,8 @@
       "labelToolChatExtensions": "Għodda: Estensjonijiet tal-konversazzjoni",
       "labelToolCalculator": "Għodda: Kalkolatur",
       "labelSystem": "Sistema",
-      "labelToolPlatformAccess": "Għodda: Aċċess għall-pjattaforma schorn.ai"
+      "labelToolPlatformAccess": "Għodda: Aċċess għall-pjattaforma schorn.ai",
+      "labelConnectDatabase": "Qabbad bażi tad-data"
     },
     "AgentEditorOverview": {
       "emptyTitle": "Aġent ġdid",
@@ -284,15 +282,14 @@
       "descriptionRecommendedMessages": "Għin lill-utenti billi tissuġġerixxi messaġġi dwar kif jużaw l-aġent bl-aħjar mod.",
       "labelAddMessage": "Żid messaġġ ",
       "labelDocumentation": "Dokumentazzjoni",
-      "descriptionDocumentation": "Aqsam hawn informazzjoni addizzjonali dwar dan l-aġent mal-utenti tiegħek",
+      "descriptionDocumentation": "Id-dokumentazzjoni tidher meta l-utent jibda konversazzjoni ġdida.",
       "labelShowPreview": "Uri l-previżjoni",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "Id-dokumentazzjoni tgħin lill-utenti jużaw l-aġent. Tintwera meta l-utent jibda konversazzjoni ġdida.",
       "descriptionMarkdownHelp": "Markdown huwa lingwa ħafifa tal-markup għall-ifformattjar tat-test malajr u faċilment.\n\n* **Struttura:** Intestaturi (`#`), listi (ordnati `1.` u mhux ordnati `-`), linji orizzontali.\n* **Stil tat-test:** **Grassi** `**Grassi**`, *Korsiv* `*Korsiv*`, ~~Maqtugħ b’linja~~ `~~Maqtugħ b’linja~~`.\n* **Kodiċi:** Kodiċi fit-test (`code`) u blokki ta’ kodiċi b’enfasi tas-sintassi.\n* **Organizzazzjoni:** Kwotazzjonijiet (`>`), listi ta’ kontroll (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "Ebda rwol",
-      "descriptionNoRoles": "Ma ġie ddefinit ebda rwol għall-aġent. Mingħajr rwol l-aġent ma jaħdimx.",
+      "descriptionNoRoles": "L-aġent ma jaħdimx mingħajr rwol.",
       "labelAddRole": "Żid rwol ",
       "infoMultipleRoles": "L-aġenti jistgħu jieħdu diversi rwoli. Rwol jista’ jikkonċentra aħjar fuq parti mill-kompitu.",
       "infoTools": "L-aġenti jistgħu jużaw għodod biex iwieġbu aħjar għat-talbiet tal-utenti (ifittxu dokumenti, joħolqu dokumenti, eċċ.)."
@@ -335,7 +332,8 @@
       "labelPrompt": "Istruzzjoni",
       "tabPlatform": "Aċċess għall-pjattaforma",
       "tabCalculator": "Kalkolatur",
-      "tabChatSupport": "Appoġġ għall-konversazzjoni"
+      "tabChatSupport": "Appoġġ għall-konversazzjoni",
+      "tabDatabases": "Bażijiet tad-data"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "Armi l-bidliet",
@@ -451,6 +449,30 @@
       "labelTitle": "Fittex fuq il-web",
       "descriptionSearch": "Tippermetti lill-aġent jibgħat din il-mistoqsija lill-fornitur tat-tfittxija kkonfigurat?"
     },
+    "ChatToolCallStorage": {
+      "labelList": "Uri l-kontenut tal-fowlder",
+      "labelSearch": "Fittex fid-dokumenti",
+      "labelRead": "Aqra dokument",
+      "labelWrite": "Ikteb dokument",
+      "labelWritePending": "Il-kitba għadha għaddejja",
+      "labelWriteApproval": "Qed tistenna l-approvazzjoni għall-kitba",
+      "labelWriteDenied": "Il-kitba ġiet miċħuda",
+      "labelWritten": "Id-dokument inkiteb",
+      "errorWrite": "Żball fil-kitba tad-dokument",
+      "labelOpenDocument": "Iftaħ id-dokument",
+      "labelClose": "Agħlaq"
+    },
+    "ChatMessagePartReasoning": {
+      "labelThinking": "Raġunament",
+      "labelClose": "Agħlaq"
+    },
+    "ChatMessageStep": {
+      "labelSteps_one": "{{count}} pass",
+      "labelSteps_other": "{{count}} pass",
+      "labelSteps_few": "{{count}} passi",
+      "labelSteps_many": "{{count}}-il pass",
+      "labelSteps_two": "{{count}} passi"
+    },
     "ChatMessagePartToolWebLayout": {
       "labelClose": "Agħlaq",
       "labelPending": "Għaddej",
@@ -539,7 +561,7 @@
         "ask": "Itlob approvazzjoni",
         "off": "Mitfi"
       },
-      "descriptionModes": "Kull livell għandu regola għalih, anki għall-qari. L-azzjonijiet diżattivati ma jkunux disponibbli. B’mod predefinit, l-azzjonijiet tal-utenti u tal-edituri huma awtomatiċi, dawk tal-amministraturi tal-ispazju tax-xogħol jeħtieġu approvazzjoni u dawk tal-amministraturi globali huma diżattivati. L-approvazzjoni ta’ għodda f’konversazzjoni oħra dejjem teħtieġ konferma."
+      "descriptionModes": "Kull livell għandu regola għalih, anki għall-qari. B’mod predefinit, l-azzjonijiet tal-utenti u tal-edituri jsiru awtomatikament, dawk tal-amministraturi tal-ispazju tax-xogħol jeħtieġu approvazzjoni u dawk tal-amministraturi globali huma diżattivati. Dejjem trid tikkonferma meta tagħti permess biex tintuża għodda f’konversazzjoni oħra."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Aċċess għall-pjattaforma",
@@ -611,6 +633,7 @@
         "mimeType": "Tip ta’ fajl",
         "folder": "Fowlder",
         "url": "URL",
+        "appUrl": "Link għall-app",
         "language": "Lingwa",
         "timeZone": "Żona tal-ħin",
         "applicationUrl": "URL tal-applikazzjoni",
@@ -628,7 +651,47 @@
         "text": "Kontenut",
         "expectedText": "Kontenut preċedenti",
         "createIfMissing": "Ippermetti l-ħolqien ta’ fajl",
-        "apiKey": "Ċavetta API"
+        "apiKey": "Ċavetta API",
+        "databaseId": "ID tal-bażi tad-data",
+        "tableId": "ID tat-tabella",
+        "ownRowsOnly": "Ir-ringieli tal-persuna stess biss",
+        "editorsReadOnly": "Aċċess għall-qari biss għall-edituri",
+        "rowId": "ID tar-ringiela",
+        "columnId": "ID tal-kolonna",
+        "cells": "Ċelloli",
+        "column": "Kolonna",
+        "expectedColumn": "Definizzjoni oriġinali tal-kolonna",
+        "columns": "Kolonni",
+        "tables": "Tabelli",
+        "rows": "Ringieli",
+        "value": "Valur",
+        "values": "Valuri",
+        "locked": "Imsakkar",
+        "targetTableId": "Tabella tad-destinazzjoni",
+        "timeColumnId": "Kolonna tal-ħin marbuta",
+        "newTimeColumnName": "Isem il-kolonna l-ġdida tal-ħin",
+        "separateTime": "Uri l-ħin separatament",
+        "useGrouping": "Uri s-separaturi tal-eluf",
+        "fixedDecimals": "Għadd fiss ta’ ċifri deċimali",
+        "scale": "Skala",
+        "currency": "Munita",
+        "min": "Minimu",
+        "max": "Massimu",
+        "defaultValue": "Valur predefinit",
+        "options": "Għażliet",
+        "multiple": "Għażla multipla",
+        "halfStars": "Nofs stilel",
+        "imagesOnly": "Stampi biss",
+        "search": "Fittex",
+        "offset": "Pożizzjoni tal-bidu",
+        "fromId": "Verżjoni oriġinali",
+        "toId": "Verżjoni mqabbla",
+        "currentCreatedAtISO": "Timbru tal-ħin tal-verżjoni attwali",
+        "before": "Qabel",
+        "after": "Wara",
+        "kind": "Tip ta’ kontenut",
+        "limit": "Limitu",
+        "nextOffset": "Pożizzjoni tal-bidu li jmiss"
       },
       "tools": {
         "platform_workspaces_list": "Elenka l-ispazji tax-xogħol",
@@ -654,6 +717,9 @@
         "platform_files_list": "Elenka l-fajls",
         "platform_file_read": "Aqra l-fajl",
         "platform_documents_search": "Fittex fid-dokumenti",
+        "platform_file_history": "Uri l-verżjonijiet tal-fajls u l-bin",
+        "platform_file_compare": "Qabbel verżjonijiet tal-fajl",
+        "platform_file_restore": "Irrestawra fajl",
         "platform_file_write": "Ikteb fil-fajl",
         "platform_activity_file_write": "Ikteb fil-fajl (fajls ta’ konversazzjoni jew traskrizzjoni)",
         "platform_file_transfer": "Ikkopja jew mexxi fajl",
@@ -762,7 +828,29 @@
         "platform_xrag_export_delete": "Ħassar l-esportazzjoni XRAG",
         "platform_xrag_export_cancel": "Ikkanċella l-esportazzjoni XRAG",
         "platform_xrag_export_download": "Niżżel l-esportazzjoni XRAG",
-        "platform_chat_voice_send": "Ibgħat messaġġ bil-vuċi"
+        "platform_chat_voice_send": "Ibgħat messaġġ bil-vuċi",
+        "platform_databases_list": "Elenka l-bażijiet tad-data",
+        "platform_database_read": "Aqra l-iskema tal-bażi tad-data",
+        "platform_database_rows": "Aqra r-ringieli tal-bażi tad-data",
+        "platform_database_changes": "Aqra l-istorja tat-tabella",
+        "platform_database_row_undo": "Reġġa’ lura bidla f’ringiela",
+        "platform_database_column_undo": "Reġġa’ lura bidla f’kolonna",
+        "platform_database_save": "Issejvja l-bażi tad-data",
+        "platform_database_delete": "Ħassar il-bażi tad-data",
+        "platform_database_table_add": "Oħloq tabella",
+        "platform_database_table_row_access": "Ibdel l-aċċess għar-ringieli tat-tabella",
+        "platform_database_column_save": "Issejvja l-kolonna",
+        "platform_database_column_delete": "Ħassar il-kolonna",
+        "platform_database_row_add": "Żid ringiela",
+        "platform_database_row_update": "Aġġorna r-ringiela",
+        "platform_database_row_delete": "Ħassar ir-ringiela",
+        "platform_database_attachment_upload": "Tella’ anness",
+        "platform_database_attachment_download": "Niżżel anness",
+        "database-list": "Elenka l-bażijiet tad-data konnessi",
+        "database-read": "Aqra r-ringieli tat-tabella",
+        "database-add-row": "Żid ringiela",
+        "database-update-row": "Aġġorna r-ringiela",
+        "database-delete-row": "Ħassar ir-ringiela"
       },
       "labelClose": "Agħlaq",
       "labelOpenFile": "Iftaħ id-dokument",
@@ -798,7 +886,7 @@
       "errorFileTimeout": "L-ipproċessar tal-anness qed idum aktar milli mistenni. Meta jkun lest, tista’ terġa’ titlob it-tweġiba.",
       "errorFileProcessing": "Anness ma setax jiġi pproċessat. Iċċekkja l-fajl u erġa’ ibda l-ipproċessar jekk hemm bżonn.",
       "errorVoiceTranscription": "Ir-reġistrazzjoni ma setgħetx tiġi traskritta. Iċċekkja t-traskrittur u erġa’ pprova.",
-      "errorVoiceTimeout": "Is-servizz tat-traskrizzjoni ma tax riżultat fi żmien għaxar minuti. Iċċekkja li qed jaħdem proċess bil-mudell Whisper magħżul u erġa’ pprova.",
+      "errorVoiceTimeout": "Is-servizz tat-traskrizzjoni ma tax riżultat fi żmien għaxar minuti. Iċċekkja li l-proċess tat-traskrizzjoni jista’ jaċċessa l-mudell magħżul u erġa’ pprova.",
       "errorVoiceEmpty": "Ma nstab ebda diskors fir-reġistrazzjoni."
     },
     "AgentEditorRoleSupport": {
@@ -855,16 +943,39 @@
       "labelAwaitingTranscript": "Għad m’hemmx traskrizzjoni",
       "errorTranscriberRequired": "Il-messaġġ bil-vuċi mhuwiex disponibbli.",
       "errorTranscriberNotFound": "It-traskrittur assenjat huwa nieqes jew m’għandekx aċċess għalih. Itlob lill-amministratur tal-ispazju tax-xogħol jagħżel traskrittur disponibbli taħt Funzjonijiet addizzjonali fis-settings tal-aġent.",
-      "errorTranscriberModel": "It-traskrittur m’għandux mudell disponibbli għar-rikonoxximent tad-diskors. Itlob lill-amministratur tal-ispazju tax-xogħol jagħżel mudell Whisper fis-settings tat-traskrittur.",
+      "errorTranscriberModel": "It-traskrittur m’għandux mudell disponibbli għar-rikonoxximent tad-diskors. Itlob lil amministratur tal-ispazju tax-xogħol jagħżel mudell ta’ traskrizzjoni fl-issettjar tat-traskrittur.",
       "errorTranscriberCheck": "It-traskrittur ma setax jiġi vverifikat. Erġa’ tella’ l-konversazzjoni biex terġa’ tipprova.",
       "errorPlayback": "Ir-reġistrazzjoni ma setgħetx tindaqq.",
       "errorSend": "Il-messaġġ ma setax jiżdied mal-kju. Iċċekkja l-konnessjoni tiegħek u erġa’ pprova meta l-konversazzjoni tkun disponibbli."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Bażijiet tad-data",
+      "labelDatabase": "Bażi tad-data",
+      "labelTable": "Tabella",
+      "labelChoose": "Agħżel bażi tad-data",
+      "labelUnavailable": "Mhux disponibbli",
+      "labelAll": "It-tabelli kollha attwali u futuri",
+      "labelPermission": "Permess",
+      "labelAdd": "Żid konnessjoni",
+      "labelRemove": "Neħħi l-konnessjoni",
+      "labelEdit": "Editja l-aċċess għall-bażi tad-data",
+      "labelToggleDetails": "Uri jew aħbi d-dettalji tal-aċċess għall-bażi tad-data",
+      "labelCancel": "Ikkanċella",
+      "description": "Biex tissettja permessi differenti, qabbad kull tabella separatament. L-aġent jista’ jaċċessa biss id-data li l-persuna fil-konversazzjoni għandha permess tuża.",
+      "descriptionEmpty": "Għad m’għandek aċċess għal ebda bażi tad-data. Neħħi din il-konnessjoni biex tissejvja mingħajr bażi tad-data.",
+      "descriptionPlatform": "Waqt li jkun konness, dan ir-rwol juża dawn il-permessi minflok l-għodod tal-pjattaforma għall-bażijiet tad-data.",
+      "descriptionRemove": "L-aġent jitlef l-aċċess permezz ta’ din il-konnessjoni. Id-data tinżamm.",
+      "descriptionRemoveLast": "Meta tneħħi l-aħħar konnessjoni jerġgħu japplikaw il-permessi tal-pjattaforma. Dan jista’ jagħti lill-aġent aċċess għal aktar bażijiet tad-data.",
+      "permission": {
+        "read-only": "Qari biss",
+        "confirm-write": "Itlob permess qabel tagħmel bidliet",
+        "write": "Qari u kitba"
+      }
     }
   },
   "page": {
     "labelTitle": "Aġenti",
     "emptyTitle": "Ebda aġent",
-    "emptyDescription": "Għadu ma nħoloq ebda aġent.",
     "labelNewAgent": "Aġent ġdid",
     "helpSearchTitle": "Fittex",
     "helpSearchDescription": "Tista’ tfittex aġenti. It-tfittxija tinkludi, fost affarijiet oħra, l-isem u d-deskrizzjoni tal-aġent, kif ukoll il-mudell tiegħu.",

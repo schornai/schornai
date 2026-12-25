@@ -1,3 +1,8 @@
+import {
+  toggleAdmin,
+  updateWorkspaceAutoJoin,
+  updateWorkspaceSSOMapping,
+} from "../documents/database/accessChanges.ts";
 import { connectionInputSchema } from "@schornio/aibox-database/connections/connectionInputSchema";
 import { saveConnectionSettings } from "@schornio/aibox-database/connections/saveConnectionSettings";
 import { listArtifacts } from "@schornio/aibox-database/xrag/listArtifacts";
@@ -10,9 +15,6 @@ import { createExternalAIModel } from "@schornio/aibox-database/aiModel/createEx
 import { updateExternalAIModel } from "@schornio/aibox-database/aiModel/updateExternalAIModel";
 import { updateAIModelMetadata } from "@schornio/aibox-database/aiModel/updateAIModelMetadata";
 import { deleteAIModel } from "@schornio/aibox-database/aiModel/deleteAIModel";
-import { updateWorkspaceAutoJoin } from "@schornio/aibox-database/workspace/updateWorkspaceAutoJoin";
-import { updateWorkspaceSSOMapping } from "@schornio/aibox-database/workspace/updateWorkspaceSSOMapping";
-import { toggleAdmin } from "@schornio/aibox-database/user/toggleAdmin";
 import { updateUserProfileName } from "@schornio/aibox-database/user/updateUserProfileName";
 import { listConnections } from "@schornio/aibox-database/connections/listConnections";
 import { deleteConnection } from "@schornio/aibox-database/connections/deleteConnection";

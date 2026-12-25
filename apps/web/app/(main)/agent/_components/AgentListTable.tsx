@@ -2,7 +2,6 @@
 
 import {
   Empty,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -77,10 +76,9 @@ export function AgentListTable({
                       <EmptyMedia variant="icon">
                         <BotMessageSquare />
                       </EmptyMedia>
-                      <EmptyTitle>{t("emptyTitle")}</EmptyTitle>
-                      <EmptyDescription>
-                        {t("emptyDescription")}
-                      </EmptyDescription>
+                      <EmptyTitle>
+                        {t("emptyTitle", { keyPrefix: "page" })}
+                      </EmptyTitle>
                     </EmptyHeader>
                   </Empty>
                 </TableCell>

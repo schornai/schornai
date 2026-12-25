@@ -6,7 +6,14 @@ import { redeemPasswordResetKey } from "../../packages/database/src/user/redeemP
 const state = vi.hoisted(() => ({
   service: undefined as any,
   authorized: true,
+  notify: vi.fn(),
 }));
+vi.mock(
+  "@schornio/aibox-realtime/documents/database/notifyDatabaseChange",
+  () => ({
+    notifyDatabaseChange: state.notify,
+  }),
+);
 vi.mock("@/lib/serverActionClient", () => ({
   serverActionClient: {
     inputSchema: (schema: any) => ({
@@ -136,6 +143,17 @@ describe("user creation", () => {
 });
 
 describe("key redemption", () => {
+  it("rechecks active sessions only after a successful password reset", async () => {
+    const submission = { ...input, passwordAgain: input.password };
+    state.service = service([builder()]);
+    await expect(resetPassword(submission)).rejects.toThrow(
+      "INVALID_RESET_KEY",
+    );
+    expect(state.notify).not.toHaveBeenCalled();
+    state.service = service([builder({ data: key }), builder({ data: key })]);
+    await resetPassword(submission);
+    expect(state.notify).toHaveBeenCalledExactlyOnceWith();
+  });
   it("checks expiration, email and unused status before claiming and updating", async () => {
     const read = builder({ data: key });
     const claim = builder({ data: { id: key.id } });

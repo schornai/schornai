@@ -22,6 +22,15 @@ vi.mock("../../apps/web/app/_actions/storageTransferFile", () => ({
 vi.mock("../../apps/web/app/_actions/storageBrowse", () => ({
   storageBrowse: vi.fn(),
 }));
+vi.mock("../../apps/web/app/_actions/storageHistory", () => ({
+  storageHistory: vi.fn(),
+}));
+vi.mock("../../apps/web/app/_actions/storageCompareVersions", () => ({
+  storageCompareVersions: vi.fn(),
+}));
+vi.mock("../../apps/web/app/_actions/storageRestore", () => ({
+  storageRestore: vi.fn(),
+}));
 import { storageTransferFile } from "../../apps/web/app/_actions/storageTransferFile";
 import { storageBrowse } from "../../apps/web/app/_actions/storageBrowse";
 import { StorageDialogCreateTextFile } from "../../apps/web/app/_components/StorageDialogCreateTextFile";
@@ -72,7 +81,7 @@ function confirm() {
 it("keeps a failed rename draft and navigates to the saved path only after retry succeeds", async () => {
   client.execute.mockResolvedValueOnce(undefined).mockResolvedValueOnce({
     data: {
-      file: { ...file, name: "renamed.txt", path: "folder/renamed.txt" },
+      file: { ...file, name: "renamed #1.txt", path: "folder/renamed #1.txt" },
     },
   });
   render(
@@ -85,23 +94,23 @@ it("keeps a failed rename draft and navigates to the saved path only after retry
   );
   await chooseAction("labelRename");
   fireEvent.change(screen.getByLabelText("labelName"), {
-    target: { value: "renamed.txt" },
+    target: { value: "renamed #1.txt" },
   });
   confirm();
-  await screen.findByRole("alert");
-  expect(screen.getByDisplayValue("renamed.txt")).toBeTruthy();
+  expect((await screen.findByRole("alert")).textContent).toBe("errorRename");
+  expect(screen.getByDisplayValue("renamed #1.txt")).toBeTruthy();
   expect(client.push).not.toHaveBeenCalled();
   confirm();
   await waitFor(() =>
     expect(client.push).toHaveBeenCalledWith(
-      "/app/documents/repo/files/folder/renamed.txt",
+      "/app/documents/repo/files/folder/renamed%20%231.txt",
     ),
   );
   expect(client.execute).toHaveBeenLastCalledWith({
     action: "rename",
     storage,
     path: "notes.txt",
-    newName: "renamed.txt",
+    newName: "renamed #1.txt",
   });
 });
 
@@ -132,26 +141,36 @@ it.each(["unsupported", "queued", "alreadyQueued"])(
   },
 );
 
-it("opens the editor from the options menu using an encoded file path", async () => {
-  render(
-    <StorageFileActions
-      file={{ ...file, path: "folder/my file#.txt" }}
-      storage={storage}
-      canWrite
-      editable
-      options
-    />,
-  );
-  await chooseAction("labelEdit", "labelOptions");
-  expect(client.push).toHaveBeenCalledWith(
-    "/app/documents/repo/files/folder/my%20file%23.txt?view=edit",
-  );
+it("keeps editing in the source tab and out of the options menu", async () => {
+  render(<StorageFileActions file={file} storage={storage} canWrite options />);
+  fireEvent.keyDown(screen.getByRole("button", { name: "labelOptions" }), {
+    key: "ArrowDown",
+  });
+  await screen.findByText("labelDownloadOriginal");
+  expect(screen.queryByText("labelEdit")).toBeNull();
+  expect(screen.queryByText("labelHistory")).toBeNull();
 });
 
+it("offers text operations for a verified original even without text MIME metadata", async () => {
+  render(
+    <StorageFileActions
+      file={{ ...file, path: "LICENSE", type: "application/octet-stream" }}
+      storage={storage}
+      hasTextSource
+      canWrite
+    />,
+  );
+  const trigger = screen.getByRole("button", { name: "labelActions" });
+  trigger.focus();
+  fireEvent.keyDown(trigger, { key: "ArrowDown" });
+  await screen.findByRole("menuitem", { name: "labelDownloadProcessed" });
+  expect(screen.getByRole("menuitem", { name: "labelProcess" })).toBeTruthy();
+});
 it("omits processed downloads and processing for an unsupported binary file", async () => {
   render(
     <StorageFileActions
-      file={{ ...file, path: "unknown.xyz" }}
+      file={{ ...file, path: "unknown.xyz", type: "text/plain" }}
+      hasTextSource={false}
       storage={storage}
       canWrite
     />,
@@ -194,7 +213,7 @@ it.each([
     } as any);
     render(
       <StorageFileActions
-        file={{ ...file, path: "source/notes.txt" }}
+        file={{ ...file, path: "source #1/notes.txt" }}
         storage={storage}
         canWrite
         navigateAfterChange={navigate}
@@ -213,12 +232,14 @@ it.each([
       ),
     );
     expect(storageTransferFile).toHaveBeenCalledWith({
-      from: { storage, path: "source/notes.txt" },
+      from: { storage, path: "source #1/notes.txt" },
       to: { storage, folder: "" },
       move,
     });
     expect(client.push.mock.calls).toEqual(
-      move && navigate ? [["/app/documents/repo/files/source"]] : [],
+      move && navigate
+        ? [["/app/documents/repo/files/source%20%231?preview=off"]]
+        : [],
     );
     expect(client.refresh).toHaveBeenCalledOnce();
   },
@@ -246,6 +267,29 @@ const fill = () => {
     screen.getByRole("button", { name: "labelCreate" }).closest("form")!,
   );
 };
+it("offers upload for binary formats and accepts an unknown extension after correction", async () => {
+  const close = vi.fn();
+  render(
+    <StorageDialogCreateTextFile
+      storage={storage}
+      basePath=""
+      open
+      onOpenChange={close}
+    />,
+  );
+  const name = screen.getByLabelText("labelName");
+  const create = screen.getByRole("button", {
+    name: "labelCreate",
+  }) as HTMLButtonElement;
+  fireEvent.change(name, { target: { value: "report.PDF" } });
+  expect(screen.getByRole("alert").textContent).toBe("errorBinary");
+  expect(create.disabled).toBe(true);
+  fireEvent.submit(create.closest("form")!);
+  expect(client.execute).not.toHaveBeenCalled();
+  fireEvent.change(name, { target: { value: "events.ics" } });
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(create.disabled).toBe(false);
+});
 it("creates a text file and closes only after successful saving", async () => {
   const close = vi.fn();
   client.execute.mockResolvedValue({ data: { file, processing: "queued" } });
@@ -266,7 +310,7 @@ it("creates a text file and closes only after successful saving", async () => {
   });
   expect(client.refresh).toHaveBeenCalled();
   expect(client.push).toHaveBeenCalledWith(
-    "/app/documents/repo/files/notes.txt?view=edit",
+    "/app/documents/repo/files/notes.txt?view=source",
   );
 });
 it("retains filename and content after validation or server failure", async () => {
@@ -285,7 +329,7 @@ it("retains filename and content after validation or server failure", async () =
   expect(screen.getByDisplayValue("new.txt")).toBeTruthy();
   expect(close).not.toHaveBeenCalled();
 });
-it("leaves unknown extensions in the folder without opening an editor", async () => {
+it("opens a newly created text file with an unfamiliar extension in the editor", async () => {
   client.execute.mockResolvedValue({
     data: { file: { ...file, name: "new.weird", path: "new.weird" } },
   });
@@ -300,7 +344,9 @@ it("leaves unknown extensions in the folder without opening an editor", async ()
   );
   fill();
   await waitFor(() => expect(close).toHaveBeenCalledWith(false));
-  expect(client.push).not.toHaveBeenCalled();
+  expect(client.push).toHaveBeenCalledWith(
+    "/app/documents/repo/files/new.weird?view=source",
+  );
 });
 it("does not save on cancel and disables submission while pending", () => {
   const close = vi.fn();
@@ -348,9 +394,11 @@ it("offers downloads and copying but no source mutations to a reader", async () 
   expect(screen.getByRole("menuitem", { name: "labelCopy" })).toBeTruthy();
   expect(screen.queryByRole("menuitem", { name: "labelMove" })).toBeNull();
   expect(screen.queryByRole("menuitem", { name: "labelDelete" })).toBeNull();
+  expect(screen.queryByRole("menuitem", { name: "labelTrash" })).toBeNull();
+  expect(screen.queryByRole("menuitem", { name: "labelHistory" })).toBeNull();
   expect(screen.queryByRole("menuitem", { name: "labelRename" })).toBeNull();
 });
-it("requires confirmation for deletion and navigates only after success", async () => {
+it("requires confirmation for trashing and navigates only after success", async () => {
   client.execute
     .mockResolvedValueOnce({ serverError: "failed" })
     .mockResolvedValueOnce({ data: { deleted: true } });
@@ -367,19 +415,22 @@ it("requires confirmation for deletion and navigates only after success", async 
   fireEvent.keyDown(trigger, { key: "ArrowDown" });
   await screen.findByRole("menu");
   await userEvent.click(
-    await screen.findByRole("menuitem", { name: "labelDelete" }),
+    await screen.findByRole("menuitem", { name: "labelTrash" }),
   );
+  expect(screen.getByText("descriptionTrash")).toBeTruthy();
   expect(client.execute).not.toHaveBeenCalled();
   fireEvent.submit(
-    screen.getByRole("button", { name: "labelConfirm" }).closest("form")!,
+    screen.getByRole("button", { name: "labelTrash" }).closest("form")!,
   );
-  await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+  expect((await screen.findByRole("alert")).textContent).toBe("errorAction");
   expect(client.push).not.toHaveBeenCalled();
   fireEvent.submit(
-    screen.getByRole("button", { name: "labelConfirm" }).closest("form")!,
+    screen.getByRole("button", { name: "labelTrash" }).closest("form")!,
   );
   await waitFor(() =>
-    expect(client.push).toHaveBeenCalledWith("/app/documents/repo/files/"),
+    expect(client.push).toHaveBeenCalledWith(
+      "/app/documents/repo/files?preview=off",
+    ),
   );
   expect(client.execute).toHaveBeenLastCalledWith({
     storage,
@@ -394,10 +445,48 @@ it("blocks changes while the file is being processed", async () => {
   trigger.focus();
   fireEvent.keyDown(trigger, { key: "ArrowDown" });
   await screen.findByRole("menu");
-  for (const name of ["labelRename", "labelProcess", "labelDelete"])
+  for (const name of [
+    "labelRename",
+    "labelProcess",
+    "labelTrash",
+    "labelHistory",
+  ])
     expect(
       (await screen.findByRole("menuitem", { name })).getAttribute(
         "aria-disabled",
       ),
     ).toBe("true");
+});
+it("links to the version tab from a file in the list", async () => {
+  render(
+    <StorageFileActions
+      file={{ ...file, path: "team/a #b.txt" }}
+      storage={storage}
+      canWrite
+    />,
+  );
+  expect(client.execute).not.toHaveBeenCalled();
+  await chooseAction("labelHistory");
+  expect(client.push).toHaveBeenCalledWith(
+    "/app/documents/repo/files/team/a%20%23b.txt?view=history",
+  );
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+it("keeps activity deletion separate from repository trash and history", async () => {
+  client.execute.mockResolvedValueOnce({ data: { deleted: true } });
+  render(
+    <StorageFileActions
+      file={{ ...file, path: "notes #1/notes.txt" }}
+      storage={{ type: "activity", activityId: "a", agentId: "b" }}
+      canWrite
+      navigateAfterChange
+    />,
+  );
+  await chooseAction("labelDelete");
+  expect(screen.getByText("descriptionDelete")).toBeTruthy();
+  expect(screen.queryByText("descriptionTrash")).toBeNull();
+  confirm();
+  await waitFor(() =>
+    expect(client.push).toHaveBeenCalledWith("/agent/b/a/files/notes%20%231"),
+  );
 });

@@ -1,25 +1,29 @@
-import { z } from "zod";
-import { xragExportJobSchema } from "./cancelXRAGExport.ts";
-import { packageObjectSchema } from "./packageSchema.ts";
 import {
+  type XRAGOptions,
   getXRAGClaims,
   getXRAGUserId,
-  type XRAGOptions,
 } from "./authentication.ts";
-import { requirePlatformAccess } from "../mcp/platformAccess.ts";
 import { getAuthorizedResource } from "./getAuthorizedResource.ts";
+import { getWorkerClaims } from "../auth/getWorkerClaims.ts";
 import { getXRAGPackageModel } from "./getXRAGPackageModel.ts";
+import { packageObjectSchema } from "./packageSchema.ts";
+import { requirePlatformAccess } from "../mcp/platformAccess.ts";
+import { xragExportJobSchema } from "./cancelXRAGExport.ts";
+import { z } from "zod";
+
 export async function getXRAGExportDownload(
   input: { jobId: string },
   options: XRAGOptions,
 ) {
   const { jobId } = xragExportJobSchema.parse(input);
-  requirePlatformAccess(await getXRAGClaims(options), "admin", "workspace");
+  const claims = await getXRAGClaims(options);
+  requirePlatformAccess(claims, "admin", "workspace");
+  const userId = await getXRAGUserId(options);
   const result = await options.supabaseServiceRole
     .from("xrag_export_jobs")
     .select("name,object_path,selections,updated_at")
     .eq("id", jobId)
-    .eq("user_id", await getXRAGUserId(options))
+    .eq("user_id", userId)
     .eq("state", "finished")
     .single();
   if (
@@ -28,12 +32,28 @@ export async function getXRAGExportDownload(
     Date.now() - Date.parse(result.data.updated_at) >= 72 * 3600_000
   )
     throw new Error("XRAG_EXPORT_FAILED");
+  const databaseWorkspaces = new Set<string>();
   for (const selection of z
     .array(packageObjectSchema.strip())
     .parse(result.data.selections)) {
     if (selection.kind === "model")
       await getXRAGPackageModel(selection.id, options);
-    else await getAuthorizedResource(selection.kind, selection.id, options);
+    else {
+      const object = await getAuthorizedResource(
+        selection.kind,
+        selection.id,
+        options,
+      );
+      if (selection.kind === "database")
+        databaseWorkspaces.add(object.workspaceId);
+    }
+  }
+  // The archive may contain private rows even if the table has since been
+  // changed or removed. Recheck live roles before issuing a new signed link.
+  if (databaseWorkspaces.size) {
+    const current = await getWorkerClaims(userId, claims, options);
+    for (const workspace of databaseWorkspaces)
+      requirePlatformAccess(current, "admin", "workspace", workspace);
   }
   const { data, error } = await options.supabaseServiceRole.storage
     .from("xrag-exports")

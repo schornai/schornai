@@ -3,6 +3,7 @@ import type { SupabaseClient } from "../_shared/_types.ts";
 import { withImportLease } from "./withImportLease.ts";
 import { XRAG_BUCKET } from "./_schema.ts";
 import { createImportStorageClient } from "./createImportStorageClient.ts";
+import { getImportBackups } from "./getImportBackups.ts";
 import {
   IMPORT_STAGING_BUCKET,
   readImport,
@@ -53,6 +54,7 @@ export async function recoverXRAGImport(
       signal,
       async (leaseSignal) => {
         if (job.files_applied) {
+          const backups = getImportBackups(job.plan);
           for (const file of job.plan.files) {
             leaseSignal.throwIfAborted();
             await renewImport(id, nextToken, supabase);
@@ -61,10 +63,11 @@ export async function recoverXRAGImport(
               .from("database_files")
               .remove([file.path]);
             if (removed.error) throw new Error("XRAG_IMPORT_RECOVERY_FAILED");
-            if (file.hadOriginal) {
+            const backup = backups.get(file.path);
+            if (backup) {
               const restored = await storage
-                .from(IMPORT_STAGING_BUCKET)
-                .copy(file.backup, file.path, {
+                .from(backup.bucket)
+                .copy(backup.path, file.path, {
                   destinationBucket: "database_files",
                 });
               if (restored.error)
@@ -82,15 +85,21 @@ export async function recoverXRAGImport(
     job = await readImport(id, supabase);
   }
   // Terminal state is durable before cleanup; failed cleanup is retried by the scheduler.
-  const paths = job.plan.files.flatMap((file) =>
-    file.stage ? [file.stage, file.backup] : [file.backup],
+  const cleanup = job.plan.files.flatMap((file) =>
+    file.stage ? [{ bucket: IMPORT_STAGING_BUCKET, path: file.stage }] : [],
   );
-  for (let index = 0; index < paths.length; index += 100) {
-    signal?.throwIfAborted();
-    const removed = await supabase.storage
-      .from(IMPORT_STAGING_BUCKET)
-      .remove(paths.slice(index, index + 100));
-    if (removed.error) throw new Error("XRAG_IMPORT_CLEANUP_FAILED");
+  for (const backup of getImportBackups(job.plan).values()) {
+    if (job.state === "rolled_back" || backup.bucket === IMPORT_STAGING_BUCKET)
+      cleanup.push(backup);
+  }
+  for (const [bucket, files] of Map.groupBy(cleanup, (file) => file.bucket)) {
+    for (let index = 0; index < files.length; index += 100) {
+      signal?.throwIfAborted();
+      const removed = await supabase.storage
+        .from(bucket)
+        .remove(files.slice(index, index + 100).map((file) => file.path));
+      if (removed.error) throw new Error("XRAG_IMPORT_CLEANUP_FAILED");
+    }
   }
   const stagedArtifacts = job.plan.artifacts.filter(
     (a) => !a.path.startsWith("imported/"),

@@ -66,6 +66,117 @@ $agent${
   }]
 }$agent$::jsonb);
 
+-- Shared structured records; the example role can only write after confirmation.
+INSERT INTO public.workspace_databases (id, organization_id, name, description, color, icon)
+VALUES ('a1b00000-0000-4000-8000-000000000050', 'a1b00000-0000-4000-8000-000000000010', 'Filmabend', 'Vorschläge für einen gemeinsamen Filmabend', '{"type":"color-oklch-hue","oklchHue":260}', '{"type":"icon-lucide","iconName":"film"}');
+
+INSERT INTO public.database_tables (id, database_id, name, columns)
+VALUES ('a1b00000-0000-4000-8000-000000000051', 'a1b00000-0000-4000-8000-000000000050', 'Vorschläge',
+$columns$[
+  {"id":"a1b00000-0000-4000-8000-000000000052","type":"text","name":"Titel"},
+  {"id":"a1b00000-0000-4000-8000-000000000060","type":"number","name":"Jahr","useGrouping":false},
+  {"id":"a1b00000-0000-4000-8000-000000000053","type":"select","name":"Genre","options":["Drama","Komödie","Abenteuer"],"multiple":true},
+  {"id":"a1b00000-0000-4000-8000-000000000054","type":"rating","name":"Bewertung","halfStars":true},
+  {"id":"a1b00000-0000-4000-8000-000000000061","type":"date","name":"Beginn","timeColumnId":"a1b00000-0000-4000-8000-000000000062"},
+  {"id":"a1b00000-0000-4000-8000-000000000062","type":"time","name":"Uhrzeit"},
+  {"id":"a1b00000-0000-4000-8000-000000000068","type":"checkbox","name":"Watchlist"},
+  {"id":"a1b00000-0000-4000-8000-000000000069","type":"text","name":"Regie"},
+  {"id":"a1b00000-0000-4000-8000-000000000070","type":"text","name":"Darsteller"}
+]$columns$::jsonb);
+INSERT INTO public.database_rows (id, table_id, values)
+VALUES ('a1b00000-0000-4000-8000-000000000055', 'a1b00000-0000-4000-8000-000000000051',
+$cells${"a1b00000-0000-4000-8000-000000000052":"Ein Sommer in den Bergen","a1b00000-0000-4000-8000-000000000060":2025,"a1b00000-0000-4000-8000-000000000053":["Komödie","Abenteuer"],"a1b00000-0000-4000-8000-000000000054":4.5,"a1b00000-0000-4000-8000-000000000061":"2027-01-15","a1b00000-0000-4000-8000-000000000062":"19:30","a1b00000-0000-4000-8000-000000000068":true,"a1b00000-0000-4000-8000-000000000069":"Mira Huber","a1b00000-0000-4000-8000-000000000070":"Leni Falk, Tom Müller"}$cells$::jsonb);
+
+-- Additional suggestions with varied years and optional fields left empty.
+INSERT INTO public.database_rows (id, table_id, values)
+SELECT id, 'a1b00000-0000-4000-8000-000000000051', jsonb_strip_nulls(jsonb_build_object(
+  'a1b00000-0000-4000-8000-000000000052', title,
+  'a1b00000-0000-4000-8000-000000000060', year,
+  'a1b00000-0000-4000-8000-000000000053', genres,
+  'a1b00000-0000-4000-8000-000000000068', watchlist,
+  'a1b00000-0000-4000-8000-000000000069', director
+))
+FROM jsonb_to_recordset($collection$[
+  {"id":"a1b00000-0000-4000-8000-000000000071","title":"Das letzte Kino","year":1983,"genres":["Drama"],"watchlist":false,"director":"Franz Müller"},
+  {"id":"a1b00000-0000-4000-8000-000000000072","title":"Am anderen Ufer","year":1997,"genres":["Abenteuer"],"watchlist":true},
+  {"id":"a1b00000-0000-4000-8000-000000000073","title":"Nachtzug nach Wien","year":2010,"genres":["Drama"],"watchlist":true},
+  {"id":"a1b00000-0000-4000-8000-000000000074","title":"Hier ist noch frei","year":2024,"genres":["Komödie"],"watchlist":false,"director":"Lea Berger"},
+  {"id":"a1b00000-0000-4000-8000-000000000075","title":"Die halbe Stadt","year":2025,"watchlist":true},
+  {"id":"a1b00000-0000-4000-8000-000000000076","title":"Am Fluss","watchlist":true}
+]$collection$::jsonb) AS film(id uuid, title text, year int, genres jsonb, watchlist boolean, director text);
+
+-- A separate table demonstrates personal rows without changing the shared suggestions.
+INSERT INTO public.database_tables (id, database_id, name, own_rows_only, columns)
+VALUES ('a1b00000-0000-4000-8000-000000000080', 'a1b00000-0000-4000-8000-000000000050', 'Eigene Notizen', true,
+$note_columns$[{"id":"a1b00000-0000-4000-8000-000000000081","type":"text","name":"Notiz"}]$note_columns$::jsonb);
+INSERT INTO public.database_rows (id, table_id, owner_id, owner_name, values)
+VALUES ('a1b00000-0000-4000-8000-000000000082', 'a1b00000-0000-4000-8000-000000000080', 'a1b00000-0000-4000-8000-000000000001', 'Demo Admin',
+$note_cells${"a1b00000-0000-4000-8000-000000000081":"Kinokarten abholen"}$note_cells$::jsonb);
+
+-- Everyone can read the programme. Only administrators can change it.
+INSERT INTO public.database_tables (id, database_id, name, editors_read_only, columns)
+VALUES ('a1b00000-0000-4000-8000-000000000083', 'a1b00000-0000-4000-8000-000000000050', 'Programm', true,
+$programme_columns$[{"id":"a1b00000-0000-4000-8000-000000000084","type":"text","name":"Programmpunkt"}]$programme_columns$::jsonb);
+INSERT INTO public.database_rows (id, table_id, owner_id, owner_name, values)
+VALUES ('a1b00000-0000-4000-8000-000000000085', 'a1b00000-0000-4000-8000-000000000083', 'a1b00000-0000-4000-8000-000000000001', 'Demo Admin',
+$programme_cells${"a1b00000-0000-4000-8000-000000000084":"Begrüßung und Filmvorstellung"}$programme_cells$::jsonb);
+
+-- Editors can read published reviews and their own drafts. Only administrators publish.
+INSERT INTO public.database_tables (id, database_id, name, columns, row_access)
+VALUES ('a1b00000-0000-4000-8000-000000000090', 'a1b00000-0000-4000-8000-000000000050', 'Filmkritiken',
+$review_columns$[
+  {"id":"a1b00000-0000-4000-8000-000000000091","type":"text","name":"Film"},
+  {"id":"a1b00000-0000-4000-8000-000000000092","type":"markdown","name":"Kritik"},
+  {"id":"a1b00000-0000-4000-8000-000000000093","type":"checkbox","name":"Veröffentlicht"}
+]$review_columns$::jsonb,
+$review_access${
+  "userRead":{"mode":"filter","filters":[
+    {"columnId":"a1b00000-0000-4000-8000-000000000093","operator":"equals","value":true}
+  ]},
+  "editorRead":{"mode":"filter","filters":[
+    {"columnId":"a1b00000-0000-4000-8000-000000000093","operator":"equals","value":true},
+    {"join":"or","columnId":"$owner","operator":"isCurrentUser"}
+  ]},
+  "editorWrite":{"mode":"filter","filters":[
+    {"columnId":"$owner","operator":"isCurrentUser"},
+    {"join":"and","open":1,"columnId":"a1b00000-0000-4000-8000-000000000093","operator":"equals","value":false},
+    {"join":"or","columnId":"a1b00000-0000-4000-8000-000000000093","operator":"isEmpty","close":1}
+  ]}
+}$review_access$::jsonb);
+INSERT INTO public.database_rows (id, table_id, owner_id, owner_name, values) VALUES
+('a1b00000-0000-4000-8000-000000000094', 'a1b00000-0000-4000-8000-000000000090', 'a1b00000-0000-4000-8000-000000000001', 'Demo Admin',
+$published_review${
+  "a1b00000-0000-4000-8000-000000000091":"Ein Sommer in den Bergen",
+  "a1b00000-0000-4000-8000-000000000092":"Die Szene im Sessellift hat den ganzen Saal zum Lachen gebracht.",
+  "a1b00000-0000-4000-8000-000000000093":true
+}$published_review$::jsonb),
+('a1b00000-0000-4000-8000-000000000095', 'a1b00000-0000-4000-8000-000000000090', 'a1b00000-0000-4000-8000-000000000001', 'Demo Admin',
+$draft_review${
+  "a1b00000-0000-4000-8000-000000000091":"Nachtzug nach Wien",
+  "a1b00000-0000-4000-8000-000000000092":"Der Abschied am Bahnhof wirkt besonders durch die lange Stille.",
+  "a1b00000-0000-4000-8000-000000000093":false
+}$draft_review$::jsonb);
+
+INSERT INTO public.chatbots (id, name, description, organization_id, visibility, roles, config)
+VALUES ('a1b00000-0000-4000-8000-000000000056', 'Filmabend planen', 'Vorschläge lesen und nach Freigabe bearbeiten', 'a1b00000-0000-4000-8000-000000000010', 'public', '{}',
+$film${
+  "version":"agent-config-version-4",
+  "modelIdentifier":"qwen3:0.6b",
+  "modelThinking":"mandatory-off",
+  "color":{"type":"color-oklch-hue","oklchHue":260},
+  "icon":{"type":"icon-lucide","iconName":"film"},
+  "documentation":"Verwendet nur die Tabelle Vorschläge der Datenbank Filmabend. Wähle für zuverlässige Aufrufe ein Modell mit Werkzeugunterstützung.",
+  "additionalFunctions":{"batch":false,"disappearingChats":false,"fileUpload":false,"nightshift":false,"pursueGoal":false},
+  "recommendedMessages":[{"id":"a1b00000-0000-4000-8000-000000000059","label":"Filme anzeigen","message":"Welche Filme wurden für den Filmabend vorgeschlagen?"}],
+  "roles":[{
+    "id":"a1b00000-0000-4000-8000-000000000057",
+    "name":"Filmabend",
+    "prompt":"Lies mit database-list die Tabellendefinition und mit database-read die Vorschläge. Nutze die Datenbankwerkzeuge für Änderungen und prüfe das Ergebnis. Antworte auf Deutsch.",
+    "documentRepositoryMounts":[],
+    "databaseMounts":[{"id":"a1b00000-0000-4000-8000-000000000058","databaseId":"a1b00000-0000-4000-8000-000000000050","tableId":"a1b00000-0000-4000-8000-000000000051","permission":"confirm-write"}]
+  }]
+}$film$::jsonb);
+
 -- OAuth credentials are deliberately not seeded: every user connects their own account.
 INSERT INTO public.chatbots (id, name, description, organization_id, visibility, roles, config)
 VALUES ('a1b00000-0000-4000-8000-000000000017', 'Trello-Testagent', 'Trello MCP mit persönlicher OAuth-Anmeldung', 'a1b00000-0000-4000-8000-000000000010', 'public', '{}',
@@ -96,11 +207,18 @@ INSERT INTO public.automations(id,user_id,agent_id,name,message,enabled,trigger,
 VALUES ('a1b00000-0000-4000-8000-000000000040','a1b00000-0000-4000-8000-000000000001','a1b00000-0000-4000-8000-000000000016','Wochenbericht','Erstelle einen kurzen Wochenbericht.',false,
 $automation${"type":"time","schedule":{"kind":"weekly","weekdays":[1],"time":"09:00","timezone":"Europe/Vienna"}}$automation$::jsonb,'Fasst die Woche für das Team zusammen.','{"type":"color-oklch-hue","oklchHue":290}','{"type":"icon-lucide","iconName":"calendar-clock"}');
 
+INSERT INTO public.automations(id,user_id,agent_id,name,message,enabled,trigger,description)
+VALUES ('a1b00000-0000-4000-8000-000000000063','a1b00000-0000-4000-8000-000000000001','a1b00000-0000-4000-8000-000000000056','Filmvorschläge prüfen','Lies den aktuellen Vorschlag anhand der Zeilen-ID und fasse ihn zusammen. Bei einer Löschung nenne nur Zeitpunkt und Zeilen-ID. Ändere keine Daten.',false,
+$row_trigger${"type":"database","databaseId":"a1b00000-0000-4000-8000-000000000050","tableId":"a1b00000-0000-4000-8000-000000000051","events":["created","updated","deleted"]}$row_trigger$::jsonb,'Reagiert auf neue, geänderte und gelöschte Filmvorschläge.');
+
 -- A personal selection that can be downloaded without requiring model archives.
 INSERT INTO public.xrag_packages(id,owner_id,name)
 VALUES ('a1b00000-0000-4000-8000-000000000018','a1b00000-0000-4000-8000-000000000001','Lokales XRAG-Paket');
 INSERT INTO public.xrag_package_items(package_id,kind,resource_id,name) VALUES
 ('a1b00000-0000-4000-8000-000000000018','agent','a1b00000-0000-4000-8000-000000000016','Lokaler Testagent'),
+('a1b00000-0000-4000-8000-000000000018','database','a1b00000-0000-4000-8000-000000000050','Filmabend'),
+('a1b00000-0000-4000-8000-000000000018','agent','a1b00000-0000-4000-8000-000000000056','Filmabend planen'),
+('a1b00000-0000-4000-8000-000000000018','automation','a1b00000-0000-4000-8000-000000000063','Filmvorschläge prüfen'),
 ('a1b00000-0000-4000-8000-000000000018','documentRepository','a1b00000-0000-4000-8000-000000000015','Lokale Testdokumente'),
 ('a1b00000-0000-4000-8000-000000000018','transcriber','a1b00000-0000-4000-8000-000000000014','Lokale Transkription');
 COMMIT;

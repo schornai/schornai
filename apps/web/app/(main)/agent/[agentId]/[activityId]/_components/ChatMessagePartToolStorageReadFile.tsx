@@ -15,9 +15,9 @@ import { CodeInline } from "@schornio/aibox-package-ui/components/code-inline";
 import { ContainerChatMessagePart } from "./ContainerChatMessagePart";
 import Link from "next/link";
 import { StorageFilePreview } from "../../../../../_components/StorageFilePreview";
-import { storageToAppBasePath } from "@/lib/storageToAppBasePath";
+import { storageAppPath } from "@/lib/storageToAppBasePath";
 import { transcriptionSchema } from "@schornio/aibox-package-database/storage/_schemas";
-import { trySync } from "@schornio/aibox-package-markdown-changelog/parse";
+import { trySync } from "@schornio/aibox-package-utils/trySync";
 import { useT } from "next-i18next/client";
 
 export function ChatMessagePartToolStorageReadFileIcon() {
@@ -82,7 +82,10 @@ export function ChatMessagePartToolStorageReadFile({
                 nativeButton={false}
                 render={
                   <Link
-                    href={`${storageToAppBasePath(partOutput.storage)}/${partOutput.storagePath}`}
+                    href={storageAppPath(
+                      partOutput.storage,
+                      partOutput.storagePath,
+                    )}
                   />
                 }
                 size="xs"
@@ -102,7 +105,7 @@ export function ChatMessagePartToolStorageReadFile({
               fileContent={
                 transcriptContent
                   ? { ...transcriptContent, type: "transcript" }
-                  : { current: partOutput.content, type: "mdc", versions: [] }
+                  : { current: partOutput.content, type: "markdown" }
               }
               fileObject={{
                 ...partOutput.file,

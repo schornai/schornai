@@ -12,9 +12,16 @@ const calls = vi.hoisted(() => ({
     publications: [],
   })),
   workspaces: vi.fn(async () => [{ id: "workspace" }]),
+  notify: vi.fn(),
   export: vi.fn(),
   download: vi.fn(),
 }));
+vi.mock(
+  "@schornio/aibox-realtime/documents/database/notifyDatabaseChange",
+  () => ({
+    notifyDatabaseChange: calls.notify,
+  }),
+);
 vi.mock("@schornio/aibox-database/xrag/importXRAGTransfer", () => ({
   importXRAGTransfer: calls.import,
 }));
@@ -40,6 +47,7 @@ function catalog(
   level: PlatformContext["level"],
   approvals?: PlatformContext["approvals"],
   overrides: {
+    hasDatabaseMounts?: boolean;
     supabase?: object;
     supabaseServiceRole?: object;
     xragUploadUrls?: PlatformContext["xragUploadUrls"];
@@ -126,6 +134,7 @@ it("attenuates even global administrators for the resource-only import tool", as
   expect(calls.import).toHaveBeenCalledWith(
     input,
     expect.objectContaining({
+      notifyDatabaseChange: calls.notify,
       authenticated: {
         userId: "11111111-1111-4111-8111-111111111111",
         claims: [{ organization_id: "workspace", role: "workspace-admin" }],
@@ -141,6 +150,7 @@ it("retains global authorization only for the explicitly administrative import t
   expect(calls.import).toHaveBeenCalledWith(
     input,
     expect.objectContaining({
+      notifyDatabaseChange: calls.notify,
       authenticated: {
         userId: "11111111-1111-4111-8111-111111111111",
         claims: "admin",
@@ -223,6 +233,146 @@ it("allows a workspace administrator to select a registered local model directly
       },
     ],
     { onConflict: "package_id,kind,resource_id" },
+  );
+});
+
+it("exports and packages an authorized database through the workspace tools", async () => {
+  const packageId = "22222222-2222-4222-8222-222222222222";
+  const selection = {
+    kind: "database",
+    id: "33333333-3333-4333-8333-333333333333",
+  };
+  const { supabase, builders } = database({
+    workspace_databases: {
+      data: [
+        {
+          id: selection.id,
+          organization_id: "workspace",
+          name: "Films",
+          description: "",
+        },
+      ],
+    },
+    xrag_packages: { data: [{ id: packageId, xrag_package_items: [] }] },
+    xrag_package_items: {},
+  });
+  const claims = [
+    { organization_id: "workspace", role: "workspace-admin" as const },
+  ];
+  const service = database({
+    xrag_resource_origins: {
+      data: { origin_id: "films", workspace_id: "workspace" },
+    },
+  });
+  const tools = catalog(claims, "workspace", undefined, {
+    supabase,
+    supabaseServiceRole: service.supabase,
+  });
+  const identity = tools.find(
+    (tool) => tool.name === "platform_xrag_identity_get",
+  )!;
+  await expect(identity.execute(selection)).resolves.toEqual({
+    globalId: "films",
+  });
+  const update = tools.find(
+    (tool) => tool.name === "platform_xrag_identity_set",
+  )!;
+  await expect(
+    update.execute({
+      ...selection,
+      expectedGlobalId: "changed",
+      globalId: "new",
+    }),
+  ).rejects.toThrow("XRAG_IDENTITY_CHANGED");
+  expect(service.builders.xrag_resource_origins!.update).not.toHaveBeenCalled();
+  const related = tools.find(
+    (tool) => tool.name === "platform_xrag_related_objects",
+  )!;
+  await expect(related.execute(selection)).resolves.toEqual([]);
+  expect(supabase.from).toHaveBeenCalledWith("chatbots");
+  const file = { name: "database-films.xrag.tar", url: "download" };
+  calls.export.mockResolvedValue(file);
+  const single = tools.find((tool) => tool.name === "platform_xrag_export")!;
+  await expect(single.execute(selection)).resolves.toEqual(file);
+  expect(calls.export).toHaveBeenCalledWith(
+    selection,
+    expect.objectContaining({
+      authenticated: expect.objectContaining({ claims }),
+    }),
+  );
+  const add = tools.find(
+    (tool) => tool.name === "platform_xrag_saved_package_add",
+  )!;
+  await add.execute({ packageId, selection });
+  expect(builders.xrag_package_items!.upsert).toHaveBeenCalledWith(
+    [
+      {
+        kind: "database",
+        resource_id: selection.id,
+        package_id: packageId,
+        name: "Films",
+      },
+    ],
+    { onConflict: "package_id,kind,resource_id" },
+  );
+});
+
+it("prevents scoped roles bypassing table grants through direct or saved exports", async () => {
+  const { supabase } = database({
+    ai_models: {
+      data: {
+        id: "example",
+        name: "Model",
+        type: "ollama_llm_v1",
+        config: { ollamaIdentifier: "example:latest" },
+      },
+    },
+  });
+  const tools = catalog(
+    "admin",
+    "admin",
+    {
+      user: "auto",
+      editor: "auto",
+      workspace: "auto",
+      admin: "auto",
+    },
+    { hasDatabaseMounts: true, supabase },
+  );
+  const find = (name: string) =>
+    tools.find((tool) => tool.name === "platform_xrag_" + name)!;
+  const selection = {
+    kind: "database",
+    id: "33333333-3333-4333-8333-333333333333",
+  };
+  const packageId = "22222222-2222-4222-8222-222222222222";
+  for (const name of [
+    "export",
+    "related_objects",
+    "identity_get",
+    "identity_set",
+  ]) {
+    expect(JSON.stringify(find(name).inputSchema)).not.toContain('"database"');
+    await expect(find(name).execute(selection)).rejects.toThrow();
+  }
+  await expect(
+    find("saved_package_add").execute({ packageId, selection }),
+  ).rejects.toThrow();
+  await expect(
+    find("saved_package_add").execute({
+      packageId,
+      selection: { kind: "agent", id: "agent" },
+      related: [selection],
+    }),
+  ).rejects.toThrow();
+  expect(calls.export).not.toHaveBeenCalled();
+  await expect(
+    find("related_objects").execute({ kind: "model", id: "example" }),
+  ).resolves.toEqual([]);
+  expect(find("saved_package_export").approval?.({ packageId })).toBe("ask");
+  expect(find("export_download").approval?.({ jobId: packageId })).toBe("ask");
+  expect(find("export").approval?.({ kind: "model", id: "model" })).toBe(
+    "auto",
   );
 });
 

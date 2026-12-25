@@ -3,7 +3,7 @@
     "Actions": {
       "copyFeedbackToClipboard": "Kopijuoti atsiliepimo tekstą į iškarpinę",
       "feedbackText": "Atsiliepimo tekstas",
-      "feedbackTextRecommendation": "Ačiū, atsiųskite mums šį tekstą adresu ",
+      "feedbackTextRecommendation": "Siųskite šį tekstą adresu ",
       "sendFeedback": "Siųsti atsiliepimą el. paštu",
       "showFeedbackText": "Rodyti atsiliepimo tekstą",
       "thankYou": "Ačiū, kad skyrėte laiko atsiliepimui"
@@ -15,8 +15,8 @@
       "actionDeleteAllShort": "Ištrinti klaidų pranešimus",
       "actionDeselectAll": "Atžymėti visus klaidų pranešimus",
       "actionSelectAll": "Pažymėti visus klaidų pranešimus",
-      "explainer": "Klaidų pranešimai taip pat yra atsiliepimo dalis. Kai kurias problemas sistema išsprendžia automatiškai, o jūsų veiksmai tęsiasi be pertrūkių. Vis dėlto mums naudinga sužinoti apie šias klaidas, kad galėtume jas pašalinti.",
-      "explainerSecrecy": "Įsitikinkite, kad klaidų pranešimuose nėra konfidencialių ar asmens duomenų. Sistema iš esmės sukurta taip, kad tokie duomenys nepatektų į klaidų pranešimus. Tačiau klaidos pagal savo pobūdį susijusios su nenumatytomis aplinkybėmis. Todėl saugumo sumetimais patys patikrinkite atsiliepimą.",
+      "explainer": "Į jūsų atsiliepimą įtraukti pasirinkti klaidų pranešimai.",
+      "explainerSecrecy": "Prieš siųsdami peržiūrėkite klaidų pranešimus. Panaikinkite žymas tų, kuriuose yra konfidencialių ar asmens duomenų.",
       "explainerSecrecyHeading": "Konfidencialių duomenų nėra",
       "heading": "Klaidos",
       "tableColumnPartOfFeedback": "Atsiliepimo dalis",

@@ -3,7 +3,7 @@
     "Actions": {
       "copyFeedbackToClipboard": "Copia testo del feedback negli appunti",
       "feedbackText": "Testo del feedback",
-      "feedbackTextRecommendation": "Grazie! Inviaci questo testo a ",
+      "feedbackTextRecommendation": "Invia questo testo a ",
       "sendFeedback": "Invia feedback via e-mail",
       "showFeedbackText": "Mostra testo del feedback",
       "thankYou": "Grazie per aver dedicato del tempo al feedback"
@@ -15,8 +15,8 @@
       "actionDeleteAllShort": "Elimina messaggi di errore",
       "actionDeselectAll": "Deseleziona tutti i messaggi di errore",
       "actionSelectAll": "Seleziona tutti i messaggi di errore",
-      "explainer": "Anche i messaggi di errore fanno parte del feedback. Alcuni problemi vengono risolti automaticamente dal sistema e le operazioni proseguono senza interruzioni. Ci è comunque utile conoscere questi errori per poterli risolvere.",
-      "explainerSecrecy": "Assicurati che i messaggi di errore non contengano dati riservati o personali. Il sistema è progettato per escluderli dai messaggi, ma gli errori riguardano circostanze impreviste. Per motivi di sicurezza, verifica quindi personalmente il feedback.",
+      "explainer": "Il tuo feedback include i messaggi di errore selezionati.",
+      "explainerSecrecy": "Controlla i messaggi di errore prima dell’invio. Deseleziona quelli che contengono dati riservati o personali.",
       "explainerSecrecyHeading": "Nessun dato riservato",
       "heading": "Errori",
       "tableColumnPartOfFeedback": "Parte del feedback",

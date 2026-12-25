@@ -8,11 +8,14 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-11-22"
+  last_verified: "2026-12-21"
   source_files:
     [
       "apps/web/app/(main)/app/documents/[documentRepositoryId]/info/page.tsx",
+      "apps/web/app/(main)/app/documents/[documentRepositoryId]/_components/TabsDocumentRepository.tsx",
+      "apps/web/app/_models/getRepositoryHtmlPreview.ts",
       "apps/web/app/(main)/app/documents/[documentRepositoryId]/_components/DocumentRepositoryInfo.tsx",
+      "apps/web/app/(main)/app/documents/[documentRepositoryId]/_components/DocumentRepositoryInfoHtmlPreview.tsx",
     ]
 ---
 
@@ -22,19 +25,19 @@ meta:
 
 Unter der Ablagekarte öffnest du das Hauptverzeichnis oder änderst die Favoritenmarkierung. Wer den Arbeitsplatz administriert, kann die Ablage hier auch exportieren, einem XRAG-Paket hinzufügen, bearbeiten oder nach Bestätigung löschen.
 
-Prüfe insbesondere:
+Klappe die Bereiche auf, um die Einstellungen zu prüfen.
 
-- **Schlüsselwortsuche:** Ist das Verfahren aktiv?
-- **Semantische Suche:** Ist sie aktiv und welches Embedding-Modell wird verwendet?
-- **Transkriptor:** Ist ein Transkriptor für Audio- und Videodateien zugeordnet?
-- **Arbeitsplatz:** Zu welchem Bereich gehört die Ablage?
+- Unter **Schlüsselwortsuche** und **Semantische Suche** siehst du, welche Suchverfahren aktiv sind und welches Embedding-Modell die Ablage verwendet.
+- **Transkriptor** zeigt die Zuordnung für Audio- und Videodateien.
+- **Arbeitsplatz** zeigt, zu welchem Bereich die Ablage gehört.
+- Falls eingerichtet, zeigt **HTML-Vorschau** die Reihenfolge der [Startdateien](files.md#html-seiten-und-startdateien) und ob sie automatisch geöffnet werden.
 
-Klappe die Informationsbereiche auf. Verweise wie **Zum Transkriptor** oder **Zum Arbeitsplatz** führen zur jeweiligen Ressource. Wird eine Zuordnung als unbekannt angezeigt, lass die Arbeitsplatzadministration das Modell beziehungsweise den Transkriptor und deine Zugriffsrechte prüfen.
+Über **Zum Transkriptor** oder **Zum Arbeitsplatz** öffnest du die jeweilige Ressource. Wird eine Zuordnung als unbekannt angezeigt, lass die Arbeitsplatzadministration das Modell beziehungsweise den Transkriptor und deine Zugriffsrechte prüfen.
 
-Über **Dateien** gehst du zum Dateibestand zurück. Für Änderungen öffnest du mit ausreichenden Rechten **Bearbeiten** und die [Konfiguration der Ablage](edit.md).
+**Dateien** öffnet die Liste im Hauptverzeichnis. Mit Administrationsrechten kannst du unter **Bearbeiten** die [Konfiguration der Ablage](edit.md) ändern.
 
 ## Zugehörige MCP-Werkzeuge
 
-- `platform_repositories_list` liest die zugänglichen Konfigurationen ab der Stufe **Benutzer:in**. Mit `platform_favorites_update` änderst du auf derselben Stufe die Favoriten deines eigenen Kontos.
+- `platform_repositories_list` liest die zugänglichen Konfigurationen einschließlich der Startdateien ab der Stufe **Benutzer:in** mit Lesezugriff. Die interaktive HTML-Vorschau benötigt einen Browser. Mit `platform_favorites_update` änderst du auf derselben Stufe die Favoriten deines eigenen Kontos.
 - `platform_repository_update` und `platform_repository_delete` ändern oder löschen die Konfiguration. Dafür brauchst du mindestens die Stufe **Arbeitsplatzadministrator:in** und Administratorrechte im betroffenen Arbeitsplatz.
 - `platform_xrag_export` exportiert das Objekt, `platform_xrag_saved_package_add` fügt es deiner persönlichen Paketauswahl hinzu. Beide benötigen mindestens die Stufe **Arbeitsplatzadministrator:in** und Exportrechte für die ausgewählten Objekte.

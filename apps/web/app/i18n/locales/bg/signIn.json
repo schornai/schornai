@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "Имейл",
-      "headerSub": "Вход с имейл и парола",
       "inputEmailLabel": "Имейл",
       "inputPasswordLabel": "Парола",
       "buttonSignIn": "Вход с имейл",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Вход чрез SSO доставчик",
       "buttonSignIn": "Вход с {{name}}"
     },
     "ResetPassword": {
       "labelTitle": "Възстановяване на паролата",
-      "descriptionKey": "Въведете имейл адреса си и ключа за възстановяване, предоставен от администратора ви. Ключът може да се използва веднъж и е валиден 7 дни.",
+      "descriptionKey": "Администраторът ви предоставя ключа за нулиране. Той е еднократен и важи 7 дни.",
       "labelEmail": "Имейл",
       "labelKey": "Ключ за възстановяване на паролата",
       "labelPassword": "Нова парола",

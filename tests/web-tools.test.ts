@@ -130,6 +130,21 @@ describe("web access policy", () => {
   });
 });
 
+vi.mock("@schornio/aibox-database/storage/requireStorageAccess", () => ({
+  requireStorageAccess: vi.fn(),
+}));
+vi.mock("@schornio/aibox-database/storage/fileIndex", () => ({
+  removeFileIndex: vi.fn(),
+}));
+vi.mock("@schornio/aibox-database/storage/withStorageFileLock", () => ({
+  withStorageFileLock: async (
+    _storage: unknown,
+    _path: unknown,
+    _supabase: unknown,
+    signal: AbortSignal,
+    run: any,
+  ) => run(signal),
+}));
 const storageMocks = vi.hoisted(() => ({
   create: vi.fn(),
   clear: vi.fn(),
@@ -199,9 +214,8 @@ beforeEach(() => {
     }));
   storageMocks.run.mockReset().mockResolvedValue(undefined);
   storageMocks.content.mockReset().mockResolvedValue({
-    type: "mdc",
+    type: "markdown",
     current: "Extracted text",
-    versions: [],
   });
 });
 
@@ -254,15 +268,21 @@ describe("web fetch", () => {
             response("pdf", { contentType: "application/pdf" }),
           ),
       );
-      expect(
-        await execute(tool, { url: "https://example.com/report.pdf", path }),
-      ).toMatchObject({
+      const url = "https://example.com/report.pdf";
+      const result = await execute(tool, { url, path });
+      expect(result).toMatchObject({
         ok: true,
+        url,
         path,
         storagePath,
         file: { path },
         storage: { type },
       });
+      if (type === "documentRepository")
+        expect(result.appUrl).toBe(
+          "/app/documents/repo-id/files/research/sub/report.pdf",
+        );
+      else expect(result).not.toHaveProperty("appUrl");
       for (const folder of ["/", "/this_conversation", mount]) {
         expect(
           webFetchToolApproval(
@@ -283,8 +303,11 @@ describe("web fetch", () => {
       .mockResolvedValueOnce(response("new bytes"));
     const tool = webFetchTool(config, fetchContext, request);
     storageMocks.content
-      .mockResolvedValueOnce({ type: "mdc", current: "Old text" })
-      .mockResolvedValueOnce({ type: "mdc", current: "New text".repeat(5000) });
+      .mockResolvedValueOnce({ type: "markdown", current: "Old text" })
+      .mockResolvedValueOnce({
+        type: "markdown",
+        current: "New text".repeat(5000),
+      });
     const first = await execute(tool, {
       url: "https://example.com/path/to/file",
     });

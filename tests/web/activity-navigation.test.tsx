@@ -270,8 +270,8 @@ describe("activity navigation and repository mount details", () => {
         documentRepositoryMounts={mounts}
         documentRepositoryMap={
           new Map([
-            ["repo", { name: "Beta" }],
-            ["repo2", { name: "Alpha" }],
+            ["repo", { id: "local-beta", name: "Beta" }],
+            ["repo2", { id: "local-alpha", name: "Alpha" }],
           ]) as any
         }
         editRoleId="role"
@@ -282,6 +282,13 @@ describe("activity navigation and repository mount details", () => {
     expect(screen.getByText("labelChanged")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "labelTitle" }));
     expect(screen.getByText("descriptionRepositoryNotFound")).toBeTruthy();
+    const links = screen.getAllByText("labelGoToRepository");
+    expect(
+      links.map((link) => link.closest("a")?.getAttribute("href")),
+    ).toEqual([
+      "/app/documents/local-alpha/files",
+      ...Array(3).fill("/app/documents/local-beta/files"),
+    ]);
     expect(screen.getByText("labelWrite")).toBeTruthy();
     expect(screen.getByText("labelConfirmWrite")).toBeTruthy();
     expect(screen.getAllByText("labelReadOnly")).toHaveLength(3);

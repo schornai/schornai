@@ -68,12 +68,14 @@ it("refreshes short-lived worker credentials after an hour without changing clai
   const claims = [
     { organization_id: "workspace", role: "workspace-admin" as const },
   ];
+  const issued = Math.floor(Date.now() / 1000);
   const client = await createClientWithClaims(
     "worker-user",
     claims,
     undefined,
     true,
   );
+  vi.setSystemTime(Date.now() + 60_000);
   await client.from("ai_models").select("id");
   const first = new Headers(fetch.mock.calls[0]![1]!.headers)
     .get("Authorization")!
@@ -89,5 +91,6 @@ it("refreshes short-lived worker credentials after an hour without changing clai
     new TextEncoder().encode(environment.JWT_SECRET),
   );
   expect(payload.organization_roles).toEqual(claims);
+  expect(payload.iat).toBe(issued);
   expect(payload.exp! * 1000).toBeGreaterThan(Date.now());
 });

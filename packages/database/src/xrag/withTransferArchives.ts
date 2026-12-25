@@ -19,6 +19,7 @@ import {
   XRAG_TRANSFER_BUCKET,
 } from "./transferSchema.ts";
 import { parseResource } from "./resource.ts";
+import { createTableBudget, databaseManifest } from "./_databaseSnapshot.ts";
 import { validateRepositoryFiles } from "./validateRepositoryFiles.ts";
 
 type TransferArchive = {
@@ -117,10 +118,13 @@ export async function withTransferArchives<T>(
         });
       } else children = [{ ...inspected, path: file }];
     }
+    const reserveTableBytes = createTableBudget();
     for (const child of children) {
       if (child.xrag.xrag_type === "resource") {
         parseResource(child.xrag);
-        validateRepositoryFiles(child.resourceFiles);
+        if (child.xrag.resourceType === "database")
+          reserveTableBytes(databaseManifest(child.resourceFiles).payload.size);
+        else validateRepositoryFiles(child.resourceFiles);
       }
       extracted += child.extractedBytes;
       entries += child.entryCount;

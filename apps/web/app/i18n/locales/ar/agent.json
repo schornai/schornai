@@ -48,13 +48,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "الوصف",
-      "description": "اختر اسمًا مناسبًا للوكيل. يمكنك أيضًا حفظ وصف قصير.",
       "labelName": "الاسم",
-      "labelDescription": "الوصف"
+      "labelDescription": "الوصف (اختياري)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "مساحة العمل",
-      "description": "اختر مساحة العمل التي تريد إنشاء الوكيل فيها.",
       "labelName": "مساحة العمل",
       "errorNoPermissions": "ليست لديك أذونات لإنشاء الوكلاء",
       "errorNoWorkspaceSelected": "لم تختر مساحة عمل",
@@ -62,7 +60,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "وظائف إضافية",
-      "description": "أضف وظائف مفيدة إلى الوكيل لتسهيل العمل أكثر.",
       "labelFileUpload": "رفع الملفات",
       "descriptionFileUpload": "يمكن للمستخدمين رفع ملفات يتاح محتواها للوكيل كنص.",
       "labelBatch": "المعالجة على دفعات",
@@ -148,7 +145,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "المظهر",
-      "description": "حدد لونًا وأيقونة يمثلان الوكيل بأفضل شكل.",
       "labelIcon": "الأيقونة",
       "labelColor": "اللون"
     },
@@ -163,7 +159,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "مساحة عمل غير معروفة",
-      "labelModelUnknown": "نموذج غير معروف"
+      "labelModelUnknown": "نموذج غير معروف",
+      "labelDatabases": "قواعد البيانات"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "الوصول إلى الويب",
@@ -264,7 +261,8 @@
       "labelToolChatExtensions": "الأداة: إضافات المحادثة",
       "labelToolCalculator": "الأداة: الحاسبة",
       "labelSystem": "النظام",
-      "labelToolPlatformAccess": "الأداة: الوصول إلى منصة schorn.ai"
+      "labelToolPlatformAccess": "الأداة: الوصول إلى منصة schorn.ai",
+      "labelConnectDatabase": "ربط قاعدة بيانات"
     },
     "AgentEditorOverview": {
       "emptyTitle": "وكيل جديد",
@@ -284,15 +282,14 @@
       "descriptionRecommendedMessages": "ساعد المستخدمين باقتراح رسائل توضّح أفضل طريقة لاستخدام الوكيل.",
       "labelAddMessage": "إضافة رسالة ",
       "labelDocumentation": "التوثيق",
-      "descriptionDocumentation": "شارك هنا معلومات إضافية عن هذا الوكيل مع المستخدمين",
+      "descriptionDocumentation": "تظهر الوثائق عندما يبدأ المستخدم محادثة جديدة.",
       "labelShowPreview": "إظهار المعاينة",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "يساعد التوثيق المستخدمين على استخدام الوكيل. ويظهر عند بدء محادثة جديدة.",
       "descriptionMarkdownHelp": "Markdown هي لغة ترميز خفيفة لتنسيق النص بسرعة وسهولة.\n\n* **البنية:** عناوين (`#`)، قوائم مرتبة (`1.`) وغير مرتبة (`-`)، وخطوط أفقية.\n* **نمط النص:** **عريض** `**عريض**`، *مائل* `*مائل*`، ~~مشطوب~~ `~~مشطوب~~`.\n* **الكود:** كود ضمن السطر (`code`) وكتل كود مع تمييز الصياغة.\n* **التنظيم:** اقتباسات (`>`) وقوائم تحقق (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "لا توجد أدوار",
-      "descriptionNoRoles": "لم تُحدد أدوار للوكيل. لن يعمل الوكيل دون دور.",
+      "descriptionNoRoles": "لن يعمل الوكيل من دون دور.",
       "labelAddRole": "إضافة دور ",
       "infoMultipleRoles": "يمكن للوكلاء تولي عدة أدوار. ويستطيع كل دور التركيز بشكل أفضل على جزء من المهمة.",
       "infoTools": "يمكن للوكلاء استخدام أدوات للإجابة بشكل أفضل عن طلبات المستخدمين، مثل البحث عن المستندات وإنشائها."
@@ -335,7 +332,8 @@
       "labelPrompt": "التعليمات",
       "tabPlatform": "الوصول إلى المنصة",
       "tabCalculator": "الحاسبة",
-      "tabChatSupport": "دعم الدردشة"
+      "tabChatSupport": "دعم الدردشة",
+      "tabDatabases": "قواعد البيانات"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "تجاهل التغييرات",
@@ -451,6 +449,31 @@
       "labelTitle": "البحث في الويب",
       "descriptionSearch": "هل تسمح للوكيل بإرسال هذا الاستعلام إلى موفر البحث المُعدّ؟"
     },
+    "ChatToolCallStorage": {
+      "labelList": "عرض محتويات المجلد",
+      "labelSearch": "البحث في المستندات",
+      "labelRead": "قراءة مستند",
+      "labelWrite": "كتابة مستند",
+      "labelWritePending": "جارٍ الكتابة",
+      "labelWriteApproval": "بانتظار الموافقة على الكتابة",
+      "labelWriteDenied": "رُفضت الكتابة",
+      "labelWritten": "تمت كتابة المستند",
+      "errorWrite": "خطأ في كتابة المستند",
+      "labelOpenDocument": "فتح المستند",
+      "labelClose": "إغلاق"
+    },
+    "ChatMessagePartReasoning": {
+      "labelThinking": "التفكير",
+      "labelClose": "إغلاق"
+    },
+    "ChatMessageStep": {
+      "labelSteps_one": "خطوة واحدة ({{count}})",
+      "labelSteps_other": "{{count}} خطوة",
+      "labelSteps_few": "{{count}} خطوات",
+      "labelSteps_many": "{{count}} خطوة",
+      "labelSteps_two": "خطوتان ({{count}})",
+      "labelSteps_zero": "عدد الخطوات {{count}}"
+    },
     "ChatMessagePartToolWebLayout": {
       "labelClose": "إغلاق",
       "labelPending": "قيد التشغيل",
@@ -539,7 +562,7 @@
         "ask": "اشتراط الموافقة",
         "off": "معطّل"
       },
-      "descriptionModes": "لكل مستوى قاعدة مستقلة تشمل إجراءات القراءة أيضًا. الإجراءات المعطّلة غير متاحة. افتراضيًا تُنفَّذ إجراءات المستخدم والمحرر تلقائيًا، وتتطلب إجراءات مسؤول مساحة العمل موافقة، وتكون إجراءات المسؤول العام معطّلة. وتتطلب الموافقة على استخدام أداة في محادثة أخرى تأكيدًا دائمًا."
+      "descriptionModes": "لكل مستوى قاعدة مستقلة تشمل إجراءات القراءة أيضًا. تُنفّذ إجراءات المستخدم والمحرر تلقائيًا بشكل افتراضي، وتتطلب إجراءات مسؤول مساحة العمل موافقة، وتكون إجراءات المسؤول العام معطّلة. يتطلب منح إذن لاستخدام أداة في محادثة أخرى تأكيدًا دائمًا."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "الوصول إلى المنصة",
@@ -611,6 +634,7 @@
         "mimeType": "نوع الملف",
         "folder": "المجلد",
         "url": "عنوان URL",
+        "appUrl": "رابط التطبيق",
         "language": "اللغة",
         "timeZone": "المنطقة الزمنية",
         "applicationUrl": "عنوان URL للتطبيق",
@@ -628,7 +652,47 @@
         "text": "المحتوى",
         "expectedText": "المحتوى السابق",
         "createIfMissing": "السماح بإنشاء ملف",
-        "apiKey": "مفتاح API"
+        "apiKey": "مفتاح API",
+        "databaseId": "معرّف قاعدة البيانات",
+        "tableId": "معرّف الجدول",
+        "ownRowsOnly": "الصفوف الخاصة فقط",
+        "editorsReadOnly": "القراءة فقط للمحررين",
+        "rowId": "معرّف الصف",
+        "columnId": "معرّف العمود",
+        "cells": "الخلايا",
+        "column": "العمود",
+        "expectedColumn": "التعريف الأصلي للعمود",
+        "columns": "الأعمدة",
+        "tables": "الجداول",
+        "rows": "الصفوف",
+        "value": "القيمة",
+        "values": "القيم",
+        "locked": "مقفل",
+        "targetTableId": "الجدول الهدف",
+        "timeColumnId": "عمود الوقت المرتبط",
+        "newTimeColumnName": "اسم عمود الوقت الجديد",
+        "separateTime": "عرض الوقت بشكل منفصل",
+        "useGrouping": "عرض فواصل الآلاف",
+        "fixedDecimals": "عدد ثابت من المنازل العشرية",
+        "scale": "المقياس",
+        "currency": "العملة",
+        "min": "الحد الأدنى",
+        "max": "الحد الأقصى",
+        "defaultValue": "القيمة الافتراضية",
+        "options": "الخيارات",
+        "multiple": "تحديد متعدد",
+        "halfStars": "أنصاف النجوم",
+        "imagesOnly": "الصور فقط",
+        "search": "بحث",
+        "offset": "الإزاحة",
+        "fromId": "الإصدار الأصلي",
+        "toId": "الإصدار المقارَن",
+        "currentCreatedAtISO": "الطابع الزمني للإصدار الحالي",
+        "before": "قبل",
+        "after": "بعد",
+        "kind": "نوع المحتوى",
+        "limit": "الحد",
+        "nextOffset": "الإزاحة التالية"
       },
       "tools": {
         "platform_workspaces_list": "سرد مساحات العمل",
@@ -654,6 +718,9 @@
         "platform_files_list": "عرض الملفات",
         "platform_file_read": "قراءة ملف",
         "platform_documents_search": "بحث عن مستندات",
+        "platform_file_history": "عرض إصدارات الملفات وسلة المحذوفات",
+        "platform_file_compare": "مقارنة إصدارات الملف",
+        "platform_file_restore": "استعادة ملف",
         "platform_file_write": "كتابة ملف",
         "platform_activity_file_write": "كتابة ملف (ملفات المحادثات أو التفريغ النصي)",
         "platform_file_transfer": "نسخ ملف أو نقله",
@@ -762,7 +829,29 @@
         "platform_xrag_export_delete": "حذف تصدير XRAG",
         "platform_xrag_export_cancel": "إلغاء تصدير XRAG",
         "platform_xrag_export_download": "تنزيل تصدير XRAG",
-        "platform_chat_voice_send": "إرسال رسالة صوتية"
+        "platform_chat_voice_send": "إرسال رسالة صوتية",
+        "platform_databases_list": "عرض قواعد البيانات",
+        "platform_database_read": "قراءة مخطط قاعدة البيانات",
+        "platform_database_rows": "قراءة صفوف قاعدة البيانات",
+        "platform_database_changes": "قراءة سجل الجدول",
+        "platform_database_row_undo": "التراجع عن تغيير صف",
+        "platform_database_column_undo": "التراجع عن تغيير عمود",
+        "platform_database_save": "حفظ قاعدة البيانات",
+        "platform_database_delete": "حذف قاعدة البيانات",
+        "platform_database_table_add": "إنشاء جدول",
+        "platform_database_table_row_access": "تغيير صلاحيات الوصول إلى صفوف الجدول",
+        "platform_database_column_save": "حفظ العمود",
+        "platform_database_column_delete": "حذف العمود",
+        "platform_database_row_add": "إضافة صف",
+        "platform_database_row_update": "تحديث الصف",
+        "platform_database_row_delete": "حذف الصف",
+        "platform_database_attachment_upload": "رفع مرفق",
+        "platform_database_attachment_download": "تنزيل مرفق",
+        "database-list": "عرض قواعد البيانات المرتبطة",
+        "database-read": "قراءة صفوف الجدول",
+        "database-add-row": "إضافة صف",
+        "database-update-row": "تحديث الصف",
+        "database-delete-row": "حذف الصف"
       },
       "labelClose": "إغلاق",
       "labelOpenFile": "فتح المستند",
@@ -798,7 +887,7 @@
       "errorFileTimeout": "تستغرق معالجة المرفق وقتًا أطول من المتوقع. عندما يصبح جاهزًا، يمكنك طلب توليد الرد مرة أخرى.",
       "errorFileProcessing": "تعذّرت معالجة أحد المرفقات. تحقّق من الملف ثم أعد تشغيل معالجته إذا لزم الأمر.",
       "errorVoiceTranscription": "تعذر إكمال عملية التفريغ. تحقق من أداة التفريغ وحاول مرة أخرى.",
-      "errorVoiceTimeout": "لم تُرجع خدمة التفريغ النصي نتيجة خلال عشر دقائق. تحقّق من تشغيل عملية معالجة تستخدم نموذج Whisper المحدد، ثم أعد المحاولة.",
+      "errorVoiceTimeout": "لم تُرجع خدمة التفريغ الصوتي نتيجة خلال عشر دقائق. تحقق من إمكانية وصول عملية التفريغ الصوتي إلى النموذج المحدد وحاول مجددًا.",
       "errorVoiceEmpty": "لم يُكتشف أي كلام في التسجيل."
     },
     "AgentEditorRoleSupport": {
@@ -855,16 +944,39 @@
       "labelAwaitingTranscript": "لا يوجد تفريغ نصي بعد",
       "errorTranscriberRequired": "الرسالة الصوتية غير متاحة.",
       "errorTranscriberNotFound": "أداة التفريغ النصي المعيّنة غير موجودة أو لا تملك صلاحية الوصول إليها. اطلب من مسؤول مساحة العمل اختيار أداة متاحة ضمن الوظائف الإضافية في إعدادات الوكيل.",
-      "errorTranscriberModel": "لا يوجد نموذج متاح للتعرّف على الكلام في أداة التفريغ النصي. اطلب من مسؤول مساحة العمل اختيار نموذج Whisper في إعدادات الأداة.",
+      "errorTranscriberModel": "لا يتوفر لأداة التفريغ الصوتي نموذج للتعرّف على الكلام. اطلب من مسؤول مساحة العمل اختيار نموذج للتفريغ الصوتي في إعدادات الأداة.",
       "errorTranscriberCheck": "تعذر التحقق من أداة التفريغ. أعد تحميل المحادثة لمحاولة أخرى.",
       "errorPlayback": "تعذر تشغيل التسجيل.",
       "errorSend": "تعذرت إضافة الرسالة إلى قائمة الانتظار. تحقق من اتصالك وأعِد المحاولة عندما تصبح المحادثة متاحة."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "قواعد البيانات",
+      "labelDatabase": "قاعدة بيانات",
+      "labelTable": "جدول",
+      "labelChoose": "اختر قاعدة بيانات",
+      "labelUnavailable": "غير متاح",
+      "labelAll": "جميع الجداول الحالية والمستقبلية",
+      "labelPermission": "الإذن",
+      "labelAdd": "إضافة اتصال",
+      "labelRemove": "إزالة الاتصال",
+      "labelEdit": "تعديل صلاحيات الوصول إلى قاعدة البيانات",
+      "labelToggleDetails": "عرض تفاصيل الوصول إلى قاعدة البيانات أو إخفاؤها",
+      "labelCancel": "إلغاء",
+      "description": "لتعيين صلاحيات مختلفة، اربط كل جدول على حدة. لا يمكن للوكيل الوصول إلا إلى البيانات المصرّح للشخص في المحادثة باستخدامها.",
+      "descriptionEmpty": "ليس لديك بعد صلاحية الوصول إلى أي قاعدة بيانات. أزل هذا الاتصال للحفظ من دون قاعدة بيانات.",
+      "descriptionPlatform": "ما دام الاتصال قائمًا، يستخدم هذا الدور هذه الصلاحيات بدلًا من أدوات قواعد البيانات الخاصة بالمنصة.",
+      "descriptionRemove": "سيفقد الوكيل إمكانية الوصول عبر هذا الاتصال. ستبقى البيانات محفوظة.",
+      "descriptionRemoveLast": "تؤدي إزالة آخر اتصال إلى استعادة صلاحيات المنصة. وقد يتيح ذلك للوكيل الوصول إلى قواعد بيانات إضافية.",
+      "permission": {
+        "read-only": "قراءة فقط",
+        "confirm-write": "طلب الإذن قبل إجراء التغييرات",
+        "write": "القراءة والكتابة"
+      }
     }
   },
   "page": {
     "labelTitle": "الوكلاء",
     "emptyTitle": "لا يوجد وكلاء",
-    "emptyDescription": "لم يُنشأ أي وكيل بعد.",
     "labelNewAgent": "وكيل جديد",
     "helpSearchTitle": "بحث",
     "helpSearchDescription": "يمكنك البحث عن الوكلاء. يشمل البحث اسم الوكيل ووصفه ونموذجه، من بين أمور أخرى.",

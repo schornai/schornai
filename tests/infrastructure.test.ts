@@ -21,6 +21,11 @@ it("routes browser pages, realtime and authentication to their configured upstre
   for (const route of ["/auth", "/sso"])
     expect(location(route)).toContain("proxy_pass http://supabase:54321");
 });
+it("keeps private preview URLs out of proxy access logs", () => {
+  const block = location("^~ /api/storage-file/preview/");
+  expect(block).toContain("access_log off;");
+  expect(block).toContain("proxy_pass http://web:3003");
+});
 it("streams bounded upload requests and XRAG downloads through nginx", () => {
   const block = location(
     "~ ^/api/(storage/upload/resumable|service/artifacts|xrag/upload|xrag/download)(/|$)",

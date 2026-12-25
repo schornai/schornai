@@ -2,9 +2,8 @@
   "_components": {
     "WorkspaceEditorDescription": {
       "legend": "Beschreibung",
-      "description": "Wählen Sie einen passenden Namen für den Arbeitsplatz. Darüber hinaus kann auch noch eine kurze Beschreibung dazu gespeichert werden.",
       "labelName": "Name",
-      "labelDescription": "Beschreibung",
+      "labelDescription": "Beschreibung (optional)",
       "buttonSave": "Speichern",
       "buttonReset": "Zurücksetzen"
     },
@@ -30,15 +29,15 @@
     },
     "WorkspaceEditorAutoJoin": {
       "legend": "Automatisch Benutzer:in",
-      "description": "Ist „Automatisch Benutzer:in“ aktiv, dann sind alle, die sich auf der Box anmelden können, automatisch als Benutzer:in in dieser Organisation berechtigt.",
+      "description": "Bei aktivierter Option erhalten alle, die sich an dieser Box anmelden können, die Rolle „Benutzer:in“ in diesem Arbeitsplatz.",
       "labelActive": "Automatisch Benutzer:in aktiv",
       "labelInactive": "Automatisch Benutzer:in deaktiviert"
     },
     "WorkspaceCreator": {
       "labelTitle": "Neuer Arbeitsplatz",
-      "descriptionWorkspace": "Wähle einen Namen und optional eine Beschreibung. Weitere Einstellungen kannst du nach dem Anlegen bearbeiten.",
+      "descriptionWorkspace": "Weitere Einstellungen kannst du nach dem Anlegen bearbeiten.",
       "labelName": "Name",
-      "labelDescription": "Beschreibung",
+      "labelDescription": "Beschreibung (optional)",
       "labelCreate": "Arbeitsplatz anlegen",
       "labelCancel": "Abbrechen",
       "errorCreate": "Der Arbeitsplatz konnte nicht angelegt werden. Bitte versuche es erneut."
@@ -91,7 +90,7 @@
   "page": {
     "labelYourRole": "Deine Rolle",
     "labelEmpty": "Noch keine Inhalte",
-    "descriptionEmpty": "In diesem Arbeitsplatz sind noch keine Agenten, Dokumentenablagen oder Transkriptoren verfügbar.",
+    "descriptionEmpty": "In diesem Arbeitsplatz sind noch keine Agenten, Dokumentenablagen, Datenbanken oder Transkriptoren verfügbar.",
     "labelTitle": "Arbeitsplätze"
   }
 }

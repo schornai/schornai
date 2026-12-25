@@ -5,7 +5,7 @@ import {
 } from "../_shared/_schema.ts";
 import { z } from "zod/v4";
 
-export const chatbotModelSchema = z.union([
+const chatbotModelSchema = z.union([
   z.object({
     featureVision: z.boolean().optional(),
     id: z.string(),
@@ -19,14 +19,14 @@ export const chatbotModelSchema = z.union([
   }),
 ]);
 
-export const simpleChatbotRoleSchema = z.object({
+const simpleChatbotRoleSchema = z.object({
   model: chatbotModelSchema,
   prompt: z.string(),
   temperature: z.number().min(0).max(1).default(0),
   type: z.literal("simple-chatbot"),
 });
 
-export const mcpEndpointChatbotRoleSchema = z.object({
+const mcpEndpointChatbotRoleSchema = z.object({
   mcpEndpointId: z.string(),
   model: chatbotModelSchema,
   prompt: z.string(),
@@ -34,7 +34,7 @@ export const mcpEndpointChatbotRoleSchema = z.object({
   type: z.literal("mcp-endpoint-chatbot"),
 });
 
-export const databaseRetrivalAugmentedChatbotRoleSchema = z.object({
+const databaseRetrivalAugmentedChatbotRoleSchema = z.object({
   databaseId: z.string(),
   model: chatbotModelSchema,
   prompt: z.string(),
@@ -50,7 +50,7 @@ export const databaseRetrivalAugmentedChatbotRoleSchema = z.object({
   type: z.literal("database-retrival-augmented-chatbot"),
 });
 
-export const textFileRetrivalAugmentedChatbotRoleSchema = z.object({
+const textFileRetrivalAugmentedChatbotRoleSchema = z.object({
   model: chatbotModelSchema,
   prompt: z.string(),
   promptNoRetrival: z.string(),
@@ -58,7 +58,7 @@ export const textFileRetrivalAugmentedChatbotRoleSchema = z.object({
   type: z.literal("text-file-retrival-augmented-chatbot"),
 });
 
-export const chatbotRoleSchema = z
+const chatbotRoleSchema = z
   .union([
     simpleChatbotRoleSchema,
     databaseRetrivalAugmentedChatbotRoleSchema,
@@ -73,16 +73,16 @@ export const chatbotRoleSchema = z
     }),
   );
 
-export const chatbotRoleWithMandatoryDescriptionSchema = chatbotRoleSchema.and(
+const chatbotRoleWithMandatoryDescriptionSchema = chatbotRoleSchema.and(
   z.object({
     description: z.string().min(3),
     name: z.string().min(3),
   }),
 );
 
-export const chatbotRolesSchema = z.array(chatbotRoleSchema);
+const chatbotRolesSchema = z.array(chatbotRoleSchema);
 
-export const chatbotRolesIdentifiedSchema = z.object({
+const chatbotRolesIdentifiedSchema = z.object({
   roles: chatbotRolesSchema,
   supervisorModel: chatbotModelSchema.optional(),
   supervisorTemperature: z.number().min(0).max(1).default(0),
@@ -96,17 +96,17 @@ export const chatbotRolesWithMandatoryDescriptionSchema = z
     path: ["uniqueNames"],
   });
 
-export const chatbotRecommendedMessageSchema = z.object({
+const chatbotRecommendedMessageSchema = z.object({
   id: z.string(),
   label: z.string().optional(),
   message: z.string(),
 });
 
-export const chatbotRecommendedMessagesSchema = z.array(
+const chatbotRecommendedMessagesSchema = z.array(
   chatbotRecommendedMessageSchema,
 );
 
-export const chatbotConfigSchema = z.object({
+const chatbotConfigSchema = z.object({
   color: appColorSchema,
   documentation: z.string(),
   icon: appIconSchema,

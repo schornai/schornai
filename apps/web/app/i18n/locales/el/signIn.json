@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "Email",
-      "headerSub": "Σύνδεση με email και κωδικό πρόσβασης",
       "inputEmailLabel": "Email",
       "inputPasswordLabel": "Κωδικός πρόσβασης",
       "buttonSignIn": "Σύνδεση με email",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Σύνδεση με πάροχο SSO",
       "buttonSignIn": "Σύνδεση με {{name}}"
     },
     "ResetPassword": {
       "labelTitle": "Επαναφορά κωδικού πρόσβασης",
-      "descriptionKey": "Εισαγάγετε τη διεύθυνση email σας και το κλειδί επαναφοράς που σας έδωσε ο διαχειριστής σας. Το κλειδί μπορεί να χρησιμοποιηθεί μία φορά και ισχύει για 7 ημέρες.",
+      "descriptionKey": "Ο διαχειριστής παρέχει το κλειδί επαναφοράς. Είναι μίας χρήσης και ισχύει για 7 ημέρες.",
       "labelEmail": "Email",
       "labelKey": "Κλειδί επαναφοράς κωδικού πρόσβασης",
       "labelPassword": "Νέος κωδικός πρόσβασης",

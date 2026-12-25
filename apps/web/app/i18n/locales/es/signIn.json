@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "Correo electrónico",
-      "headerSub": "Iniciar sesión con correo electrónico y contraseña",
       "inputEmailLabel": "Correo electrónico",
       "inputPasswordLabel": "Contraseña",
       "buttonSignIn": "Iniciar sesión con correo electrónico",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Iniciar sesión con un proveedor SSO",
       "buttonSignIn": "Iniciar sesión con {{name}}"
     },
     "ResetPassword": {
       "labelTitle": "Restablecer contraseña",
-      "descriptionKey": "Introduce tu dirección de correo y la clave de restablecimiento proporcionada por tu administrador. La clave solo se puede usar una vez y es válida durante 7 días.",
+      "descriptionKey": "Tu administrador te proporciona la clave de restablecimiento. Es de un solo uso y válida durante 7 días.",
       "labelEmail": "Correo electrónico",
       "labelKey": "Clave de restablecimiento de contraseña",
       "labelPassword": "Nueva contraseña",

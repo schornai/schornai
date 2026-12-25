@@ -3,6 +3,7 @@ import { getXRAGRelatedObjects } from "../packages/database/src/xrag/getXRAGRela
 const calls = vi.hoisted(() => ({
   root: vi.fn(),
   agents: vi.fn(),
+  databases: vi.fn(),
   repositories: vi.fn(),
   transcribers: vi.fn(),
   models: vi.fn(),
@@ -10,6 +11,9 @@ const calls = vi.hoisted(() => ({
 }));
 vi.mock("../packages/database/src/agent/getAgents.ts", () => ({
   getAgents: calls.agents,
+}));
+vi.mock("../packages/database/src/database/getDatabases.ts", () => ({
+  getDatabases: calls.databases,
 }));
 vi.mock("../packages/database/src/xrag/getAuthorizedResource.ts", () => ({
   getAuthorizedResource: calls.root,
@@ -129,6 +133,43 @@ it("resolves direct and transitive references to database IDs, deduplicating sha
       (choice) => Object.keys(choice).sort().join() === "id,kind,name",
     ),
   ).toBe(true);
+});
+it("offers connected agents from a database, but does not expand unrelated agents via a shared table", async () => {
+  const db = {
+    id: crypto.randomUUID(),
+    workspaceId: "workspace",
+    name: "Films",
+  };
+  const connected = agent();
+  Object.assign(connected.roles[0]!, {
+    databaseMounts: [
+      { id: crypto.randomUUID(), databaseId: db.id, permission: "read-only" },
+    ],
+  });
+  calls.agents.mockResolvedValue([
+    connected,
+    { ...connected, id: "blocked", workspaceId: "other" },
+  ]);
+  calls.root.mockResolvedValue(db);
+  const choices = await getXRAGRelatedObjects(
+    { kind: "database", id: db.id },
+    options,
+  );
+  expect(choices.filter((c) => c.kind === "agent")).toEqual([
+    { id: "agent", kind: "agent", name: "Agent" },
+  ]);
+  calls.root.mockResolvedValue(connected);
+  calls.databases.mockResolvedValue([db]);
+  const related = await getXRAGRelatedObjects(
+    { kind: "agent", id: "agent" },
+    options,
+  );
+  expect(related).toContainEqual({
+    id: db.id,
+    name: db.name,
+    kind: "database",
+  });
+  expect(related.some((c) => c.kind === "agent")).toBe(false);
 });
 it("omits resources outside the caller's administered workspaces and their private dependencies", async () => {
   calls.repositories.mockResolvedValue([repository("docs", "other")]);

@@ -1,3 +1,7 @@
+import {
+  captureVersion,
+  publishChange,
+} from "@schornio/aibox-database/storage/_utils/repositoryHistory";
 import type { SupabaseClient } from "@schornio/aibox-database/_shared/_types";
 import { getDocumentContent } from "@schornio/aibox-database/storage/getDocumentContent";
 import { recoverFileText } from "@schornio/aibox-database/storage/recoverFileText";
@@ -17,7 +21,11 @@ import { createIndex } from "@schornio/aibox-database/storage/createIndex";
 import { getDocumentRepositoryById } from "@schornio/aibox-database/documentRepositories/getDocumentRepositoryById";
 
 import { saveDocumentContent } from "@schornio/aibox-database/storage/saveDocumentContent";
-import { fileNeedsProcessing } from "@schornio/aibox-package-utils/getFileTypeLabel";
+import {
+  fileNeedsProcessing,
+  isTextFile,
+  textSourceMimeType,
+} from "@schornio/aibox-package-utils/getFileTypeLabel";
 import { aiboxModelEmbedding } from "@schornio/aibox-realtime/_lib/aiboxModelEmbedding";
 
 export async function processFileWorker({
@@ -63,6 +71,12 @@ export async function processFileWorker({
           abortSignal,
           serverToken: `Worker ${token}`,
           storage: claimedTask.parameters.storage,
+          history: {
+            supabase,
+            createServiceClient: () => supabaseServiceRole,
+            userId: claimedTask.parameters.userId,
+            agentId: claimedTask.parameters.agentId,
+          },
           supabaseStorage: supabase.storage,
           websocketProvider,
         });
@@ -95,26 +109,45 @@ export async function processFileWorker({
           const savedContent = useSavedContent
             ? await getDocumentContent(fileObject.path, storageSession)
             : undefined;
+          const extract = fileNeedsProcessing(fileObject.path) === "text";
+          // Earlier text uploads could carry text/plain for HTML, CSV or SVG.
+          // Give Tika the actual format so it does not return the source.
+          const source =
+            blob && extract && isTextFile(fileObject.path)
+              ? blob.slice(0, blob.size, textSourceMimeType(fileObject.path))
+              : blob;
           const content = useSavedContent
             ? savedContent?.type === "transcript"
               ? transcriptionToText(savedContent)
               : savedContent?.current
-            : fileNeedsProcessing(fileObject.path)
-              ? await readFileContent(blob!, abortSignal)
-              : await blob!.text();
+            : extract
+              ? await readFileContent(source!, abortSignal)
+              : isTextFile(fileObject.path)
+                ? await source!.text()
+                : undefined;
 
           if (content !== undefined) {
+            const previous =
+              !useSavedContent &&
+              fileObject.readableContent === "text" &&
+              storageSession.storage.type === "documentRepository"
+                ? await getDocumentContent(fileObject.path, storageSession)
+                : undefined;
+            const changing =
+              previous?.type === "markdown" && previous.current !== content;
+            if (changing) await captureVersion(storageSession, fileObject.path);
             const saved =
               useSavedContent ||
               (await saveDocumentContent(
                 fileObject,
-                { current: content, type: "mdc", versions: [] },
+                { current: content, type: "markdown" },
                 storageSession,
               ));
 
             if (saved === false)
               throw new Error("Unable to save extracted content.");
 
+            if (changing) await publishChange(storageSession, fileObject.path);
             if (storageSession.storage.type === "documentRepository") {
               const documentRepository = await getDocumentRepositoryById(
                 storageSession.storage.documentRepositoryId,
@@ -143,8 +176,7 @@ export async function processFileWorker({
               target: fileObject,
               content: savedContent ?? {
                 current: content,
-                type: "mdc",
-                versions: [],
+                type: "markdown",
               },
             });
           } else {

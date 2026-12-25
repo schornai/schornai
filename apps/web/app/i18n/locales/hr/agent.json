@@ -48,13 +48,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "Opis",
-      "description": "Odaberite prikladan naziv agenta. Možete spremiti i kratak opis.",
       "labelName": "Naziv",
-      "labelDescription": "Opis"
+      "labelDescription": "Opis (neobavezno)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "Radni prostor",
-      "description": "Odaberite radni prostor u kojem želite stvoriti agenta.",
       "labelName": "Radni prostor",
       "errorNoPermissions": "Nemate dozvolu za stvaranje agenata",
       "errorNoWorkspaceSelected": "Niste odabrali radni prostor",
@@ -62,7 +60,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "Dodatne funkcije",
-      "description": "Proširite agenta korisnim funkcijama koje će dodatno olakšati rad.",
       "labelFileUpload": "Prijenos datoteka",
       "descriptionFileUpload": "Korisnici mogu prenijeti datoteke čiji je sadržaj agentu dostupan kao tekst.",
       "labelBatch": "Skupna obrada",
@@ -146,7 +143,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "Izgled",
-      "description": "Odaberite boju i ikonu koje najbolje predstavljaju agenta.",
       "labelIcon": "Ikona",
       "labelColor": "Boja"
     },
@@ -161,7 +157,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Nepoznat radni prostor",
-      "labelModelUnknown": "Nepoznat model"
+      "labelModelUnknown": "Nepoznat model",
+      "labelDatabases": "Baze podataka"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Pristup webu",
@@ -262,7 +259,8 @@
       "labelToolChatExtensions": "Alat: Proširenja razgovora",
       "labelToolCalculator": "Alat: Kalkulator",
       "labelSystem": "Sustav",
-      "labelToolPlatformAccess": "Alat: Pristup platformi schorn.ai"
+      "labelToolPlatformAccess": "Alat: Pristup platformi schorn.ai",
+      "labelConnectDatabase": "Poveži bazu podataka"
     },
     "AgentEditorOverview": {
       "emptyTitle": "Novi agent",
@@ -282,15 +280,14 @@
       "descriptionRecommendedMessages": "Pomozite korisnicima prijedlozima poruka koje pokazuju kako najbolje koristiti agenta.",
       "labelAddMessage": "Dodaj poruku ",
       "labelDocumentation": "Dokumentacija",
-      "descriptionDocumentation": "Ovdje podijelite s korisnicima dodatne informacije o ovom agentu",
+      "descriptionDocumentation": "Dokumentacija se prikazuje kad korisnik započne novi razgovor.",
       "labelShowPreview": "Prikaži pretpregled",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "Dokumentacija pomaže korisnicima koristiti agenta. Prikazuje se kada korisnik započne novi razgovor.",
       "descriptionMarkdownHelp": "Markdown je jednostavan označni jezik za brzo i lako oblikovanje teksta.\n\n* **Struktura:** Naslovi (`#`), popisi (numerirani `1.` i nenumerirani `-`), vodoravne crte.\n* **Stil teksta:** **Podebljano** `**Podebljano**`, *Kurziv* `*Kurziv*`, ~~Precrtano~~ `~~Precrtano~~`.\n* **Kod:** Kod unutar teksta (`code`) i blokovi koda s isticanjem sintakse.\n* **Organizacija:** Citati (`>`), kontrolni popisi (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "Nema uloga",
-      "descriptionNoRoles": "Za agenta nisu definirane uloge. Bez uloge agent neće raditi.",
+      "descriptionNoRoles": "Agent neće raditi bez uloge.",
       "labelAddRole": "Dodaj ulogu ",
       "infoMultipleRoles": "Agenti mogu imati više uloga. Svaka se uloga može bolje usredotočiti na dio zadatka.",
       "infoTools": "Agenti mogu koristiti alate za bolje odgovaranje na korisničke zahtjeve (pretraživanje dokumenata, stvaranje dokumenata itd.)."
@@ -333,7 +330,8 @@
       "labelPrompt": "Uputa",
       "tabPlatform": "Pristup platformi",
       "tabCalculator": "Kalkulator",
-      "tabChatSupport": "Podrška razgovora"
+      "tabChatSupport": "Podrška razgovora",
+      "tabDatabases": "Baze podataka"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "Odbaci promjene",
@@ -449,6 +447,28 @@
       "labelTitle": "Pretraži web",
       "descriptionSearch": "Dopustiti agentu slanje ovog upita postavljenom pružatelju pretraživanja?"
     },
+    "ChatToolCallStorage": {
+      "labelList": "Prikaži sadržaj mape",
+      "labelSearch": "Pretraži dokumente",
+      "labelRead": "Pročitaj dokument",
+      "labelWrite": "Zapiši dokument",
+      "labelWritePending": "Zapisivanje u tijeku",
+      "labelWriteApproval": "Čeka se odobrenje za zapisivanje",
+      "labelWriteDenied": "Zapisivanje odbijeno",
+      "labelWritten": "Dokument zapisan",
+      "errorWrite": "Pogreška pri zapisivanju dokumenta",
+      "labelOpenDocument": "Otvori dokument",
+      "labelClose": "Zatvori"
+    },
+    "ChatMessagePartReasoning": {
+      "labelThinking": "Razmišljanje",
+      "labelClose": "Zatvori"
+    },
+    "ChatMessageStep": {
+      "labelSteps_one": "{{count}} korak",
+      "labelSteps_other": "{{count}} koraka",
+      "labelSteps_few": "{{count}} koraka"
+    },
     "ChatMessagePartToolWebLayout": {
       "labelClose": "Zatvori",
       "labelPending": "U tijeku",
@@ -537,7 +557,7 @@
         "ask": "Zatraži odobrenje",
         "off": "Isključeno"
       },
-      "descriptionModes": "Svaka razina ima zasebno pravilo, uključujući radnje čitanja. Isključene radnje nisu dostupne. Prema zadanim postavkama radnje korisnika i urednika izvršavaju se automatski, radnje administratora radnog prostora zahtijevaju odobrenje, a radnje globalnih administratora su isključene. Odobravanje upotrebe alata u drugom razgovoru uvijek zahtijeva potvrdu."
+      "descriptionModes": "Svaka razina ima vlastito pravilo koje vrijedi i za čitanje. Prema zadanim postavkama radnje korisnika i urednika izvode se automatski, radnje administratora radnog prostora zahtijevaju odobrenje, a radnje globalnih administratora su isključene. Odobravanje upotrebe alata u drugom razgovoru uvijek zahtijeva potvrdu."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Pristup platformi",
@@ -609,6 +629,7 @@
         "mimeType": "Vrsta datoteke",
         "folder": "Mapa",
         "url": "URL",
+        "appUrl": "Poveznica na aplikaciju",
         "language": "Jezik",
         "timeZone": "Vrijeme zona",
         "applicationUrl": "URL aplikacije",
@@ -626,7 +647,47 @@
         "text": "Sadržaj",
         "expectedText": "Prethodni sadržaj",
         "createIfMissing": "Dopusti stvaranje datoteke",
-        "apiKey": "API ključ"
+        "apiKey": "API ključ",
+        "databaseId": "ID baze podataka",
+        "tableId": "ID tablice",
+        "ownRowsOnly": "Samo vlastiti redci",
+        "editorsReadOnly": "Urednici mogu samo čitati",
+        "rowId": "ID retka",
+        "columnId": "ID stupca",
+        "cells": "Ćelije",
+        "column": "Stupac",
+        "expectedColumn": "Izvorna definicija stupca",
+        "columns": "Stupci",
+        "tables": "Tablice",
+        "rows": "Redci",
+        "value": "Vrijednost",
+        "values": "Vrijednosti",
+        "locked": "Zaključano",
+        "targetTableId": "Ciljna tablica",
+        "timeColumnId": "Povezani stupac s vremenom",
+        "newTimeColumnName": "Naziv novog stupca s vremenom",
+        "separateTime": "Prikaži vrijeme zasebno",
+        "useGrouping": "Prikaži razdjelnike tisućica",
+        "fixedDecimals": "Fiksni broj decimalnih mjesta",
+        "scale": "Mjerilo",
+        "currency": "Valuta",
+        "min": "Minimum",
+        "max": "Maksimum",
+        "defaultValue": "Zadana vrijednost",
+        "options": "Mogućnosti",
+        "multiple": "Višestruki odabir",
+        "halfStars": "Pola zvjezdice",
+        "imagesOnly": "Samo slike",
+        "search": "Pretraži",
+        "offset": "Pomak",
+        "fromId": "Izvorna verzija",
+        "toId": "Uspoređivana verzija",
+        "currentCreatedAtISO": "Vremenska oznaka trenutačne verzije",
+        "before": "Prije",
+        "after": "Poslije",
+        "kind": "Vrsta sadržaja",
+        "limit": "Ograničenje",
+        "nextOffset": "Sljedeći pomak"
       },
       "tools": {
         "platform_workspaces_list": "Popis radnih prostora",
@@ -652,6 +713,9 @@
         "platform_files_list": "Prikaži popis datoteka",
         "platform_file_read": "Pročitaj datoteku",
         "platform_documents_search": "Pretraži dokumente",
+        "platform_file_history": "Prikaži verzije datoteka i sadržaj koša",
+        "platform_file_compare": "Usporedi verzije datoteke",
+        "platform_file_restore": "Vrati datoteku",
         "platform_file_write": "Zapiši u datoteku",
         "platform_activity_file_write": "Zapiši u datoteku (datoteke razgovora ili prijepisa)",
         "platform_file_transfer": "Kopiraj ili premjesti datoteku",
@@ -760,7 +824,29 @@
         "platform_xrag_export_delete": "Obišto XRAG izvoz",
         "platform_xrag_export_cancel": "Neka se XRAG izvoz prekine",
         "platform_xrag_export_download": "Preuzmi XRAG izvoz",
-        "platform_chat_voice_send": "Pošalji audio poruku"
+        "platform_chat_voice_send": "Pošalji audio poruku",
+        "platform_databases_list": "Prikaži popis baza podataka",
+        "platform_database_read": "Pročitaj shemu baze podataka",
+        "platform_database_rows": "Pročitaj retke baze podataka",
+        "platform_database_changes": "Pročitaj povijest tablice",
+        "platform_database_row_undo": "Poništi promjenu retka",
+        "platform_database_column_undo": "Poništi promjenu stupca",
+        "platform_database_save": "Spremi bazu podataka",
+        "platform_database_delete": "Izbriši bazu podataka",
+        "platform_database_table_add": "Stvori tablicu",
+        "platform_database_table_row_access": "Promijeni pristup redcima tablice",
+        "platform_database_column_save": "Spremi stupac",
+        "platform_database_column_delete": "Izbriši stupac",
+        "platform_database_row_add": "Dodaj redak",
+        "platform_database_row_update": "Ažuriraj redak",
+        "platform_database_row_delete": "Izbriši redak",
+        "platform_database_attachment_upload": "Prenesi privitak",
+        "platform_database_attachment_download": "Preuzmi privitak",
+        "database-list": "Prikaži povezane baze podataka",
+        "database-read": "Pročitaj retke tablice",
+        "database-add-row": "Dodaj redak",
+        "database-update-row": "Ažuriraj redak",
+        "database-delete-row": "Izbriši redak"
       },
       "labelClose": "Zatvori",
       "labelOpenFile": "Otvori dokument",
@@ -796,7 +882,7 @@
       "errorFileTimeout": "Obrada privitka traje dulje od očekivanog. Kad bude spreman, možete ponovno zatražiti odgovor.",
       "errorFileProcessing": "Nije moguće obraditi privitak. Provjerite datoteku i po potrebi ponovno pokrenite njezinu obradu.",
       "errorVoiceTranscription": "Ne može se transkribirati snimka. Provjerite transkriptora i pokušajte ponovo.",
-      "errorVoiceTimeout": "Usluga za prijepis nije vratila rezultat u roku od deset minuta. Provjerite radi li proces s odabranim modelom Whisper i pokušajte ponovno.",
+      "errorVoiceTimeout": "Usluga transkripcije nije vratila rezultat u roku od deset minuta. Provjerite može li proces transkripcije pristupiti odabranom modelu i pokušajte ponovno.",
       "errorVoiceEmpty": "U snimci nije prepoznat govor."
     },
     "AgentEditorRoleSupport": {
@@ -853,16 +939,39 @@
       "labelAwaitingTranscript": "Prijepis još nije dostupan",
       "errorTranscriberRequired": "Glasovna poruka nije dostupna.",
       "errorTranscriberNotFound": "Dodijeljeni alat za prijepis nije dostupan ili mu nemate pristup. Zamolite administratora radnog prostora da u odjeljku Dodatne funkcije u postavkama agenta odabere dostupan alat za prijepis.",
-      "errorTranscriberModel": "Alat za prijepis nema dostupan model za prepoznavanje govora. Zamolite administratora radnog prostora da u postavkama tog alata odabere model Whisper.",
+      "errorTranscriberModel": "Transkriptor nema dostupan model za prepoznavanje govora. Zamolite administratora radnog prostora da u postavkama transkriptora odabere model za transkripciju.",
       "errorTranscriberCheck": "Nije bilo moguće provjeriti alat za prijepis. Ponovno učitajte razgovor i pokušajte ponovno.",
       "errorPlayback": "Snimku nije moguće reproducirati.",
       "errorSend": "Poruku nije bilo moguće dodati u red za slanje. Provjerite vezu i pokušajte ponovno kada razgovor bude dostupan."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Baze podataka",
+      "labelDatabase": "Baza podataka",
+      "labelTable": "Tablica",
+      "labelChoose": "Odaberi bazu podataka",
+      "labelUnavailable": "Nije dostupno",
+      "labelAll": "Sve sadašnje i buduće tablice",
+      "labelPermission": "Dozvola",
+      "labelAdd": "Dodaj vezu",
+      "labelRemove": "Ukloni vezu",
+      "labelEdit": "Uredi pristup bazi podataka",
+      "labelToggleDetails": "Prikaži ili sakrij pojedinosti o pristupu bazi podataka",
+      "labelCancel": "Odustani",
+      "description": "Za različite dozvole povežite svaku tablicu zasebno. Agent može pristupiti samo podacima koje osoba u razgovoru smije upotrebljavati.",
+      "descriptionEmpty": "Još nemate pristup nijednoj bazi podataka. Uklonite ovu vezu da biste spremili postavke bez baze podataka.",
+      "descriptionPlatform": "Dok je veza aktivna, ova uloga upotrebljava navedene dozvole umjesto alata platforme za baze podataka.",
+      "descriptionRemove": "Agent će izgubiti pristup putem ove veze. Podaci će se sačuvati.",
+      "descriptionRemoveLast": "Uklanjanjem posljednje veze vraćaju se dozvole platforme. Agent tako može dobiti pristup dodatnim bazama podataka.",
+      "permission": {
+        "read-only": "Samo čitanje",
+        "confirm-write": "Pitaj prije promjena",
+        "write": "Čitanje i pisanje"
+      }
     }
   },
   "page": {
     "labelTitle": "Agenti",
     "emptyTitle": "Nema agenata",
-    "emptyDescription": "Još nije stvoren nijedan agent.",
     "labelNewAgent": "Novi agent",
     "helpSearchTitle": "Pretraži",
     "helpSearchDescription": "Možete pretraživati agente. Pretraživanje obuhvaća, među ostalim, naziv i opis agenta te njegov model.",

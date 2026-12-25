@@ -26,8 +26,7 @@
       "tableColumnName": "Nimi",
       "tableColumnPermission": "Õigus",
       "tableColumnDescription": "Kirjeldus",
-      "infoEmpty": "Õigused puuduvad",
-      "infoEmptyDescription": "Ükski schorn.ai boxi funktsioon pole saadaval.",
+      "infoEmpty": "Tööruumi õigused puuduvad",
       "infoEmptyAdminDescription": "Administraatorina saad luua esimese tööruumi.",
       "infoEmptyAdminAction": "Loo esimene tööruum",
       "infoUser": "Saab vaadata organisatsiooni sisu (vestlusroboteid, transkribeerijaid, dokumente, hoidlaid jne), kuid ei saa seda muuta.",
@@ -37,8 +36,6 @@
   },
   "page": {
     "title": "Profiil",
-    "infoPersonalize": "Isikupärasta",
-    "infoPersonalizeDescription": "Siin saad oma profiilipildi üles laadida ja nime muuta.",
     "cardFavoritesLabel": "Lemmikud",
     "cardFavoritesDescription": "Järjesta ja eemalda lemmikuid ning vali, millised neist kuvatakse külgribal.",
     "cardPermissionsLabel": "Õigused",
@@ -48,7 +45,7 @@
   },
   "resetPasswordSuccess.page": {
     "title": "Uus parool määratud",
-    "description": "Uue parooli määramine õnnestus. Oled nüüd uue parooliga sisse logitud.",
+    "description": "Oled uue parooliga sisse logitud.",
     "buttonBackToDashboard": "Mine töölauale"
   },
   "connections": {
@@ -72,7 +69,7 @@
       "labelExpired": "Kehtib ei",
       "labelRevoke": "Autorend kehtamatuks tehtud",
       "labelRevokeNamed": "Autorend kehtimatuks tehtud {{name}} jaoks",
-      "descriptionRevoke": "Kas tühistada rakenduse „{{name}}“ juurdepääs? Kõik selle volituse pääsu- ja värskendustõendid muutuvad kehtetuks. Juba käivitatud päringud võivad veel lõpule jõuda. Ühenduse taastamiseks on vaja sinu uut luba.",
+      "descriptionRevoke": "„{{name}}“ kaotab selle volitusega saadud juurdepääsu. Pooleliolevad päringud võivad veel lõpule jõuda. Uuesti ühendamine vajab sinu kinnitust.",
       "labelCancel": "Tühista",
       "errorRevoke": "Võimendamist ei saanud tühendada. Palun proovi uuesti.",
       "labelApplication": "Rakendus",
@@ -96,10 +93,10 @@
     },
     "labelConnectTitle": "Te vahendeid. Teie lubadus.",
     "descriptionConnect": "Ühenda AI rakendus schorn.ai-ga ja määra, millise juurdepääsu anda.",
-    "descriptionPermissions": "Sinu senised õigused jäävad kehtima. Rakendusele loa andmine ei laienda sinu õigusi.",
-    "descriptionExpiry": "Lubamine on kehtiv kuni 30 päeva. Rakendused, mis toetavad taastamisavamine, uuendavad juurdepäädu automaatselt taustal.",
+    "descriptionPermissions": "Juurdepääs piirdub sinu olemasolevate õigustega.",
+    "descriptionExpiry": "Volitus kehtib kuni 30 päeva. Mõned rakendused uuendavad selle aja jooksul juurdepääsu automaatselt.",
     "labelPlatformAccess": "Juurdepääs platvormile",
-    "descriptionLevel": "Vali kõrgeim juurdepääsutase, mida soovid sellele rakendusele lubada. Valikus on ainult sinu praeguste õiguste piiresse jäävad tasemed.",
+    "descriptionLevel": "Vali kõrgeim juurdepääsutase, mille soovid sellele rakendusele lubada.",
     "descriptionNoAccess": "Teie konto ei ole hetkel lubatud platvormi kasutama."
   },
   "favorites": {
@@ -114,6 +111,7 @@
     "labelShowInSidebar": "Kuva külgribal",
     "errorSave": "Lemmikute salvestamine ebaõnnestus. Palun proovi uuesti.",
     "types": {
+      "database": "Andmebaas",
       "agent": "Agent",
       "workspace": "Tööruum",
       "transcriber": "Transkribeerija",

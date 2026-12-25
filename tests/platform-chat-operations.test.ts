@@ -317,6 +317,22 @@ describe("platform chat and monitoring integration", () => {
       }),
     ).toMatchObject({ state: { type: "queued" } });
   });
+  it("preserves editor restrictions without granting the next chat any editor tools", async () => {
+    const claims = [{ organization_id: "workspace", role: "user" as const }];
+    await execute(
+      "platform_chat_send",
+      { agentId: "agent", text: "Read a table" },
+      { ...c, claims, level: "user", databaseEditorWorkspaces: ["workspace"] },
+    );
+    expect(
+      getTaskQueue(io.docs.get("taskQueue")).tasks.toArray()[0],
+    ).toMatchObject({
+      parameters: {
+        userClaims: claims,
+        databaseEditorWorkspaces: ["workspace"],
+      },
+    });
+  });
   it("requires content, checks existing chat permissions and accepts file-only submissions", async () => {
     await expect(
       execute("platform_chat_send", { agentId: "agent", text: " " }),

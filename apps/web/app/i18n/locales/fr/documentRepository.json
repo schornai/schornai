@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Capacités",
       "tableColumnNameActions": "Actions",
       "emptyTitle": "Aucune base documentaire",
-      "emptyDescription": "Aucune base documentaire n’a encore été créée.",
       "labelOtherDocumentRepositories": "Autres bases documentaires",
       "labelFavorites": "Favoris",
       "labelNoGroup": "Aucun groupe",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "Nouvelle base documentaire",
-      "emptyDescription": "Définissez le comportement et l’apparence de la base documentaire.",
       "checklistSemanticSearchTitle": "Activer la recherche sémantique",
-      "checklistSemanticSearchDescription": "Activez la recherche sémantique pour améliorer la qualité des résultats.",
+      "checklistSemanticSearchDescription": "Trouvez des documents pertinents même si les termes diffèrent.",
       "checklistTranscriberTitle": "Sélectionner un transcripteur",
-      "checklistTranscriberDescription": "Sélectionnez un transcripteur qui transcrit automatiquement tous les fichiers audio et vidéo importés.",
+      "checklistTranscriberDescription": "Les fichiers audio et vidéo importés sont transcrits automatiquement.",
       "helpTitle": "Aide",
       "helpKeywordSearch": "Recherche classique par mots-clés. Convient particulièrement aux noms de marques, de personnes et autres noms propres.",
-      "helpEmbeddingDescription": "Ajoutez un modèle de plongement vectoriel pour activer la recherche sémantique. Elle trouve des documents similaires selon leur sens.",
+      "helpEmbeddingDescription": "Sélectionnez un modèle de plongement vectoriel pour la recherche sémantique.",
       "helpTranscriberDescription": "Ajoutez un transcripteur à la base documentaire pour transcrire automatiquement les fichiers audio et vidéo après leur importation."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "Index de recherche",
-      "description": "Selon l’index, différentes méthodes sont utilisées pour fournir les meilleurs résultats pour la requête.",
       "labelKeyword": "Recherche par mots-clés",
       "descriptionKeyword": "Pour rechercher des expressions et des phrases précises. (Noms, désignations, etc.)",
       "labelSemantic": "Recherche sémantique",
-      "descriptionSemantic": "Lorsque le sens des données prime sur leur formulation exacte. (Nécessite un modèle de plongement vectoriel)",
-      "labelEmbeddingModel": "Modèle de plongement vectoriel",
-      "descriptionEmbeddingModel": "Le modèle de plongement vectoriel est la base de la recherche sémantique."
+      "descriptionSemantic": "Trouve du contenu pertinent même si les termes diffèrent. Nécessite un modèle de plongement vectoriel.",
+      "labelEmbeddingModel": "Modèle de plongement vectoriel"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "Aucun transcripteur",
@@ -111,23 +107,35 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "Description",
-      "description": "Choisissez un nom adapté à la base documentaire. Vous pouvez également enregistrer une courte description.",
       "labelName": "Nom",
-      "labelDescription": "Description"
+      "labelDescription": "Description (facultative)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "Apparence",
-      "description": "Choisissez une couleur et une icône qui représentent au mieux la base documentaire.",
       "labelIcon": "Icône",
       "labelColor": "Couleur"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "Aperçu HTML",
+      "labelAutoOpen": "Afficher le fichier d’accueil à l’ouverture d’un dossier",
+      "descriptionAutoOpen": "À la racine et dans chaque sous-dossier, toute personne ayant accès en lecture voit le premier fichier correspondant. À défaut, la liste des fichiers s’ouvre. Le JavaScript de la page s’exécute dans l’aperçu.",
+      "labelStartFiles": "Fichiers d’accueil",
+      "descriptionStartFiles": "Saisissez un nom de fichier par ligne, par ordre de préférence. Respectez les majuscules et minuscules de chaque nom dans la base documentaire.",
+      "errorStartFiles": "Saisissez au moins un nom de fichier .html ou .htm valide. Retirez les chemins, les doublons et les lignes vides."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "Aperçu HTML",
+      "labelActive": "Ouvrir automatiquement le fichier d’accueil",
+      "labelInactive": "Ouvrir manuellement le fichier d’accueil",
+      "labelEditHtmlPreview": "Configurer l’aperçu HTML"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Espace de travail",
-      "description": "Sélectionnez l’espace de travail dans lequel créer la base documentaire.",
       "labelName": "Espace de travail",
       "labelSelectWorkspace": "Sélectionnez un espace de travail."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "Aperçu",
       "tabFiles": "Fichiers",
       "tabSearch": "Recherche en texte intégral",
       "tabInfo": "Informations"
@@ -144,11 +152,10 @@
   "page": {
     "labelTitle": "Bases documentaires",
     "emptyTitle": "Aucune base documentaire",
-    "emptyDescription": "Aucune base documentaire n’a encore été créée.",
     "labelNewDocumentRepository": "Nouvelle base documentaire",
     "helpTitle": "Aide",
-    "helpSearchDescription": "Vous pouvez rechercher des bases documentaires. La recherche porte notamment sur leur nom, leur description et leur transcripteur.",
-    "helpSortDescription": "Les bases documentaires peuvent être triées par nom, réparties en groupes et affichées sous forme de cartes ou de tableau.",
-    "helpTranscriberDescription": "Vous pouvez choisir un transcripteur pour les bases documentaires. Les fichiers audio et vidéo qui y sont importés sont alors transcrits automatiquement."
+    "helpSearchDescription": "Rechercher par nom ou description.",
+    "helpSortDescription": "Utilisez Options pour trier par nom, regrouper les entrées et passer des cartes au tableau.",
+    "helpTranscriberDescription": "Si vous sélectionnez un transcripteur, les fichiers audio et vidéo importés seront transcrits automatiquement."
   }
 }

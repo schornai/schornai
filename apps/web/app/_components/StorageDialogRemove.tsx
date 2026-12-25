@@ -1,4 +1,4 @@
-// "use client";
+"use client";
 
 import {
   AlertDialog,
@@ -32,44 +32,71 @@ export function StorageDialogRemove({
   type: "file" | "folder";
 }) {
   const { storage } = useStorageView();
+  const repository = storage.type === "documentRepository";
   const { actionUtils, hasErrored, hasSucceeded } = useDecayActionState();
-  const { executeAsync, isPending } = useAction(storageRemove, actionUtils);
+  const { execute, isPending } = useAction(storageRemove, {
+    ...actionUtils,
+    onSuccess() {
+      actionUtils.onSuccess();
+      onOpenChange(false);
+    },
+  });
   const { t } = useT("common", {
     keyPrefix: "_components.StorageDialogRemove",
   });
 
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog
+      open={open}
+      onOpenChange={(value) => {
+        if (!isPending) onOpenChange(value);
+      }}
+    >
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogMediaDestructive>
             {type === "file" ? <FileX /> : undefined}
             {type === "folder" ? <FolderX /> : undefined}
           </AlertDialogMediaDestructive>
-          <AlertDialogTitle>{t("labelTitle")}</AlertDialogTitle>
+          <AlertDialogTitle>
+            {t(repository ? "labelTrash" : "labelTitle")}
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            {t("labelDescription", { name: path.split("/").pop() })}
+            {t(
+              repository
+                ? type === "folder"
+                  ? "descriptionTrashFolder"
+                  : "descriptionTrashFile"
+                : "labelDescription",
+              { name: path.split("/").pop() },
+            )}
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {hasErrored && (
+          <p role="alert" className="text-destructive text-sm">
+            {t("errorRemove")}
+          </p>
+        )}
         <AlertDialogFooter>
-          <AlertDialogCancel>{t("labelCancel")}</AlertDialogCancel>
+          <AlertDialogCancel disabled={isPending}>
+            {t("labelCancel")}
+          </AlertDialogCancel>
           <AlertDialogAction
             render={
               <ButtonAction
                 hasErrored={hasErrored}
                 hasSucceeded={hasSucceeded}
                 isPending={isPending}
-                onClick={() =>
-                  void executeAsync({
-                    path,
-                    storage,
-                  }).then(() => {
-                    onOpenChange(false);
-                  })
-                }
+                onClick={() => execute({ path, storage })}
                 variant="destructive"
               >
-                {t("labelRemove")} "{path.split("/").pop()}"
+                {repository ? (
+                  t("labelTrash")
+                ) : (
+                  <>
+                    {t("labelRemove")} "{path.split("/").pop()}"
+                  </>
+                )}
               </ButtonAction>
             }
             variant="destructive"

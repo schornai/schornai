@@ -2,9 +2,8 @@
   "_components": {
     "WorkspaceEditorDescription": {
       "legend": "Beschrijving",
-      "description": "Kies een geschikte naam voor de werkruimte. Je kunt ook een korte beschrijving opslaan.",
       "labelName": "Naam",
-      "labelDescription": "Beschrijving",
+      "labelDescription": "Beschrijving (optioneel)",
       "buttonSave": "Opslaan",
       "buttonReset": "Resetten"
     },
@@ -30,15 +29,15 @@
     },
     "WorkspaceEditorAutoJoin": {
       "legend": "Automatische gebruiker",
-      "description": "Als ‘Automatische gebruiker’ is ingeschakeld, krijgt iedereen die zich bij het systeem kan aanmelden automatisch gebruikersrechten in deze organisatie.",
+      "description": "Als dit is ingeschakeld, krijgt iedereen die zich bij deze box kan aanmelden de gebruikersrol in deze werkruimte.",
       "labelActive": "Automatische gebruiker ingeschakeld",
       "labelInactive": "Automatische gebruiker uitgeschakeld"
     },
     "WorkspaceCreator": {
       "labelTitle": "Nieuwe werkruimte",
-      "descriptionWorkspace": "Kies een naam en eventueel een beschrijving. Na het aanmaken van de werkruimte kun je de overige instellingen configureren.",
+      "descriptionWorkspace": "Je kunt meer instellingen aanpassen nadat je de werkruimte hebt aangemaakt.",
       "labelName": "Naam",
-      "labelDescription": "Beschrijving",
+      "labelDescription": "Beschrijving (optioneel)",
       "labelCreate": "Werkruimte aanmaken",
       "labelCancel": "Annuleren",
       "errorCreate": "De werkruimte kon niet worden aangemaakt. Probeer het opnieuw."
@@ -91,7 +90,7 @@
   "page": {
     "labelYourRole": "Jouw rol",
     "labelEmpty": "Nog geen inhoud",
-    "descriptionEmpty": "Er zijn nog geen agenten, documentopslagplaatsen of transcriptoren beschikbaar in deze werkruimte.",
+    "descriptionEmpty": "In deze werkruimte zijn nog geen agenten, documentopslagplaatsen, databases of transcriptoren beschikbaar.",
     "labelTitle": "Werkruimten"
   }
 }

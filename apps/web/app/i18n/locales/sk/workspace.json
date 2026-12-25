@@ -2,9 +2,8 @@
   "_components": {
     "WorkspaceEditorDescription": {
       "legend": "Popis",
-      "description": "Vyberte vhodný názov pracovného priestoru. Môžete uložiť aj krátky popis.",
       "labelName": "Názov",
-      "labelDescription": "Popis",
+      "labelDescription": "Popis (voliteľné)",
       "buttonSave": "Uložiť",
       "buttonReset": "Obnoviť"
     },
@@ -30,15 +29,15 @@
     },
     "WorkspaceEditorAutoJoin": {
       "legend": "Automatický používateľ",
-      "description": "Ak je zapnutá možnosť „Automatický používateľ“, každý, kto sa môže prihlásiť do boxu, automaticky získa v tejto organizácii oprávnenie používateľa.",
+      "description": "Po zapnutí získa každý, kto sa môže prihlásiť do tohto boxu, rolu používateľa v tomto pracovnom priestore.",
       "labelActive": "Automatický používateľ zapnutý",
       "labelInactive": "Automatický používateľ vypnutý"
     },
     "WorkspaceCreator": {
       "labelTitle": "Nový pracovný priestor",
-      "descriptionWorkspace": "Vyberte názov a voliteľný popis. Ďalšie nastavenia môžete upraviť po vytvorení pracovného priestoru.",
+      "descriptionWorkspace": "Ďalšie nastavenia môžete upraviť po vytvorení pracovného priestoru.",
       "labelName": "Názov",
-      "labelDescription": "Popis",
+      "labelDescription": "Popis (voliteľné)",
       "labelCreate": "Vytvoriť pracovný priestor",
       "labelCancel": "Zrušiť",
       "errorCreate": "Pracovný priestor sa nepodarilo vytvoriť. Skúste to znova."
@@ -91,7 +90,7 @@
   "page": {
     "labelYourRole": "Vaša rola",
     "labelEmpty": "Zatiaľ žiadny obsah",
-    "descriptionEmpty": "V tomto pracovnom priestore zatiaľ nie sú dostupní žiadni agenti, úložiská dokumentov ani prepisovače.",
+    "descriptionEmpty": "V tomto pracovnom priestore zatiaľ nie sú žiadni agenti, úložiská dokumentov, databázy ani prepisovače.",
     "labelTitle": "Pracovné priestory"
   }
 }

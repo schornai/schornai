@@ -1,3 +1,4 @@
+import { expect, waitFor } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { File } from "../../../../../../../../app/(main)/app/transcribe/[transcriberId]/[activityId]/files/_components/File";
 
@@ -5,6 +6,15 @@ const meta = {
   tags: ["async-component"],
   title: "Web/(main)/app/transcribe/[transcriberId]/[activityId]/files/File",
   component: File,
+  play: async ({ canvasElement }) => {
+    await waitFor(
+      () =>
+        expect(
+          canvasElement.querySelector(".monaco-editor .view-line"),
+        ).toBeVisible(),
+      { timeout: 10000 },
+    );
+  },
   args: {
     activityId: "11111111-1111-4111-8111-111111111111",
     file: {

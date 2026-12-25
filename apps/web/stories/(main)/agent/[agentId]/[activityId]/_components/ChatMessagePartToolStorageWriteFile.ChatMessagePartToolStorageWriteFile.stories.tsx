@@ -172,3 +172,48 @@ export const Part_tool_storage_write_file_output_denied: Story = {
 };
 export const AgentColor_missing: Story = { args: { agentColor: undefined } };
 export const Opened: Story = { play: openDisclosure };
+export const Denied: Story = {
+  args: {
+    part: {
+      ...meta.args.part,
+      state: "output-denied",
+      input: {
+        content: "Beispielinhalt",
+        path: "/this_conversation/Export.pdf",
+      },
+      approval: { id: "denied", approved: false, isAutomatic: true },
+    },
+  },
+  play: openDisclosure,
+};
+export const Success: Story = {
+  args: {
+    part: {
+      ...meta.args.part,
+      state: "output-available",
+      input: {
+        content: "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n",
+        path: "/this_conversation/Spieltermine.ics",
+      },
+      output: {
+        ok: true,
+        file: {
+          createdAtISO: "2026-01-15T12:00:00.000Z",
+          file: true,
+          name: "Spieltermine.ics",
+          path: "Spieltermine.ics",
+          size: 45,
+          type: "text/plain",
+          updatedAtISO: "2026-01-15T12:00:00.000Z",
+        },
+        storage: {
+          activityId: "11111111-1111-4111-8111-111111111111",
+          agentId: "11111111-1111-4111-8111-111111111111",
+          type: "activity",
+        },
+        storagePath: "Spieltermine.ics",
+      },
+    },
+  },
+  play: openDisclosure,
+};

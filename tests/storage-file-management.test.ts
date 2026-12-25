@@ -9,7 +9,7 @@ import {
   validateStoragePath,
 } from "../packages/database/src/storage/validatePath";
 import {
-  MDC_FILE_EXTENSION as MDC,
+  MARKDOWN_FILE_EXTENSION as markdown,
   TRANSCRIPT_FILE_EXTENSION as TRANSCRIPT,
 } from "../packages/database/src/storage/_utils/toStorageObjectArray";
 import { query } from "./helpers/supabase";
@@ -73,6 +73,15 @@ function fixture(initial: Record<string, string> = {}) {
   };
   const session = Object.assign(
     new StorageSession({
+      history: {
+        userId: "user",
+        supabase: {} as any,
+        createServiceClient: () =>
+          ({
+            rpc: async () => ({ error: null }),
+            storage: { from: () => ({ copy: async () => ({ error: null }) }) },
+          }) as any,
+      },
       storage,
       supabaseStorage: { from: () => api } as any,
     }),
@@ -106,6 +115,21 @@ describe("text file creation", () => {
       session,
     );
     expect(objects.get("workspace/repo/blank.md")!.size).toBe(0);
+    expect(objects.get("workspace/repo/blank.md")!.type).toBe(
+      "text/markdown;charset=utf-8",
+    );
+  });
+  it.each([
+    ["page.htm", "text/html"],
+    ["drawing.svg", "image/svg+xml"],
+    ["table.csv", "text/csv"],
+    ["events.ics", "text/plain;charset=utf-8"],
+    ["my.unknown", "text/plain;charset=utf-8"],
+    ["LICENSE", "text/plain;charset=utf-8"],
+  ])("stores %s with its source MIME type", async (name, type) => {
+    const { session, objects } = fixture();
+    await createTextFile({ basePath: "", name, content: "" }, session);
+    expect(objects.get("workspace/repo/" + name)!.type).toBe(type);
   });
   it.each([
     "",
@@ -120,12 +144,12 @@ describe("text file creation", () => {
   ])("rejects unsafe name %s", (name) =>
     expect(() => validateFileName(name)).toThrow(),
   );
-  it("accepts arbitrary extensions but rejects missing folders and overlong content", async () => {
+  it("rejects known binary extensions, missing folders and overlong content", async () => {
     const { session, api } = fixture();
-    await expect(
-      createTextFile({ basePath: "", name: "a.exe", content: "" }, session),
-    ).resolves.toMatchObject({ name: "a.exe" });
-    api.upload.mockClear();
+    for (const name of ["a.exe", "data.ZIP", "image.png", "contract.pdf"])
+      await expect(
+        createTextFile({ basePath: "", name, content: "" }, session),
+      ).rejects.toThrow("UNSUPPORTED_NEW_TEXT_FILE");
     await expect(
       createTextFile(
         { basePath: "missing", name: "a.txt", content: "" },
@@ -151,7 +175,7 @@ describe("text file creation", () => {
 describe("safe file transfers and renaming", () => {
   const initial = {
     "workspace/repo/old.txt": "original",
-    ["workspace/repo/old.txt" + MDC]: "edited",
+    ["workspace/repo/old.txt" + markdown]: "edited",
     ["workspace/repo/old.txt" + TRANSCRIPT]: "transcript",
   };
   it("renames original and both sidecars with a scoped index update", async () => {
@@ -162,7 +186,7 @@ describe("safe file transfers and renaming", () => {
       { path: "old.txt", storageSession: session, supabase },
       "new.txt",
     );
-    for (const suffix of ["", MDC, TRANSCRIPT]) {
+    for (const suffix of ["", markdown, TRANSCRIPT]) {
       expect(objects.has("workspace/repo/old.txt" + suffix)).toBe(false);
       expect(objects.has("workspace/repo/new.txt" + suffix)).toBe(true);
     }
@@ -176,7 +200,7 @@ describe("safe file transfers and renaming", () => {
       url: "database_files/workspace/repo/new.txt",
     });
   });
-  it.each(["new.txt", "new.txt" + MDC, "new.txt" + TRANSCRIPT])(
+  it.each(["new.txt", "new.txt" + markdown, "new.txt" + TRANSCRIPT])(
     "refuses a target collision at %s",
     async (name) => {
       const { session, api } = fixture({
@@ -203,7 +227,7 @@ describe("safe file transfers and renaming", () => {
         { path: "new/nested/new.txt", storageSession: session },
         { move },
       );
-      for (const suffix of ["", MDC, TRANSCRIPT]) {
+      for (const suffix of ["", markdown, TRANSCRIPT]) {
         expect(
           await objects
             .get("workspace/repo/new/nested/new.txt" + suffix)!

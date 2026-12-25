@@ -8,6 +8,7 @@ import type { WorkspaceClaim } from "../../../../_models/getWorkspaceClaims";
 import type { SettingFavorites } from "../../../../_models/currentUserConfigFavorites";
 import type { AutomationInput } from "@schornio/aibox-package-database/automation/_schemas";
 import type { Agent } from "@schornio/aibox-package-database/agent/_types";
+import type { DatabaseCatalog } from "@schornio/aibox-package-database/database/_types";
 import type { DocumentRepository } from "@schornio/aibox-package-database/documentRepositories/_types";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
 import { AutomationCard } from "./AutomationCard";
@@ -26,6 +27,7 @@ export function AutomationInfo({
   editDefaultAutomation,
   favorites,
   agents = [],
+  databases = [],
   repositories = [],
   editable = false,
   preview = false,
@@ -36,6 +38,7 @@ export function AutomationInfo({
   editDefaultAutomation?: AutomationInput;
   favorites?: SettingFavorites;
   agents?: Agent[];
+  databases?: DatabaseCatalog;
   repositories?: DocumentRepository[];
   editable?: boolean;
   preview?: boolean;
@@ -97,6 +100,7 @@ export function AutomationInfo({
         )}
         <AutomationInfoTrigger
           automation={automation}
+          databases={databases}
           repositories={repositories}
           original={editable ? editDefaultAutomation : undefined}
           editHref={editPath("trigger")}

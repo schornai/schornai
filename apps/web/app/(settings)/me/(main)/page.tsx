@@ -1,15 +1,10 @@
 import Link from "next/link";
 import { ContainerStyled } from "@schornio/aibox-package-ui/components/container-styled";
 import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@schornio/aibox-package-ui/components/alert";
-import {
   HeaderMain,
   HeaderMainContent,
 } from "@schornio/aibox-package-ui/components/header-main";
-import { Info, UserRound, Star, Shield, Plug } from "lucide-react";
+import { UserRound, Star, Shield, Plug } from "lucide-react";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
 import { EditorAvatar } from "../../_components/EditorAvatar";
 import { EditorName } from "../../_components/EditorName";
@@ -88,17 +83,6 @@ export default async function Page() {
             <div className="p-3 text-sm">{t(description)}</div>
           </div>
         ))}
-      </ContainerMain>
-
-      <ContainerMain className="flex flex-col gap-3" size="narrow">
-        <h2 title="Help">
-          <Info className="mx-auto" size={40} />
-        </h2>
-        <Alert>
-          <UserRound />
-          <AlertTitle>{t("infoPersonalize")}</AlertTitle>
-          <AlertDescription>{t("infoPersonalizeDescription")}</AlertDescription>
-        </Alert>
       </ContainerMain>
     </>
   );

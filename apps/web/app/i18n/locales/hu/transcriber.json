@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Képességek",
       "tableColumnNameActions": "Műveletek",
       "emptyTitle": "Nincsenek átírók",
-      "emptyDescription": "Még nem hoztak létre átírókat.",
       "labelOtherTranscribers": "További átírók",
       "labelFavorites": "Kedvencek",
       "labelNoGroup": "Nincs csoportosítás",
@@ -89,37 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "Új átíró",
-      "emptyDescription": "Határozza meg az átíró működését és megjelenését.",
       "labelDefinePrompt": "Írjon utasítást",
-      "descriptionDefinePrompt": "Egy rövid utasítás segít az átírónak megérteni és az elvárt módon helyesen leírni a neveket, szakkifejezéseket és termékneveket.",
-      "helpTitle": "Súgó",
-      "helpPromptDescription": "Utasítás megadásával az átirat utólag kevesebb javítást igényel, és hosszabb vagy szakterülethez kapcsolódó felvételeknél következetesebb eredményt kap."
+      "descriptionDefinePrompt": "Az utasítás segít az átírónak a nevek és szakkifejezések helyes írásában."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Utasítás",
-      "descriptionWhisperPrompt": "Az utasítást az átírási modell (Whisper) kapja meg, hogy könnyebben megértse a szakterülethez kapcsolódó kifejezéseket."
+      "descriptionExternalPrompt": "A külső szolgáltató a hangfelvétel mellett ezt az utasítást is megkapja felismerési támpontként vagy szójegyzékként.",
+      "descriptionWhisperPrompt": "Adja meg a neveket és szakkifejezéseket a kívánt írásmóddal."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Megjelenés",
-      "description": "Válasszon olyan színt és ikont, amely a legjobban jellemzi az átírót.",
       "labelIcon": "Ikon",
       "labelColor": "Szín"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Leírás",
-      "description": "Válasszon megfelelő nevet az átírónak. Emellett rövid leírást is menthet.",
       "labelName": "Név",
-      "labelDescription": "Leírás"
+      "labelDescription": "Leírás (nem kötelező)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Modell",
-      "description": "Az átíró által használt átírási modell.",
       "labelName": "Modell",
       "labelSelectModel": "Válasszon modellt"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Munkaterület",
-      "description": "Válassza ki a munkaterületet, amelyen az átírót létre szeretné hozni.",
       "labelName": "Munkaterület",
       "labelSelectWorkspace": "Válasszon munkaterületet."
     },
@@ -145,7 +138,7 @@
       "labelDiscard": "Felvétel elvetése",
       "labelPreview": "Felvétel előnézete",
       "descriptionSaved": "A felvétel mentve. Az átírás automatikusan elindul.",
-      "errorUnsupported": "A hangrögzítéshez támogatott böngésző és biztonságos kapcsolat (HTTPS vagy localhost) szükséges.",
+      "errorUnsupported": "A hangfelvételhez támogatott böngésző és biztonságos kapcsolat (HTTPS) szükséges.",
       "errorPermission": "A mikrofonhoz való hozzáférés megtagadva. Engedélyezze a mikrofon használatát a böngészőben, és próbálja újra.",
       "errorRecording": "A mikrofon nem tudott hangot rögzíteni. Ellenőrizze az eszközét, és próbálja újra.",
       "errorEmpty": "A felvétel nem tartalmaz hangot. Készítsen új felvételt.",
@@ -162,7 +155,7 @@
       "labelFast": "Gyors",
       "labelBalanced": "Kiegyensúlyozott",
       "labelThorough": "Alapos",
-      "descriptionFast": "Hangrészletenként egy próbálkozás, automatikus ismétlés nélkül.",
+      "descriptionFast": "Hangszakaszonként egy próbálkozás.",
       "descriptionBalanced": "Hangrészletenként legfeljebb 3 próbálkozás.",
       "descriptionThorough": "Hangrészletenként legfeljebb 6 próbálkozás.",
       "errorLevel": "Válasszon a három szint közül."
@@ -171,10 +164,9 @@
   "page": {
     "labelTitle": "Átírás",
     "emptyTitle": "Nincsenek átírók",
-    "emptyDescription": "Még nem hoztak létre átírókat.",
     "labelNewTranscriber": "Új átíró",
     "helpTitle": "Súgó",
-    "helpSearchDescription": "Kereshet az átírók között. A keresés többek között az átíró nevére és leírására, valamint a modelljére terjed ki.",
-    "helpSortDescription": "Az átírók név szerint rendezhetők, és különböző csoportokba sorolhatók. Kártyákként vagy táblázatként jeleníthetők meg."
+    "helpSearchDescription": "Keresés név, leírás vagy modellazonosító alapján.",
+    "helpSortDescription": "A Beállítások menüben név szerint rendezheti és csoportosíthatja a bejegyzéseket, illetve válthat a kártyás és táblázatos nézet között."
   }
 }

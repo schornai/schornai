@@ -5,6 +5,7 @@ const state = vi.hoisted(() => ({
   service: { privileged: true },
   create: vi.fn(),
   global: vi.fn(),
+  current: vi.fn(),
   model: vi.fn(async () => ({ id: "model" })),
 }));
 vi.mock("server-only", () => ({}));
@@ -19,6 +20,9 @@ vi.mock("@/lib/supabase/saveCreateSupabaseServiceRoleClient", () => ({
 }));
 vi.mock("@schornio/aibox-package-database/aiModel/getAIModelById", () => ({
   getAIModelById: state.model,
+}));
+vi.mock("@schornio/aibox-package-database/auth/getWorkerClaims", () => ({
+  getWorkerClaims: state.current,
 }));
 import { getXRAGContext } from "../../apps/web/lib/xrag/getXRAGContext";
 const userId = "11111111-1111-4111-8111-111111111111";
@@ -35,6 +39,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.create.mockReturnValue(state.service);
   state.global.mockResolvedValue(state.service);
+  state.current.mockImplementation(async (_id, saved) => saved);
   state.supabase = {
     auth: {
       getUser: vi.fn(async () => ({
@@ -105,6 +110,37 @@ it("uses the established global-admin guard for creating a new workspace", async
     target: { workspaceId: "new", newWorkspaceName: "New" },
   });
   expect(state.global).toHaveBeenCalledTimes(1);
+  expect(state.create).not.toHaveBeenCalled();
+});
+it("authorizes a database against its own workspace before exposing a service client", async () => {
+  const selection = { kind: "database", id: userId } as const;
+  const databases = query({
+    data: [
+      {
+        id: selection.id,
+        name: "Films",
+        description: "",
+        organization_id: "workspace",
+      },
+    ],
+  });
+  state.supabase.from.mockReturnValue(databases);
+  await getXRAGContext({ selection });
+  expect(state.supabase.from).toHaveBeenCalledWith("workspace_databases");
+  expect(databases.in).toHaveBeenCalledWith("id", [selection.id]);
+  expect(state.current).toHaveBeenCalledWith(
+    userId,
+    [{ organization_id: "workspace", role: "workspace-admin" }],
+    { supabaseServiceRole: state.service },
+  );
+  state.current.mockResolvedValueOnce([
+    { organization_id: "workspace", role: "editor" },
+    { organization_id: "other", role: "workspace-admin" },
+  ]);
+  await expect(getXRAGContext({ selection })).rejects.toThrow("NOT_AUTHORIZED");
+  state.create.mockClear();
+  claims([{ organization_id: "other", role: "workspace-admin" }]);
+  await expect(getXRAGContext({ selection })).rejects.toThrow("NOT_AUTHORIZED");
   expect(state.create).not.toHaveBeenCalled();
 });
 it("allows model export only after reading the model with the caller's scoped client", async () => {

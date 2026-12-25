@@ -9,7 +9,14 @@ import { createFile } from "@schornio/aibox-database/storage/createFile";
 import { updateFileText } from "@schornio/aibox-database/storage/updateFileText";
 import { getCurrentUser } from "@schornio/aibox-database/user/getCurrentUser";
 import { getCurrentUserClaims } from "@schornio/aibox-database/user/getCurrentUserClaims";
-import { getFileCategory } from "@schornio/aibox-package-utils/getFileTypeLabel";
+import {
+  fileNeedsProcessing,
+  canStoreText,
+} from "@schornio/aibox-package-utils/getFileTypeLabel";
+import {
+  newTextSource,
+  validateTextContent,
+} from "@schornio/aibox-database/storage/_utils/textSource";
 import { ServerRealtimeProvider } from "../../server/ServerRealtimeProvider.ts";
 import type { ServerRealtimeWebsocketProvider } from "../../server/ServerRealtimeWebsocketProvider.ts";
 import { StorageRealtimeSession } from "./StorageRealtimeSession.ts";
@@ -30,11 +37,15 @@ export async function writeStorageFileText(
   {
     supabase,
     authenticatedUser,
+    createServiceClient,
+    agentId,
     websocketProvider,
     serverToken,
     abortSignal = AbortSignal.timeout(30_000),
   }: {
     supabase: SupabaseClient;
+    createServiceClient: () => SupabaseClient;
+    agentId?: string;
     /** Trusted worker identity matching the client JWT; never tool input. */
     authenticatedUser?: { userId: string; userClaims: UserClaims };
     websocketProvider: ServerRealtimeWebsocketProvider;
@@ -43,8 +54,7 @@ export async function writeStorageFileText(
   },
 ) {
   const path = validateStoragePath(input.path);
-  if (new TextEncoder().encode(input.text).byteLength > 1024 * 1024)
-    throw new Error("TEXT_FILE_TOO_LARGE");
+  validateTextContent(path, input.text);
   await requireStorageAccess(input.storage, "write", {
     supabase,
     ...(authenticatedUser
@@ -69,6 +79,12 @@ export async function writeStorageFileText(
       if (findActiveFileTask(queue.document, input.storage, path))
         throw new Error("FILE_PROCESSING_IN_PROGRESS");
       await using session = new StorageRealtimeSession({
+        history: {
+          supabase,
+          createServiceClient,
+          userId: authenticatedUser?.userId,
+          agentId,
+        },
         storage: input.storage,
         supabaseStorage: supabase.storage,
         serverToken,
@@ -79,14 +95,16 @@ export async function writeStorageFileText(
       if (existing?.folder) throw new Error("TARGET_IS_FOLDER");
       if (!existing && !input.createIfMissing)
         throw new Error("FILE_NOT_FOUND");
+      if (!canStoreText(path))
+        throw new Error(
+          existing ? "FILE_NOT_EDITABLE" : "UNSUPPORTED_NEW_TEXT_FILE",
+        );
       const result = existing
         ? await updateFileText(
             { path, text: input.text, expectedText: input.expectedText },
             { session },
           )
         : await (async () => {
-            if (!["plain-text", "code"].includes(getFileCategory(path)))
-              throw new Error("UNSUPPORTED_NEW_TEXT_FILE");
             const parents = path.split("/").slice(0, -1);
             for (let length = 1; length <= parents.length; length++) {
               if (
@@ -96,7 +114,7 @@ export async function writeStorageFileText(
                 throw new Error("TARGET_FOLDER_IS_FILE");
             }
             const file = await createFile(
-              new Blob([input.text], { type: "text/plain;charset=utf-8" }),
+              newTextSource(path, input.text),
               path,
               session,
               { upsert: false },
@@ -109,7 +127,8 @@ export async function writeStorageFileText(
   // Release the write lease before publishing work: a fast worker must be able to acquire it.
   if (result.status !== "saved") return result;
   let indexQueued = true;
-  if (input.storage.type === "documentRepository") {
+  const needsExtraction = fileNeedsProcessing(path) === "text";
+  if (input.storage.type === "documentRepository" || needsExtraction) {
     await using session = new StorageRealtimeSession({
       storage: input.storage,
       supabaseStorage: supabase.storage,
@@ -131,7 +150,8 @@ export async function writeStorageFileText(
         {
           storage: input.storage,
           path,
-          useSavedContent: true,
+          agentId,
+          useSavedContent: !needsExtraction,
           ...identity,
         },
         { supabase },

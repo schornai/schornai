@@ -39,7 +39,7 @@ describe("loading message attachments", () => {
   it("loads markdown and transcripts once per path and provides agent-readable paths", async () => {
     state.content.mockImplementation(async (path) =>
       path === "text.txt"
-        ? { type: "mdc", current: "Hello" }
+        ? { type: "markdown", current: "Hello" }
         : {
             type: "transcript",
             segments: [
@@ -107,7 +107,10 @@ describe("loading message attachments", () => {
 });
 
 it("loads repository references from authorized sessions and preserves their real mount path", async () => {
-  state.content.mockResolvedValue({ type: "mdc", current: "Mounted content" });
+  state.content.mockResolvedValue({
+    type: "markdown",
+    current: "Mounted content",
+  });
   const mountedSession = {} as any;
   const part = {
     ...attachment("reports/a.txt", "text/plain"),
@@ -139,7 +142,7 @@ it("loads repository references from authorized sessions and preserves their rea
   expect((denied[0]!.parts[0] as any).text).toContain("Attachment unavailable");
 });
 it("does not conflate equal filenames in different repositories", async () => {
-  state.content.mockResolvedValue({ type: "mdc", current: "Content" });
+  state.content.mockResolvedValue({ type: "markdown", current: "Content" });
   const parts = ["a", "b"].map((id) => ({
     type: "data-file",
     data: {
@@ -212,7 +215,7 @@ it("names referenced images with the verified mount path", async () => {
 
 it("waits only for current, authorized files, including a file already in the history", async () => {
   const prepareCurrentFile = vi.fn().mockResolvedValue(true);
-  state.content.mockResolvedValue({ type: "mdc", current: "text" });
+  state.content.mockResolvedValue({ type: "markdown", current: "text" });
   const current = attachment("shared.pdf", "application/pdf");
   const denied = {
     ...current,

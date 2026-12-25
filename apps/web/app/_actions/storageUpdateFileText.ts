@@ -1,4 +1,5 @@
 "use server";
+import { createSupabaseServiceRoleClient } from "@/lib/supabase/createSupabaseServiceRoleClient";
 import { z } from "zod/mini";
 import { revalidatePath } from "next/cache";
 import { serverActionClient } from "@/lib/serverActionClient";
@@ -25,6 +26,7 @@ export const storageUpdateFileText = serverActionClient
       { storage, ...input },
       {
         supabase,
+        createServiceClient: createSupabaseServiceRoleClient,
         serverToken: getRealtimeServerToken(),
         websocketProvider: new ServerRealtimeWebsocketProvider(),
       },

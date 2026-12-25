@@ -48,13 +48,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "Beskrivning",
-      "description": "Välj ett lämpligt namn för agenten. Du kan även spara en kort beskrivning.",
       "labelName": "Namn",
-      "labelDescription": "Beskrivning"
+      "labelDescription": "Beskrivning (valfri)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "Arbetsyta",
-      "description": "Välj den arbetsyta där agenten ska skapas.",
       "labelName": "Arbetsyta",
       "errorNoPermissions": "Du har inte behörighet att skapa agenter",
       "errorNoWorkspaceSelected": "Du har inte valt någon arbetsyta",
@@ -62,7 +60,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "Ytterligare funktioner",
-      "description": "Utöka agenten med användbara funktioner för att göra arbetet ännu enklare.",
       "labelFileUpload": "Ladda upp filer",
       "descriptionFileUpload": "Användare kan ladda upp filer vars innehåll blir tillgängligt för agenten som text.",
       "labelBatch": "Batchbearbetning",
@@ -145,7 +142,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "Utseende",
-      "description": "Välj en färg och en ikon som bäst representerar agenten.",
       "labelIcon": "Ikon",
       "labelColor": "Färg"
     },
@@ -160,7 +156,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Okänd arbetsyta",
-      "labelModelUnknown": "Okänd modell"
+      "labelModelUnknown": "Okänd modell",
+      "labelDatabases": "Databaser"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Webbåtkomst",
@@ -261,7 +258,8 @@
       "labelToolChatExtensions": "Verktyg: chattillägg",
       "labelToolCalculator": "Verktyg: kalkylator",
       "labelSystem": "System",
-      "labelToolPlatformAccess": "Verktyg: åtkomst till schorn.ai-plattformen"
+      "labelToolPlatformAccess": "Verktyg: åtkomst till schorn.ai-plattformen",
+      "labelConnectDatabase": "Anslut en databas"
     },
     "AgentEditorOverview": {
       "emptyTitle": "Ny agent",
@@ -281,15 +279,14 @@
       "descriptionRecommendedMessages": "Hjälp användarna genom att föreslå meddelanden som visar hur agenten används på bästa sätt.",
       "labelAddMessage": "Lägg till meddelande ",
       "labelDocumentation": "Dokumentation",
-      "descriptionDocumentation": "Dela mer information om den här agenten med användarna här",
+      "descriptionDocumentation": "Dokumentationen visas när användaren startar en ny chatt.",
       "labelShowPreview": "Visa förhandsgranskning",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "Dokumentationen hjälper användarna att använda agenten. Den visas när användaren startar en ny chatt.",
       "descriptionMarkdownHelp": "Markdown är ett enkelt märkspråk för att formatera text snabbt och lätt.\n\n* **Struktur:** rubriker (`#`), listor (numrerade `1.` och onumrerade `-`), vågräta linjer.\n* **Textstil:** **fetstil** `**fetstil**`, *kursiv* `*kursiv*`, ~~genomstruken~~ `~~genomstruken~~`.\n* **Kod:** kod i löpande text (`code`) och kodblock med syntaxmarkering.\n* **Organisation:** citat (`>`) och checklistor (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "Inga roller",
-      "descriptionNoRoles": "Inga roller har definierats för agenten. Utan en roll fungerar inte agenten.",
+      "descriptionNoRoles": "Agenten fungerar inte utan en roll.",
       "labelAddRole": "Lägg till roll ",
       "infoMultipleRoles": "Agenter kan ha flera roller. En roll kan fokusera bättre på en deluppgift.",
       "infoTools": "Agenter kan använda verktyg för att bättre besvara användarnas förfrågningar, till exempel söka efter och skapa dokument."
@@ -332,7 +329,8 @@
       "labelPrompt": "Prompt",
       "tabPlatform": "Åtkomst till plattform",
       "tabCalculator": "Kalkylator",
-      "tabChatSupport": "Chattstöd"
+      "tabChatSupport": "Chattstöd",
+      "tabDatabases": "Databaser"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "Kasta ändringar",
@@ -448,6 +446,27 @@
       "labelTitle": "Sök på webben",
       "descriptionSearch": "Tillåta att agenten skickar den här sökfrågan till den konfigurerade söktjänsten?"
     },
+    "ChatToolCallStorage": {
+      "labelList": "Visa mappinnehåll",
+      "labelSearch": "Sök i dokument",
+      "labelRead": "Läs dokument",
+      "labelWrite": "Skriv dokument",
+      "labelWritePending": "Skriver dokument",
+      "labelWriteApproval": "Väntar på godkännande för att skriva",
+      "labelWriteDenied": "Skrivning nekad",
+      "labelWritten": "Dokumentet har skrivits",
+      "errorWrite": "Fel när dokumentet skrevs",
+      "labelOpenDocument": "Öppna dokument",
+      "labelClose": "Stäng"
+    },
+    "ChatMessagePartReasoning": {
+      "labelThinking": "Tänker",
+      "labelClose": "Stäng"
+    },
+    "ChatMessageStep": {
+      "labelSteps_one": "{{count}} steg",
+      "labelSteps_other": "{{count}} steg"
+    },
     "ChatMessagePartToolWebLayout": {
       "labelClose": "Stäng",
       "labelPending": "Körs",
@@ -536,7 +555,7 @@
         "ask": "Kräv godkännande",
         "off": "Av"
       },
-      "descriptionModes": "Varje nivå har en egen regel, även för läsåtgärder. Avstängda åtgärder är inte tillgängliga. Som standard utförs användares och redaktörers åtgärder automatiskt, arbetsyteadministratörers åtgärder kräver godkännande och globala administratörers åtgärder är avstängda. Godkännande av ett verktyg i en annan chatt måste alltid bekräftas."
+      "descriptionModes": "Varje nivå har en egen regel, även för läsåtgärder. Som standard utförs användares och redaktörers åtgärder automatiskt, arbetsyteadministratörers åtgärder kräver godkännande och globala administratörers åtgärder är avstängda. Godkännande av ett verktyg i en annan chatt måste alltid bekräftas."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Åtkomst till plattform",
@@ -608,6 +627,7 @@
         "mimeType": "Filtyp",
         "folder": "Mapp",
         "url": "URL",
+        "appUrl": "Applänk",
         "language": "Språk",
         "timeZone": "Tidszon",
         "applicationUrl": "Applikations-URL",
@@ -625,7 +645,47 @@
         "text": "Innehåll",
         "expectedText": "Tidigare innehåll",
         "createIfMissing": "Tillåt att en fil skapas",
-        "apiKey": "API-nyckel"
+        "apiKey": "API-nyckel",
+        "databaseId": "Databas-ID",
+        "tableId": "Tabell-ID",
+        "ownRowsOnly": "Endast egna rader",
+        "editorsReadOnly": "Endast läsåtkomst för redaktörer",
+        "rowId": "Rad-ID",
+        "columnId": "Kolumn-ID",
+        "cells": "Celler",
+        "column": "Kolumn",
+        "expectedColumn": "Ursprunglig kolumndefinition",
+        "columns": "Kolumner",
+        "tables": "Tabeller",
+        "rows": "Rader",
+        "value": "Värde",
+        "values": "Värden",
+        "locked": "Låst",
+        "targetTableId": "Måltabell",
+        "timeColumnId": "Länkad tidskolumn",
+        "newTimeColumnName": "Namn på ny tidskolumn",
+        "separateTime": "Visa tid separat",
+        "useGrouping": "Visa tusentalsavgränsare",
+        "fixedDecimals": "Fast antal decimaler",
+        "scale": "Skala",
+        "currency": "Valuta",
+        "min": "Minimum",
+        "max": "Maximum",
+        "defaultValue": "Standardvärde",
+        "options": "Alternativ",
+        "multiple": "Flerval",
+        "halfStars": "Halva stjärnor",
+        "imagesOnly": "Endast bilder",
+        "search": "Sökning",
+        "offset": "Startposition",
+        "fromId": "Ursprunglig version",
+        "toId": "Jämförelseversion",
+        "currentCreatedAtISO": "Tidsstämpel för aktuell version",
+        "before": "Före",
+        "after": "Efter",
+        "kind": "Innehållstyp",
+        "limit": "Högsta antal",
+        "nextOffset": "Nästa startposition"
       },
       "tools": {
         "platform_workspaces_list": "Lista arbetsytor",
@@ -651,6 +711,9 @@
         "platform_files_list": "Visa filer",
         "platform_file_read": "Läs fil",
         "platform_documents_search": "Sök dokument",
+        "platform_file_history": "Visa filversioner och papperskorg",
+        "platform_file_compare": "Jämför filversioner",
+        "platform_file_restore": "Återställ fil",
         "platform_file_write": "Skriv till en fil",
         "platform_activity_file_write": "Skriv till en fil (chatt- eller transkriptionsfiler)",
         "platform_file_transfer": "Kopiera eller flytta en fil",
@@ -759,7 +822,29 @@
         "platform_xrag_export_delete": "Ta bort XRAG-export",
         "platform_xrag_export_cancel": "Avbryt XRAG-export",
         "platform_xrag_export_download": "Ladda ner XRAG-export",
-        "platform_chat_voice_send": "Skicka röstmeddelande"
+        "platform_chat_voice_send": "Skicka röstmeddelande",
+        "platform_databases_list": "Lista databaser",
+        "platform_database_read": "Läs databasschema",
+        "platform_database_rows": "Läs databasrader",
+        "platform_database_changes": "Läs tabellhistorik",
+        "platform_database_row_undo": "Ångra radändring",
+        "platform_database_column_undo": "Ångra kolumnändring",
+        "platform_database_save": "Spara databas",
+        "platform_database_delete": "Ta bort databas",
+        "platform_database_table_add": "Skapa tabell",
+        "platform_database_table_row_access": "Ändra åtkomst till tabellrader",
+        "platform_database_column_save": "Spara kolumn",
+        "platform_database_column_delete": "Ta bort kolumn",
+        "platform_database_row_add": "Lägg till rad",
+        "platform_database_row_update": "Uppdatera rad",
+        "platform_database_row_delete": "Ta bort rad",
+        "platform_database_attachment_upload": "Ladda upp bilaga",
+        "platform_database_attachment_download": "Ladda ned bilaga",
+        "database-list": "Lista anslutna databaser",
+        "database-read": "Läs tabellrader",
+        "database-add-row": "Lägg till rad",
+        "database-update-row": "Uppdatera rad",
+        "database-delete-row": "Ta bort rad"
       },
       "labelClose": "Stäng",
       "labelOpenFile": "Öppna dokument",
@@ -795,7 +880,7 @@
       "errorFileTimeout": "Det tar längre tid än väntat att bearbeta bilagan. När den är klar kan du försöka generera svaret igen.",
       "errorFileProcessing": "En bilaga kunde inte bearbetas. Kontrollera filen och starta om bearbetningen vid behov.",
       "errorVoiceTranscription": "Kunde inte transkribera inspelningen. Kontrollera transkriberaren och försök igen.",
-      "errorVoiceTimeout": "Transkriberingstjänsten gav inget resultat inom tio minuter. Kontrollera att en arbetsprocess med den valda Whisper-modellen körs och försök igen.",
+      "errorVoiceTimeout": "Transkriberingstjänsten gav inget resultat inom tio minuter. Kontrollera att tjänsten kan nå den valda modellen och försök igen.",
       "errorVoiceEmpty": "Inget tal upptäcktes i inspelningen."
     },
     "AgentEditorRoleSupport": {
@@ -852,16 +937,39 @@
       "labelAwaitingTranscript": "Ingen transkription ännu",
       "errorTranscriberRequired": "Röstmeddelande är inte tillgängligt.",
       "errorTranscriberNotFound": "Den tilldelade transkriberaren är inte tillgänglig, eller du har inte tillgång. Kontakta en arbetsytans administratör för att välja en tillgänglig transkriberare under \"Ytterligare funktioner\" i agentens inställningar.",
-      "errorTranscriberModel": "Transkriberaren har inget tillgängligt taligenkänningsmodell. Kontakta en arbetsytans administratör för att välja en Whisper-modell i transkriberarens inställningar.",
+      "errorTranscriberModel": "Transkriberaren saknar en tillgänglig taligenkänningsmodell. Be en arbetsyteadministratör välja en transkriberingsmodell i transkriberarens inställningar.",
       "errorTranscriberCheck": "Kunde inte kontrollera transkriberaren. Återladda chattet för att försöka igen.",
       "errorPlayback": "Inspelningen kunde inte spelas upp.",
       "errorSend": "Meddelandet kunde inte läggas i sändningskön. Kontrollera anslutningen och försök igen när chatten är tillgänglig."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Databaser",
+      "labelDatabase": "Databas",
+      "labelTable": "Tabell",
+      "labelChoose": "Välj en databas",
+      "labelUnavailable": "Inte tillgängligt",
+      "labelAll": "Alla nuvarande och framtida tabeller",
+      "labelPermission": "Behörighet",
+      "labelAdd": "Lägg till anslutning",
+      "labelRemove": "Ta bort anslutning",
+      "labelEdit": "Redigera databasåtkomst",
+      "labelToggleDetails": "Visa eller dölj information om databasåtkomst",
+      "labelCancel": "Avbryt",
+      "description": "Anslut varje tabell separat för att ange olika behörigheter. Agenten kommer bara åt data som personen i chatten har rätt att använda.",
+      "descriptionEmpty": "Du har ännu inte åtkomst till några databaser. Ta bort anslutningen för att spara utan databas.",
+      "descriptionPlatform": "Så länge anslutningen är aktiv använder rollen dessa behörigheter i stället för plattformens databasverktyg.",
+      "descriptionRemove": "Agenten förlorar åtkomsten via den här anslutningen. Alla data behålls.",
+      "descriptionRemoveLast": "Om du tar bort den sista anslutningen återställs plattformens behörigheter. Det kan ge agenten åtkomst till fler databaser.",
+      "permission": {
+        "read-only": "Endast läsa",
+        "confirm-write": "Fråga före ändringar",
+        "write": "Läsa och skriva"
+      }
     }
   },
   "page": {
     "labelTitle": "Agenter",
     "emptyTitle": "Inga agenter",
-    "emptyDescription": "Inga agenter har skapats ännu.",
     "labelNewAgent": "Ny agent",
     "helpSearchTitle": "Sökning",
     "helpSearchDescription": "Du kan söka efter agenter. Sökningen omfattar bland annat agentens namn, beskrivning och modell.",

@@ -23,17 +23,21 @@ import {
 import { useT } from "next-i18next/client";
 import { MediaPlayer } from "./MediaPlayer";
 import { MediaPlayerContext } from "./MediaPlayerContext";
-import { StorageSession } from "@schornio/aibox-package-database/storage/_utils/StorageSession";
 import { TranscriptionSegment } from "./TranscriptionSegment";
+import { storageFileUrl } from "../../../lib/storageFileUrl";
 
 export function StorageFilePreviewTranscription({
   fileContent: transcription,
   fileObject,
   storage,
+  canWrite,
+  onEditingChange,
 }: {
   fileContent: Extract<StorageFileContent, { type: "transcript" }>;
   fileObject: StorageObject;
   storage: Storage;
+  canWrite?: boolean;
+  onEditingChange?: (editing: boolean) => void;
 }) {
   const { t } = useT("common", { keyPrefix: "_components.Transcription" });
   const [saved, setSaved] = useState<{
@@ -44,7 +48,11 @@ export function StorageFilePreviewTranscription({
     (saved?.source === transcription
       ? saved.segments
       : transcription.segments) ?? [];
-  const [editing, setEditing] = useState<number | null>(null);
+  const [editing, setEditingIndex] = useState<number | null>(null);
+  const setEditing = (index: number | null) => {
+    setEditingIndex(index);
+    onEditingChange?.(index !== null);
+  };
   const [downloadUrl, setDownloadUrl] = useState<string>();
   const srt = transcriptionToSrt(segments);
   useEffect(() => {
@@ -81,7 +89,7 @@ export function StorageFilePreviewTranscription({
     setEditing(null);
     return undefined;
   };
-  const filePath = `/api/storage/${StorageSession.getStorageName(storage.type)}/${StorageSession.getStoragePath(fileObject.path, storage).storagePath}`;
+  const filePath = storageFileUrl(storage, fileObject.path);
   const words = segments.reduce(
     (total, segment) =>
       total + segmentText(segment).trim().split(/\s+/u).filter(Boolean).length,
@@ -162,7 +170,7 @@ export function StorageFilePreviewTranscription({
                       key={index}
                       segment={segment}
                       segmentIndex={index}
-                      onEdit={() => setEditing(index)}
+                      onEdit={canWrite ? () => setEditing(index) : undefined}
                       editingDisabled={editing !== null}
                       editor={
                         editing === index ? (

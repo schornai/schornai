@@ -3,7 +3,7 @@
     "Actions": {
       "copyFeedbackToClipboard": "Kopiera återkopplingstext till urklipp",
       "feedbackText": "Återkopplingstext",
-      "feedbackTextRecommendation": "Tack! Skicka den här texten till oss på ",
+      "feedbackTextRecommendation": "Skicka den här texten till ",
       "sendFeedback": "Skicka återkoppling via e-post",
       "showFeedbackText": "Visa återkopplingstext",
       "thankYou": "Tack för att du tar dig tid att ge återkoppling"
@@ -15,8 +15,8 @@
       "actionDeleteAllShort": "Ta bort felmeddelanden",
       "actionDeselectAll": "Avmarkera alla felmeddelanden",
       "actionSelectAll": "Markera alla felmeddelanden",
-      "explainer": "Felmeddelanden ingår också i återkopplingen. Vissa problem löses automatiskt av systemet så att arbetet fortsätter utan avbrott. Det är ändå värdefullt för oss att få veta om felen så att vi kan åtgärda dem.",
-      "explainerSecrecy": "Kontrollera att felmeddelandena inte innehåller konfidentiella uppgifter eller personuppgifter. Systemet är i grunden utformat för att inte ta med sådana uppgifter i felmeddelanden. Fel uppstår dock under oförutsedda omständigheter. Granska därför återkopplingen själv av säkerhetsskäl.",
+      "explainer": "Din återkoppling innehåller de valda felmeddelandena.",
+      "explainerSecrecy": "Granska felmeddelandena innan du skickar. Avmarkera dem som innehåller konfidentiella uppgifter eller personuppgifter.",
       "explainerSecrecyHeading": "Inga konfidentiella uppgifter",
       "heading": "Fel",
       "tableColumnPartOfFeedback": "Del av återkopplingen",

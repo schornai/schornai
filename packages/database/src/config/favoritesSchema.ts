@@ -7,6 +7,7 @@ export const settingFavoritesSchema = z.object({
         z.literal("agent"),
         z.literal("transcriber"),
         z.literal("documentRepository"),
+        z.literal("database"),
         z.literal("workspace"),
         z.literal("automation"),
       ]),

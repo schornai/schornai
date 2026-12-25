@@ -91,6 +91,39 @@ it("rejects malicious inbound connection configuration", () => {
   );
 });
 
+it("preserves database grants with mandatory portable references and the original platform policy", () => {
+  const source = agent();
+  const databaseMounts = [
+    { id, databaseId: repository, permission: "read-only" },
+  ];
+  const connected = {
+    ...source,
+    roles: [
+      {
+        ...source.roles[0],
+        databaseMounts,
+        toolPlatformAccess: { active: true, level: "workspace" },
+      },
+    ],
+  };
+  const archive = serializeResource("agent", connected, id, [
+    ...refs,
+    { kind: "database", id: "movies", identifier: repository },
+  ]);
+  const { resource } = parseResource(archive);
+  if (resource.kind !== "agent") throw new Error("wrong kind");
+  const role = resource.data.roles[0]!;
+  expect(role.databaseMounts).toEqual(databaseMounts);
+  expect(role.toolPlatformAccess?.active).toBe(true);
+  expect(connected.roles[0]!.toolPlatformAccess.active).toBe(true);
+  expect(() =>
+    parseResource({
+      ...archive,
+      references: refs,
+    }),
+  ).toThrow("INVALID_REFERENCES");
+});
+
 it("requires a complete, unambiguous reference map", () => {
   expect(() =>
     serializeResource("agent", agent(), id, refs.slice(0, 1)),
@@ -141,7 +174,11 @@ it("reuses transcriber validation and preserves prompt and retry settings", () =
   ).toThrow();
 });
 
-it("exports document repository index settings and references", () => {
+it("exports document repository index settings, ordered HTML start files and references", () => {
+  const htmlPreview = {
+    autoOpen: true,
+    startFiles: ["dashboard.html", "index.htm"],
+  };
   const archive = serializeResource(
     "documentRepository",
     {
@@ -150,6 +187,7 @@ it("exports document repository index settings and references", () => {
       identifier: id,
       name: "Knowledge",
       description: "Files",
+      htmlPreview,
       type: "database-v2",
       index: {
         embedding: {
@@ -169,6 +207,16 @@ it("exports document repository index settings and references", () => {
   );
   expect(archive.data).not.toHaveProperty("identifier");
   expect(parseResource(archive).resource.kind).toBe("documentRepository");
+  expect(parseResource(archive).resource.data).toMatchObject({ htmlPreview });
+  expect(() =>
+    parseResource({
+      ...archive,
+      data: {
+        ...archive.data,
+        htmlPreview: { ...htmlPreview, startFiles: ["../other.htm"] },
+      },
+    }),
+  ).toThrow();
 });
 
 it("exports personal automations with portable agent and document references", () => {

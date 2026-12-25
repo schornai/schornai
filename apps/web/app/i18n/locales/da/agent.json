@@ -48,13 +48,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "Beskrivelse",
-      "description": "Vælg et passende navn til agenten. Du kan også gemme en kort beskrivelse.",
       "labelName": "Navn",
-      "labelDescription": "Beskrivelse"
+      "labelDescription": "Beskrivelse (valgfri)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "Arbejdsområde",
-      "description": "Vælg det arbejdsområde, hvor agenten skal oprettes.",
       "labelName": "Arbejdsområde",
       "errorNoPermissions": "Du har ikke rettigheder til at oprette agenter",
       "errorNoWorkspaceSelected": "Du har ikke valgt et arbejdsområde",
@@ -62,7 +60,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "Ekstra funktioner",
-      "description": "Udvid agenten med nyttige funktioner for at gøre arbejdet endnu lettere.",
       "labelFileUpload": "Upload filer",
       "descriptionFileUpload": "Brugere kan uploade filer, hvis indhold bliver tilgængeligt for agenten som tekst.",
       "labelBatch": "Batchbehandling",
@@ -145,7 +142,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "Udseende",
-      "description": "Vælg en farve og et ikon, der bedst repræsenterer agenten.",
       "labelIcon": "Ikon",
       "labelColor": "Farve"
     },
@@ -160,7 +156,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Ukendt arbejdsområde",
-      "labelModelUnknown": "Ukendt model"
+      "labelModelUnknown": "Ukendt model",
+      "labelDatabases": "Databaser"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Webadgang",
@@ -261,7 +258,8 @@
       "labelToolChatExtensions": "Værktøj: chatudvidelser",
       "labelToolCalculator": "Værktøj: lommeregner",
       "labelSystem": "System",
-      "labelToolPlatformAccess": "Værktøj: adgang til schorn.ai-platformen"
+      "labelToolPlatformAccess": "Værktøj: adgang til schorn.ai-platformen",
+      "labelConnectDatabase": "Tilslut en database"
     },
     "AgentEditorOverview": {
       "emptyTitle": "Ny agent",
@@ -281,15 +279,14 @@
       "descriptionRecommendedMessages": "Hjælp brugerne ved at foreslå beskeder, der viser, hvordan agenten bruges bedst.",
       "labelAddMessage": "Tilføj besked ",
       "labelDocumentation": "Dokumentation",
-      "descriptionDocumentation": "Del yderligere oplysninger om denne agent med brugerne her",
+      "descriptionDocumentation": "Dokumentationen vises, når brugeren starter en ny chat.",
       "labelShowPreview": "Vis forhåndsvisning",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "Dokumentationen hjælper brugerne med at bruge agenten. Den vises, når brugeren starter en ny chat.",
       "descriptionMarkdownHelp": "Markdown er et enkelt opmærkningssprog til hurtig og nem formatering af tekst.\n\n* **Struktur:** overskrifter (`#`), lister (nummererede `1.` og unummererede `-`), vandrette linjer.\n* **Tekststil:** **fed** `**fed**`, *kursiv* `*kursiv*`, ~~gennemstreget~~ `~~gennemstreget~~`.\n* **Kode:** indlejret kode (`code`) og kodeblokke med syntaksfremhævning.\n* **Organisering:** citater (`>`) og tjeklister (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "Ingen roller",
-      "descriptionNoRoles": "Der er ikke defineret roller for agenten. Uden en rolle fungerer agenten ikke.",
+      "descriptionNoRoles": "Agenten fungerer ikke uden en rolle.",
       "labelAddRole": "Tilføj rolle ",
       "infoMultipleRoles": "Agenter kan have flere roller. En rolle kan koncentrere sig bedre om en delopgave.",
       "infoTools": "Agenter kan bruge værktøjer til bedre at besvare brugernes forespørgsler, for eksempel søge efter og oprette dokumenter."
@@ -332,7 +329,8 @@
       "labelPrompt": "Prompt",
       "tabPlatform": "Platformadgang",
       "tabCalculator": "Lommeregner",
-      "tabChatSupport": "Chat-support"
+      "tabChatSupport": "Chat-support",
+      "tabDatabases": "Databaser"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "Kassér ændringer",
@@ -448,6 +446,27 @@
       "labelTitle": "Søg på nettet",
       "descriptionSearch": "Tillad agenten at sende denne forespørgsel til den konfigurerede søgetjeneste?"
     },
+    "ChatToolCallStorage": {
+      "labelList": "Vis mappens indhold",
+      "labelSearch": "Søg i dokumenter",
+      "labelRead": "Læs dokument",
+      "labelWrite": "Skriv dokument",
+      "labelWritePending": "Skriver dokument",
+      "labelWriteApproval": "Afventer godkendelse til at skrive",
+      "labelWriteDenied": "Skrivning afvist",
+      "labelWritten": "Dokument skrevet",
+      "errorWrite": "Fejl under skrivning af dokument",
+      "labelOpenDocument": "Åbn dokument",
+      "labelClose": "Luk"
+    },
+    "ChatMessagePartReasoning": {
+      "labelThinking": "Tænker",
+      "labelClose": "Luk"
+    },
+    "ChatMessageStep": {
+      "labelSteps_one": "{{count}} trin",
+      "labelSteps_other": "{{count}} trin"
+    },
     "ChatMessagePartToolWebLayout": {
       "labelClose": "Luk",
       "labelPending": "Kører",
@@ -536,7 +555,7 @@
         "ask": "Kræv godkendelse",
         "off": "Fra"
       },
-      "descriptionModes": "Hvert niveau har sin egen regel, også for læsehandlinger. Deaktiverede handlinger er utilgængelige. Som standard udføres bruger- og redaktørhandlinger automatisk, arbejdsområdeadministratorens handlinger kræver godkendelse, og den globale administrators handlinger er slået fra. Godkendelse af et værktøj i en anden chat skal altid bekræftes."
+      "descriptionModes": "Hvert niveau har sin egen regel, også for læsehandlinger. Som standard udføres bruger- og redaktørhandlinger automatisk, arbejdsområdeadministratorens handlinger kræver godkendelse, og den globale administrators handlinger er slået fra. Godkendelse af et værktøj i en anden chat skal altid bekræftes."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Platformadgang",
@@ -608,6 +627,7 @@
         "mimeType": "Filtype",
         "folder": "Mappe",
         "url": "URL",
+        "appUrl": "Link til app",
         "language": "Sprog",
         "timeZone": "Tidszone",
         "applicationUrl": "Applikations-URL",
@@ -625,7 +645,47 @@
         "text": "Indhold",
         "expectedText": "Tidligere indhold",
         "createIfMissing": "Tillad oprettelse af en fil",
-        "apiKey": "API-nøgle"
+        "apiKey": "API-nøgle",
+        "databaseId": "Database-id",
+        "tableId": "Tabel-id",
+        "ownRowsOnly": "Kun egne rækker",
+        "editorsReadOnly": "Kun læseadgang for redaktører",
+        "rowId": "Række-id",
+        "columnId": "Kolonne-id",
+        "cells": "Celler",
+        "column": "Kolonne",
+        "expectedColumn": "Oprindelig kolonnedefinition",
+        "columns": "Kolonner",
+        "tables": "Tabeller",
+        "rows": "Rækker",
+        "value": "Værdi",
+        "values": "Værdier",
+        "locked": "Låst",
+        "targetTableId": "Måltabel",
+        "timeColumnId": "Tilknyttet tidskolonne",
+        "newTimeColumnName": "Navn på ny tidskolonne",
+        "separateTime": "Vis klokkeslæt separat",
+        "useGrouping": "Vis tusindtalsseparatorer",
+        "fixedDecimals": "Fast antal decimaler",
+        "scale": "Skalering",
+        "currency": "Valuta",
+        "min": "Minimum",
+        "max": "Maksimum",
+        "defaultValue": "Standardværdi",
+        "options": "Valgmuligheder",
+        "multiple": "Flere valg",
+        "halfStars": "Halve stjerner",
+        "imagesOnly": "Kun billeder",
+        "search": "Søgning",
+        "offset": "Startposition",
+        "fromId": "Oprindelig version",
+        "toId": "Sammenligningsversion",
+        "currentCreatedAtISO": "Tidsstempel for aktuel version",
+        "before": "Før",
+        "after": "Efter",
+        "kind": "Indholdstype",
+        "limit": "Maksimalt antal",
+        "nextOffset": "Næste startposition"
       },
       "tools": {
         "platform_workspaces_list": "Arbejdsområder",
@@ -651,6 +711,9 @@
         "platform_files_list": "Vis filer",
         "platform_file_read": "Læs fil",
         "platform_documents_search": "Søg i dokumenter",
+        "platform_file_history": "Vis filversioner og papirkurv",
+        "platform_file_compare": "Sammenlign filversioner",
+        "platform_file_restore": "Gendan fil",
         "platform_file_write": "Skriv til en fil",
         "platform_activity_file_write": "Skriv til en fil (chat- eller transskriptionsfiler)",
         "platform_file_transfer": "Kopiér eller flyt en fil",
@@ -759,7 +822,29 @@
         "platform_xrag_export_delete": "Slet XRAG-eksport",
         "platform_xrag_export_cancel": "Afbryd XRAG-eksport",
         "platform_xrag_export_download": "Download XRAG-eksport",
-        "platform_chat_voice_send": "Send lydbesked"
+        "platform_chat_voice_send": "Send lydbesked",
+        "platform_databases_list": "Vis databaser",
+        "platform_database_read": "Læs databasestruktur",
+        "platform_database_rows": "Læs databaserækker",
+        "platform_database_changes": "Læs tabelhistorik",
+        "platform_database_row_undo": "Fortryd rækkeændring",
+        "platform_database_column_undo": "Fortryd kolonneændring",
+        "platform_database_save": "Gem database",
+        "platform_database_delete": "Slet database",
+        "platform_database_table_add": "Opret tabel",
+        "platform_database_table_row_access": "Skift adgang til tabelrækker",
+        "platform_database_column_save": "Gem kolonne",
+        "platform_database_column_delete": "Slet kolonne",
+        "platform_database_row_add": "Tilføj række",
+        "platform_database_row_update": "Opdater række",
+        "platform_database_row_delete": "Slet række",
+        "platform_database_attachment_upload": "Upload vedhæftet fil",
+        "platform_database_attachment_download": "Hent vedhæftet fil",
+        "database-list": "Vis tilsluttede databaser",
+        "database-read": "Læs tabelrækker",
+        "database-add-row": "Tilføj række",
+        "database-update-row": "Opdater række",
+        "database-delete-row": "Slet række"
       },
       "labelClose": "Luk",
       "labelOpenFile": "Åbn dokument",
@@ -795,7 +880,7 @@
       "errorFileTimeout": "Det tager længere tid end forventet at behandle den vedhæftede fil. Når den er klar, kan du få svaret genereret igen.",
       "errorFileProcessing": "En vedhæftet fil kunne ikke behandles. Kontrollér filen, og start behandlingen igen, hvis det er nødvendigt.",
       "errorVoiceTranscription": "Kunne ikke transskribere optagelsen. Tjek transskriberingsværktøjet og prøv igen.",
-      "errorVoiceTimeout": "Transskriptionstjenesten returnerede intet resultat inden for ti minutter. Kontrollér, at der kører en arbejdsproces med den valgte Whisper-model, og prøv igen.",
+      "errorVoiceTimeout": "Transskriptionstjenesten leverede ikke et resultat inden for ti minutter. Tjek, at tjenesten kan nå den valgte model, og prøv igen.",
       "errorVoiceEmpty": "Der blev ikke registreret tale i optagelsen."
     },
     "AgentEditorRoleSupport": {
@@ -852,16 +937,39 @@
       "labelAwaitingTranscript": "Ingen transkript endnu",
       "errorTranscriberRequired": "Stemmebesked er ikke tilgængelig.",
       "errorTranscriberNotFound": "Den tildelte transskriber er ikke tilgængelig, eller du har ikke adgang til den. Bed en arbejdsområdes administrator om at vælge en tilgængelig transskriber under Yderligere funktioner i agentens indstillinger.",
-      "errorTranscriberModel": "Transskriberen har ikke en tilgængelig tale genkendelsesmodel. Bed en arbejdsområdes administrator om at vælge en Whisper-model i transskriberens indstillinger.",
+      "errorTranscriberModel": "Transskriberingsværktøjet har ingen tilgængelig talegenkendelsesmodel. Bed en arbejdsområdeadministrator om at vælge en transskriptionsmodel i værktøjets indstillinger.",
       "errorTranscriberCheck": "Kunne ikke kontrollere transskriberen. Genindlæs chatten for at prøve igen.",
       "errorPlayback": "Optagelsen kunne ikke afspilles.",
       "errorSend": "Beskeden kunne ikke føjes til køen. Kontrollér din forbindelse, og prøv igen, når chatten er tilgængelig."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Databaser",
+      "labelDatabase": "Database",
+      "labelTable": "Tabel",
+      "labelChoose": "Vælg en database",
+      "labelUnavailable": "Ikke tilgængelig",
+      "labelAll": "Alle nuværende og fremtidige tabeller",
+      "labelPermission": "Rettighed",
+      "labelAdd": "Tilføj forbindelse",
+      "labelRemove": "Fjern forbindelse",
+      "labelEdit": "Rediger databaseadgang",
+      "labelToggleDetails": "Vis eller skjul oplysninger om databaseadgang",
+      "labelCancel": "Annuller",
+      "description": "Tilslut hver tabel separat for at angive forskellige rettigheder. Agenten har kun adgang til data, som personen i chatten har ret til at bruge.",
+      "descriptionEmpty": "Du har endnu ikke adgang til nogen databaser. Fjern denne forbindelse for at gemme uden en database.",
+      "descriptionPlatform": "Så længe forbindelsen er aktiv, bruger rollen disse rettigheder i stedet for platformens databaseværktøjer.",
+      "descriptionRemove": "Agenten mister adgangen via denne forbindelse. Dataene bevares.",
+      "descriptionRemoveLast": "Hvis du fjerner den sidste forbindelse, gendannes platformens rettigheder. Det kan give agenten adgang til flere databaser.",
+      "permission": {
+        "read-only": "Kun læsning",
+        "confirm-write": "Spørg før ændringer",
+        "write": "Læs og skriv"
+      }
     }
   },
   "page": {
     "labelTitle": "Agenter",
     "emptyTitle": "Ingen agenter",
-    "emptyDescription": "Der er ikke oprettet nogen agenter endnu.",
     "labelNewAgent": "Ny agent",
     "helpSearchTitle": "Søgning",
     "helpSearchDescription": "Du kan søge efter agenter. Søgningen omfatter blandt andet agentens navn, beskrivelse og model.",

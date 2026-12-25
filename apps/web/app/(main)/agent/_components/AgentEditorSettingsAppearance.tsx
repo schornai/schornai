@@ -2,7 +2,6 @@
 
 import {
   Field,
-  FieldDescription,
   FieldGroup,
   FieldLabel,
   FieldLegend,
@@ -33,7 +32,6 @@ export function AgentEditorSettingsAppearance() {
     <ContainerMain>
       <FieldSet>
         <FieldLegend>{t("labelLegend")}</FieldLegend>
-        <FieldDescription>{t("description")}</FieldDescription>
         <FieldGroup>
           <FieldLabel>
             {t("labelIcon")}{" "}

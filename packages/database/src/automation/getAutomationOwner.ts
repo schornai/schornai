@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "../_shared/_types.ts";
 import { buildAccessToken } from "../user/buildAccessToken.ts";
+import { createClientWithClaims } from "../auth/createClientWithClaims.ts";
 import {
   limitPlatformClaims,
   type PlatformAccessLevel,
@@ -25,15 +26,19 @@ export async function getAutomationOwner(
     (user.banned_until && new Date(user.banned_until) > new Date())
   )
     throw new Error("NOT_AUTHORIZED");
-  const claims = await buildAccessToken(
+  const currentClaims = await buildAccessToken(
     { user_id: userId, claims: { app_metadata: user.app_metadata } },
     { supabaseServiceRole: supabase },
   );
   // Apply the saved/requested ceiling before creating the user client, so
   // attachment reads cannot borrow the owner's wider administrative access.
   const ids =
-    claims === "admin" && level !== "admin"
+    currentClaims === "admin" && level !== "admin"
       ? (await getWorkspaces({ supabase })).map((workspace) => workspace.id)
       : [];
-  return limitPlatformClaims(claims, level, ids);
+  const claims = limitPlatformClaims(currentClaims, level, ids);
+  return {
+    claims,
+    supabase: await createClientWithClaims(userId, claims, { currentClaims }),
+  };
 }

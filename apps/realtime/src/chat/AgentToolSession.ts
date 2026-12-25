@@ -3,6 +3,7 @@ import {
   getPlatformApprovals,
   platformPolicyCeiling,
 } from "@schornio/aibox-database/mcp/platformAgentPolicy";
+import type { PlatformContext } from "@schornio/aibox-realtime/platform/registry";
 import { createPlatformTools } from "@schornio/aibox-realtime/platform/tools";
 import {
   platformAgentTools,
@@ -34,16 +35,27 @@ import {
   webFetchToolApproval,
   type WebFetchContext,
 } from "./tools/web/webFetch.ts";
+import { databaseTools } from "./tools/database/tools.ts";
 import { webSearchTool } from "./tools/web/webSearch.ts";
 
 type AgentRole = Agent["roles"][number];
+type AuthorizeTools = (
+  ceiling?: PlatformContext["level"],
+) => Promise<
+  Pick<
+    PlatformContext,
+    "claims" | "level" | "supabase" | "databaseEditorWorkspaces"
+  >
+>;
 
 export class AgentToolSession {
   #userId: string;
   #userClaims: UserClaims;
+  #authorizeTools: AuthorizeTools;
   #activityId: string;
   #agentId: string;
   #mcp: MCPToolSession;
+  #databaseTools?: ReturnType<typeof databaseTools>;
   #mountedDocumentRepositoriesPromise: ReturnType<
     typeof getDocumentRepositorityByIdentifiers
   >;
@@ -61,6 +73,7 @@ export class AgentToolSession {
       abortSignal,
       userId,
       userClaims,
+      authorizeTools,
       serverToken,
       supabase,
       supabaseServiceRole,
@@ -69,6 +82,7 @@ export class AgentToolSession {
       abortSignal: AbortSignal;
       userId: string;
       userClaims: UserClaims;
+      authorizeTools: AuthorizeTools;
       serverToken: `Worker ${string}`;
       supabase: SupabaseClient;
       supabaseServiceRole: SupabaseClient;
@@ -77,6 +91,7 @@ export class AgentToolSession {
   ) {
     this.#userId = userId;
     this.#userClaims = userClaims;
+    this.#authorizeTools = authorizeTools;
     this.#activityId = activityId;
     this.#agentId = agentId;
     this.#role = role;
@@ -141,6 +156,7 @@ export class AgentToolSession {
                     this.#role.documentRepositoryMounts,
                     mountedDocumentRepositories,
                     {
+                      createServiceClient: () => this.#supabaseServiceRole,
                       authenticatedUser: {
                         userId: this.#userId,
                         userClaims: this.#userClaims,
@@ -159,6 +175,7 @@ export class AgentToolSession {
                       mountedDocumentRepositories,
                     },
                     {
+                      createServiceClient: () => this.#supabaseServiceRole,
                       authenticatedUser: {
                         userId: this.#userId,
                         userClaims: this.#userClaims,
@@ -177,6 +194,7 @@ export class AgentToolSession {
                       mountedDocumentRepositories,
                     },
                     {
+                      createServiceClient: () => this.#supabaseServiceRole,
                       authenticatedUser: {
                         userId: this.#userId,
                         userClaims: this.#userClaims,
@@ -200,6 +218,7 @@ export class AgentToolSession {
         : {};
 
     return {
+      ...(await this.#getDatabaseTools()).tools,
       ...supportTools(this.#role, {
         userId: this.#userId,
         activityId: this.#activityId,
@@ -235,6 +254,7 @@ export class AgentToolSession {
     const mountedDocumentRepositories =
       await this.#mountedDocumentRepositoriesPromise;
     return {
+      ...(await this.#getDatabaseTools()).approvals,
       ...platformAgentApprovals(this.#platformTools()),
       ...(this.#role.mcps?.length ? { mcp: this.#mcp.approval } : {}),
       "web-fetch": this.#role.toolWebAccess
@@ -268,28 +288,59 @@ export class AgentToolSession {
     };
   }
 
+  #getDatabaseTools() {
+    return (this.#databaseTools ??= databaseTools(
+      this.#role.databaseMounts,
+      {
+        activityId: this.#activityId,
+        agentId: this.#agentId,
+        userId: this.#userId,
+        claims: this.#userClaims,
+        supabase: this.#supabase,
+        supabaseServiceRole: this.#supabaseServiceRole,
+      },
+      this.#authorizeTools,
+    ));
+  }
+
   #platformTools() {
     const access = this.#role.toolPlatformAccess;
-    return access?.active
-      ? createPlatformTools({
-          userId: this.#userId,
-          getSsoConfig: () => {
-            const supabaseUrl = process.env.SUPABASE_URL;
-            const supabaseServiceRoleKey =
-              process.env.SUPABASE_SERVICE_ROLE_KEY;
-            if (!supabaseUrl || !supabaseServiceRoleKey)
-              throw new Error("SSO_NOT_CONFIGURED");
-            return { supabaseUrl, supabaseServiceRoleKey };
-          },
-          claims: this.#userClaims,
-          level: platformPolicyCeiling(getPlatformApprovals(access)),
-          approvals: getPlatformApprovals(access),
-          supabase: this.#supabase,
-          supabaseServiceRole: this.#supabaseServiceRole,
-          serverToken: this.#serverToken,
-          websocketProvider: this.#websocketProvider,
-        })
-      : [];
+    if (!access?.active) return [];
+    const approvals = getPlatformApprovals(access);
+    const context: PlatformContext = {
+      activityId: this.#activityId,
+      agentId: this.#agentId,
+      hasDatabaseMounts: Boolean(this.#role.databaseMounts?.length),
+      userId: this.#userId,
+      getSsoConfig: () => {
+        const supabaseUrl = process.env.SUPABASE_URL;
+        const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+        if (!supabaseUrl || !supabaseServiceRoleKey)
+          throw new Error("SSO_NOT_CONFIGURED");
+        return { supabaseUrl, supabaseServiceRoleKey };
+      },
+      claims: this.#userClaims,
+      level: platformPolicyCeiling(approvals),
+      approvals,
+      supabase: this.#supabase,
+      supabaseServiceRole: this.#supabaseServiceRole,
+      serverToken: this.#serverToken,
+      websocketProvider: this.#websocketProvider,
+    };
+    // Discovery and approval use the role at the start of this input. Bind
+    // execution to a new client after rechecking the same role and ceiling.
+    return createPlatformTools(context).map((definition) => ({
+      ...definition,
+      execute: async (input: unknown) => {
+        const fresh = await this.#authorizeTools(context.level);
+        const [tool] = createPlatformTools(
+          { ...context, ...fresh },
+          definition.name,
+        );
+        if (!tool) throw new Error("NOT_AUTHORIZED");
+        return tool.execute(input);
+      },
+    }));
   }
 
   #webFetchContext(
@@ -300,6 +351,7 @@ export class AgentToolSession {
       agentId: this.#agentId,
       mounts: this.#role.documentRepositoryMounts,
       mountedDocumentRepositories,
+      createServiceClient: () => this.#supabaseServiceRole,
       userId: this.#userId,
       userClaims: this.#userClaims,
       serverToken: this.#serverToken,

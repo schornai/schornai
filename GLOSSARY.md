@@ -6,7 +6,7 @@ Shared language for discussing the application and its machine services. The
 ## Resources and access
 
 **Workspace**: An organizational scope that groups agents, document repositories,
-and transcribers and assigns access to people.
+databases, and transcribers and assigns access to people.
 _Avoid_: Organization in new domain descriptions; repository for a workspace.
 
 **Agent**: A configured assistant with a default model and one or more agent roles.
@@ -23,6 +23,40 @@ _Avoid_: Agent role for a person's permissions.
 **Document repository**: A shared collection of files that can provide knowledge
 to agents. Conversation files instead belong to an individual chat.
 _Avoid_: Database or unqualified repository when referring to this resource.
+
+**Preview manifest**: The folders, tables and profile fields an HTML preview
+may use on behalf of its viewer. Folder and table entries limit access to
+reading, writing with individual approval, or automatic writing within the
+viewer’s own permissions. The viewer must consent to sharing profile fields.
+
+**File version**: A saved state of a document repository file, including its
+edited text or transcript. Restoring one creates a new current version.
+_Avoid_: Table change for a file version.
+
+**Trash**: The collection of recently removed files in one document repository.
+Each file retains its own history until its recovery period ends.
+_Avoid_: Archive for removed files.
+
+**Database**: A workspace resource for structured records in one or more tables.
+Each table defines columns and stores one record per row. Links can refer to
+another record within the same database.
+_Avoid_: Document repository for structured data.
+
+**Row owner**: The person who created a row, including when a tool acted on
+their behalf. A row without a known owner does not count as anyone's own row.
+_Avoid_: Last editor or current lock holder for the row owner.
+
+**Row access rule**: A table setting defining which rows users or editors
+can read, or which readable rows editors can write. A personal filter only
+changes the presentation of rows that a person can already read.
+
+**Table change**: An individual edit to a row or the columns of a table.
+Reversing one preserves unrelated later edits.
+_Avoid_: Table snapshot for an individual change.
+
+**Row event**: A row creation, edit or deletion that can start a personal
+automation for the selected table.
+_Avoid_: Table change when referring specifically to these automation triggers.
 
 **Transcriber**: A saved configuration for converting audio or video to text,
 including its model, prompt, and retry level.

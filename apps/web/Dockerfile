@@ -17,7 +17,6 @@ COPY package.json package-lock.json ./
 COPY apps/web/package.json ./apps/web/
 COPY packages/database/package.json ./packages/database/
 COPY packages/eslint-config/package.json ./packages/eslint-config/
-COPY packages/markdown-changelog/package.json ./packages/markdown-changelog/
 COPY packages/realtime/package.json ./packages/realtime/
 COPY packages/ui/package.json ./packages/ui/
 COPY packages/utils/package.json ./packages/utils/

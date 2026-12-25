@@ -8,13 +8,24 @@ meta:
   role_scope: "Gespräch und Zielressource"
   prerequisites: "Für die Anzeige einer Freigabe: ein Werkzeug mit aktivierter Bestätigung in der Agentenrolle."
   status: "verfügbar"
-  last_verified: "2026-12-01"
+  last_verified: "2026-12-24"
   source_files:
     [
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApproval.tsx",
+      "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/PlatformToolPreview.tsx",
+      "apps/web/app/_components/StorageFilePreview.tsx",
+      "apps/realtime/src/chat/tools/documentRepository/storageWriteFile.ts",
+      "apps/realtime/src/chat/tools/database/tools.ts",
+      "supabase/migrations/20261221175316_database_editor_write_protection.sql",
+      "supabase/migrations/20261224181306_database_row_access_rules.sql",
+      "packages/database/src/database/rowAccess.ts",
+      "apps/realtime/src/chat/worker.ts",
+      "packages/database/src/auth/getWorkerAuthorization.ts",
+      "packages/realtime/src/platform/registry.ts",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatComposeMessageContext.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatCancelGeneration.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApprovalStorageWriteFile.tsx",
+      "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartToolStorageWriteFile.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApprovalStorageTransferFile.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartToolStorageTransferFile.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartToolWebFetch.tsx",
@@ -23,11 +34,11 @@ meta:
 
 # Werkzeugaktionen prüfen und freigeben
 
-Ein Agent kann Werkzeuge einsetzen, um Dateien zu lesen oder zu schreiben, im Web zu suchen oder eine Seite abzurufen. Wenn die Konfiguration eine Bestätigung verlangt, wartet er auf deine Entscheidung.
+Agenten können mit Werkzeugen beispielsweise Dateien bearbeiten, Tabellen abfragen oder im Web suchen. Wenn die Konfiguration eine Bestätigung verlangt, wartet der Agent auf deine Entscheidung.
 
 ## Plattformaktionen
 
-Plattformwerkzeuge zeigen statt JSON eine Vorschau: Agenten und Dokumentenablagen mit ihrer Info-Ansicht, Dateien mit den üblichen Dateikacheln und der bestehenden Datei-/Transkriptvorschau sowie andere Daten als beschriftete Felder. Die aufklappbare Ergebniskarte unterscheidet Abschluss, Ablehnung und Fehler und besitzt wie die Storage-Werkzeuge einen Schließen-Button. Mehrere Plattformaufrufe teilen sich in der Schrittübersicht ein Plattform-Symbol. Die Vorschau bildet die angeforderte beziehungsweise ausgeführte Aktion ab; sie ist keine nachgeladene Live-Ansicht.
+Klappe eine Plattformaktion auf, um die Anfrage oder ihr Ergebnis zu prüfen. Bei Agenten und Ablagen siehst du die Infos, bei Dateien die Datei- oder Transkriptvorschau. Die Karte zeigt den Stand zum Zeitpunkt der Aktion und ob sie abgeschlossen, abgelehnt oder fehlgeschlagen ist. HTML-Skripte bleiben im Chat deaktiviert. Für die interaktive Ansicht öffne die [Datei in der Ablage](../../app/documents/files.md#html-seiten-und-startdateien).
 
 Ob eine Rückfrage erscheint, legt die Agentenrolle je Stufe fest: **Automatisch**, **Freigabe erforderlich** oder **Aus**. Richtest du den Plattformzugriff neu ein, laufen Aktionen der Stufen **Benutzer:in** und **Bearbeiter:in** automatisch. Aktionen der Stufe **Arbeitsplatzadministrator:in** erfordern eine Freigabe. Die Stufe **Globale:r Administrator:in** ist zunächst ausgeschaltet. Das gilt auch für lesende Aufrufe. Details und das Verhalten bestehender Agenten stehen unter [Plattformzugriff](../edit/plattformzugriff.md).
 
@@ -44,13 +55,25 @@ Die Rückfrage unten im Chat erscheint, sobald die laufende Generierung beendet 
 
 ## Dokument speichern
 
-Bei **Dokument speichern?** kann ein bestehender Inhalt ersetzt werden. Prüfe deshalb nicht nur den Text, sondern auch den Zielpfad. Eine gemeinsame Dokumentenablage ist ein anderer Speicherort als die Dateien dieses Chats. Ein leerer Inhalt kann eine leere Datei erzeugen oder vorhandenen Inhalt ersetzen.
+Beim Schreiben ersetzt der Agent den gesamten Quelltext. Bei HTML, XHTML, CSV und SVG kann der gelesene Text vom Original abweichen. Kontrolliere über **Inhalt anzeigen**, ob der vorgeschlagene Inhalt die vollständige Datei enthält.
+
+Prüfe bei **Dokument speichern?** auch den Zielpfad. Eine gemeinsame Dokumentenablage ist ein anderer Speicherort als die Dateien dieses Chats. Ein leerer Inhalt kann eine leere Datei erzeugen oder vorhandenen Inhalt ersetzen.
+
+Klappe **Dokument schreiben** auf, um das Ergebnis zu prüfen. Nur nach erfolgreichem Schreiben siehst du **Dokument geschrieben** und den Link **Zum Dokument**. Bei **Abgelehnt** hat der Agent die Datei mit diesem Aufruf weder angelegt noch geändert.
 
 ## Dateien kopieren oder verschieben
 
 Die Freigabe zeigt Quelle und Ziel. Prüfe beide Pfade: **Verschieben** entfernt die Quelle nach erfolgreicher Übertragung, **Kopieren** behält sie. Vorhandene Zieldateien werden nicht überschrieben. Eine Verschiebung kann wegen der Schreibregel der Quelle oder des Ziels eine Freigabe verlangen.
 
 Die Ergebniskarte unterscheidet die übertragene Datei von der noch laufenden Indexierung. Scheitert das Einreihen, ist die Datei trotzdem bereits am Ziel. Bei einem Teilfehler, etwa beim Entfernen der Quelle, prüfe beide Speicherorte und starte den Transfer nicht unbesehen erneut. Die allgemeinen [Dateiaktionen](../../app/documents/files.md) bieten eine erneute Verarbeitung am Ziel an.
+
+## Datenbankzeilen
+
+Bei einer [Datenbankverbindung](../edit/rollen.md#datenbank-anbinden) mit **Vor Änderungen nachfragen** bestätigst du das Anlegen, Ändern oder Löschen jeder Zeile einzeln. Prüfe Datenbank, Tabelle, Zeilen-ID und die vorgeschlagenen Werte. Beim Löschen entfällt die gesamte Zeile. Vergleiche bei Bedarf den aktuellen Stand in der [Datenbank](../../app/databases.md).
+
+Du brauchst mindestens die Rolle **Bearbeiter:in** im Arbeitsplatz der Datenbank. Die [Lese- und Schreibregeln](../../app/databases.md#den-zeilenzugriff-festlegen) müssen bei Änderungen sowohl die bisherigen als auch die neuen Werte erlauben. schorn.ai prüft die Rechte bei der Freigabe erneut. Eine inzwischen gesperrte Zeile kann der Agent nicht ändern.
+
+Bei direkter Datenbankverbindung fragt die Rolle auch im Modus **Automatisch** nach, bevor sie über den Plattformzugriff Text, Sprachaufnahmen oder mehrere Entwürfe sendet oder einen fehlgeschlagenen Chat fortsetzt. Prüfe den Zielagenten, da er andere Tabellenrechte haben kann.
 
 ## Konto für ein externes Werkzeug verbinden
 
@@ -78,6 +101,10 @@ Die einzelne Freigabe ändert keine Arbeitsplatzrechte. Bei automatisch erlaubte
 
 - `platform_chat_tool_approval`: Exakte offene Werkzeuganfrage freigeben oder ablehnen. Mindeststufe: **Benutzer:in**.
 - `platform_chat_read`: Chatnachrichten und Zustand lesen. Mindeststufe: **Benutzer:in**.
+- `platform_chat_submit_batch` sendet ab **Benutzer:in** die pausierten Textentwürfe eines zugänglichen Chats. Der Chat muss bereit sein. Eine Agentenrolle mit direkter Datenbankverbindung braucht dafür deine Freigabe.
+- `platform_file_write` speichert ab **Bearbeiter:in** mit Schreibrechten ein vollständiges Text- oder Codeoriginal bis 1 MiB UTF-8. Für eigene oder freigegebene Aktivitätsdateien gibt es `platform_activity_file_write` ab **Benutzer:in** mit Schreibzugriff. Beachte die [Hinweise zur Konfliktprüfung](../edit/plattformzugriff.md#voraussetzungen-und-grenzen).
+
+Die Freigabe einer offenen Anfrage von `database-add-row`, `database-update-row` oder `database-delete-row` gilt jeweils für die angezeigte Zeile und Aktion. Die Ausführung setzt die entsprechende Rollenverbindung und Bearbeitungsrechte im Zielarbeitsplatz voraus.
 
 Die persönliche OAuth-Zustimmung erteilst du im Browser.
 

@@ -3,7 +3,7 @@
     "Actions": {
       "copyFeedbackToClipboard": "Kopiér feedbacktekst til udklipsholderen",
       "feedbackText": "Feedbacktekst",
-      "feedbackTextRecommendation": "Tak! Send os denne tekst på ",
+      "feedbackTextRecommendation": "Send denne tekst til ",
       "sendFeedback": "Send feedback via e-mail",
       "showFeedbackText": "Vis feedbacktekst",
       "thankYou": "Tak, fordi du tager dig tid til at give feedback"
@@ -15,8 +15,8 @@
       "actionDeleteAllShort": "Slet fejlmeddelelser",
       "actionDeselectAll": "Fravælg alle fejlmeddelelser",
       "actionSelectAll": "Vælg alle fejlmeddelelser",
-      "explainer": "Fejlmeddelelser er også en del af feedbacken. Nogle problemer løses automatisk af systemet, så arbejdet fortsætter uden afbrydelser. Det er dog nyttigt for os at kende fejlene, så vi kan rette dem.",
-      "explainerSecrecy": "Kontrollér, at fejlmeddelelserne ikke indeholder fortrolige oplysninger eller personoplysninger. Systemet er grundlæggende designet til at holde sådanne oplysninger ude af fejlmeddelelser. Fejl vedrører dog uforudsete situationer. Gennemgå derfor selv feedbacken af sikkerhedshensyn.",
+      "explainer": "Din feedback indeholder de valgte fejlmeddelelser.",
+      "explainerSecrecy": "Gennemgå fejlmeddelelserne, før du sender. Fravælg dem, der indeholder fortrolige oplysninger eller personoplysninger.",
       "explainerSecrecyHeading": "Ingen fortrolige oplysninger",
       "heading": "Fejl",
       "tableColumnPartOfFeedback": "Del af feedback",

@@ -146,6 +146,75 @@ async function fixture({
   };
   return { input, options, service, uploads, repo, transcriber, backend };
 }
+it("rechecks the destination before preparing an import with stale workspace claims", async () => {
+  const f = await fixture({
+    claims: [{ organization_id: "workspace", role: "workspace-admin" }],
+  });
+  f.backend.roles.mockReturnValue([
+    { organization_id: "other", role: "workspace-admin" },
+  ]);
+  await expect(importXRAGTransfer(f.input, f.options as any)).rejects.toThrow(
+    "NOT_AUTHORIZED",
+  );
+  expect(f.backend.jobs.size).toBe(0);
+  expect(f.backend.upload).not.toHaveBeenCalled();
+});
+
+it("rolls back a prepared import if the owner loses target access before commit", async () => {
+  const f = await fixture({
+    claims: [{ organization_id: "workspace", role: "workspace-admin" }],
+  });
+  f.backend.roles
+    .mockReturnValueOnce([
+      { organization_id: "workspace", role: "workspace-admin" },
+    ])
+    .mockReturnValue([
+      { organization_id: "workspace", role: "editor" },
+      { organization_id: "other", role: "workspace-admin" },
+    ]);
+  await expect(importXRAGTransfer(f.input, f.options as any)).rejects.toThrow(
+    "NOT_AUTHORIZED",
+  );
+  expect([...f.backend.jobs.values()]).toMatchObject([
+    { state: "rolled_back" },
+  ]);
+  expect(f.service.rpc).not.toHaveBeenCalledWith(
+    "commit_xrag_import",
+    expect.anything(),
+  );
+});
+
+it("does not commit an administrator plan after a downgrade to workspace administrator", async () => {
+  const f = await fixture({ distribution: true });
+  f.backend.roles
+    .mockReturnValueOnce([{ organization_id: null, role: "admin" }])
+    .mockReturnValue([
+      { organization_id: "workspace", role: "workspace-admin" },
+    ]);
+  await expect(importXRAGTransfer(f.input, f.options as any)).rejects.toThrow(
+    "NOT_AUTHORIZED",
+  );
+  expect([...f.backend.jobs.values()]).toMatchObject([
+    { state: "rolled_back" },
+  ]);
+});
+
+it("reports an authorization loss at the SQL commit and rolls back the import", async () => {
+  const f = await fixture();
+  const rpc = f.service.rpc.getMockImplementation()!;
+  f.service.rpc.mockImplementation(async (name, args) =>
+    name === "commit_xrag_import"
+      ? { data: null, error: new Error("NOT_AUTHORIZED") }
+      : rpc(name, args),
+  );
+  await expect(importXRAGTransfer(f.input, f.options as any)).rejects.toThrow(
+    "NOT_AUTHORIZED",
+  );
+  expect([...f.backend.jobs.values()]).toMatchObject([
+    { state: "rolled_back" },
+  ]);
+});
+
 it("previews conflicts and imports separately identified resources with preserved links", async () => {
   const f = await fixture({ existing: true });
   const preview = await previewXRAGImport(f.input, f.options as any);
@@ -265,6 +334,7 @@ it("publishes distribution contents only after all resource checks pass", async 
 });
 it("creates a new workspace even for a distribution-only import", async () => {
   const f = await fixture({ onlyDistribution: true });
+  const notifyDatabaseChange = vi.fn();
   await importXRAGTransfer(
     {
       ...f.input,
@@ -273,8 +343,9 @@ it("creates a new workspace even for a distribution-only import", async () => {
         newWorkspaceName: "New workspace",
       },
     },
-    f.options as any,
+    { ...f.options, notifyDatabaseChange } as any,
   );
+  expect(notifyDatabaseChange).toHaveBeenCalledExactlyOnceWith();
   expect(f.service.rpc).toHaveBeenCalledWith(
     "reserve_xrag_import",
     expect.objectContaining({
@@ -290,7 +361,12 @@ it("creates a new workspace even for a distribution-only import", async () => {
 });
 it("imports distribution-only packages into existing workspaces without resource writes", async () => {
   const f = await fixture({ onlyDistribution: true });
-  await importXRAGTransfer(f.input, f.options as any);
+  const notifyDatabaseChange = vi.fn();
+  await importXRAGTransfer(f.input, {
+    ...f.options,
+    notifyDatabaseChange,
+  } as any);
+  expect(notifyDatabaseChange).not.toHaveBeenCalled();
   expect(f.service.rpc).toHaveBeenCalledWith(
     "commit_xrag_import",
     expect.anything(),
@@ -504,7 +580,7 @@ it("retains undo copies after failed recovery and resumes it after a restart", a
   f.backend.failCommit("before");
   let fail = true;
   f.backend.copy.mockImplementation(async (bucket, from, to, destination) => {
-    if (fail && bucket === "xrag-import-staging")
+    if (fail && bucket === "repository-versions")
       return { error: new Error("Storage offline") };
     return copy(bucket, from, to, destination);
   });
@@ -515,7 +591,7 @@ it("retains undo copies after failed recovery and resumes it after a restart", a
   expect(job.state).toBe("rolling_back");
   expect(
     f.backend.objects
-      .get(`xrag-import-staging/${job.plan.files[0].backup}`)
+      .get(`repository-versions/${job.plan.processing[0].versionId}/file`)
       ?.toString(),
   ).toBe("original");
   fail = false;
@@ -528,14 +604,47 @@ it("retains undo copies after failed recovery and resumes it after a restart", a
   ).toHaveLength(1);
   expect(job.state).toBe("rolled_back");
 });
-it("clears stale extracted content only on a successful replacement", async () => {
+it("keeps an overwritten original and its sidecars in one private version after commit", async () => {
   const f = await fixture();
   const prefix = `database_files/workspace/${importedResourceId("workspace", "documentRepository", repoId)}/file.txt`;
   f.backend.objects.set(prefix, Buffer.from("original"));
   f.backend.objects.set(`${prefix}.__xrag_content.mdc`, Buffer.from("stale"));
-  await importXRAGTransfer(f.input, f.options as any);
+  f.backend.objects.set(
+    `${prefix}.__xrag_transcript.json`,
+    Buffer.from("transcript"),
+  );
+  f.backend.failCommit("after");
+  await importXRAGTransfer(f.input, {
+    ...f.options,
+    agentId: "planner",
+  } as any);
+  const [job] = f.backend.jobs.values();
+  expect(job.plan.agentId).toBe("planner");
+  const backup = `repository-versions/${job.plan.processing[0].versionId}/file`;
+  expect(f.backend.objects.get(backup)?.toString()).toBe("original");
+  expect(
+    f.backend.objects.get(backup + ".__xrag_content.mdc")?.toString(),
+  ).toBe("stale");
+  expect(
+    f.backend.objects.get(backup + ".__xrag_transcript.json")?.toString(),
+  ).toBe("transcript");
+  expect(f.backend.copy).toHaveBeenCalledTimes(3);
   expect(f.backend.objects.get(prefix)?.toString()).toBe("file bytes");
   expect(f.backend.objects.has(`${prefix}.__xrag_content.mdc`)).toBe(false);
+  expect(f.backend.objects.has(`${prefix}.__xrag_transcript.json`)).toBe(false);
+});
+it("uses transient staging for stale sidecars without an old original", async () => {
+  const f = await fixture();
+  const prefix = `database_files/workspace/${importedResourceId("workspace", "documentRepository", repoId)}/file.txt`;
+  f.backend.objects.set(prefix + ".__xrag_content.mdc", Buffer.from("orphan"));
+  await importXRAGTransfer(f.input, f.options as any);
+  expect(f.backend.copy).toHaveBeenCalledWith(
+    "database_files",
+    expect.any(String),
+    expect.any(String),
+    "xrag-import-staging",
+  );
+  expect([...f.backend.objects.keys()]).toEqual([prefix]);
 });
 
 it("prepares a single repository once, deletes its archive and installs directly from extracted files", async () => {

@@ -1,6 +1,9 @@
 /* eslint-disable sort-keys */
 
-import { transcriptionToText } from "@schornio/aibox-database/storage/transcriptionToText";
+import {
+  documentLink,
+  documentLinkHint,
+} from "@schornio/aibox-realtime/tools/documentLink";
 import type { Agent } from "@schornio/aibox-database/agent/_types";
 import type { DocumentRepository } from "@schornio/aibox-database/documentRepositories/_types";
 import { StorageSession } from "@schornio/aibox-package-database/storage/_utils/StorageSession";
@@ -11,6 +14,7 @@ import { getDocumentContent } from "@schornio/aibox-database/storage/getDocument
 import { inspect } from "@schornio/aibox-database/storage/inspect";
 import { resolvePath } from "@schornio/aibox-package-utils/resolvePath";
 import { tool } from "ai";
+import { transcriptionToText } from "@schornio/aibox-database/storage/transcriptionToText";
 import { z } from "zod/mini";
 
 export function storageReadFiletTool(
@@ -22,8 +26,9 @@ export function storageReadFiletTool(
 ) {
   return tool({
     description:
-      "Extracts the raw text content of a document at a specific path. " +
-      "Note: For files exceeding 10,000 characters, the output is truncated. Use the 'offset' parameter to paginate through large documents.",
+      "Reads plain text or code, the read-only Markdown extracted from HTML, CSV, SVG, images and documents, or a media transcript. " +
+      "Use 'offset' to read more than 10,000 characters. " +
+      documentLinkHint,
     async execute(
       { offset = 0, path: pathInput }: ToolStorageReadFile["input"],
       { abortSignal },
@@ -76,6 +81,7 @@ export function storageReadFiletTool(
             totalLength: totalContent.length,
             storage: storagePath.storage,
             storagePath: file.path,
+            ...documentLink(storagePath.storage, file.path),
           };
         }
       }

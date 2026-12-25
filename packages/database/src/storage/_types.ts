@@ -56,3 +56,22 @@ export type StorageRealtimeSession = StorageSession & {
 export type StorageFileContent = Awaited<ReturnType<typeof getDocumentContent>>;
 
 export type StorageTranscription = z.infer<typeof transcriptionSchema>;
+
+export type StorageVersionComparison =
+  | {
+      kind: "source" | "markdown" | "transcript";
+      before: string;
+      after: string;
+    }
+  | { kind: "unavailable" | "tooLarge" | "stale" };
+
+export type StorageHistoryEntry = {
+  id: string;
+  path: string;
+  userName: string | null;
+  agentName: string | null;
+  createdAtISO: string;
+  expiresAtISO: string | null;
+  current: boolean;
+  size: number;
+};

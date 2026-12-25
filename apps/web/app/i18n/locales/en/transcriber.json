@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Capabilities",
       "tableColumnNameActions": "Actions",
       "emptyTitle": "No transcribers",
-      "emptyDescription": "No transcribers have been created yet.",
       "labelOtherTranscribers": "Other transcribers",
       "labelFavorites": "Favorites",
       "labelNoGroup": "No group",
@@ -89,38 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "New Transcriber",
-      "emptyDescription": "Define the behavior and appearance of the transcriber.",
       "labelDefinePrompt": "Define a prompt",
-      "descriptionDefinePrompt": "A short prompt helps the transcriber understand and correctly write names, technical terms, and product names the way you expect them.",
-      "helpTitle": "Help",
-      "helpPromptDescription": "With a prompt, the transcript needs less correction afterwards and you get a more consistent result for longer or topic-specific recordings."
+      "descriptionDefinePrompt": "A prompt helps the transcriber spell names and technical terms correctly."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Prompt",
       "descriptionExternalPrompt": "The external provider receives this prompt as recognition hints or vocabulary alongside the audio.",
-      "descriptionWhisperPrompt": "The prompt is passed to the transcription model (Whisper) to help it understand domain-specific terms."
+      "descriptionWhisperPrompt": "Enter names and technical terms with your preferred spelling."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Appearance",
-      "description": "Determine a color and an icon that best represents the transcriber.",
       "labelIcon": "Icon",
       "labelColor": "Color"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Description",
-      "description": "Choose a suitable name for the transcriber. Additionally, a short description can also be saved.",
       "labelName": "Name",
-      "labelDescription": "Description"
+      "labelDescription": "Description (optional)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Model",
-      "description": "The transcription model the transcriber uses.",
       "labelName": "Model",
       "labelSelectModel": "Select a model"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Workspace",
-      "description": "Select the workspace in which the transcriber should be created.",
       "labelName": "Workspace",
       "labelSelectWorkspace": "Select a workspace."
     },
@@ -146,7 +138,7 @@
       "labelDiscard": "Discard recording",
       "labelPreview": "Recording preview",
       "descriptionSaved": "Recording saved. Transcription will start automatically.",
-      "errorUnsupported": "Audio recording requires a supported browser and a secure connection (HTTPS or localhost).",
+      "errorUnsupported": "Audio recording requires a supported browser and a secure connection (HTTPS).",
       "errorPermission": "Microphone access was denied. Allow microphone access in your browser and try again.",
       "errorRecording": "The microphone could not record audio. Check your device and try again.",
       "errorEmpty": "The recording contains no audio. Please record again.",
@@ -163,7 +155,7 @@
       "labelFast": "Fast",
       "labelBalanced": "Balanced",
       "labelThorough": "Thorough",
-      "descriptionFast": "One attempt per audio section, without automatic retries.",
+      "descriptionFast": "One attempt per audio section.",
       "descriptionBalanced": "Up to 3 attempts per audio section.",
       "descriptionThorough": "Up to 6 attempts per audio section.",
       "errorLevel": "Please select one of the three levels."
@@ -172,10 +164,9 @@
   "page": {
     "labelTitle": "Transcription",
     "emptyTitle": "No transcribers",
-    "emptyDescription": "No transcribers have been created yet.",
     "labelNewTranscriber": "New transcriber",
     "helpTitle": "Help",
-    "helpSearchDescription": "You can search for transcribers. The search includes, among other things, the name and description of the transcriber, as well as its model.",
-    "helpSortDescription": "Transcribers can be sorted by name. They can be sorted into different groups. Transcribers can be displayed as cards or as a table."
+    "helpSearchDescription": "Search by name, description or model ID.",
+    "helpSortDescription": "Use Options to sort by name, group entries and switch between cards and a table."
   }
 }

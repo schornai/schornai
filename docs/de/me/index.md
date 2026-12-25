@@ -8,7 +8,7 @@ meta:
   role_scope: "Eigenes Konto"
   prerequisites: "Für Passwortänderungen: ein lokales Konto; SSO-Passwörter verwaltet der Identitätsanbieter."
   status: "verfügbar"
-  last_verified: "2026-12-01"
+  last_verified: "2026-12-21"
   source_files:
     [
       "apps/web/app/(settings)/me/(main)/page.tsx",
@@ -22,6 +22,8 @@ meta:
       "apps/web/app/_components/LanguageProvider.tsx",
       "apps/web/app/_components/SidebarPanel.tsx",
       "packages/realtime/src/platform/profileTools.ts",
+      "apps/web/lib/htmlSdk/profile.ts",
+      "apps/web/app/_components/StorageHtmlSdkApproval.tsx",
       "packages/database/src/user/replaceProfileAvatar.ts",
     ]
 ---
@@ -46,7 +48,7 @@ Wähle **Bild hochladen** und eine passende Bilddatei. Das hochgeladene eigene B
 
 Im Fußbereich der App wählst du die Sprache über das Sprachsymbol. Zur Verfügung stehen alle 24 EU-Amtssprachen: Bulgarisch, Dänisch, Deutsch, Englisch, Estnisch, Finnisch, Französisch, Griechisch, Irisch, Italienisch, Kroatisch, Lettisch, Litauisch, Maltesisch, Niederländisch, Polnisch, Portugiesisch, Rumänisch, Schwedisch, Slowakisch, Slowenisch, Spanisch, Tschechisch und Ungarisch. Zusätzlich gibt es **Ukrainisch** und **Arabisch**. Die Auswahl zeigt die Sprachen in ihrer jeweiligen Eigenbezeichnung. Arabisch verwendet die Schreibrichtung von rechts nach links; die Seitenleiste und die mobile Navigation öffnen sich rechts. Die Auswahl wird in diesem Browser gespeichert und ist bereits auf der Anmeldeseite verfügbar.
 
-Deutsch und Englisch sind die laufend gepflegten Hauptübersetzungen. Die weiteren Sprachen werden auf ausdrückliche Anforderung aktualisiert. Deshalb können neu hinzugekommene Texte dort zunächst auf Englisch erscheinen. Eigene Inhalte, etwa Agentenanweisungen, Chatnachrichten und Dokumente, werden durch die Sprachwahl nicht übersetzt.
+Fehlt ein Text in der gewählten Sprache, zeigt die App ihn auf Englisch an. Die Sprachwahl lässt eigene Inhalte wie Agentenanweisungen, Chatnachrichten und Dokumente unverändert.
 
 Daneben wählst du **Hell**, **Dunkel** oder die Einstellung des Betriebssystems. Diese persönliche Anzeigeauswahl ist von der administrativen [Darstellung](../settings/theme.md) getrennt.
 
@@ -54,7 +56,7 @@ Daneben wählst du **Hell**, **Dunkel** oder die Einstellung des Betriebssystems
 
 ![Favorisierter Agent auf dem Dashboard](../assets/favoriten.png)
 
-Markiere Agenten, Dokumentenablagen, Transkriptoren, Automationen oder Arbeitsplätze über das Sternsymbol als Favorit. Die markierten Inhalte findest du auf dem Dashboard und in der Favoriten-Navigation, solange du Zugriff darauf hast.
+Markiere Agenten, Dokumentenablagen, Datenbanken, Transkriptoren, Automationen oder Arbeitsplätze über das Sternsymbol als Favorit. Die markierten Inhalte findest du auf dem Dashboard und in der Favoriten-Navigation, solange du Zugriff darauf hast.
 
 In der geöffneten Seitenleiste rufst du über das Typsymbol rechts neben einem Favoriten dessen Aktionen auf. Bei einem Agenten kannst du einen Chat starten, den Favoriten entfernen oder die Infos öffnen. Wer den Arbeitsplatz administriert, kann hier auch den Agenten bearbeiten. Ein Klick auf den Namen startet direkt einen Chat.
 
@@ -64,10 +66,15 @@ In Listen passt du über **Optionen** die Sortierung, Gruppierung und Ansicht an
 
 Für Zugriffsfragen öffne [Berechtigungen](permissions.md). Ein Passwort änderst du über den vorgesehenen [Reset-Ablauf](../signin/reset.md), bei SSO über deinen Anmeldeanbieter.
 
+## Profildaten in einer HTML-Vorschau freigeben
+
+Wenn eine [HTML-Vorschau](../app/documents/sdk.md#eigenes-profil-lesen) Profildaten anfordert, prüfe die angezeigten Felder. Du kannst den Lesezugriff ablehnen oder für die aktuelle Vorschau erlauben. Die Zugriffe siehst du im [SDK-Protokoll](../app/documents/sdk.md#sdk-protokoll-öffnen).
+
 ## Zugehörige MCP-Werkzeuge
 
 - `platform_favorites_get`: Eigene Favoriten und Sidebar-Sichtbarkeit lesen. Mindeststufe: **Benutzer:in**; nur eigenes Konto.
 - `platform_favorites_update`: Eigene Favoritenliste einschließlich Reihenfolge und Sidebar-Sichtbarkeit ersetzen; Einträge durch Weglassen entfernen. Mindeststufe: **Benutzer:in**; nur eigenes Konto. Gewährt keinen Zugriff auf die referenzierten Inhalte. Automationen bleiben auf ihre Eigentümer mit Editorzugriff beschränkt.
+- `platform_view_preferences_get` und `platform_view_preferences_update` lesen oder ändern ab Stufe **Benutzer:in** deine eigene Ansicht je Liste oder Datenbanktabelle.
 - `platform_profile_get`: Eigenes Profil und Anmeldemethode lesen. Mindeststufe: **Benutzer:in**.
 - `platform_profile_name_update`: Eigenen Profilnamen ändern. Mindeststufe: **Benutzer:in**.
 - `platform_profile_avatar_update`: Eigenes Profilbild setzen oder zurücksetzen. Mindeststufe: **Benutzer:in**.

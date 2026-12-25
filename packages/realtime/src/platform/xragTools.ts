@@ -53,12 +53,25 @@ import {
   XRAG_UPLOAD_CHUNK_BYTES,
 } from "@schornio/aibox-database/xrag/transferSchema";
 import { importXRAGTransfer as importXRAG } from "@schornio/aibox-database/xrag/importXRAGTransfer";
+import { notifyDatabaseChange } from "../documents/database/notifyDatabaseChange.ts";
 import type { platformRegistry, PlatformContext } from "./registry.ts";
 
 export function addXRAGTools(
   context: PlatformContext,
   { add }: ReturnType<typeof platformRegistry>,
 ) {
+  // A role with table grants cannot use an entire database as a substitute
+  // for the scoped chat tools. Restrict both discovery and argument parsing.
+  const resourceKinds = context.hasDatabaseMounts
+    ? resourceKindSchema.exclude(["database"])
+    : resourceKindSchema;
+  const selection = context.hasDatabaseMounts
+    ? packageObjectSchema.extend({
+        kind: z.union([resourceKinds, z.literal("model")]),
+      })
+    : packageObjectSchema;
+  const databaseImport =
+    "Database references in agent roles and automation triggers require the matching database and tables in this import or the target workspace. Confirming a database replacement discards all destination tables, rows, attachments and change history. Tables keep their ownRowsOnly and editorsReadOnly settings. Imported rows have no owner and are visible only to administrators in private tables.";
   function download<T extends { url: string }>(file: T) {
     return { ...file, url: context.xragDownloadUrl?.(file.url) ?? file.url };
   }
@@ -73,6 +86,7 @@ export function addXRAGTools(
         : [];
     return {
       ...context,
+      notifyDatabaseChange,
       authenticated: {
         userId: context.userId,
         claims: limitPlatformClaims(context.claims, level, ids),
@@ -136,10 +150,10 @@ export function addXRAGTools(
   );
   add(
     "platform_xrag_export",
-    "Export one authorized agent, transcriber, document repository (including files), personal automation, or local model from its installed files or a published archive. Automation triggers tied to activity sessions cannot be transferred. Optionally include directly referenced local models. External API models remain references to a provider and model ID. Returns a download URL valid for ten minutes.",
+    "Export an authorized resource or local model. Document repositories include files. Databases include all current tables, rows, links and attachments, including private rows. Row ownership is omitted. Use the local database ID from platform_databases_list. Roles with table grants cannot export individual databases. Linked resources are references only. Use a saved package for connected objects. Activity-bound triggers cannot be transferred. Optionally include directly referenced local models. External models remain provider/model ID references. Download links expire after ten minutes.",
     "workspace",
     false,
-    xragSelectionSchema,
+    xragSelectionSchema.extend({ kind: selection.shape.kind }),
     async (input) => download(await exportXRAG(input, await options())),
   );
   add(
@@ -155,7 +169,7 @@ export function addXRAGTools(
   );
   add(
     "platform_xrag_preview",
-    "Validate an entire uploaded archive and preview conflicts for selectedEntries (child archive digests). Omit selectedEntries to import all. A target workspace is required only for selected resources. Returns the source digest, existing-object revisions and externalModels candidates matched by provider/modelId. A unique candidate is selected automatically; ask the user to choose when multiple candidates exist. Missing matches remain unresolved and do not block import; the user can select a model afterwards. Model/platform contents and new workspaces require global administrator access.",
+    `Validate an entire uploaded archive and preview conflicts for selectedEntries (child archive digests). Omit selectedEntries to import all. A target workspace is required only for selected resources. Returns the source digest, existing-object revisions and externalModels candidates matched by provider/modelId. A unique candidate is selected automatically. Ask the user to choose when multiple candidates exist. Missing models remain unresolved and do not block import. Model/platform contents and new workspaces require global administrator access. ${databaseImport}`,
     "workspace",
     false,
     importPreviewInputSchema,
@@ -163,7 +177,7 @@ export function addXRAGTools(
   );
   add(
     "platform_xrag_import",
-    "Import resources into an administrated existing workspace after preview. Supply the preview digest, selectedEntries and explicitly confirmed revisions. Omit target for model/platform-only imports. Pass modelSelections as sourceIdentifier -> chosen destination identifier from preview.externalModels. Existing destination credentials are reused; ambiguous or stale selections fail; missing models remain unresolved. Rejects the entire package if it contains any model or platform content, even for global administrators. Files are installed directly with durable undo for overwritten files before committing resource metadata and processing jobs together. Failed transfers are restored automatically; during Storage outages recovery remains pending. Successful import deletes the entire prepared upload, including unselected contents; only model/platform packages remain as artifacts. Returns documentFileCount; document processing is asynchronous.",
+    `Import resources into an administered existing workspace after preview. Supply the preview digest, selectedEntries and explicitly confirmed revisions. ${databaseImport} Pass modelSelections as sourceIdentifier -> chosen destination identifier from preview.externalModels. Existing destination credentials are reused. Ambiguous or stale selections fail. Missing models remain unresolved. Rejects the entire package if it contains any model or platform content, even for global administrators. Files are installed with durable undo before committing resource metadata and processing jobs together. Failed transfers are restored automatically. Storage outages delay recovery. Successful import deletes the entire prepared upload, including unselected contents. Returns documentFileCount. Document processing is asynchronous.`,
     "workspace",
     false,
     importTransferInputSchema,
@@ -171,7 +185,7 @@ export function addXRAGTools(
   );
   add(
     "platform_xrag_import_admin",
-    "Import resources and/or model/platform packages after preview, optionally creating a workspace. Requires global administrator access. Supply the preview digest, selectedEntries and explicitly confirmed revisions. Omit target for model/platform-only imports. Pass modelSelections as sourceIdentifier -> chosen destination identifier from preview.externalModels. Existing destination credentials are reused; ambiguous or stale selections fail; missing models remain unresolved. Files are installed directly with durable undo for overwritten files before committing metadata, artifact publication jobs and document-processing jobs together. Failed transfers are restored automatically; during Storage outages recovery remains pending. Selected model/platform packages are published from their existing Storage objects. The import consumes the selection and removes unselected contents. Returns documentFileCount. Model/platform installation and document processing remain asynchronous.",
+    `Import resources and/or model/platform packages after preview, optionally creating a workspace. Requires global administrator access. Supply the preview digest, selectedEntries and explicitly confirmed revisions. ${databaseImport} Omit target for model/platform-only imports. Pass modelSelections as sourceIdentifier -> chosen destination identifier from preview.externalModels. Existing destination credentials are reused. Ambiguous or stale selections fail. Missing models remain unresolved. Files are installed with durable undo before committing metadata, artifact publication jobs and document-processing jobs together. Failed transfers are restored automatically. Storage outages delay recovery. Selected model/platform packages are published from their existing Storage objects. The import consumes the selection and removes unselected contents. Returns documentFileCount. Model/platform installation and document processing remain asynchronous.`,
     "admin",
     false,
     importTransferInputSchema,
@@ -182,7 +196,7 @@ export function addXRAGTools(
     "Read or initialize the global identifier of an authorized resource. Local runtime IDs are unchanged.",
     "workspace",
     false,
-    z.object({ kind: resourceKindSchema, id: z.string().min(1) }),
+    z.object({ kind: resourceKinds, id: z.string().min(1) }),
     async (input) => {
       const opts = await options();
       const object = await getAuthorizedResource(input.kind, input.id, opts);
@@ -201,7 +215,7 @@ export function addXRAGTools(
     "Change a resource's global identifier for future exports and references. Supply its expected current identifier; stale edits and target-workspace collisions fail. Existing archives keep their previous IDs.",
     "workspace",
     false,
-    setResourceIdentitySchema,
+    setResourceIdentitySchema.extend({ kind: resourceKinds }),
     async (input) => setResourceIdentity(input, await options()),
   );
   add(
@@ -225,7 +239,13 @@ export function addXRAGTools(
     "Add an authorized resource or a local model (kind: model, id from platform_models_list) to a personal XRAG package. External API models have no archive. To include connected objects, choose them using platform_xrag_related_objects. All selected entries are saved together.",
     "workspace",
     false,
-    addXRAGPackageItemSchema,
+    addXRAGPackageItemSchema
+      .extend({ selection })
+      .refine(
+        ({ related }) =>
+          !context.hasDatabaseMounts ||
+          !related?.some((item) => item.kind === "database"),
+      ),
     async (input) => addXRAGPackageItem(input, await options()),
   );
   add(
@@ -287,10 +307,15 @@ export function addXRAGTools(
   );
   add(
     "platform_xrag_related_objects",
-    "List exportable connected objects, including transitive document repositories, transcribers and local models, for explicit selection in an XRAG package. Does not add any objects.",
+    "List exportable connected objects for explicit selection in an XRAG package. Databases offer linked agents. Agents and automations can reference databases and other resources. Includes transitive document repositories, transcribers and local models. Does not add any objects.",
     "workspace",
     true,
-    packageObjectSchema,
-    async (input) => getXRAGRelatedObjects(input, await options()),
+    selection,
+    async (input) => {
+      const related = await getXRAGRelatedObjects(input, await options());
+      return context.hasDatabaseMounts
+        ? related.filter((item) => item.kind !== "database")
+        : related;
+    },
   );
 }

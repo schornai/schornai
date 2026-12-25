@@ -1,10 +1,25 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { File } from "../../../../../../../app/(main)/app/documents/[documentRepositoryId]/files/_components/File";
+import {
+  htmlFile,
+  htmlPreviewResult,
+  htmlSource,
+} from "../../../../../../../.storybook/storage-html-preview-fixtures";
+import { expect, waitFor, within, userEvent } from "storybook/test";
 
 const meta = {
   tags: ["async-component"],
   title: "Web/(main)/app/documents/[documentRepositoryId]/files/File",
   component: File,
+  play: async ({ canvasElement }) => {
+    await waitFor(
+      () =>
+        expect(
+          canvasElement.querySelector(".monaco-editor .view-line"),
+        ).toBeVisible(),
+      { timeout: 10000 },
+    );
+  },
   args: {
     file: {
       type: "text",
@@ -41,6 +56,20 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+export const Html: Story = {
+  args: { file: htmlFile },
+  parameters: {
+    serviceFixtures: {
+      getDocumentBlob: htmlSource,
+      actionResult: htmlPreviewResult,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(canvasElement.querySelector("iframe")).toBeVisible(),
+    );
+  },
+};
 export const Repository_color_color_oklch_hue_color_oklch_hue: Story = {
   args: {},
 };
@@ -76,3 +105,41 @@ export const Repository_color_color_rgb_color_rgb: Story = {
 export const Repository_icon_icon_lucide_icon_lucide: Story = { args: {} };
 
 export const Empty: Story = { parameters: { scenario: "empty" } };
+
+export const Source: Story = {
+  ...Html,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("tab", { name: /Quelltext|Source/ }),
+    );
+    await waitFor(
+      () =>
+        expect(
+          canvasElement.querySelector(".monaco-editor .view-line"),
+        ).toBeVisible(),
+      { timeout: 10000 },
+    );
+  },
+};
+export const Markdown: Story = {
+  args: { file: htmlFile },
+  parameters: {
+    serviceFixtures: {
+      getDocumentBlob: htmlSource,
+      getDocumentContent: {
+        type: "markdown",
+        current:
+          "# Filmstatistik\n\n## Übersicht\n\n- 12 Filme\n- 5 auf der Watchlist",
+      },
+      actionResult: htmlPreviewResult,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("tab", { name: /^(Text für KI|Text for AI)$/ }),
+    );
+    await expect(canvas.getByText(/# Filmstatistik/)).toBeVisible();
+  },
+};

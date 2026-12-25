@@ -1,3 +1,15 @@
+import { databaseColumnSchema } from "../../packages/database/src/database/_schema";
+import {
+  createRowReader,
+  createRowWriter,
+  rowAccessSchema,
+  validateRowAccess,
+} from "../../packages/database/src/database/rowAccess";
+import {
+  validateCells,
+  validateColumn,
+  validateColumnSet,
+} from "../../packages/database/src/database/_validation";
 import { automationTriggerSchema } from "../../packages/database/src/automation/_schemas";
 import { getRealtimeDocumentPermission } from "../../packages/database/src/realtime/getRealtimeDocumentPermission";
 import { describe, expect, it, vi } from "vitest";
@@ -89,6 +101,146 @@ describe("seed matches application schemas", () => {
   const configs = [...sql.matchAll(/'(\{[^']*\})'/g)].map((match) =>
     JSON.parse(match[1]),
   );
+  const columns = databaseColumnSchema
+    .array()
+    .parse(JSON.parse(sql.split("$columns$")[1]!));
+  it("links a valid example table and row to a role requiring write approval", () => {
+    columns.forEach(validateColumn);
+    validateColumnSet(columns);
+    const values = JSON.parse(sql.match(/\$cells\$([\s\S]*?)\$cells\$/)![1]);
+    expect(validateCells(columns, values)).toEqual(values);
+    const year = columns.find((column) => column.name === "Jahr")!;
+    expect(year).toMatchObject({ type: "number", useGrouping: false });
+    expect(values[year.id]).toBe(2025);
+    const start = columns.find((column) => column.name === "Beginn")!;
+    const time = columns.find((column) => column.id === start.timeColumnId)!;
+    expect(start.type).toBe("date");
+    expect(time.type).toBe("time");
+    expect(values[start.id]).toBe("2027-01-15");
+    expect(values[time.id]).toBe("19:30");
+    expect(Object.keys(values)).toEqual(columns.map((column) => column.id));
+    const role = agentConfigSchema.parse(
+      JSON.parse(sql.match(/\$film\$([\s\S]*?)\$film\$/)![1]),
+    ).roles[0]!;
+    const mount = role.databaseMounts![0]!;
+    expect(mount.permission).toBe("confirm-write");
+    expect(sql).toContain(
+      `VALUES ('${mount.tableId}', '${mount.databaseId}', 'Vorschläge'`,
+    );
+    expect(sql).toContain(`'${mount.tableId}',\n$cells$`);
+    const trigger = automationTriggerSchema.parse(
+      JSON.parse(sql.match(/\$row_trigger\$([\s\S]*?)\$row_trigger\$/)![1]),
+    );
+    expect(trigger).toEqual({
+      type: "database",
+      databaseId: mount.databaseId,
+      tableId: mount.tableId,
+      events: ["created", "updated", "deleted"],
+    });
+    expect(sql).toMatch(
+      /'a1b00000-0000-4000-8000-000000000056','Filmvorschläge prüfen','[^']+',false,\n\$row_trigger\$/,
+    );
+  });
+  it("assigns the restricted example note to the local demo account", () => {
+    const noteColumns = databaseColumnSchema
+      .array()
+      .parse(JSON.parse(sql.split("$note_columns$")[1]!));
+    validateColumnSet(noteColumns);
+    const note = JSON.parse(sql.split("$note_cells$")[1]!);
+    expect(validateCells(noteColumns, note)).toEqual(note);
+    expect(sql).toContain("name, own_rows_only, columns)");
+    expect(sql).toContain(
+      "'a1b00000-0000-4000-8000-000000000080', 'a1b00000-0000-4000-8000-000000000050', 'Eigene Notizen', true,",
+    );
+    expect(sql).toContain(
+      "'a1b00000-0000-4000-8000-000000000080', 'a1b00000-0000-4000-8000-000000000001', 'Demo Admin',",
+    );
+  });
+  it("provides a shared programme that editors can only read", () => {
+    const programme = databaseColumnSchema
+      .array()
+      .parse(JSON.parse(sql.split("$programme_columns$")[1]!));
+    validateColumnSet(programme);
+    const values = JSON.parse(sql.split("$programme_cells$")[1]!);
+    expect(validateCells(programme, values)).toEqual(values);
+    expect(sql).toContain("name, editors_read_only, columns)");
+    expect(sql).toContain(
+      "'a1b00000-0000-4000-8000-000000000083', 'a1b00000-0000-4000-8000-000000000050', 'Programm', true,",
+    );
+    expect(sql).toContain(
+      "'a1b00000-0000-4000-8000-000000000083', 'a1b00000-0000-4000-8000-000000000001', 'Demo Admin',",
+    );
+  });
+  it("shares published film reviews but limits editor writes to their own drafts", () => {
+    const columns = databaseColumnSchema
+      .array()
+      .parse(JSON.parse(sql.split("$review_columns$")[1]!));
+    columns.forEach(validateColumn);
+    validateColumnSet(columns);
+    const rowAccess = rowAccessSchema.parse(
+      JSON.parse(sql.split("$review_access$")[1]!),
+    );
+    validateRowAccess(columns, rowAccess);
+    const table = { columns, rowAccess };
+    const owner = {
+      userId: "a1b00000-0000-4000-8000-000000000001",
+      name: "Demo Admin",
+    };
+    const other = crypto.randomUUID();
+    const reviews = ["$published_review$", "$draft_review$"].map((key) => ({
+      id: crypto.randomUUID(),
+      owner,
+      values: validateCells(columns, JSON.parse(sql.split(key)[1]!)),
+    }));
+    expect(sql).toContain(
+      "'a1b00000-0000-4000-8000-000000000050', 'Filmkritiken'",
+    );
+    expect(
+      sql.split(
+        "'a1b00000-0000-4000-8000-000000000090', 'a1b00000-0000-4000-8000-000000000001', 'Demo Admin'",
+      ),
+    ).toHaveLength(3);
+    expect(
+      reviews.map(createRowReader(columns, rowAccess.userRead, other)),
+    ).toEqual([true, false]);
+    expect(
+      reviews.map(createRowReader(columns, rowAccess.editorRead, other)),
+    ).toEqual([true, false]);
+    expect(
+      reviews.map(createRowReader(columns, rowAccess.editorRead, owner.userId)),
+    ).toEqual([true, true]);
+    const newDraft = {
+      id: crypto.randomUUID(),
+      owner,
+      values: { [columns[0]!.id]: "Am Fluss" },
+    };
+    const rows = [...reviews, newDraft];
+    expect(rows.map(createRowWriter(table, owner.userId))).toEqual([
+      false,
+      true,
+      true,
+    ]);
+    expect(rows.map(createRowWriter(table, other))).toEqual([
+      false,
+      false,
+      false,
+    ]);
+  });
+  it("validates the six additional suggestions against the seeded columns", () => {
+    const columnId = (name: string) => columns.find((c) => c.name === name)!.id;
+    const suggestions = JSON.parse(sql.split("$collection$")[1]!);
+    expect(suggestions).toHaveLength(6);
+    for (const { title, year, genres, watchlist, director } of suggestions) {
+      const values = {
+        [columnId("Titel")]: title,
+        [columnId("Watchlist")]: watchlist,
+        ...(year != null && { [columnId("Jahr")]: year }),
+        ...(genres != null && { [columnId("Genre")]: genres }),
+        ...(director != null && { [columnId("Regie")]: director }),
+      };
+      expect(validateCells(columns, values)).toEqual(values);
+    }
+  });
   it("has a valid paused automation example", () => {
     const trigger = automationTriggerSchema.parse(
       JSON.parse(sql.match(/\$automation\$([\s\S]*?)\$automation\$/)![1]),
@@ -197,7 +349,7 @@ it("seed resources work with the unchanged realtime ID validation", async () => 
       /INSERT INTO public\.(organizations|transcribers|databases|chatbots) \(id,[\s\S]*?VALUES \('([^']+)'/g,
     ),
   ];
-  expect(rows).toHaveLength(5);
+  expect(rows).toHaveLength(6);
   const workspaceId = rows.find((row) => row[1] === "organizations")![2];
   const activityId = "00000000-0000-4000-8000-000000000001";
   for (const [, table, id] of rows) {
@@ -238,6 +390,9 @@ it("seeds an owned XRAG package with valid source resources", () => {
   expect(sql).toContain("INSERT INTO public.xrag_packages(id,owner_id,name)");
   for (const [kind, suffix] of [
     ["agent", "016"],
+    ["database", "050"],
+    ["agent", "056"],
+    ["automation", "063"],
     ["documentRepository", "015"],
     ["transcriber", "014"],
   ]) {

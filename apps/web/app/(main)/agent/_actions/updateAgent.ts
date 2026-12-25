@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerC
 import { getAgentById } from "@schornio/aibox-package-database/agent/getAgentById";
 import { requireWorkspaceAdmin } from "@/lib/requireWorkspaceAdmin";
 import { getWorkspaceAdminContext } from "@/lib/supabase/getWorkspaceAdminContext";
+import { requireDatabaseMounts } from "@schornio/aibox-package-database/agent/requireDatabaseMounts";
 import { revalidatePath } from "next/cache";
 import { serverActionClient } from "@/lib/serverActionClient";
 import { updateAgent as updateAgentDatabase } from "@schornio/aibox-package-database/agent/updateAgent";
@@ -16,6 +17,7 @@ export const updateAgent = serverActionClient
     const supabase = await createSupabaseServerClient();
     const saved = await getAgentById(agent.id, { supabase });
     await requireWorkspaceAdmin(saved.workspaceId, supabase);
+    await requireDatabaseMounts(agent, { supabase });
     const { supabaseServiceRole } = await getWorkspaceAdminContext(
       agent.workspaceId,
     );

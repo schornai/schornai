@@ -12,16 +12,24 @@ meta:
   role_scope: "Gespräch beziehungsweise Zielablage"
   prerequisites: "Für Audio- und Videoinhalte: ein in der Agentenrolle zugeordneter Transkriptor."
   status: "verfügbar"
-  last_verified: "2026-11-27"
+  last_verified: "2026-12-24"
   source_files:
     [
       "apps/web/app/(main)/agent/[agentId]/[activityId]/files/_components/Folder.tsx",
+      "apps/web/app/(main)/agent/[agentId]/[activityId]/files/_components/File.tsx",
+      "apps/web/app/_components/StorageFilePreview.tsx",
+      "apps/web/app/_components/StorageMediaPreview.tsx",
+      "apps/realtime/src/chat/tools/documentRepository/storageReadFile.ts",
+      "packages/realtime/src/platform/storageTools.ts",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatComposeMessageContext.tsx",
       "packages/realtime/src/documents/storage/createStorageProcessingTask.ts",
       "packages/realtime/src/documents/storage/waitForFileProcessing.ts",
       "apps/web/app/_actions/storageSelectChatFile.ts",
       "packages/database/src/storage/_utils/storageToAgentPath.ts",
       "apps/realtime/src/chat/tools/documentRepository/storageWriteFile.ts",
+      "apps/realtime/src/chat/AgentToolSession.ts",
+      "packages/database/src/storage/_utils/agentToStoragePath.ts",
+      "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartToolStorageWriteFile.tsx",
       "packages/realtime/src/documents/storage/writeStorageFileText.ts",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartToolStorageTransferFile.tsx",
       "packages/realtime/src/documents/storage/selectChatFile.ts",
@@ -56,23 +64,27 @@ Eine Referenz verwendet den aktuellen Inhalt der Quelldatei. Die Zugriffsrechte 
 
 Der Reiter **Dateien** zeigt Ordner, hochgeladene Unterlagen und gegebenenfalls vom Agenten gespeicherte Dateien. Die Bedienung entspricht der [Dateiansicht](../../app/documents/files.md): Suche im Ordner, Brotkrumennavigation und Ansichtsoptionen.
 
-Dort kannst du auch UTF-8-Textdateien anlegen und einzelne Dateien umbenennen, nach Bestätigung löschen, herunterladen, in eine beschreibbare Dokumentenablage kopieren oder verschieben und erneut verarbeiten. Diese Änderungen gelten für den gemeinsamen Dateibestand dieser Aktivität. Die erneute Verarbeitung eines Transkripts ersetzt manuelle Textkorrekturen.
+Öffne eine Datei, um ihre [verfügbaren Ansichten](../../app/documents/files.md#vorschau-und-dateitypen) zu sehen. **Text für KI** zeigt den verarbeiteten Text. Unter **Quelltext** kannst du mit Schreibrechten das Original einer Text- oder Codedatei bearbeiten. Im Chat bleiben HTML-Skripte deaktiviert. Für die interaktive Ansicht öffne die HTML-Seite in einer [Dokumentenablage](../../app/documents/files.md#html-seiten-und-startdateien).
+
+Im Reiter **Dateien** kannst du auch UTF-8-Textdateien anlegen und einzelne Dateien umbenennen, nach Bestätigung löschen, herunterladen, in eine beschreibbare Dokumentenablage kopieren oder verschieben und erneut verarbeiten. Diese Änderungen gelten für den gemeinsamen Dateibestand dieser Aktivität. Die erneute Verarbeitung eines Transkripts ersetzt manuelle Textkorrekturen.
 
 Hänge eine über den Reiter **Dateien** hochgeladene Datei anschließend über **Vorhandene Datei auswählen** an die gewünschte Nachricht an oder nenne ihren Pfad in der Aufgabe.
+
+Bei eingebundener Dokumentenablage kann der Agent mit **Dokument schreiben** auch unter `/this_conversation/` im Gespräch speichern. Du findest das Ergebnis unter **Dateien** und kannst dort **Original herunterladen** wählen. Die [Regeln für Textdateien](../../app/documents/files.md#neue-datei-und-text-bearbeiten) gelten auch für Dateien ohne Endung.
 
 ## Bilder und Medien
 
 Für Fragen zu Bildinhalten braucht der Agent ein Modell mit Bildunterstützung. Prüfe diese Eigenschaft unter **Info → Modell**; die Arbeitsplatzadministration kann ein anderes Modell zuweisen.
 
-Ist dem Agenten ein Transkriptor zugeordnet, werden Audio- und Videodateien automatisch transkribiert. In der Dateiansicht kannst du eine [Aufnahme als Datei speichern](../../app/transcribe/aufnahme.md). Das Mikrofon in der Chat-Eingabe öffnet die [Sprachnachricht mit automatischem Versand](index.md#sprachnachricht-senden).
+**Vorschau** spielt Audio und Video ab. Ist dem Agenten ein Transkriptor zugeordnet, werden Audio- und Videodateien automatisch transkribiert. Unter **Transkription** kannst du [einzelne Abschnitte korrigieren](../../app/transcribe/transkription.md). In der Dateiansicht kannst du eine [Aufnahme als Datei speichern](../../app/transcribe/aufnahme.md). Das Mikrofon in der Chat-Eingabe öffnet die [Sprachnachricht mit automatischem Versand](index.md#sprachnachricht-senden).
 
 ## Unterschied zur Dokumentenablage
 
 Gesprächsdateien gehören zum jeweiligen Chat. Eine über die Agentenrolle eingebundene Dokumentenablage ist eine separate, gemeinsame Wissensquelle. Schreibaktionen in dieser Ablage können auch für andere Personen sichtbar werden; prüfe entsprechende [Freigaben](freigaben.md).
 
-Beim Schreiben durch den Agenten gelten die Freigabe der eingebundenen Ablage und deine eigenen Schreibrechte. Text- und Codedateien werden einschließlich Originaldownload aktualisiert; in gemeinsamen Ablagen wird anschließend der Suchindex aus dem gespeicherten Text aktualisiert. Laufende Dateiverarbeitung blockiert konkurrierendes Schreiben. Teilfehler beim Speichern verwenden dieselbe [Wiederherstellung wie der Editor](../../app/documents/files.md#neue-datei-und-text-bearbeiten).
+Für Änderungen gelten die Freigabe der eingebundenen Ablage und deine Schreibrechte. Das Schreibwerkzeug erstellt Text- und Codedateien bis 1 MiB UTF-8 oder ersetzt den gesamten Inhalt. Bei HTML, XHTML, CSV und SVG liest der Agent nur den extrahierten Text. Prüfe vor dem [Speichern](freigaben.md#dokument-speichern), ob der vorgeschlagene Quelltext vollständig ist. Extrahiertes Markdown und Transkripte kann das Werkzeug nicht ändern.
 
-Das Schreibwerkzeug kann neue Text- und Codedateien anlegen, etwa `.txt`, `.md` oder `.json`, mit höchstens 1 MiB UTF-8-Text. Bei vorhandenen PDF-, Office- oder Mediendateien bearbeitet es nur bereits extrahierten Text beziehungsweise das Transkript; das Original bleibt erhalten. Neue Binärformate lassen sich damit nicht erzeugen. Scheitert nur das Einreihen zur Indexierung, meldet das Werkzeug ausdrücklich, dass die Datei bereits gespeichert wurde; derselbe Text kann erneut gespeichert werden.
+Während der Dateiverarbeitung ist das Schreiben gesperrt. Bei einem abgebrochenen Speichervorgang gelten die [Hinweise zur Wiederherstellung](../../app/documents/files.md#neue-datei-und-text-bearbeiten). Konnte nach dem Speichern nur die Verarbeitung oder Indexierung nicht starten, meldet der Agent die bereits gespeicherte Datei und kann denselben Text erneut speichern.
 
 Kopieren und Verschieben erscheinen im Chat als einklappbare Werkzeugzeilen mit Quelle, Ziel und Status. Klicke auf die Zeile, um Details und nach erfolgreicher Übertragung den Link zur Zieldatei zu öffnen. Die Werkzeugzeile zeigt auch ausstehende Freigaben und abgelehnte Übertragungen. Ein Fehler beim anschließenden Indexieren wird getrennt vom erfolgreichen Transfer angezeigt.
 
@@ -85,6 +97,8 @@ Beim Kopieren oder Verschieben durch den Agenten muss der Zielpfad den Dateiname
 - `platform_chat_draft_files`: Anhänge eines pausierten Entwurfs ersetzen. Mindeststufe: **Benutzer:in**.
 - `platform_activity_file_upload`: Datei bis 1 MiB als Base64 hochladen und verarbeiten. Mindeststufe: **Benutzer:in**.
 - `platform_activity_file_upload_url`: Uploadadresse für größere Dateien erhalten. Mindeststufe: **Benutzer:in**.
-- `platform_file_download`: Kurzlebige Downloadadresse für Originaldatei erhalten. Mindeststufe: **Benutzer:in**.
+- `platform_file_read` liefert ab **Benutzer:in** mit Leserechten den verfügbaren Text oder das Transkript. `platform_file_download` liefert mit denselben Rechten eine 60 Sekunden gültige Adresse für das Original.
+- `platform_activity_file_write` speichert ab **Benutzer:in** mit Schreibzugriff auf die Aktivität Text- und Codeoriginale bis 1 MiB UTF-8. Verwende zum Anlegen `createIfMissing: true`, bei Änderungen den bisherigen Quelltext als `expectedText`. Für HTML, XHTML, CSV und SVG benötigst du dafür das Original. Für eine gemeinsame Ablage verwende `platform_file_write` ab **Bearbeiter:in** mit Schreibrechten.
+- `platform_activity_transcription_segment_update` korrigiert oder prüft ab **Benutzer:in** mit Schreibzugriff einen einzelnen Abschnitt der Aktivitätsdatei. Die interaktive Dateiansicht und der Mediaplayer laufen im Browser.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).

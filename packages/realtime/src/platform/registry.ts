@@ -16,6 +16,11 @@ import {
 import type { ServerRealtimeWebsocketProvider } from "../server/ServerRealtimeWebsocketProvider.ts";
 
 export type PlatformContext = {
+  /** Trusted native chat and agent. Never supplied by tool arguments or external clients. */
+  activityId?: string;
+  agentId?: string;
+  /** Native agents with explicit table restrictions use only their scoped tools. */
+  hasDatabaseMounts?: boolean;
   getSsoConfig?: () => import("@schornio/aibox-database/sso/_types").ServiceRoleConfig;
   /** HTTP clients reach private Storage downloads through the public app origin. */
   xragUploadUrls?: (
@@ -26,6 +31,8 @@ export type PlatformContext = {
   approvals?: PlatformApprovalPolicy;
   userId: string;
   claims: UserClaims;
+  /** Additional restrictions only, retained for nested chat delegations. */
+  databaseEditorWorkspaces?: string[];
   level: PlatformAccessLevel;
   supabase: SupabaseClient;
   /** Server-only; tool handlers must authorize the exact resource before use. */
@@ -43,7 +50,10 @@ export type PlatformTool = {
   execute: (input: unknown) => Promise<unknown>;
 };
 
-export function platformRegistry(context: PlatformContext) {
+export function platformRegistry(
+  context: PlatformContext,
+  selectedTool?: string,
+) {
   const tools: PlatformTool[] = [];
   function add<T>(
     name: string,
@@ -54,6 +64,7 @@ export function platformRegistry(context: PlatformContext) {
     run: (input: T) => Promise<unknown>,
   ) {
     if (
+      (selectedTool !== undefined && selectedTool !== name) ||
       context.approvals?.[level] === "off" ||
       !includesPlatformAccess(context.level, level)
     )
@@ -75,15 +86,21 @@ export function platformRegistry(context: PlatformContext) {
               context.approvals![
                 platformInvocationLevel(name, level, input, context.userId)
               ];
-            // Persistent delegation can cross into another agent's tool policy.
-            // It needs consent even when editor writes are automatic, just like
-            // granting another pending approval.
+            // Delegation can cross into another agent's tool policy. A saved
+            // XRAG package can include entire databases outside a role's grants.
             if (
               mode !== "off" &&
               (name === "platform_automation_save" ||
                 name === "platform_xrag_import" ||
                 name === "platform_xrag_import_admin" ||
                 name === "platform_automation_run" ||
+                (context.hasDatabaseMounts &&
+                  (name === "platform_chat_send" ||
+                    name === "platform_chat_voice_send" ||
+                    name === "platform_chat_submit_batch" ||
+                    name === "platform_chat_retry" ||
+                    name === "platform_xrag_saved_package_export" ||
+                    name === "platform_xrag_export_download")) ||
                 (name === "platform_chat_tool_approval" &&
                   input &&
                   typeof input === "object" &&

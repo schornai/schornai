@@ -3,7 +3,7 @@
     "Actions": {
       "copyFeedbackToClipboard": "Kopēt atsauksmes tekstu starpliktuvē",
       "feedbackText": "Atsauksmes teksts",
-      "feedbackTextRecommendation": "Paldies, nosūtiet mums šo tekstu uz ",
+      "feedbackTextRecommendation": "Nosūtiet šo tekstu uz adresi ",
       "sendFeedback": "Nosūtīt atsauksmi e-pastā",
       "showFeedbackText": "Rādīt atsauksmes tekstu",
       "thankYou": "Paldies, ka veltījāt laiku atsauksmes sniegšanai"
@@ -15,8 +15,8 @@
       "actionDeleteAllShort": "Dzēst kļūdu ziņojumus",
       "actionDeselectAll": "Noņemt atlasi visiem kļūdu ziņojumiem",
       "actionSelectAll": "Atlasīt visus kļūdu ziņojumus",
-      "explainer": "Arī kļūdu ziņojumi ir atsauksmes daļa. Dažas problēmas sistēma atrisina automātiski, un jūsu darbības turpinās bez pārtraukuma. Tomēr mums ir noderīgi uzzināt par šīm kļūdām, lai tās novērstu.",
-      "explainerSecrecy": "Pārliecinieties, ka kļūdu ziņojumos nav konfidenciālu vai personas datu. Sistēma principā ir veidota tā, lai šādi dati nenonāktu kļūdu ziņojumos. Tomēr kļūdas pēc būtības ir saistītas ar neparedzētiem apstākļiem. Tāpēc drošības nolūkos pārbaudiet atsauksmi personīgi.",
+      "explainer": "Jūsu atsauksmē ir iekļauti atlasītie kļūdu ziņojumi.",
+      "explainerSecrecy": "Pirms sūtīšanas pārskatiet kļūdu ziņojumus. Noņemiet atzīmi tiem, kas satur konfidenciālus vai personas datus.",
       "explainerSecrecyHeading": "Nav konfidenciālu datu",
       "heading": "Kļūdas",
       "tableColumnPartOfFeedback": "Atsauksmes daļa",

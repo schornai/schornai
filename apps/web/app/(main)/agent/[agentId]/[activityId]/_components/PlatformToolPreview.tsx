@@ -8,11 +8,14 @@ import {
   transcriptionSchema,
 } from "@schornio/aibox-package-database/storage/_schemas";
 import { StorageFilePreview } from "../../../../../_components/StorageFilePreview";
-import { StorageFilePreviewMDC } from "../../../../../_components/StorageFilePreviewMDC";
+import { StorageFilePreviewMarkdown } from "../../../../../_components/StorageFilePreviewMarkdown";
 import { StorageObjectTile } from "../../../../../_components/StorageObjectTile";
 import { StorageObjectTileContainer } from "../../../../../_components/StorageObjectTileContainer";
 import { FileIcon } from "../../../../../_components/FileIcon";
-import { storageToAppBasePath } from "@/lib/storageToAppBasePath";
+import {
+  storageAppPath,
+  storageToAppBasePath,
+} from "@/lib/storageToAppBasePath";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { CodeInline } from "@schornio/aibox-package-ui/components/code-inline";
 import {
@@ -217,7 +220,7 @@ export function PlatformToolPreview({
     );
   const text = writing
     ? request?.text
-    : output?.type === "mdc"
+    : output?.type === "markdown" || output?.type === "mdc"
       ? output.current
       : undefined;
   const transcript =
@@ -249,9 +252,8 @@ export function PlatformToolPreview({
     const content = transcript?.success
       ? { ...transcript.data, type: "transcript" as const }
       : {
-          type: "mdc" as const,
+          type: "markdown" as const,
           current: typeof text === "string" ? text : "",
-          versions: [],
         };
     return (
       <div className="flex min-w-0 flex-col gap-3">
@@ -271,9 +273,7 @@ export function PlatformToolPreview({
           <div>
             <Button
               nativeButton={false}
-              render={
-                <Link href={`${storageToAppBasePath(storage)}/${path}`} />
-              }
+              render={<Link href={storageAppPath(storage, path)} />}
               size="xs"
               variant="outline"
             >
@@ -292,8 +292,11 @@ export function PlatformToolPreview({
               storage={storage}
               canWrite={false}
             />
-          ) : content.type === "mdc" ? (
-            <StorageFilePreviewMDC fileObject={file} fileContent={content} />
+          ) : content.type === "markdown" ? (
+            <StorageFilePreviewMarkdown
+              fileObject={file}
+              fileContent={content}
+            />
           ) : (
             preview(value)
           )}

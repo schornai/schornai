@@ -127,8 +127,25 @@ adds synchronized file-operation logs.
 is the shared routing decision for uploads and downloaded files: it chooses file
 processing or transcription, or returns no task when neither applies.
 
-The [file-processing worker](../apps/realtime/src/processFile/worker.ts) indexes
-extracted text. [Transcription processing](../packages/realtime/src/server/runTranscriptionWorker.ts)
+The [file type rules](../packages/utils/src/getFileTypeLabel.ts) distinguish
+known text formats (`isTextFile`), paths that can hold text (`canStoreText`) and
+formats that need extraction or transcription (`fileNeedsProcessing`).
+For unknown or missing extensions, [text source validation](../packages/database/src/storage/_utils/textSource.ts)
+checks the original bytes before reading, indexing or replacing a file.
+HTML, XHTML, CSV and SVG are editable and also require
+extraction. The [file-processing worker](../apps/realtime/src/processFile/worker.ts)
+uses [Tika](../apps/realtime/src/processFile/readFileContent.ts) for those formats,
+other images, PDFs and Office documents. It reads plain text and code directly.
+
+[`getDocumentContent`](../packages/database/src/storage/getDocumentContent.ts)
+returns the model-facing text or transcript. For formats that need extraction,
+it returns no content until an extract is available. The [Markdown writer](../packages/database/src/storage/saveDocumentContent.ts)
+stores only the current extraction in a hidden `.__xrag_content.mdc` object.
+The reader strips recognized changelog tails from older objects and preserves
+literal changelog examples in new `text/markdown` content. Repository version
+history remains separate. See [storage tests](../tests/storage.test.ts).
+
+[Transcription processing](../packages/realtime/src/server/runTranscriptionWorker.ts)
 holds the same file lease and publishes transcripts for both the
 [local Whisper worker](../apps/transcriber-mac/src/service/transcribeWorker.ts)
 and the [external transcription worker](../apps/realtime/src/transcription/worker.ts).
@@ -140,17 +157,34 @@ and [`withStorageFileLock`](../packages/database/src/storage/withStorageFileLock
 The [`storage-processing` tests](../tests/storage-processing.test.ts) cover this
 routing and processing behavior.
 
-Text edits from the editor and agent tool share
+The three file routes use [`loadStorageFile`](../apps/web/app/_models/loadStorageFile.ts)
+to supply the editor's original source separately from the model's read-only Markdown.
+[`StorageFilePreview`](../apps/web/app/_components/StorageFilePreview.tsx)
+chooses the preview, source, model text or transcript and repository history tabs.
+Its full-page view stays inside the browser window. The [source editor](../apps/web/app/_components/StorageFileEditor.tsx)
+loads [Monaco and Shiki](../apps/web/lib/fileEditor.ts) locally on demand.
+[`useStorageFileDraft`](../apps/web/app/_components/useStorageFileDraft.ts)
+tracks the original for conflict detection and preserves edits across tabs.
+For repository editors, `?view=history` opens [file versions](../apps/web/app/_components/StorageHistoryDialog.tsx).
+Pending or unsaved edits block restoration. The [media preview](../apps/web/app/_components/StorageMediaPreview.tsx)
+shares [playback controls](../apps/web/app/_components/transcription/MediaPlayer.tsx)
+with the transcript and draws a [frequency spectrum](../apps/web/lib/audioSpectrum.ts)
+during audio playback. See [file views](../tests/web/file-previews.test.tsx),
+[editor tests](../tests/web/storage-file-editor.test.tsx) and [media tests](../tests/web/storage-media-preview.test.tsx).
+
+Text edits from the editor, agent and [platform file tools](../packages/realtime/src/platform/storageTools.ts) share
 [`writeStorageFileText`](../packages/realtime/src/documents/storage/writeStorageFileText.ts)
-for authorization, a file lease, saved-content indexing and partial-result reporting.
+for authorization, a file lease, processing and partial-result reporting.
+The write compares `expectedText` with the original, clears stale search entries,
+and queues extraction where required and repository indexing after releasing the lease.
 Transcript segment corrections use the web app's
 [`withStorageFileOperation`](../apps/web/lib/storageFileOperations.ts) with the same
 lease. [`updateFileText`](../packages/database/src/storage/updateFileText.ts) and
 [`updateTranscriptionSegment`](../packages/database/src/storage/updateTranscriptionSegment.ts)
 read, check conflicts, and write inside that lock, shared with processing workers.
 See [transcript correction tests](../tests/web/transcription-save.test.ts).
-Text edits retain a durable backup until both the original and Markdown history
-are saved. [`getFileTextBackup`](../packages/database/src/storage/getFileTextBackup.ts)
+A durable backup protects both the original and its Markdown sidecar until
+the write commits. [`getFileTextBackup`](../packages/database/src/storage/getFileTextBackup.ts)
 keeps application reads on the previous version while
 [`recoverFileText`](../packages/database/src/storage/recoverFileText.ts) restores
 an interrupted write before the next edit or processing task. See
@@ -159,10 +193,83 @@ an interrupted write before the next edit or processing task. See
 See [shared write tests](../tests/storage-write-service.test.ts) for permission,
 queue, creation and worker-identity checks.
 
+For HTML inside document repositories, [the folder view](<../apps/web/app/(main)/app/documents/[documentRepositoryId]/files/_components/Folder.tsx>)
+uses [ordered start file lookup](../apps/web/app/_models/getRepositoryHtmlPreview.ts)
+on its direct children. An exact match redirects to the ordinary file route.
+[Explicit folder links](../apps/web/lib/storageViewQuery.ts) use `?preview=off`
+to avoid a redirect loop. Explicit list views also bypass the redirect.
+[The sandboxed frame](../apps/web/app/_components/StorageHtmlFrame.tsx) obtains a
+short-lived folder URL from [the preview action](../apps/web/app/_actions/storageHtmlPreview.ts).
+[Preview delivery](../apps/web/lib/htmlPreview.ts) checks the user's read access for
+each resource and restricts the opaque frame to its own URL subtree. The URL for
+relative assets expires after at most 15 minutes. Preview actions, SDK calls and
+resource requests must reach the same web process. Restarting it expires the
+grants. Treat these URLs as private and omit them from access logs.
+For links to documents and tables, [app paths](../packages/utils/src/appPaths.ts)
+supply the web UI, agent tools and platform MCP results (`appUrl`).
+The sandbox may request a link through a message. The parent checks the sending
+frame and user activation, [rebuilds the allowed path](../apps/web/lib/htmlPreviewLink.ts)
+and asks for confirmation before opening a separate tab.
+[Link tests](../tests/web/storage-html-links.test.tsx) cover rejected destinations,
+cancellation and legacy dashboard links.
+Downloads and previews share [original file retrieval](../packages/database/src/storage/getOriginalFileSource.ts)
+including recovery of interrupted writes. See [resource checks](../tests/web/storage-html-resources.test.ts)
+and [navigation tests](../tests/web/storage-html-preview.test.tsx).
+The [HTML SDK](de/app/documents/sdk.md) is a [virtual script](../apps/web/lib/htmlSdk/client.ts)
+under that same URL prefix. Each call transfers a reply port to the
+[frame owner](../apps/web/lib/htmlSdk/useHtmlSdk.ts). Only the parent has the
+session key and receives approval challenges. The [action](../apps/web/app/_actions/storageHtmlSdk.ts)
+[checks the viewer and target](../apps/web/lib/htmlSdk/dispatch.ts) against the
+[manifest](../apps/web/lib/htmlSdk/manifest.ts) pinned when the file opened.
+An approval challenge binds the exact pending request. The app asks once per
+preview and resource for automatic writes, cross-workspace reads and selected
+[profile fields](../apps/web/lib/htmlSdk/profile.ts). Ask-mode writes require
+individual approval. The [table](../apps/web/lib/htmlSdk/tables.ts) and
+[file](../apps/web/lib/htmlSdk/files.ts) operations reuse existing permissions,
+leases, history and transcription queues. [Realtime rooms](../apps/web/lib/htmlSdk/Subscriptions.tsx)
+send invalidations through the parent after another authorization check.
+
+The [renewal scheduler](../apps/web/lib/htmlSdk/renewal.ts) refreshes SDK access
+independently of the asset URL. The server verifies the original Supabase user
+and session IDs across token refreshes and checks the HTML version, manifest
+and permissions for active subscriptions. Renewal preserves the iframe and its
+consents and tells subscribers to read again. The server keeps renewal state
+in memory for up to one hour past the SDK deadline so a suspended tab can
+retry when it wakes. A new login or a change to the source HTML or manifest
+requires opening a new preview.
+
+The [in-app log](../apps/web/app/_components/StorageHtmlSdkLog.tsx) and server
+[request summaries](../apps/web/lib/htmlSdk/audit.ts) share request IDs and
+report `session.renew` with the active subscription count. The parent keeps
+the last 100 events for the open preview. It uses [server-resolved table and
+column names](../apps/web/lib/htmlSdk/log.ts) and shares the [row view](../apps/web/app/_components/StorageHtmlSdkRow.tsx)
+with the approval dialog. Write events can show the proposed or saved values,
+including automatic changes. The row snapshot stays out of iframe replies,
+database logs and server summaries. The summaries retain technical IDs.
+Neither log includes row contents from reads, credentials, file contents or
+profile values.
+See [permission tests](../tests/web/html-sdk-dispatch.test.ts),
+[log tests](../tests/web/html-sdk-log.test.tsx),
+[audit tests](../tests/web/html-sdk-audit.test.ts),
+[SDK script tests](../tests/web/html-sdk-client.test.ts),
+[frame tests](../tests/web/html-sdk-bridge.test.tsx) and
+[subscription tests](../tests/web/html-sdk-subscriptions.test.tsx).
+
+[Repository history](../packages/database/src/storage/_utils/repositoryHistory.ts)
+archives the original and sidecars under the file lease. The
+[history migration](../supabase/migrations/20261220134157_repository_file_history.sql)
+groups trash by deletion so reusing a path never merges two histories.
+[Staged uploads](../apps/web/app/_actions/storageQueueProcessFiles.ts) and
+[restoration](../packages/realtime/src/documents/storage/restoreStorageHistory.ts)
+share [file installation](../packages/database/src/storage/installRepositoryFile.ts).
+[Maintenance](../packages/database/src/storage/cleanupStorageHistory.ts) removes
+expired snapshots through Storage. See [retention checks](../supabase/tests/repository_file_history.sql).
+
 Both file and folder deletion actions use
 [`remove`](../packages/database/src/storage/remove.ts). It acquires each file's
 worker lease, checks active work through the caller, and removes that file's index
-before its original and sidecars. Recursive deletion stops at the first error;
+before its original and sidecars. Repository files remain in trash for 30 days.
+Activity files have no trash. Recursive deletion stops at the first error;
 retrying cleans up the remaining files. See
 [removal tests](../tests/storage-remove.test.ts).
 
@@ -226,6 +333,108 @@ operation. Read the [tombstone decision](adr/0006-disappearing-chat-tombstones.m
 when changing deletion, replay protection or task snapshot retention. Tests cover [cleanup and fencing](../tests/chat-expiration.test.ts)
 and [SQL deadlines and tombstones](../supabase/tests/chat_expiration.sql).
 
+## Workspace databases
+
+The [database list and editor](../apps/web/app/%28main%29/app/databases) and
+[table grid](../apps/web/app/%28main%29/app/databases/%5BdatabaseId%5D/_components/DatabaseGrid.tsx)
+use the same [workspace operations](../packages/database/src/database) as
+[platform MCP](../packages/realtime/src/platform/databaseTools.ts) and
+[role-scoped chat tools](../apps/realtime/src/chat/tools/database/tools.ts).
+The latter additionally enforce per-table grants and write approval.
+The [chat worker](../apps/realtime/src/chat/worker.ts) checks
+[current permissions against the queued permissions](../packages/database/src/auth/getWorkerAuthorization.ts)
+before consuming each message. The XRAG export worker uses the same check
+through [getWorkerClaims](../packages/database/src/auth/getWorkerClaims.ts).
+
+The [grid loader](../packages/database/src/database/getDatabase.ts) fetches
+definitions for all tabs and rows for the selected table and its direct link targets.
+The [filter dialog](../apps/web/app/%28main%29/app/databases/%5BdatabaseId%5D/_components/DatabaseFilters.tsx)
+and [row tools](../packages/realtime/src/tools/readDatabaseRows.ts) share
+[row filter evaluation](../packages/database/src/database/rowFilters.ts).
+Queries and saved views use the same ordered list of conditions. Each additional
+condition defaults to AND. AND takes precedence over OR unless parentheses
+group the conditions differently.
+The grid applies [personal filters](../packages/database/src/config/viewPreferences.ts)
+before grouping and sorting. Tools apply only the requested filters before pagination.
+See [filter tests](../tests/database-row-filters.test.ts) for nesting, precedence,
+column types and empty cells.
+
+The [row access dialog](../apps/web/app/%28main%29/app/databases/%5BdatabaseId%5D/_components/DatabaseRowAccess.tsx)
+and `platform_database_table_row_access` share [setTableRowAccess](../packages/database/src/database/setTableRowAccess.ts).
+The [table access fields](../apps/web/app/%28main%29/app/databases/%5BdatabaseId%5D/_components/DatabaseTableAccessFields.tsx)
+configure [row access rules](../packages/database/src/database/rowAccess.ts)
+for user reads, editor reads and editor writes. Legacy tables derive these rules
+from `ownRowsOnly` and `editorsReadOnly` until an administrator saves a complete policy.
+The [row access migration](../supabase/migrations/20261224181306_database_row_access_rules.sql)
+enforces reads with RLS and checks editor reads and writes on both the existing
+and resulting row. Administrators retain full access. The actor is always the
+authenticated account, including when a tool acts on its behalf. An editor using a tool
+limited to user access can only read rows that both read rules permit. The [private read views](../supabase/migrations/20261224201708_database_private_reads.sql)
+check the signed ceiling and current membership, hide inaccessible link targets,
+and expose only access modes and per-row write permission to non-administrators.
+See the [read and revocation tests](../supabase/tests/database_private_reads.sql). Invalid rules must fail validation even in an unused OR branch.
+Check the [row access regressions](../supabase/tests/database_row_access_rules.sql)
+and [legacy write protection tests](../supabase/tests/database_editor_write_protection.sql)
+when changing permissions or the filter evaluator.
+
+The [ownership migration](../supabase/migrations/20261221172441_database_row_ownership.sql)
+records the creator even on shared tables. For restricted tables, RLS filters reads
+and SQL checks the actor and workspace role for mutations, leases and link targets.
+[Current administrator checks](../supabase/migrations/20261221172442_database_admin_access.sql)
+also account for revoked roles and changes to SSO identities or workspace mappings.
+[History](../packages/database/src/database/_history.ts) uses the original owner
+even after deletion. Editors with filtered or disabled read access cannot retrieve
+row history, which could reveal past values outside their current permissions.
+Check [ownership tests](../supabase/tests/database_row_ownership.sql)
+when changing these rules. Only the HTML SDK requests the optional
+[ownership summary](../packages/realtime/src/tools/readDatabaseRows.ts) for its
+[table responses](../apps/web/lib/htmlSdk/tables.ts).
+
+The [row dialog](../apps/web/app/%28main%29/app/databases/%5BdatabaseId%5D/_components/DatabaseCellEditor.tsx)
+submits one creation event with all entered cells.
+[Column writes](../packages/database/src/database/replaceDatabaseColumns.ts)
+compare the original column definition before submitting the current revision to SQL.
+The [SQL migration](../supabase/migrations/20261218230333_workspace_databases.sql)
+protects reads with RLS and serializes writes against the schema revision and
+row lease. A lease belongs to the individual editor. Tools cannot take it over.
+[Renewing a lease](../supabase/migrations/20261221055804_database_lock_renewals.sql)
+extends its expiry without changing the visible revision.
+[Private attachments](../supabase/migrations/20261218231159_database_attachment_lifecycle.sql)
+require a [live cell and matching file metadata](../packages/database/src/database/_attachments.ts). [MCP downloads](../packages/database/src/database/downloadDatabaseAttachmentChunk.ts)
+verify the reference before fetching each byte range.
+XRAG [limits table data](../packages/database/src/xrag/_databaseSnapshot.ts) across a package
+and [reserves staged attachments](../supabase/migrations/20261221100000_xrag_database_limits_and_drafts.sql)
+until commit or rollback.
+
+[Table history](../supabase/migrations/20261220134141_database_change_history.sql)
+records each row or column change in its write transaction. The
+[undo operation](../packages/database/src/database/undoDatabaseChange.ts) validates
+the inverse against the current schema. SQL rejects conflicting edits and
+retains detached attachments for restoration. See [selective undo tests](../supabase/tests/database_change_history.sql).
+
+After a committed write, web, SDK, MCP, agent and XRAG operations
+[notify Hocuspocus](../packages/realtime/src/documents/database/notifyDatabaseChange.ts)
+through a worker-only room. A database ID scopes the check. [Access changes](../packages/realtime/src/documents/database/accessChanges.ts)
+trigger a check for all active views. The
+[database extension](../packages/realtime/src/server/createDatabaseExtension.ts)
+compares [visible revisions](../packages/database/src/database/getDatabaseVisibleRevision.ts)
+under each connection's own JWT. A [read-only web or SDK subscription](../apps/web/lib/DatabaseRevisionRoom.tsx)
+receives the initial revision and subsequent changes by unicast. Neither room
+stores revisions or row data in Yjs.
+
+The initial subscription and each reconnect verify the current view directly.
+During [room reauthorization](../packages/realtime/src/server/createRealtimeAuthentication.ts),
+the server compares [private generation markers](../packages/database/src/database/getDatabaseNotificationVersion.ts)
+to recover missed commits and changes made outside the app. [Database triggers](../supabase/migrations/20261224204611_database_notifications.sql)
+advance the markers in the same transaction. The markers are
+[excluded from Supabase Realtime](../supabase/migrations/20261225000000_database_hocuspocus.sql).
+See [socket integration](../tests/database-realtime.integration.test.ts),
+[subscription lifecycle](../tests/database-realtime.test.ts) and
+[SQL notification tests](../supabase/tests/database_notifications.sql).
+Tests cover [SQL invariants](../supabase/tests/workspace_databases.sql),
+[data access](../tests/workspace-databases.test.ts), [tool permissions](../tests/database-tools.test.ts),
+[lists and editors](../tests/web/database-list.test.tsx) and [cell editing](../tests/web/database-detail.test.tsx).
+
 ## Automations
 
 The list shares filter and display preferences through [AutomationListProvider](../apps/web/app/%28main%29/app/automation/_components/AutomationListProvider.tsx). Header options, cards and table consume that state. Creation and editing use dedicated routes with the shared `TabsMain` editor pattern; [AutomationInfo](../apps/web/app/%28main%29/app/automation/_components/AutomationInfo.tsx) also renders the live draft preview. [AutomationScheduleFields](../apps/web/app/%28main%29/app/automation/_components/AutomationScheduleFields.tsx) maps the daily calendar UI to weekly rules with all days selected; hourly rules start at the next full UTC hour and retain their interval from the previous due time, avoiding dispatcher drift; legacy day intervals retain elapsed-time semantics. Card appearance uses the shared app color/icon schemas. Favorites share the global favorites configuration, dashboard, sidebar and RLS-scoped [favorite loader](../packages/database/src/automation/getAutomationsByIds.ts). Saving a copy uses the same create operation without an ID and starts paused. Storage selection uses one [StoragePickerDialog](../apps/web/app/_components/StoragePickerDialog.tsx) for repository and folder together.
@@ -235,9 +444,18 @@ The [automation app](../apps/web/app/%28main%29/app/automation/page.tsx) and
 owner-scoped [database operations](../packages/database/src/automation).
 The scheduler dispatches time occurrences and runs storage events captured by
 [the migration](../supabase/migrations/20261114154753_personal_automations.sql).
+The [database trigger editor](../apps/web/app/%28main%29/app/automation/_components/AutomationDatabaseFields.tsx)
+selects one table and a set of row events. The [row event migration](../supabase/migrations/20261220150000_automation_database_events.sql)
+queues the run in the same transaction as the table change. See [SQL checks](../supabase/tests/automation_database_events.sql)
+and [worker tests](../tests/automation-worker.test.ts) for filtering and authorization.
 [runAutomation](../apps/realtime/src/scheduler/runAutomation.ts) resolves current
 roles and invokes [sendChatMessage](../packages/realtime/src/platform/sendChatMessage.ts),
-also used by platform chat submission. Read the [submission decision](adr/0007-automation-chat-submission.md)
+also used by platform chat submission. Before forwarding a row event the worker
+[checks the run](../packages/database/src/automation/requireAutomationRunAccess.ts)
+through the automation owner's RLS client. Filtered access requires a visible
+live row, so a deletion cannot start a chat in this mode. Ownership rules
+can still use the owner recorded for the deletion.
+Read the [submission decision](adr/0007-automation-chat-submission.md)
 when changing retries or durability. Behavior checks cover
 [calendar rules](../tests/automation.test.ts) and
 [ownership/outbox/fencing](../supabase/tests/automations.sql).
@@ -273,7 +491,7 @@ the artifact worker. See [collection tests](../tests/xrag-collection.test.ts).
 Workspace object archive construction lives in
 [`resourceArchive.ts`](../packages/xrag/src/resourceArchive.ts).
 The [database resource adapter](../packages/database/src/xrag/resource.ts) reuses
-the agent, transcriber, document repository and automation schemas, removes credentials from
+the agent, transcriber, database, document repository and automation schemas, removes credentials from
 exports and validates the complete reference map. The
 [export operation](../packages/database/src/xrag/exportResource.ts) authorizes the
 saved workspace before reading files. The
@@ -282,6 +500,26 @@ saved workspace before reading files. The
 preview from confirmed writes. Read the
 [identity decision](adr/0008-xrag-resource-identities.md) when changing delayed
 references, repeated imports or target workspace identity.
+
+For workspace databases, [export](../packages/database/src/xrag/getDatabaseExport.ts)
+reads a consistent snapshot and streams each referenced attachment.
+[Web exports](../apps/web/lib/xrag/getXRAGContext.ts) and new
+[package download links](../packages/database/src/xrag/getXRAGExportDownload.ts)
+recheck current database administrator roles. The [tables.json format](../packages/database/src/xrag/_databaseSnapshot.ts)
+uses version 4 when any table has explicit row access rules. All tables then
+carry complete rules so older readers reject unsupported restrictions. Earlier
+formats still cover shared tables (array), ownership (v2) and write protection (v3).
+The import validates link targets in both cells and access rules and maps
+both to the same destination row IDs.
+[Replacement SQL](../supabase/migrations/20261224181306_database_row_access_rules.sql)
+preserves each table's settings and leaves imported rows unowned. The
+[commit and reference checks](../supabase/migrations/20261224201715_xrag_authorization_and_access_links.sql)
+recheck the importing administrator and protect link targets used by rules.
+[Table identity resolution](../packages/database/src/xrag/resolveDatabaseReferences.ts)
+is shared by agent grants and automation triggers. Read the [snapshot decision](adr/0011-xrag-database-snapshots.md)
+before changing [import staging](../packages/database/src/xrag/stageDatabaseImport.ts)
+or [atomic replacement](../supabase/migrations/20261220151000_xrag_databases.sql).
+Tests cover [archive round trips](../tests/xrag-databases.test.ts) and [SQL rollback](../supabase/tests/xrag_databases.sql).
 
 The [XRAG app](<../apps/web/app/(main)/app/xrag>) and
 [platform tools](../packages/realtime/src/platform/xragTools.ts) share
@@ -349,6 +587,8 @@ excluded. Follow that policy before assuming a live document survives a restart.
   defines discovery and test aliases. The [test CI workflow](../.github/workflows/test.yml)
   adds coverage gates and production builds. Use the [testing guide](testing.md)
   when reproducing a failing validation layer locally.
+- [`npm run typecheck:packages`](testing.md#package-type-checks) checks the entire
+  database and realtime packages, including files the app builds never import.
 - [`npm run knip`](../knip.ts) checks unused code and dependency declarations in
   a separate CI job. Read the [testing guide](testing.md#unused-code-and-dependencies)
   when maintaining dynamic entry points or reviewing findings.

@@ -19,7 +19,10 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {
             key: "Content-Security-Policy",
-            value: "base-uri 'self'; object-src 'none'; frame-ancestors 'self'",
+            // A sandboxed preview may navigate itself. Keep that navigation
+            // on this server even when the frame uses a normal link.
+            value:
+              "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; frame-src 'self'",
           },
         ],
       },

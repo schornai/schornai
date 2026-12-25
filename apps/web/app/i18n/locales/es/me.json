@@ -26,8 +26,7 @@
       "tableColumnName": "Nombre",
       "tableColumnPermission": "Permiso",
       "tableColumnDescription": "Descripción",
-      "infoEmpty": "Sin permisos",
-      "infoEmptyDescription": "No hay funciones de la box schorn.ai disponibles.",
+      "infoEmpty": "Sin permisos de espacio de trabajo",
       "infoEmptyAdminDescription": "Como administrador, puedes crear el primer espacio de trabajo.",
       "infoEmptyAdminAction": "Crear el primer espacio de trabajo",
       "infoUser": "Puede consultar el contenido de la organización (agentes conversacionales, transcriptores, documentos, repositorios, etc.), pero no modificarlo.",
@@ -37,8 +36,6 @@
   },
   "page": {
     "title": "Perfil",
-    "infoPersonalize": "Personalizar",
-    "infoPersonalizeDescription": "Aquí puedes subir tu foto de perfil y personalizar tu nombre.",
     "cardFavoritesLabel": "Favoritos",
     "cardFavoritesDescription": "Ordenar, eliminar y mostrar tus favoritos en la barra lateral.",
     "cardPermissionsLabel": "Permisos",
@@ -48,7 +45,7 @@
   },
   "resetPasswordSuccess.page": {
     "title": "Nueva contraseña establecida",
-    "description": "La nueva contraseña se ha establecido correctamente. Has iniciado sesión con ella.",
+    "description": "Has iniciado sesión con tu nueva contraseña.",
     "buttonBackToDashboard": "Ir al panel"
   },
   "connections": {
@@ -72,7 +69,7 @@
       "labelExpired": "Expirado",
       "labelRevoke": "Revocar acceso",
       "labelRevokeNamed": "Revocar acceso para {{name}}",
-      "descriptionRevoke": "¿Revocar el acceso de «{{name}}»? Dejarán de ser válidos todos los tokens de acceso y de actualización de esta autorización. Las solicitudes en curso aún pueden completarse. Para volver a conectarse, la aplicación necesitará tu autorización.",
+      "descriptionRevoke": "«{{name}}» perderá el acceso concedido por esta autorización. Las solicitudes en curso podrán completarse. Para volver a conectarse necesitará tu aprobación.",
       "labelCancel": "Cancelar",
       "errorRevoke": "No se pudo revocar el acceso. Intente de nuevo.",
       "labelApplication": "Aplicación",
@@ -96,10 +93,10 @@
     },
     "labelConnectTitle": "Tus herramientas. Tu permiso.",
     "descriptionConnect": "Conecta una aplicación de IA con schorn.ai y decide qué permisos otorgar.",
-    "descriptionPermissions": "Tus permisos existentes siguen aplicándose. Otorgar permisos a una aplicación no amplía tus derechos.",
-    "descriptionExpiry": "La autorización dura hasta 30 días. Las aplicaciones que utilizan tokens de actualización renovan el acceso automáticamente en segundo plano.",
+    "descriptionPermissions": "El acceso se limita a tus permisos actuales.",
+    "descriptionExpiry": "La autorización dura hasta 30 días. Algunas aplicaciones renuevan el acceso automáticamente durante ese tiempo.",
     "labelPlatformAccess": "Acceso a la plataforma",
-    "descriptionLevel": "Elige el nivel máximo de acceso que quieres conceder a esta aplicación. Solo se ofrecen los niveles que permiten tus permisos actuales.",
+    "descriptionLevel": "Elige el nivel máximo de acceso para esta aplicación.",
     "descriptionNoAccess": "Tu cuenta actualmente no tiene permisos para acceder a la plataforma."
   },
   "favorites": {
@@ -114,6 +111,7 @@
     "labelShowInSidebar": "Mostrar en barra lateral",
     "errorSave": "No se pudieron guardar los favoritos. Intenta de nuevo.",
     "types": {
+      "database": "Base de datos",
       "agent": "Agente",
       "workspace": "Espacio de trabajo",
       "transcriber": "Transcriptor",

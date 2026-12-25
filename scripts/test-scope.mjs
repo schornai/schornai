@@ -199,7 +199,7 @@ if (process.argv[1] === import.meta.filename) {
     "",
     "Generated with `npm run test:scope`. Production imports, re-exports, literal dynamic imports, require calls and type imports are scanned with the TypeScript parser. Test imports never make production code appear used.",
     "",
-    "These are review candidates, not deletion instructions. Framework entry points, build scripts, configuration, Python subprocesses and nonliteral dynamic imports can be used without a static import. No files have been deleted.",
+    "Review each candidate before removal. Framework entry points, build scripts, configuration, Python subprocesses and nonliteral dynamic imports can be used without a static import. The inventory includes modules whose only callers are tests.",
     "",
     "## No incoming production import",
     "",
@@ -213,9 +213,11 @@ if (process.argv[1] === import.meta.filename) {
     "",
     "## Unresolved internal imports",
     "",
-    ...scope.unresolved.map(
-      ({ file, specifier }) => `- \`${file}\`: \`${specifier}\``,
-    ),
+    ...(scope.unresolved.length
+      ? scope.unresolved.map(
+          ({ file, specifier }) => `- \`${file}\`: \`${specifier}\``,
+        )
+      : ["None."]),
     "",
   ].join("\n");
   fs.writeFileSync(path.join(root, "reports/unused-package-files.md"), report);

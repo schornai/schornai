@@ -9,15 +9,16 @@ import { ChatMessagePartToolStorageTransferFile } from "./ChatMessagePartToolSto
 import {
   Calculator,
   Clock,
-  Tag,
-  MessageSquareQuote,
   Copy,
+  Database,
   DraftingCompass,
   FolderInput,
   Globe,
+  MessageSquareQuote,
   Plug,
   Search,
   Summary,
+  Tag,
 } from "lucide-react";
 import { ChatMessagePartToolWebFetch } from "./ChatMessagePartToolWebFetch";
 import { ChatMessagePartToolWebSearch } from "./ChatMessagePartToolWebSearch";
@@ -55,6 +56,7 @@ export function ChatMessagePartIcon({
   partType: ChatMessage["parts"][number]["type"];
 }) {
   if (partType.startsWith("tool-platform_")) return <DraftingCompass />;
+  if (partType.startsWith("tool-database-")) return <Database />;
   switch (partType) {
     case "data-contextCompression":
       return <Summary />;

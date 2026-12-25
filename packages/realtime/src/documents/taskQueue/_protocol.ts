@@ -15,6 +15,7 @@ export const taskCoordinatorRequestSchema = z.intersection(
       parameters: z.object({
         agentId: id,
         activityId: id,
+        databaseEditorWorkspaces: z.optional(z.array(id)),
         userId: id,
         userClaims: userClaimsSchema,
         voice: z.optional(voiceMessageSchema),
@@ -45,9 +46,7 @@ export const taskCoordinatorRequestSchema = z.intersection(
     }),
   ]),
 );
-export type TaskCoordinatorRequest = z.infer<
-  typeof taskCoordinatorRequestSchema
->;
+type TaskCoordinatorRequest = z.infer<typeof taskCoordinatorRequestSchema>;
 type WithoutEnvelope<T> = T extends unknown
   ? Omit<T, "requestId" | "protocol">
   : never;

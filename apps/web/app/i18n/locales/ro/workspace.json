@@ -2,9 +2,8 @@
   "_components": {
     "WorkspaceEditorDescription": {
       "legend": "Descriere",
-      "description": "Alege un nume potrivit pentru spațiul de lucru. Poți salva și o scurtă descriere.",
       "labelName": "Nume",
-      "labelDescription": "Descriere",
+      "labelDescription": "Descriere (opțional)",
       "buttonSave": "Salvează",
       "buttonReset": "Resetează"
     },
@@ -30,15 +29,15 @@
     },
     "WorkspaceEditorAutoJoin": {
       "legend": "Utilizator automat",
-      "description": "Când „Utilizator automat” este activat, oricine se poate autentifica în sistem primește automat drepturi de utilizator în această organizație.",
+      "description": "Dacă activezi opțiunea, oricine se poate conecta la acest Box primește rolul de utilizator în acest spațiu de lucru.",
       "labelActive": "Utilizator automat activat",
       "labelInactive": "Utilizator automat dezactivat"
     },
     "WorkspaceCreator": {
       "labelTitle": "Spațiu de lucru nou",
-      "descriptionWorkspace": "Alege un nume și o descriere opțională. Poți configura alte setări după crearea spațiului de lucru.",
+      "descriptionWorkspace": "Poți configura alte setări după crearea spațiului de lucru.",
       "labelName": "Nume",
-      "labelDescription": "Descriere",
+      "labelDescription": "Descriere (opțional)",
       "labelCreate": "Creează spațiu de lucru",
       "labelCancel": "Anulează",
       "errorCreate": "Spațiul de lucru nu a putut fi creat. Încearcă din nou."
@@ -91,7 +90,7 @@
   "page": {
     "labelYourRole": "Rolul tău",
     "labelEmpty": "Încă nu există conținut",
-    "descriptionEmpty": "Nu există încă agenți, depozite de documente sau transcriptori disponibili în acest spațiu de lucru.",
+    "descriptionEmpty": "În acest spațiu de lucru nu există încă agenți, depozite de documente, baze de date sau transcriptori.",
     "labelTitle": "Spații de lucru"
   }
 }

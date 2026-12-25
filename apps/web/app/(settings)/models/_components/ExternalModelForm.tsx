@@ -182,9 +182,11 @@ export function ExternalModelForm({
         ) : (
           <h1 className="text-2xl font-semibold">{providers[provider].name}</h1>
         )}
-        <p className="text-muted-foreground mt-2">
-          {t(initial ? "descriptionEditConnection" : "descriptionConfigure")}
-        </p>
+        {!initial && (
+          <p className="text-muted-foreground mt-2">
+            {t("descriptionConfigure")}
+          </p>
+        )}
       </div>
       <form
         onChange={() => {

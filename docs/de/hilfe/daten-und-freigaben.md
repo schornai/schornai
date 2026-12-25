@@ -8,9 +8,20 @@ meta:
   role_scope: "Jeweiliger Speicherort und verwendeter Dienst"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-10-15"
+  last_verified: "2026-12-24"
   source_files:
     [
+      "packages/realtime/src/platform/databaseTools.ts",
+      "packages/database/src/database/setTableRowAccess.ts",
+      "supabase/migrations/20261221172441_database_row_ownership.sql",
+      "supabase/migrations/20261221175316_database_editor_write_protection.sql",
+      "supabase/migrations/20261224181306_database_row_access_rules.sql",
+      "supabase/migrations/20261224201708_database_private_reads.sql",
+      "packages/database/src/database/rowAccess.ts",
+      "packages/realtime/src/platform/storageTools.ts",
+      "apps/web/app/_components/StorageHistoryDialog.tsx",
+      "packages/database/src/storage/compareStorageVersions.ts",
+      "apps/realtime/src/chat/tools/database/tools.ts",
       "apps/web/app/(main)/_actions/deleteActivity.ts",
       "apps/realtime/src/chat/tools/web/webFetch.ts",
       "apps/realtime/src/chat/tools/web/webSearch.ts",
@@ -24,15 +35,20 @@ Bevor du Unterlagen hochlädst oder eine Werkzeugaktion bestätigst, prüfe den 
 
 ## Wo Inhalte verwendet werden
 
-| Bereich                                   | Einordnung                                                                                                    |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| **Dateien eines Chats**                   | Dem jeweiligen Gespräch zugeordnet; können als Nachrichtenanhang oder über Werkzeuge genutzt werden.          |
-| **Dateien einer Transkriptionsaktivität** | Medien und Ergebnisse des betreffenden Vorgangs.                                                              |
-| **Dokumentenablage**                      | Gemeinsame Wissensquelle eines Arbeitsplatzes; Änderungen können andere Benutzer:innen und Agenten betreffen. |
-| **Agentenkonfiguration**                  | Prompts, Modelle und Verbindungen; kann Zugangsdaten für externe Dienste enthalten.                           |
-| **Feedbacktext**                          | Die bewusst zusammengestellte Rückmeldung einschließlich ausgewählter Fehlermeldungen.                        |
+| Bereich                                   | Einordnung                                                                                                                         |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Dateien eines Chats**                   | Dem jeweiligen Gespräch zugeordnet; können als Nachrichtenanhang oder über Werkzeuge genutzt werden.                               |
+| **Dateien einer Transkriptionsaktivität** | Medien und Ergebnisse des betreffenden Vorgangs.                                                                                   |
+| **Dokumentenablage**                      | Gemeinsame Wissensquelle eines Arbeitsplatzes; Änderungen können andere Benutzer:innen und Agenten betreffen.                      |
+| **Datenbank**                             | Standardmäßig sehen alle Mitglieder die Zeilen und Anhänge. Die Administration kann den Zugriff je Tabelle und Rolle einschränken. |
+| **Agentenkonfiguration**                  | Prompts, Modelle und Verbindungen; kann Zugangsdaten für externe Dienste enthalten.                                                |
+| **Feedbacktext**                          | Die bewusst zusammengestellte Rückmeldung einschließlich ausgewählter Fehlermeldungen.                                             |
 
 Eine Arbeitsplatzrolle gibt Zugriff auf die gemeinsamen Ressourcen des Arbeitsplatzes. Gespräche und Transkriptionsaktivitäten sind zusätzlich auf die jeweils berechtigten Personen beschränkt.
+
+Die [Zugriffsregeln einer Tabelle](../app/databases.md#den-zeilenzugriff-festlegen) gelten auch für Agenten. Verwende keine Geheimnisse als Vergleichswerte. Sichtbare Zeilen können Hinweise auf die Bedingungen geben. Ein Agent kann gelesene Daten an sein Modell übermitteln. Spätere Einschränkungen entfernen diese Daten weder aus früheren Chats noch aus Downloads.
+
+Entfernst du Text aus einer Ablagedatei oder einem Transkript, bleibt er unter Umständen in [früheren Versionen](../app/documents/files.md#zwei-dateiversionen-vergleichen) für Personen mit Schreibrechten lesbar.
 
 ## Externe Dienste
 
@@ -44,8 +60,9 @@ Eine Werkzeugfreigabe betrifft die angezeigte Aktion. Prüfe bei Schreibvorgäng
 
 - **Favorit entfernen** und **Lösen** entfernen nur persönliche Markierungen.
 - **Löschen im Verlauf** entfernt den Aktivitätseintrag. Gesprächs- und Dateidaten bleiben gespeichert; laufende Verarbeitung wird fortgesetzt.
-- **Datei löschen** entfernt die gewählte Datei einschließlich verarbeitetem Inhalt und Suchindexeinträgen.
-- **Ordner löschen** entfernt den gewählten Ordner einschließlich seiner Inhalte nach Bestätigung. Lade benötigte Dateien vorher herunter.
+- **Datenbank löschen** entfernt alle Tabellen, Zeilen und den Änderungsverlauf für den gesamten Arbeitsplatz. Änderungen in einer bestehenden Tabelle lassen sich [einzeln rückgängig machen](../app/databases.md#eine-änderung-rückgängig-machen). Das Entfernen einer Agentenverbindung lässt die Daten bestehen.
+- **In den Papierkorb** entfernt Dateien aus der Dokumentenablage und ihren Suchergebnissen. Bearbeiter:innen können sie 30 Tage lang [wiederherstellen](../app/documents/files.md#dateien-aus-dem-papierkorb-zurückholen). Bei Ordnern lassen sich die enthaltenen Dateien einzeln zurückholen. Das Löschen der gesamten Ablage entfernt auch den Papierkorb.
+- **Datei löschen** und **Ordner löschen** in Chat- und Transkriptionsaktivitäten entfernen die gewählten Inhalte ohne Papierkorb.
 - Entferne vor dem Löschen einer Ablage oder eines Transkriptors deren Verbindungen aus Agenten und anderen Ablagen, die sie verwenden.
 
 Für die Löschung gespeicherter Gesprächsdaten, verbliebener Storage-Objekte und Backups wende dich an die Betriebsadministration. Nenne die betroffene Aktivität oder Ablage und den gewünschten Umfang der Löschung. Eine automatische Löschfrist für Chats ist nicht einstellbar.
@@ -55,3 +72,9 @@ Für die Löschung gespeicherter Gesprächsdaten, verbliebener Storage-Objekte u
 Öffne bei einer KI-Antwort die genannten Quellen und vergleiche insbesondere Zahlen, Namen und Termine mit dem Original. Höre diese Stellen in einem Transkript nach, korrigiere den Abschnitt und wähle anschließend **Speichern & als geprüft markieren**.
 
 Weiter: [Rollen](../me/permissions.md) · [Werkzeugfreigaben](../agent/chat/freigaben.md) · [Feedback prüfen](../feedback/index.md)
+
+## Zugehörige MCP-Werkzeuge
+
+- **Aktivitäten** – Ab Stufe **Benutzer:in** entfernt `platform_activity_delete` einen eigenen Verlaufseintrag. `platform_activity_file_delete` löscht zugängliche Aktivitätsdateien und Ordner ohne Papierkorb.
+- **Dokumentenablagen** – Ab **Bearbeiter:in** mit Schreibrechten kannst du Dateien in den Papierkorb verschieben (`platform_file_delete`), Versionen auflisten und vergleichen (`platform_file_history`, `platform_file_compare`) oder wiederherstellen (`platform_file_restore`). Für gelöschte Dateien gelten die [30-Tage-Frist und ein freier Zielpfad](../app/documents/files.md#zugehörige-mcp-werkzeuge).
+- **Datenbanken** – Ab **Bearbeiter:in** mit Bearbeitungsrechten kannst du den Verlauf lesen (`platform_database_changes`) und zulässige Zeilenänderungen zurücknehmen (`platform_database_row_undo`). Bei eingeschränktem Lesezugriff für Bearbeiter:innen sieht nur die Administration den Zeilenverlauf. Zum Zurücknehmen einer Spaltenänderung (`platform_database_column_undo`) und zum Ändern der [Zugriffsregeln](../app/databases.md#plattform-mcp-und-agentenwerkzeuge) (`platform_database_table_row_access`) brauchst du mindestens die Stufe **Arbeitsplatzadministrator:in** und Administrationsrechte im betroffenen Arbeitsplatz.

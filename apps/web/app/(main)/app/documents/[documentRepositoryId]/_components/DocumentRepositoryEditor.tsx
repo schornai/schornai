@@ -60,7 +60,10 @@ import { cn } from "@schornio/aibox-package-ui/lib/utils";
 import { composite } from "@schornio/aibox-package-utils/composite";
 import { createDocumentRepository } from "../../_actions/createDocumentRepository";
 import { deleteDocumentRepository } from "../../_actions/deleteDocumentRepository";
-import type { documentRepositorySchema } from "@schornio/aibox-package-database/documentRepositories/_schema";
+import {
+  type documentRepositorySchema,
+  htmlPreviewSchema,
+} from "@schornio/aibox-package-database/documentRepositories/_schema";
 import { logError } from "@schornio/aibox-package-ui/components/error-log";
 import { updateDocumentRepository } from "../../_actions/updateDocumentRepository";
 import { useAction } from "next-safe-action/hooks";
@@ -174,6 +177,9 @@ export function DocumentRepositoryEditor({
 
   const documentRepositoryChanged =
     composite(defaultDocumentRepository) !== composite(documentRepository);
+  const invalidHtmlPreview =
+    documentRepository?.htmlPreview !== undefined &&
+    !htmlPreviewSchema.safeParse(documentRepository.htmlPreview).success;
 
   const input = {
     documentRepository: (documentRepository
@@ -181,7 +187,8 @@ export function DocumentRepositoryEditor({
       : {}) as DocumentRepository,
   };
   const saveProps = {
-    disabled: mode === "update" && !documentRepositoryChanged,
+    disabled:
+      invalidHtmlPreview || (mode === "update" && !documentRepositoryChanged),
     hasErrored,
     hasSucceeded,
     isPending,
@@ -203,7 +210,7 @@ export function DocumentRepositoryEditor({
       {
         label: t("labelCloneDocumentRepository"),
         icon: CirclePlus,
-        disabled: !documentRepositoryChanged,
+        disabled: invalidHtmlPreview || !documentRepositoryChanged,
         hasErrored: createCloneHasErrored,
         hasSucceeded: createCloneHasSucceeded,
         isPending: createCloneIsPending,
@@ -265,7 +272,7 @@ export function DocumentRepositoryEditor({
             >
               <Ellipsis />
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-auto">
+            <DropdownMenuContent>
               <DropdownMenuGroup>
                 <DropdownMenuLabel>
                   {t("labelDocumentRepositoryDropdown")}
@@ -322,9 +329,9 @@ export function DocumentRepositoryEditor({
         </TabsMainTrigger>
         <TabsMainTrigger
           className={cn({
-            "text-destructive": Boolean(
-              validationErrors?.documentRepository?.workspaceId,
-            ),
+            "text-destructive":
+              invalidHtmlPreview ||
+              Boolean(validationErrors?.documentRepository?.workspaceId),
           })}
           view="settings"
         >

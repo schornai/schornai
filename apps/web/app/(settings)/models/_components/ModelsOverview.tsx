@@ -176,7 +176,7 @@ export function ModelsOverview({
                 {optionsT("labelOptions")}
               </span>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-fit">
+            <DropdownMenuContent>
               <DropdownMenuGroup>
                 <DropdownMenuLabel>{optionsT("labelView")}</DropdownMenuLabel>
                 {controls.map((control) => (
@@ -254,16 +254,22 @@ export function ModelsOverview({
         <ContainerMain>
           <Empty>
             <EmptyHeader>
-              <EmptyTitle>{t("labelNoModels")}</EmptyTitle>
-              <EmptyDescription>
+              <EmptyTitle>
                 {t(
                   models.length
-                    ? "descriptionNoResults"
-                    : readOnly
-                      ? "descriptionNoRegisteredModels"
-                      : "descriptionNoModels",
+                    ? "labelNoModels"
+                    : "descriptionNoRegisteredModels",
                 )}
-              </EmptyDescription>
+              </EmptyTitle>
+              {(models.length > 0 || !readOnly) && (
+                <EmptyDescription>
+                  {t(
+                    models.length
+                      ? "descriptionNoResults"
+                      : "descriptionNoModels",
+                  )}
+                </EmptyDescription>
+              )}
             </EmptyHeader>
           </Empty>
         </ContainerMain>

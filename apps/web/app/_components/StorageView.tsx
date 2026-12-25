@@ -15,7 +15,7 @@ import { StorageViewColumns } from "./StorageViewColumns";
 import { useStorageView } from "./StorageViewProvider";
 import { useT } from "next-i18next/client";
 
-export function StorageView() {
+export function StorageView({ filesOnly }: { filesOnly?: boolean }) {
   const { basePathApp, basePathStorage, filter, setFilter, view } =
     useStorageView();
   const { t } = useT("common", {
@@ -27,7 +27,9 @@ export function StorageView() {
       <StorageBreadcrumbs
         basePathApp={basePathApp}
         path={basePathStorage}
+        folder
         view={view}
+        filesOnly={filesOnly}
       />
 
       <ContainerMain className="flex justify-center">

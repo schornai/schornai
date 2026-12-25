@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Funzionalità",
       "tableColumnNameActions": "Azioni",
       "emptyTitle": "Nessun archivio di documenti",
-      "emptyDescription": "Non è stato ancora creato alcun archivio di documenti.",
       "labelOtherDocumentRepositories": "Altri archivi di documenti",
       "labelFavorites": "Preferiti",
       "labelNoGroup": "Nessun gruppo",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "Nuovo archivio di documenti",
-      "emptyDescription": "Definisci il comportamento e l’aspetto dell’archivio di documenti.",
       "checklistSemanticSearchTitle": "Attiva ricerca semantica",
-      "checklistSemanticSearchDescription": "Attiva la ricerca semantica per migliorare la qualità dei risultati.",
+      "checklistSemanticSearchDescription": "Trova documenti pertinenti anche se usano parole diverse.",
       "checklistTranscriberTitle": "Seleziona trascrittore",
-      "checklistTranscriberDescription": "Seleziona un trascrittore che trascriva automaticamente tutti i file video e audio caricati.",
+      "checklistTranscriberDescription": "I file audio e video caricati vengono trascritti automaticamente.",
       "helpTitle": "Aiuto",
       "helpKeywordSearch": "Ricerca classica per parole chiave. Ideale per cercare marchi, nomi di persone e altre denominazioni.",
-      "helpEmbeddingDescription": "Aggiungi un modello di embedding per attivare la ricerca semantica, che trova documenti simili in base al loro significato.",
+      "helpEmbeddingDescription": "Seleziona un modello di embedding per la ricerca semantica.",
       "helpTranscriberDescription": "Aggiungi un trascrittore all’archivio di documenti: tutti i file video e audio verranno trascritti automaticamente dopo il caricamento."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "Indice di ricerca",
-      "description": "A seconda dell’indice di ricerca, vengono usati metodi diversi per fornire i migliori risultati in base alla query.",
       "labelKeyword": "Ricerca per parole chiave",
       "descriptionKeyword": "Per cercare espressioni e frasi precise, come nomi e denominazioni.",
       "labelSemantic": "Ricerca semantica",
-      "descriptionSemantic": "Quando conta il significato dei dati anziché la formulazione esatta. Richiede un modello di embedding.",
-      "labelEmbeddingModel": "Modello di embedding",
-      "descriptionEmbeddingModel": "Il modello di embedding è alla base della ricerca semantica."
+      "descriptionSemantic": "Trova contenuti pertinenti anche con parole diverse. Richiede un modello di embedding.",
+      "labelEmbeddingModel": "Modello di embedding"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "Nessun trascrittore",
@@ -111,23 +107,35 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "Descrizione",
-      "description": "Scegli un nome adatto per l’archivio di documenti. Puoi anche salvare una breve descrizione.",
       "labelName": "Nome",
-      "labelDescription": "Descrizione"
+      "labelDescription": "Descrizione (facoltativa)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "Aspetto",
-      "description": "Scegli un colore e un’icona che rappresentino al meglio l’archivio di documenti.",
       "labelIcon": "Icona",
       "labelColor": "Colore"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "Anteprima HTML",
+      "labelAutoOpen": "Mostra il file iniziale all’apertura di una cartella",
+      "descriptionAutoOpen": "Nella radice e in ogni sottocartella, chi ha accesso in lettura vede il primo file corrispondente. Se non ci sono corrispondenze si apre l’elenco dei file. Il JavaScript della pagina viene eseguito nell’anteprima.",
+      "labelStartFiles": "File iniziali",
+      "descriptionStartFiles": "Inserisci un nome file per riga in ordine di preferenza. Rispetta maiuscole e minuscole di ogni nome nell’archivio.",
+      "errorStartFiles": "Inserisci almeno un nome file .html o .htm valido. Rimuovi percorsi, nomi duplicati e righe vuote."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "Anteprima HTML",
+      "labelActive": "Apri automaticamente il file iniziale",
+      "labelInactive": "Apri manualmente il file iniziale",
+      "labelEditHtmlPreview": "Configura anteprima HTML"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Spazio di lavoro",
-      "description": "Seleziona lo spazio di lavoro in cui creare l’archivio di documenti.",
       "labelName": "Spazio di lavoro",
       "labelSelectWorkspace": "Seleziona uno spazio di lavoro."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "Anteprima",
       "tabFiles": "File",
       "tabSearch": "Ricerca nel testo completo",
       "tabInfo": "Informazioni"
@@ -144,11 +152,10 @@
   "page": {
     "labelTitle": "Archivi di documenti",
     "emptyTitle": "Nessun archivio di documenti",
-    "emptyDescription": "Non è stato ancora creato alcun archivio di documenti.",
     "labelNewDocumentRepository": "Nuovo archivio di documenti",
     "helpTitle": "Aiuto",
-    "helpSearchDescription": "Puoi cercare gli archivi di documenti. La ricerca include, tra le altre cose, il nome, la descrizione e il trascrittore dell’archivio.",
-    "helpSortDescription": "Gli archivi di documenti possono essere ordinati per nome e suddivisi in gruppi diversi. Possono essere visualizzati come schede o come tabella.",
-    "helpTranscriberDescription": "Puoi scegliere un trascrittore per gli archivi di documenti. Quando carichi file audio o video nell’archivio, vengono trascritti automaticamente."
+    "helpSearchDescription": "Cerca per nome o descrizione.",
+    "helpSortDescription": "Usa Opzioni per ordinare per nome, raggruppare le voci e passare dalle schede alla tabella.",
+    "helpTranscriberDescription": "Se selezioni un trascrittore, i file audio e video caricati verranno trascritti automaticamente."
   }
 }

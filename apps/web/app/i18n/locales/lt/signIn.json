@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "El. paštas",
-      "headerSub": "Prisijungti su el. paštu ir slaptažodžiu",
       "inputEmailLabel": "El. paštas",
       "inputPasswordLabel": "Slaptažodis",
       "buttonSignIn": "Prisijungti su el. paštu",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Prisijungti per SSO teikėją",
       "buttonSignIn": "Prisijungti per {{name}}"
     },
     "ResetPassword": {
       "labelTitle": "Atkurti slaptažodį",
-      "descriptionKey": "Įveskite savo el. pašto adresą ir administratoriaus suteiktą atkūrimo raktą. Raktą galima panaudoti vieną kartą, jis galioja 7 dienas.",
+      "descriptionKey": "Atkūrimo raktą suteikia administratorius. Jį galima naudoti vieną kartą, jis galioja 7 dienas.",
       "labelEmail": "El. paštas",
       "labelKey": "Slaptažodžio atkūrimo raktas",
       "labelPassword": "Naujas slaptažodis",

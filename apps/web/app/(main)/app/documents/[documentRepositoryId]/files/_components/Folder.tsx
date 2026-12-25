@@ -1,4 +1,3 @@
-import { getWorkspaceClaims } from "../../../../../../_models/getWorkspaceClaims";
 import {
   HeaderMain,
   HeaderMainAsideContent,
@@ -6,6 +5,7 @@ import {
 } from "@schornio/aibox-package-ui/components/header-main";
 import type { DocumentRepository } from "@schornio/aibox-package-database/documentRepositories/_types";
 import { FolderOpen } from "lucide-react";
+import { HtmlPreviewRedirect } from "./HtmlPreviewRedirect";
 import { StorageContext } from "../../../../../../_components/StorageContext";
 import { StorageSession } from "@schornio/aibox-package-database/storage/_utils/StorageSession";
 import { StorageView } from "../../../../../../_components/StorageView";
@@ -13,9 +13,12 @@ import { StorageViewOptionsDropdown } from "../../../../../../_components/Storag
 import { TabsDocumentRepository } from "../../_components/TabsDocumentRepository";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
 import { getGroupSortViewPreferences } from "@/lib/groupSortView/model";
+import { getRepositoryHtmlPreview } from "../../../../../../_models/getRepositoryHtmlPreview";
+import { getWorkspaceClaims } from "../../../../../../_models/getWorkspaceClaims";
 import { list } from "@schornio/aibox-package-database/storage/list";
 import { notFound } from "next/navigation";
 import { resolvePath } from "@schornio/aibox-package-utils/resolvePath";
+import { shouldOpenHtmlPreview } from "@/lib/storageViewQuery";
 import { tryAsync } from "@schornio/aibox-package-utils/tryAsync";
 
 const APP_BASE_PATH = "/app/documents/[documentRepositoryId]/files";
@@ -24,24 +27,17 @@ export async function Folder({
   path,
   repository: documentRepository,
   view,
+  filesOnly,
 }: {
   path: string;
   repository: DocumentRepository;
   view?: string;
+  filesOnly?: boolean;
 }) {
   const [supabase, groupSortViewPreferences] = await Promise.all([
     createSupabaseServerClient(),
     getGroupSortViewPreferences(APP_BASE_PATH),
   ]);
-
-  const workspaceClaims = await getWorkspaceClaims();
-  const canWrite =
-    workspaceClaims.isAdmin ||
-    workspaceClaims.claims.some(
-      (claim) =>
-        claim.id === documentRepository.workspaceId &&
-        ["editor", "workspace-admin", "admin"].includes(claim.claim ?? ""),
-    );
 
   const storage = {
     documentRepositoryId: documentRepository.id,
@@ -62,6 +58,20 @@ export async function Folder({
   if (!storageObjects) {
     notFound();
   }
+  const preview = getRepositoryHtmlPreview(documentRepository, storageObjects);
+  if (preview && shouldOpenHtmlPreview(filesOnly, view)) {
+    return <HtmlPreviewRedirect fileHref={preview.fileHref} />;
+  }
+
+  const workspaceClaims = await getWorkspaceClaims();
+  const canWrite =
+    workspaceClaims.isAdmin ||
+    workspaceClaims.claims.some(
+      (claim) =>
+        claim.id === documentRepository.workspaceId &&
+        ["editor", "workspace-admin", "admin"].includes(claim.claim ?? ""),
+    );
+
   const resolvedPath = resolvePath(path);
   let columnFolders;
   if ((view ?? groupSortViewPreferences?.view) === "columns") {
@@ -72,18 +82,18 @@ export async function Folder({
     const { data: ancestors } = await tryAsync(() =>
       Promise.all(
         ancestorPaths.map(async (ancestorPath) => ({
-          path: ancestorPath,
           objects: await list(
             ancestorPath,
             new StorageSession({ storage, supabaseStorage: supabase.storage }),
           ),
+          path: ancestorPath,
         })),
       ),
     );
     if (!ancestors) notFound();
     columnFolders = [
       ...ancestors,
-      { path: resolvedPath, objects: storageObjects },
+      { objects: storageObjects, path: resolvedPath },
     ];
   }
 
@@ -115,6 +125,7 @@ export async function Folder({
 
       <TabsDocumentRepository
         documentRepositoryId={documentRepository.id}
+        preview={preview}
         hasFulltextSearch={
           documentRepository.index?.embedding?.active ||
           documentRepository.index?.keyword?.active
@@ -122,7 +133,7 @@ export async function Folder({
         pathSegment="files"
       />
 
-      <StorageView />
+      <StorageView filesOnly={documentRepository.htmlPreview?.autoOpen} />
     </StorageContext>
   );
 }

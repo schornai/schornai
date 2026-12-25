@@ -2,15 +2,19 @@ import type { Storage } from "@schornio/aibox-database/storage/_types";
 import type { UserClaims } from "@schornio/aibox-database/auth/_types";
 import type { SupabaseClient } from "@schornio/aibox-database/_shared/_types";
 import { getStorageTranscriber } from "@schornio/aibox-database/storage/getStorageTranscriber";
+import { getDocumentContent } from "@schornio/aibox-database/storage/getDocumentContent";
+import { StorageSession } from "@schornio/aibox-database/storage/_utils/StorageSession";
 import {
+  canStoreText,
   fileNeedsProcessing,
-  getFileCategory,
+  isTextFile,
 } from "@schornio/aibox-package-utils/getFileTypeLabel";
 import type { Task } from "../taskQueue/_types.ts";
 
 // One routing decision for normal uploads and downloaded files.
 export async function createStorageProcessingTask(
   parameters: {
+    agentId?: string;
     useSavedContent?: boolean;
     path: string;
     storage: Storage;
@@ -55,8 +59,21 @@ export async function createStorageProcessingTask(
       },
     };
   }
-  const category = getFileCategory(parameters.path);
-  if (processing === "text" || category === "code" || category === "plain-text")
+  if (processing === "text" || isTextFile(parameters.path))
     return { ...base, type: "process-file", parameters };
+  // Avoid queuing binary uploads as failed text jobs. The worker verifies
+  // the original again under its lease before indexing it.
+  if (canStoreText(parameters.path)) {
+    const session = new StorageSession({
+      storage: parameters.storage,
+      supabaseStorage: supabase.storage,
+    });
+    if (await getDocumentContent(parameters.path, session))
+      return {
+        ...base,
+        type: "process-file",
+        parameters: { ...parameters, useSavedContent: true },
+      };
+  }
   return undefined;
 }

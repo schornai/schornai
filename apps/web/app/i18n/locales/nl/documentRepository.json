@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Mogelijkheden",
       "tableColumnNameActions": "Acties",
       "emptyTitle": "Geen documentopslagplaatsen",
-      "emptyDescription": "Er zijn nog geen documentopslagplaatsen aangemaakt.",
       "labelOtherDocumentRepositories": "Andere documentopslagplaatsen",
       "labelFavorites": "Favorieten",
       "labelNoGroup": "Geen groep",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "Nieuwe documentopslagplaats",
-      "emptyDescription": "Bepaal het gedrag en uiterlijk van de documentopslagplaats.",
       "checklistSemanticSearchTitle": "Semantisch zoeken inschakelen",
-      "checklistSemanticSearchDescription": "Schakel semantisch zoeken in. Dit kan de kwaliteit van zoekresultaten verbeteren.",
+      "checklistSemanticSearchDescription": "Vind relevante documenten, ook bij een andere formulering.",
       "checklistTranscriberTitle": "Transcriptor selecteren",
-      "checklistTranscriberDescription": "Selecteer een transcriptor die alle geüploade video- en audiobestanden automatisch transcribeert.",
+      "checklistTranscriberDescription": "Geüploade audio- en videobestanden worden automatisch getranscribeerd.",
       "helpTitle": "Hulp",
       "helpKeywordSearch": "Klassiek zoeken op trefwoorden. Het meest geschikt voor merknamen, persoonsnamen en andere namen.",
-      "helpEmbeddingDescription": "Voeg een embeddingmodel toe om semantisch zoeken in te schakelen. Hiermee vind je vergelijkbare documenten op basis van hun betekenis.",
+      "helpEmbeddingDescription": "Selecteer een embeddingmodel voor semantisch zoeken.",
       "helpTranscriberDescription": "Voeg een transcriptor toe aan de documentopslagplaats. Alle video- en audiobestanden worden dan na het uploaden automatisch getranscribeerd."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "Zoekindex",
-      "description": "Afhankelijk van de zoekindex worden verschillende methoden gebruikt om de beste resultaten voor de zoekopdracht te leveren.",
       "labelKeyword": "Zoeken op trefwoorden",
       "descriptionKeyword": "Voor het zoeken naar exacte uitdrukkingen en zinnen, zoals namen en aanduidingen.",
       "labelSemantic": "Semantisch zoeken",
-      "descriptionSemantic": "Wanneer de betekenis van de gegevens belangrijker is dan de exacte formulering. Vereist een embeddingmodel.",
-      "labelEmbeddingModel": "Embeddingmodel",
-      "descriptionEmbeddingModel": "Het embeddingmodel vormt de basis voor semantisch zoeken."
+      "descriptionSemantic": "Vindt relevante inhoud, ook bij een andere formulering. Vereist een embeddingmodel.",
+      "labelEmbeddingModel": "Embeddingmodel"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "Geen transcriptor",
@@ -111,23 +107,35 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "Beschrijving",
-      "description": "Kies een geschikte naam voor de documentopslagplaats. Je kunt ook een korte beschrijving opslaan.",
       "labelName": "Naam",
-      "labelDescription": "Beschrijving"
+      "labelDescription": "Beschrijving (optioneel)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "Uiterlijk",
-      "description": "Kies een kleur en pictogram die de documentopslagplaats het best weergeven.",
       "labelIcon": "Pictogram",
       "labelColor": "Kleur"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "HTML-voorbeeld",
+      "labelAutoOpen": "Startbestand tonen bij het openen van een map",
+      "descriptionAutoOpen": "In de hoofdmap en elke submap ziet iedereen met leesrechten het eerste overeenkomende bestand. Als er geen overeenkomst is, opent de bestandenlijst. De JavaScript-code van de pagina wordt in het voorbeeld uitgevoerd.",
+      "labelStartFiles": "Startbestanden",
+      "descriptionStartFiles": "Voer één bestandsnaam per regel in, in volgorde van voorkeur. Gebruik dezelfde hoofdletters en kleine letters als in de opslagplaats.",
+      "errorStartFiles": "Voer minstens één geldige bestandsnaam in die eindigt op .html of .htm. Verwijder paden, dubbele namen en lege regels."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "HTML-voorbeeld",
+      "labelActive": "Startbestand automatisch openen",
+      "labelInactive": "Startbestand handmatig openen",
+      "labelEditHtmlPreview": "HTML-voorbeeld instellen"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Werkruimte",
-      "description": "Selecteer de werkruimte waarin je de documentopslagplaats wilt aanmaken.",
       "labelName": "Werkruimte",
       "labelSelectWorkspace": "Selecteer een werkruimte."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "Voorbeeld",
       "tabFiles": "Bestanden",
       "tabSearch": "Volledige tekst doorzoeken",
       "tabInfo": "Informatie"
@@ -144,11 +152,10 @@
   "page": {
     "labelTitle": "Documentopslagplaatsen",
     "emptyTitle": "Geen documentopslagplaatsen",
-    "emptyDescription": "Er zijn nog geen documentopslagplaatsen aangemaakt.",
     "labelNewDocumentRepository": "Nieuwe documentopslagplaats",
     "helpTitle": "Hulp",
-    "helpSearchDescription": "Je kunt naar documentopslagplaatsen zoeken. De zoekopdracht omvat onder andere de naam, beschrijving en transcriptor van de opslagplaats.",
-    "helpSortDescription": "Documentopslagplaatsen kunnen op naam worden gesorteerd en in verschillende groepen worden ingedeeld. Je kunt ze als kaarten of als tabel weergeven.",
-    "helpTranscriberDescription": "Je kunt een transcriptor voor documentopslagplaatsen selecteren. Audio- en videobestanden die je naar de opslagplaats uploadt, worden automatisch getranscribeerd."
+    "helpSearchDescription": "Zoek op naam of beschrijving.",
+    "helpSortDescription": "Gebruik Opties om op naam te sorteren, items te groeperen en te wisselen tussen kaarten en een tabel.",
+    "helpTranscriberDescription": "Als je een transcriptor hebt geselecteerd, worden geüploade audio- en videobestanden automatisch getranscribeerd."
   }
 }

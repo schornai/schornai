@@ -17,6 +17,25 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Agent: Story = {};
+export const DatabaseAccess: Story = {
+  args: {
+    toolName: "platform_database_table_row_access",
+    value: {
+      databaseId: "projects",
+      tableId: "tasks",
+      ownRowsOnly: false,
+      editorsReadOnly: true,
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Nur eigene Zeilen")).toBeVisible();
+    await expect(
+      canvas.getByText("Schreibschutz für Bearbeiter:innen"),
+    ).toBeVisible();
+    await expect(canvas.getByText("Nein")).toBeVisible();
+    await expect(canvas.getByText("Ja")).toBeVisible();
+  },
+};
 export const Repository: Story = {
   args: {
     toolName: "platform_repository_create",
@@ -89,9 +108,8 @@ export const FileRead: Story = {
     result: true,
     input: { repositoryId: "demo", path: "team/Dokument.md" },
     value: {
-      type: "mdc",
+      type: "markdown",
       current: "# Willkommen\n\nDas ist die normale Dateivorschau.",
-      versions: [],
     },
   },
 };

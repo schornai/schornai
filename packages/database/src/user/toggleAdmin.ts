@@ -18,7 +18,7 @@ export async function toggleAdmin(
   }
 
   if (toggle === "promoteToAdmin") {
-    if (await getUserIsAdmin(userId, { supabaseServiceRole })) return;
+    if (await getUserIsAdmin(userId, { supabaseServiceRole })) return false;
 
     await supabaseServiceRole
       .from("user_roles")
@@ -35,4 +35,5 @@ export async function toggleAdmin(
       .eq("role", "admin")
       .throwOnError();
   }
+  return true;
 }

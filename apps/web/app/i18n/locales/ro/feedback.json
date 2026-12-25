@@ -3,7 +3,7 @@
     "Actions": {
       "copyFeedbackToClipboard": "Copiază textul feedbackului în clipboard",
       "feedbackText": "Textul feedbackului",
-      "feedbackTextRecommendation": "Mulțumim! Trimite-ne acest text la ",
+      "feedbackTextRecommendation": "Trimite acest text la ",
       "sendFeedback": "Trimite feedback prin e-mail",
       "showFeedbackText": "Arată textul feedbackului",
       "thankYou": "Îți mulțumim că îți faci timp să oferi feedback"
@@ -15,8 +15,8 @@
       "actionDeleteAllShort": "Șterge mesajele de eroare",
       "actionDeselectAll": "Deselectează toate mesajele de eroare",
       "actionSelectAll": "Selectează toate mesajele de eroare",
-      "explainer": "Mesajele de eroare fac parte din feedback. Unele probleme sunt rezolvate automat de sistem, iar operațiile tale continuă fără întreruperi. Totuși, ne este util să aflăm despre aceste erori pentru a le putea remedia.",
-      "explainerSecrecy": "Asigură-te că mesajele de eroare nu conțin date confidențiale sau personale. Sistemul este conceput pentru a exclude astfel de date din mesajele de eroare. Totuși, erorile sunt legate de situații neprevăzute. Din motive de securitate, verifică personal feedbackul.",
+      "explainer": "Feedbackul tău include mesajele de eroare selectate.",
+      "explainerSecrecy": "Verifică mesajele de eroare înainte de trimitere. Debifează-le pe cele cu date confidențiale sau personale.",
       "explainerSecrecyHeading": "Fără date confidențiale",
       "heading": "Erori",
       "tableColumnPartOfFeedback": "Parte din feedback",

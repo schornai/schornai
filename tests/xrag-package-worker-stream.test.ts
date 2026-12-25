@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { Readable } from "node:stream";
 import { writeFile } from "node:fs/promises";
 import { streamPackageExport } from "../packages/database/src/xrag/streamPackageExport.ts";
+import { maxTableBytes } from "../packages/database/src/xrag/_databaseSnapshot.ts";
 import { inspectArchive } from "../packages/xrag/src/archive.ts";
 const state = vi.hoisted(() => ({
   model: vi.fn(),
@@ -19,6 +20,27 @@ vi.mock("../packages/database/src/xrag/exportResource.ts", () => ({
   exportResource: state.resource,
 }));
 beforeEach(() => vi.resetAllMocks());
+it("rejects a package whose individually valid database snapshots together exceed the import limit", async () => {
+  state.resource.mockImplementation(
+    async (_kind, id, _output, _options, reserveTableBytes) => {
+      reserveTableBytes(maxTableBytes / 2 + 1);
+      return { id: id.repeat(64), size: maxTableBytes / 2 + 1024 };
+    },
+  );
+  const consume = vi.fn();
+  await expect(
+    streamPackageExport(
+      [
+        { kind: "database", id: "a" },
+        { kind: "database", id: "b" },
+      ],
+      consume,
+      {} as any,
+    ),
+  ).rejects.toThrow("XRAG_COLLECTION_LIMIT");
+  expect(state.resource).toHaveBeenCalledTimes(2);
+  expect(consume).not.toHaveBeenCalled();
+});
 it("streams models lazily, deduplicates digests and never stages their payload", async () => {
   const bytes = Buffer.alloc(10000, 1);
   const id = createHash("sha256").update(bytes).digest("hex");

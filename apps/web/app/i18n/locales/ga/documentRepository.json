@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Cumais",
       "tableColumnNameActions": "Gníomhartha",
       "emptyTitle": "Níl aon stór doiciméad ann",
-      "emptyDescription": "Níor cruthaíodh aon stór doiciméad fós.",
       "labelOtherDocumentRepositories": "Stórais doiciméad eile",
       "labelFavorites": "Ceanáin",
       "labelNoGroup": "Gan grúpa",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "Stór doiciméad nua",
-      "emptyDescription": "Sainigh iompar agus cuma an stórais doiciméad.",
       "checklistSemanticSearchTitle": "Cumasaigh cuardach séimeantach",
-      "checklistSemanticSearchDescription": "Cumasaigh cuardach séimeantach. Féadann sé seo cáilíocht na dtorthaí cuardaigh a fheabhsú.",
+      "checklistSemanticSearchDescription": "Aimsigh doiciméid ábhartha fiú nuair atá foclaíocht eile iontu.",
       "checklistTranscriberTitle": "Roghnaigh tras-scríobhaí",
-      "checklistTranscriberDescription": "Roghnaigh tras-scríobhaí a dhéanann gach comhad físe agus fuaime uaslódáilte a thras-scríobh go huathoibríoch.",
+      "checklistTranscriberDescription": "Déantar comhaid fuaime agus físe a uaslódáiltear a thras-scríobh go huathoibríoch.",
       "helpTitle": "Cabhair",
       "helpKeywordSearch": "Gnáthchuardach eochairfhocal. Is fearr é chun ainmneacha brandaí, daoine agus ainmneacha eile a chuardach.",
-      "helpEmbeddingDescription": "Cuir samhail leabaithe leis chun cuardach séimeantach a chumasú. Aimsíonn sé doiciméid chosúla bunaithe ar a mbrí.",
+      "helpEmbeddingDescription": "Roghnaigh samhail leabaithe don chuardach séimeantach.",
       "helpTranscriberDescription": "Cuir tras-scríobhaí leis an stór doiciméad agus déanfar gach comhad físe agus fuaime a thras-scríobh go huathoibríoch tar éis uaslódála."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "Innéacs cuardaigh",
-      "description": "Ag brath ar an innéacs cuardaigh, úsáidtear modhanna éagsúla chun na torthaí is fearr a sholáthar bunaithe ar an iarratas cuardaigh.",
       "labelKeyword": "Cuardach eochairfhocal",
       "descriptionKeyword": "Agus nathanna agus abairtí beachta á gcuardach. (Ainmneacha, teidil, srl.)",
       "labelSemantic": "Cuardach séimeantach",
-      "descriptionSemantic": "Nuair is é brí na sonraí is tábhachtaí seachas an fhoclaíocht bheacht. (Teastaíonn samhail leabaithe)",
-      "labelEmbeddingModel": "Samhail leabaithe",
-      "descriptionEmbeddingModel": "Is í an tsamhail leabaithe bunús an chuardaigh shéimeantaigh."
+      "descriptionSemantic": "Aimsíonn sé inneachar ábhartha fiú nuair atá foclaíocht eile ann. Teastaíonn samhail leabaithe.",
+      "labelEmbeddingModel": "Samhail leabaithe"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "Gan tras-scríobhaí",
@@ -111,23 +107,35 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "Cur síos",
-      "description": "Roghnaigh ainm oiriúnach don stór doiciméad. Is féidir cur síos gairid a shábháil freisin.",
       "labelName": "Ainm",
-      "labelDescription": "Cur síos"
+      "labelDescription": "Cur síos (roghnach)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "Cuma",
-      "description": "Roghnaigh dath agus deilbhín a léiríonn an stór doiciméad is fearr.",
       "labelIcon": "Deilbhín",
       "labelColor": "Dath"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "Réamhamharc HTML",
+      "labelAutoOpen": "Taispeáin an comhad tosaigh nuair a osclaítear fillteán",
+      "descriptionAutoOpen": "Sa fhréamhfhillteán agus i ngach fofhillteán, feiceann gach duine a bhfuil cead léitheoireachta aige an chéad chomhad a mheaitseálann. Mura bhfuil a leithéid ann, osclaítear liosta na gcomhad. Ritheann JavaScript an leathanaigh sa réamhamharc.",
+      "labelStartFiles": "Comhaid tosaigh",
+      "descriptionStartFiles": "Cuir ainm comhaid amháin ar gach líne in ord tosaíochta. Úsáid ceannlitreacha agus litreacha beaga mar atá sna hainmneacha sa stór.",
+      "errorStartFiles": "Cuir isteach ainm comhaid bailí amháin ar a laghad le .html nó .htm. Bain cosáin, ainmneacha dúblacha agus línte bána."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "Réamhamharc HTML",
+      "labelActive": "Oscail an comhad tosaigh go huathoibríoch",
+      "labelInactive": "Oscail an comhad tosaigh de láimh",
+      "labelEditHtmlPreview": "Cumraigh réamhamharc HTML"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Spás oibre",
-      "description": "Roghnaigh an spás oibre ina gcruthófar an stór doiciméad.",
       "labelName": "Spás oibre",
       "labelSelectWorkspace": "Roghnaigh spás oibre."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "Réamhamharc",
       "tabFiles": "Comhaid",
       "tabSearch": "Cuardach lántéacs",
       "tabInfo": "Eolas"
@@ -144,11 +152,10 @@
   "page": {
     "labelTitle": "Stórais doiciméad",
     "emptyTitle": "Níl aon stór doiciméad ann",
-    "emptyDescription": "Níor cruthaíodh aon stór doiciméad fós.",
     "labelNewDocumentRepository": "Stór doiciméad nua",
     "helpTitle": "Cabhair",
-    "helpSearchDescription": "Is féidir leat stórais doiciméad a chuardach. Áirítear sa chuardach, i measc rudaí eile, ainm agus cur síos an stórais doiciméad, chomh maith lena thras-scríobhaí.",
-    "helpSortDescription": "Is féidir stórais doiciméad a shórtáil de réir ainm agus a roinnt i ngrúpaí éagsúla. Is féidir iad a thaispeáint mar chártaí nó mar thábla.",
-    "helpTranscriberDescription": "Is féidir leat tras-scríobhaí a roghnú do stórais doiciméad. Nuair a uaslódáiltear comhaid fuaime nó físe chuig an stór doiciméad, déantar iad a thras-scríobh go huathoibríoch."
+    "helpSearchDescription": "Cuardaigh de réir ainm nó cur síos.",
+    "helpSortDescription": "Úsáid Roghanna chun iontrálacha a shórtáil de réir ainm, iad a ghrúpáil agus aistriú idir cártaí agus tábla.",
+    "helpTranscriberDescription": "Má roghnaítear tras-scríobhaí, déantar comhaid fuaime agus físe a uaslódáiltear a thras-scríobh go huathoibríoch."
   }
 }

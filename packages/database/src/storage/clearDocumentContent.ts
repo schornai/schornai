@@ -1,5 +1,5 @@
 import {
-  MDC_FILE_EXTENSION,
+  MARKDOWN_FILE_EXTENSION,
   TRANSCRIPT_FILE_EXTENSION,
 } from "./_utils/toStorageObjectArray.ts";
 import type { StorageRealtimeSession } from "./_types.ts";
@@ -20,7 +20,7 @@ export async function clearDocumentContent(
     throw new Error("TEXT_WRITE_RECOVERY_REQUIRED");
   session.abortSignal.throwIfAborted();
   const { error } = await session.supabaseStorage.remove([
-    `${storagePath}${MDC_FILE_EXTENSION}`,
+    `${storagePath}${MARKDOWN_FILE_EXTENSION}`,
     `${storagePath}${TRANSCRIPT_FILE_EXTENSION}`,
   ]);
   if (error) throw error;

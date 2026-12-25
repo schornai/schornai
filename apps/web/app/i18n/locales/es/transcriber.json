@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Capacidades",
       "tableColumnNameActions": "Acciones",
       "emptyTitle": "Sin transcriptores",
-      "emptyDescription": "Todavía no se ha creado ningún transcriptor.",
       "labelOtherTranscribers": "Otros transcriptores",
       "labelFavorites": "Favoritos",
       "labelNoGroup": "Sin grupo",
@@ -89,37 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "Nuevo transcriptor",
-      "emptyDescription": "Define el comportamiento y la apariencia del transcriptor.",
       "labelDefinePrompt": "Definir instrucciones",
-      "descriptionDefinePrompt": "Unas instrucciones breves ayudan al transcriptor a comprender y escribir correctamente los nombres, términos técnicos y nombres de productos como esperas.",
-      "helpTitle": "Ayuda",
-      "helpPromptDescription": "Con instrucciones, la transcripción requiere menos correcciones y ofrece resultados más coherentes en grabaciones largas o especializadas."
+      "descriptionDefinePrompt": "Las instrucciones ayudan al transcriptor a escribir correctamente nombres y términos técnicos."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Instrucciones",
-      "descriptionWhisperPrompt": "Las instrucciones se transmiten al modelo de transcripción (Whisper) para ayudarlo a comprender términos especializados."
+      "descriptionExternalPrompt": "El proveedor externo recibe estas instrucciones junto con el audio como pistas de reconocimiento o vocabulario.",
+      "descriptionWhisperPrompt": "Escribe los nombres y términos técnicos con la ortografía que prefieras."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Apariencia",
-      "description": "Elige un color y un icono que representen al transcriptor.",
       "labelIcon": "Icono",
       "labelColor": "Color"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Descripción",
-      "description": "Elige un nombre adecuado para el transcriptor. También puedes guardar una breve descripción.",
       "labelName": "Nombre",
-      "labelDescription": "Descripción"
+      "labelDescription": "Descripción (opcional)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Modelo",
-      "description": "El modelo de transcripción que utiliza el transcriptor.",
       "labelName": "Modelo",
       "labelSelectModel": "Seleccionar modelo"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Espacio de trabajo",
-      "description": "Selecciona el espacio de trabajo donde se creará el transcriptor.",
       "labelName": "Espacio de trabajo",
       "labelSelectWorkspace": "Selecciona un espacio de trabajo."
     },
@@ -145,7 +138,7 @@
       "labelDiscard": "Descartar grabación",
       "labelPreview": "Vista previa de la grabación",
       "descriptionSaved": "Grabación guardada. La transcripción comenzará automáticamente.",
-      "errorUnsupported": "La grabación de audio requiere un navegador compatible y una conexión segura (HTTPS o localhost).",
+      "errorUnsupported": "Grabar audio requiere un navegador compatible y una conexión segura (HTTPS).",
       "errorPermission": "Se ha denegado el acceso al micrófono. Permítelo en el navegador e inténtalo de nuevo.",
       "errorRecording": "El micrófono no ha podido grabar audio. Comprueba el dispositivo e inténtalo de nuevo.",
       "errorEmpty": "La grabación no contiene audio. Vuelve a grabar.",
@@ -162,7 +155,7 @@
       "labelFast": "Rápido",
       "labelBalanced": "Equilibrado",
       "labelThorough": "Exhaustivo",
-      "descriptionFast": "Un intento por fragmento de audio, sin reintentos automáticos.",
+      "descriptionFast": "Un intento por segmento de audio.",
       "descriptionBalanced": "Hasta 3 intentos por fragmento de audio.",
       "descriptionThorough": "Hasta 6 intentos por fragmento de audio.",
       "errorLevel": "Selecciona uno de los tres niveles."
@@ -171,10 +164,9 @@
   "page": {
     "labelTitle": "Transcripción",
     "emptyTitle": "Sin transcriptores",
-    "emptyDescription": "Todavía no se ha creado ningún transcriptor.",
     "labelNewTranscriber": "Nuevo transcriptor",
     "helpTitle": "Ayuda",
-    "helpSearchDescription": "Puedes buscar transcriptores por su nombre, descripción y modelo, entre otros datos.",
-    "helpSortDescription": "Los transcriptores se pueden ordenar por nombre, agrupar y mostrar como tarjetas o como tabla."
+    "helpSearchDescription": "Buscar por nombre, descripción o ID del modelo.",
+    "helpSortDescription": "Usa Opciones para ordenar por nombre, agrupar entradas y alternar entre tarjetas y tabla."
   }
 }

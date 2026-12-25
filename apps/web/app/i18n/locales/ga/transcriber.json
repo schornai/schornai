@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Cumais",
       "tableColumnNameActions": "Gníomhartha",
       "emptyTitle": "Níl aon tras-scríobhaí ann",
-      "emptyDescription": "Níor cruthaíodh aon tras-scríobhaí fós.",
       "labelOtherTranscribers": "Tras-scríobhaithe eile",
       "labelFavorites": "Ceanáin",
       "labelNoGroup": "Gan grúpa",
@@ -89,37 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "Tras-scríobhaí nua",
-      "emptyDescription": "Sainigh iompar agus cuma an tras-scríobhaí.",
       "labelDefinePrompt": "Sainigh leid",
-      "descriptionDefinePrompt": "Cabhraíonn leid ghairid leis an tras-scríobhaí ainmneacha, téarmaí teicniúla agus ainmneacha táirgí a thuiscint agus a scríobh i gceart mar a bheifeá ag súil leis.",
-      "helpTitle": "Cabhair",
-      "helpPromptDescription": "Le leid, bíonn níos lú ceartúchán de dhíth ar an tras-scríbhinn ina dhiaidh sin agus faigheann tú toradh níos comhsheasmhaí le taifeadtaí níos faide nó a bhaineann le hábhar ar leith."
+      "descriptionDefinePrompt": "Cabhraíonn leid leis an tras-scríobhaí ainmneacha agus téarmaí teicniúla a litriú i gceart."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Leid",
-      "descriptionWhisperPrompt": "Tugtar an leid don tsamhail tras-scríofa (Whisper) chun cabhrú léi téarmaí speisialaithe a thuiscint."
+      "descriptionExternalPrompt": "Faigheann an soláthraí seachtrach an leid seo in éineacht leis an bhfuaim mar leideanna aitheantais nó mar stór focal.",
+      "descriptionWhisperPrompt": "Cuir ainmneacha agus téarmaí teicniúla isteach leis an litriú is fearr leat."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Cuma",
-      "description": "Roghnaigh dath agus deilbhín a léiríonn an tras-scríobhaí is fearr.",
       "labelIcon": "Deilbhín",
       "labelColor": "Dath"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Cur síos",
-      "description": "Roghnaigh ainm oiriúnach don tras-scríobhaí. Is féidir cur síos gairid a shábháil freisin.",
       "labelName": "Ainm",
-      "labelDescription": "Cur síos"
+      "labelDescription": "Cur síos (roghnach)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Samhail",
-      "description": "An tsamhail tras-scríofa a úsáideann an tras-scríobhaí.",
       "labelName": "Samhail",
       "labelSelectModel": "Roghnaigh samhail"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Spás oibre",
-      "description": "Roghnaigh an spás oibre ina gcruthófar an tras-scríobhaí.",
       "labelName": "Spás oibre",
       "labelSelectWorkspace": "Roghnaigh spás oibre."
     },
@@ -145,7 +138,7 @@
       "labelDiscard": "Caith an taifeadadh i leataobh",
       "labelPreview": "Réamhamharc ar an taifeadadh",
       "descriptionSaved": "Taifeadadh sábháilte. Tosóidh an tras-scríobh go huathoibríoch.",
-      "errorUnsupported": "Teastaíonn brabhsálaí tacaithe agus nasc slán (HTTPS nó localhost) chun fuaim a thaifeadadh.",
+      "errorUnsupported": "Teastaíonn brabhsálaí tacaithe agus nasc slán (HTTPS) chun fuaim a thaifeadadh.",
       "errorPermission": "Diúltaíodh do rochtain ar an micreafón. Ceadaigh rochtain ar an micreafón i do bhrabhsálaí agus bain triail eile as.",
       "errorRecording": "Níorbh fhéidir leis an micreafón fuaim a thaifeadadh. Seiceáil do ghléas agus bain triail eile as.",
       "errorEmpty": "Níl aon fhuaim sa taifeadadh. Taifead arís.",
@@ -162,7 +155,7 @@
       "labelFast": "Tapa",
       "labelBalanced": "Cothrom",
       "labelThorough": "Críochnúil",
-      "descriptionFast": "Iarracht amháin ar gach cuid fuaime, gan atriail uathoibríoch.",
+      "descriptionFast": "Iarracht amháin in aghaidh gach míre fuaime.",
       "descriptionBalanced": "Suas le 3 iarracht ar gach cuid fuaime.",
       "descriptionThorough": "Suas le 6 iarracht ar gach cuid fuaime.",
       "errorLevel": "Roghnaigh ceann de na trí leibhéal."
@@ -171,10 +164,9 @@
   "page": {
     "labelTitle": "Tras-scríobh",
     "emptyTitle": "Níl aon tras-scríobhaí ann",
-    "emptyDescription": "Níor cruthaíodh aon tras-scríobhaí fós.",
     "labelNewTranscriber": "Tras-scríobhaí nua",
     "helpTitle": "Cabhair",
-    "helpSearchDescription": "Is féidir leat tras-scríobhaithe a chuardach. Áirítear sa chuardach, i measc rudaí eile, ainm agus cur síos an tras-scríobhaí, chomh maith lena shamhail.",
-    "helpSortDescription": "Is féidir tras-scríobhaithe a shórtáil de réir ainm agus a roinnt i ngrúpaí éagsúla. Is féidir iad a thaispeáint mar chártaí nó mar thábla."
+    "helpSearchDescription": "Cuardaigh de réir ainm, cur síos nó aitheantas samhla.",
+    "helpSortDescription": "Úsáid Roghanna chun iontrálacha a shórtáil de réir ainm, iad a ghrúpáil agus aistriú idir cártaí agus tábla."
   }
 }

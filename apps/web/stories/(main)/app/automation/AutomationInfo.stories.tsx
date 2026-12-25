@@ -1,7 +1,13 @@
 import { expect, userEvent, within } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { AutomationInfo } from "../../../../app/(main)/app/automation/_components/AutomationInfo";
-import { savedAutomation, agents, repositories } from "./fixtures";
+import {
+  savedAutomation,
+  agents,
+  repositories,
+  databaseAutomation,
+} from "./fixtures";
+import { databaseCatalog } from "../../../../.storybook/agent-database-fixtures";
 const meta = {
   title: "Web/(main)/app/automation/AutomationInfo",
   component: AutomationInfo,
@@ -16,6 +22,17 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
+
+export const Database: Story = {
+  args: { automation: databaseAutomation, databases: databaseCatalog },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Auslöser" }));
+    await expect(
+      canvas.getByText("Zeile erstellt, Zeile geändert"),
+    ).toBeVisible();
+  },
+};
 
 export const Storage: Story = {
   args: {

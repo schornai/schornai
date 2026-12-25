@@ -190,6 +190,12 @@ OAuth secrets are seeded. Configure optional shared provider connections under
 **Einstellungen → Verbindungen**. The schorn.ai Cloud entry is a **Coming 2027**
 placeholder, not an available model service.
 
+The local test agent can use the calculator and chat tools. It runs user and
+editor actions automatically, asks for approval for workspace administration,
+and has global administration tools disabled. The weekly automation is paused
+until you enable it under `/app/automation`. You can download a personal XRAG
+package without model archives under `/app/xrag/export`.
+
 The additional Trello test agent points at `https://mcp.trello.com/v1`. Each user
 connects their own account when a tool call requests authorization. OAuth resumes
 the waiting call; connections are managed at `/me/connections`. The callback

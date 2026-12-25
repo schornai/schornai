@@ -1,6 +1,4 @@
-import type { organizationRoleSchema, roleNameSchema } from "./_schemas.ts";
 import type { Database } from "../_shared/_supabase.ts";
-import type { z } from "zod/v4";
 
 export type UserProfileDatabaseRow =
   Database["public"]["Tables"]["user_profiles"]["Row"];
@@ -38,7 +36,3 @@ export type AccessTokenWebhookBody = {
     };
   };
 };
-
-export type RoleName = z.infer<typeof roleNameSchema>;
-
-export type OrganizationRoleClaim = z.infer<typeof organizationRoleSchema>;

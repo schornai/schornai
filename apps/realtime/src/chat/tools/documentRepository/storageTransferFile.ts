@@ -1,12 +1,16 @@
+import { type ToolApprovalStatus, tool } from "ai";
+import {
+  documentLink,
+  documentLinkHint,
+} from "@schornio/aibox-realtime/tools/documentLink";
 import type { Agent } from "@schornio/aibox-database/agent/_types";
 import type { DocumentRepository } from "@schornio/aibox-database/documentRepositories/_types";
+import type { ServerRealtimeWebsocketProvider } from "@schornio/aibox-realtime/server/ServerRealtimeWebsocketProvider";
 import type { SupabaseClient } from "@schornio/aibox-database/_shared/_types";
 import type { ToolStorageTransferFile } from "@schornio/aibox-database/chat/_types";
-import type { ServerRealtimeWebsocketProvider } from "@schornio/aibox-realtime/server/ServerRealtimeWebsocketProvider";
 import { agentToStoragePath } from "@schornio/aibox-database/storage/_utils/agentToStoragePath";
-import { validateStoragePath } from "@schornio/aibox-database/storage/validatePath";
 import { transferStorageFile } from "@schornio/aibox-realtime/documents/storage/transferStorageFile";
-import { tool, type ToolApprovalStatus } from "ai";
+import { validateStoragePath } from "@schornio/aibox-database/storage/validatePath";
 import { z } from "zod/mini";
 type Context = {
   activityId: string;
@@ -51,6 +55,7 @@ export function storageTransferFileTool(
   context: Context,
   options: {
     supabase: SupabaseClient;
+    createServiceClient: () => SupabaseClient;
     authenticatedUser?: Parameters<
       typeof transferStorageFile
     >[1]["authenticatedUser"];
@@ -59,7 +64,7 @@ export function storageTransferFileTool(
   },
 ) {
   return tool({
-    description: `${move ? "Move" : "Copy"} one file including extracted text and corrected transcripts between mounted repositories or this_conversation. Both paths include the filename; missing target folders are created automatically, including nested folders. Never overwrites existing files. Transferring entire directories and changing file extensions are unsupported. Copy requires source read and target write access; move also requires source write access. Target indexing is queued using preserved content. An ok result with processing=error means the file transfer succeeded: report the indexing issue, do not repeat the transfer.`,
+    description: `${move ? "Move" : "Copy"} one file including extracted text and corrected transcripts between mounted repositories or this_conversation. Both paths include the filename; missing target folders are created automatically, including nested folders. Never overwrites existing files. Transferring entire directories and changing file extensions are unsupported. Copy requires source read and target write access; move also requires source write access. Target indexing is queued using preserved content. An ok result with processing=error means the file transfer succeeded: report the indexing issue, do not repeat the transfer. ${documentLinkHint}`,
     inputSchema: z.object({
       fromPath: z
         .string()
@@ -93,9 +98,14 @@ export function storageTransferFileTool(
             to: { storage: target.storage, folder: parts.join("/"), name },
             move,
           },
-          { ...options, abortSignal },
+          { ...options, agentId: context.agentId, abortSignal },
         );
-        return { ok: true, ...result, storagePath: result.file.path };
+        return {
+          ok: true,
+          ...result,
+          storagePath: result.file.path,
+          ...documentLink(target.storage, result.file.path),
+        };
       } catch (error) {
         const code = error instanceof Error ? error.message : "";
         const messages: Record<string, string> = {

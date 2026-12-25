@@ -30,6 +30,15 @@ or invalid secondary translations produce warnings; locale-specific plural forms
 can also produce warnings. Secondary languages are updated only when explicitly
 requested, and missing entries fall back to English at runtime.
 
+## Package type checks
+
+`npm run typecheck:packages` checks all source files in `packages/database` and
+`packages/realtime`, including modules outside the application import graph and
+tests colocated with the source. Both packages inherit the Node types and
+NodeNext resolution from [the shared TypeScript configuration](../tsconfig.base.json).
+Use explicit extensions on relative imports. The CI job runs separately from
+`npm test` and the application builds.
+
 ## Unused code and dependencies
 
 `npm run knip` checks unused files, exports, types, dependencies, undeclared
@@ -43,9 +52,10 @@ points here with their invocation reason. Check callers and build scripts before
 removing a reported file; use narrowly scoped, explained exceptions for generated
 imports and intentionally public component exports.
 
-Package export maps remain public entry points. Knip does not prove that every
-exported package operation has a repository caller; use the production dependency
-inventory from `npm run test:scope` when reviewing those candidates.
+For `packages/database` and `packages/realtime`, `includeSubpathExports` makes Knip
+check the individual modules behind the wildcard export maps. Other packages
+retain their public entry points. Knip counts test imports, so use the production
+dependency inventory from `npm run test:scope` to identify modules used only by tests.
 
 ## Coverage
 
@@ -224,6 +234,7 @@ The [test workflow](../.github/workflows/test.yml) runs independent jobs for:
 
 - The complete JavaScript/Python suite with coverage gates on Node.js 26 and
   Python 3.15; coverage reports are uploaded even when a gate fails.
+- [Knip](#unused-code-and-dependencies) and [package type checks](#package-type-checks).
 - Production builds of the web app, realtime app and CLI/service, plus type
   checks for the two desktop applications. The web build uses the same non-secret
   metadata placeholders as its Dockerfile.

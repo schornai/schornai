@@ -14,6 +14,7 @@ import { collectionSchema } from "xrag/schema";
 import { getModelExportSource } from "./getModelExportSource.ts";
 import { openModelExport } from "./getModelExport.ts";
 import { exportResource } from "./exportResource.ts";
+import { createTableBudget } from "./_databaseSnapshot.ts";
 import type { XRAGOptions } from "./authentication.ts";
 import { getReferencedXRAGModelIds } from "./getReferencedXRAGModelIds.ts";
 import type { XRAGSelection } from "./packageSchema.ts";
@@ -39,6 +40,7 @@ export async function streamPackageExport<T>(
     ),
   );
   const children = new Map<string, ArchiveEntry>();
+  const reserveTableBytes = createTableBudget();
   let childBytes = 0;
   function reserve(size: number) {
     childBytes += size;
@@ -108,6 +110,7 @@ export async function streamPackageExport<T>(
         selection.id,
         path,
         options,
+        reserveTableBytes,
       );
       if (single) resourceId = result.resourceId;
       if (children.has(result.id)) {

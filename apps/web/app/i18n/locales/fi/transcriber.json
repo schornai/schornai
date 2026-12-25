@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Ominaisuudet",
       "tableColumnNameActions": "Toiminnot",
       "emptyTitle": "Ei litteroijia",
-      "emptyDescription": "Litteroijia ei ole vielä luotu.",
       "labelOtherTranscribers": "Muut litteroijat",
       "labelFavorites": "Suosikit",
       "labelNoGroup": "Ei ryhmittelyä",
@@ -89,37 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "Uusi litteroija",
-      "emptyDescription": "Määritä litteroijan toiminta ja ulkoasu.",
       "labelDefinePrompt": "Kirjoita kehote",
-      "descriptionDefinePrompt": "Lyhyt kehote auttaa litteroijaa ymmärtämään nimet, ammattitermit ja tuotenimet sekä kirjoittamaan ne oikein odottamallasi tavalla.",
-      "helpTitle": "Ohje",
-      "helpPromptDescription": "Kehotteen avulla litterointi vaatii vähemmän jälkikorjauksia, ja pitkien tai tiettyyn aiheeseen liittyvien tallenteiden tulos on johdonmukaisempi."
+      "descriptionDefinePrompt": "Kehote auttaa litteroijaa kirjoittamaan nimet ja ammattitermit oikein."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Kehote",
-      "descriptionWhisperPrompt": "Kehote välitetään litterointimallille (Whisper), jotta se ymmärtää alakohtaiset termit paremmin."
+      "descriptionExternalPrompt": "Ulkoinen palveluntarjoaja saa tämän kehotteen äänen mukana tunnistusvihjeinä tai sanastona.",
+      "descriptionWhisperPrompt": "Kirjoita nimet ja ammattitermit haluamassasi muodossa."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Ulkoasu",
-      "description": "Valitse litteroijaa parhaiten kuvaava väri ja kuvake.",
       "labelIcon": "Kuvake",
       "labelColor": "Väri"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Kuvaus",
-      "description": "Valitse litteroijalle sopiva nimi. Voit tallentaa myös lyhyen kuvauksen.",
       "labelName": "Nimi",
-      "labelDescription": "Kuvaus"
+      "labelDescription": "Kuvaus (valinnainen)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Malli",
-      "description": "Litteroijan käyttämä litterointimalli.",
       "labelName": "Malli",
       "labelSelectModel": "Valitse malli"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Työtila",
-      "description": "Valitse työtila, johon litteroija luodaan.",
       "labelName": "Työtila",
       "labelSelectWorkspace": "Valitse työtila."
     },
@@ -145,7 +138,7 @@
       "labelDiscard": "Hylkää tallenne",
       "labelPreview": "Tallenteen esikatselu",
       "descriptionSaved": "Tallenne tallennettiin. Litterointi alkaa automaattisesti.",
-      "errorUnsupported": "Äänen tallennus vaatii tuetun selaimen ja suojatun yhteyden (HTTPS tai localhost).",
+      "errorUnsupported": "Äänen tallentaminen edellyttää tuettua selainta ja suojattua yhteyttä (HTTPS).",
       "errorPermission": "Mikrofonin käyttö estettiin. Salli mikrofonin käyttö selaimessasi ja yritä uudelleen.",
       "errorRecording": "Mikrofoni ei voinut tallentaa ääntä. Tarkista laitteesi ja yritä uudelleen.",
       "errorEmpty": "Tallenne ei sisällä ääntä. Tallenna uudelleen.",
@@ -162,7 +155,7 @@
       "labelFast": "Nopea",
       "labelBalanced": "Tasapainoinen",
       "labelThorough": "Perusteellinen",
-      "descriptionFast": "Yksi yritys ääniosuutta kohden, ilman automaattisia uudelleenyrityksiä.",
+      "descriptionFast": "Yksi yritys äänijaksoa kohti.",
       "descriptionBalanced": "Enintään 3 yritystä ääniosuutta kohden.",
       "descriptionThorough": "Enintään 6 yritystä ääniosuutta kohden.",
       "errorLevel": "Valitse yksi kolmesta tasosta."
@@ -171,10 +164,9 @@
   "page": {
     "labelTitle": "Litterointi",
     "emptyTitle": "Ei litteroijia",
-    "emptyDescription": "Litteroijia ei ole vielä luotu.",
     "labelNewTranscriber": "Uusi litteroija",
     "helpTitle": "Ohje",
-    "helpSearchDescription": "Voit hakea litteroijia. Haku kattaa muun muassa litteroijan nimen, kuvauksen ja mallin.",
-    "helpSortDescription": "Litteroijat voidaan lajitella nimen mukaan ja jakaa eri ryhmiin. Ne voidaan näyttää kortteina tai taulukkona."
+    "helpSearchDescription": "Hae nimellä, kuvauksella tai mallin tunnuksella.",
+    "helpSortDescription": "Asetukset-valikossa voit lajitella nimen mukaan, ryhmitellä kohteita ja vaihtaa kortti- ja taulukkonäkymän välillä."
   }
 }

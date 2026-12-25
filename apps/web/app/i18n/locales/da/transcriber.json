@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Funktioner",
       "tableColumnNameActions": "Handlinger",
       "emptyTitle": "Ingen transskriberingsværktøjer",
-      "emptyDescription": "Der er endnu ikke oprettet transskriberingsværktøjer.",
       "labelOtherTranscribers": "Andre transskriberingsværktøjer",
       "labelFavorites": "Favoritter",
       "labelNoGroup": "Ingen gruppe",
@@ -89,37 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "Nyt transskriberingsværktøj",
-      "emptyDescription": "Definer transskriberingsværktøjets adfærd og udseende.",
       "labelDefinePrompt": "Definer en prompt",
-      "descriptionDefinePrompt": "En kort prompt hjælper transskriberingsværktøjet med at forstå og skrive navne, fagudtryk og produktnavne korrekt, som du forventer.",
-      "helpTitle": "Hjælp",
-      "helpPromptDescription": "Med en prompt kræver transskriptionen færre rettelser bagefter, og du får mere ensartede resultater ved lange eller emnespecifikke optagelser."
+      "descriptionDefinePrompt": "En prompt hjælper transskriberingsværktøjet med at stave navne og fagudtryk korrekt."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Prompt",
-      "descriptionWhisperPrompt": "Prompten sendes til transskriptionsmodellen Whisper for at hjælpe den med at forstå fagspecifikke udtryk."
+      "descriptionExternalPrompt": "Den eksterne udbyder modtager denne prompt sammen med lyden som hjælp til genkendelse eller som ordliste.",
+      "descriptionWhisperPrompt": "Angiv navne og fagudtryk med den ønskede stavemåde."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Udseende",
-      "description": "Vælg en farve og et ikon, der bedst repræsenterer transskriberingsværktøjet.",
       "labelIcon": "Ikon",
       "labelColor": "Farve"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Beskrivelse",
-      "description": "Vælg et passende navn til transskriberingsværktøjet. Du kan også gemme en kort beskrivelse.",
       "labelName": "Navn",
-      "labelDescription": "Beskrivelse"
+      "labelDescription": "Beskrivelse (valgfri)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Model",
-      "description": "Den transskriptionsmodel, som værktøjet bruger.",
       "labelName": "Model",
       "labelSelectModel": "Vælg en model"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Arbejdsområde",
-      "description": "Vælg det arbejdsområde, hvor transskriberingsværktøjet skal oprettes.",
       "labelName": "Arbejdsområde",
       "labelSelectWorkspace": "Vælg et arbejdsområde."
     },
@@ -145,7 +138,7 @@
       "labelDiscard": "Kassér optagelse",
       "labelPreview": "Forhåndsvisning af optagelse",
       "descriptionSaved": "Optagelsen er gemt. Transskriptionen starter automatisk.",
-      "errorUnsupported": "Lydoptagelse kræver en understøttet browser og en sikker forbindelse (HTTPS eller localhost).",
+      "errorUnsupported": "Lydoptagelse kræver en understøttet browser og en sikker forbindelse (HTTPS).",
       "errorPermission": "Adgang til mikrofonen blev afvist. Tillad mikrofonadgang i browseren, og prøv igen.",
       "errorRecording": "Mikrofonen kunne ikke optage lyd. Kontrollér enheden, og prøv igen.",
       "errorEmpty": "Optagelsen indeholder ingen lyd. Optag igen.",
@@ -162,7 +155,7 @@
       "labelFast": "Hurtig",
       "labelBalanced": "Balanceret",
       "labelThorough": "Grundig",
-      "descriptionFast": "Ét forsøg pr. lydafsnit uden automatiske genforsøg.",
+      "descriptionFast": "Ét forsøg pr. lydafsnit.",
       "descriptionBalanced": "Op til 3 forsøg pr. lydafsnit.",
       "descriptionThorough": "Op til 6 forsøg pr. lydafsnit.",
       "errorLevel": "Vælg et af de tre niveauer."
@@ -171,10 +164,9 @@
   "page": {
     "labelTitle": "Transskription",
     "emptyTitle": "Ingen transskriberingsværktøjer",
-    "emptyDescription": "Der er endnu ikke oprettet transskriberingsværktøjer.",
     "labelNewTranscriber": "Nyt transskriberingsværktøj",
     "helpTitle": "Hjælp",
-    "helpSearchDescription": "Du kan søge efter transskriberingsværktøjer. Søgningen omfatter blandt andet værktøjets navn, beskrivelse og model.",
-    "helpSortDescription": "Transskriberingsværktøjer kan sorteres efter navn og inddeles i forskellige grupper. De kan vises som kort eller som en tabel."
+    "helpSearchDescription": "Søg efter navn, beskrivelse eller model-id.",
+    "helpSortDescription": "Brug Indstillinger til at sortere efter navn, gruppere poster og skifte mellem kort og tabel."
   }
 }

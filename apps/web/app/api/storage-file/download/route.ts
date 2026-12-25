@@ -1,10 +1,6 @@
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
-import {
-  attachmentDisposition,
-  storageDownloadResponse,
-  storageFileResponse,
-} from "@/lib/storageDownloadResponse";
-import { getFileTextBackup } from "@schornio/aibox-package-database/storage/getFileTextBackup";
+import { attachmentDisposition } from "@/lib/storageDownloadResponse";
+import { storageOriginalResponse } from "@/lib/storageOriginalResponse";
 import { storageSchema } from "@schornio/aibox-package-database/storage/_schemas";
 import { requireStorageAccess } from "@schornio/aibox-package-database/storage/requireStorageAccess";
 import { validateStoragePath } from "@schornio/aibox-package-database/storage/validatePath";
@@ -24,6 +20,7 @@ export async function GET(request: Request) {
     await requireStorageAccess(storage, "read", { supabase });
     const session = new StorageSession({
       storage,
+      abortSignal: request.signal,
       supabaseStorage: supabase.storage,
     });
     const target = await inspect(path, session);
@@ -33,30 +30,15 @@ export async function GET(request: Request) {
     if (params.get("format") === "processed") {
       const content = await getDocumentContent(path, session);
       if (!content) return new Response(null, { status: 404 });
-      filename += content.type === "mdc" ? ".md" : ".txt";
+      filename += content.type === "markdown" ? ".md" : ".txt";
       response = new Response(
-        content.type === "mdc" ? content.current : transcriptionToText(content),
+        content.type === "markdown"
+          ? content.current
+          : transcriptionToText(content),
         { headers: { "Content-Type": "text/plain;charset=utf-8" } },
       );
     } else {
-      const backup = await getFileTextBackup(
-        session.getStoragePath(path).storagePath,
-        {
-          storage: session.supabaseStorage,
-          signal: request.signal,
-        },
-      );
-      if (backup) {
-        if (!backup.blob) return new Response(null, { status: 404 });
-        response = await storageFileResponse(new Response(backup.blob));
-      } else {
-        const { data, error } = await session.supabaseStorage.createSignedUrl(
-          session.getStoragePath(path).storagePath,
-          60,
-        );
-        if (error || !data) return new Response(null, { status: 404 });
-        response = await storageDownloadResponse(request, data.signedUrl);
-      }
+      response = await storageOriginalResponse(request, path, session);
     }
     response.headers.set("Cache-Control", "private, no-store");
     response.headers.set(

@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Ominaisuudet",
       "tableColumnNameActions": "Toiminnot",
       "emptyTitle": "Ei asiakirjavarastoja",
-      "emptyDescription": "Asiakirjavarastoja ei ole vielä luotu.",
       "labelOtherDocumentRepositories": "Muut asiakirjavarastot",
       "labelFavorites": "Suosikit",
       "labelNoGroup": "Ei ryhmittelyä",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "Uusi asiakirjavarasto",
-      "emptyDescription": "Määritä asiakirjavaraston toiminta ja ulkoasu.",
       "checklistSemanticSearchTitle": "Ota semanttinen haku käyttöön",
-      "checklistSemanticSearchDescription": "Ota semanttinen haku käyttöön. Se voi parantaa hakutulosten laatua.",
+      "checklistSemanticSearchDescription": "Löydä asiaankuuluvat asiakirjat, vaikka sanamuoto olisi eri.",
       "checklistTranscriberTitle": "Valitse litteroija",
-      "checklistTranscriberDescription": "Valitse litteroija, joka litteroi automaattisesti kaikki ladatut video- ja äänitiedostot.",
+      "checklistTranscriberDescription": "Palvelimelle ladatut ääni- ja videotiedostot litteroidaan automaattisesti.",
       "helpTitle": "Ohje",
       "helpKeywordSearch": "Tavallinen avainsanahaku. Sopii parhaiten tuotemerkkien, henkilöiden ja muiden nimien hakuun.",
-      "helpEmbeddingDescription": "Lisää upotusmalli ottaaksesi semanttisen haun käyttöön. Se löytää samankaltaisia asiakirjoja niiden merkityksen perusteella.",
+      "helpEmbeddingDescription": "Valitse upotusmalli semanttista hakua varten.",
       "helpTranscriberDescription": "Lisää asiakirjavarastoon litteroija, niin kaikki video- ja äänitiedostot litteroidaan automaattisesti lataamisen jälkeen."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "Hakuindeksi",
-      "description": "Hakuindeksistä riippuen käytetään eri menetelmiä parhaiden tulosten löytämiseksi hakukyselylle.",
       "labelKeyword": "Avainsanahaku",
       "descriptionKeyword": "Tarkkojen ilmausten ja lauseiden hakuun. (Nimet, nimitykset jne.)",
       "labelSemantic": "Semanttinen haku",
-      "descriptionSemantic": "Kun tietojen merkitys on tärkeämpi kuin tarkka sanamuoto. (Vaatii upotusmallin)",
-      "labelEmbeddingModel": "Upotusmalli",
-      "descriptionEmbeddingModel": "Upotusmalli on semanttisen haun perusta."
+      "descriptionSemantic": "Löytää asiaankuuluvan sisällön, vaikka sanamuoto olisi eri. Edellyttää upotusmallia.",
+      "labelEmbeddingModel": "Upotusmalli"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "Ei litteroijaa",
@@ -111,23 +107,35 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "Kuvaus",
-      "description": "Valitse asiakirjavarastolle sopiva nimi. Voit tallentaa myös lyhyen kuvauksen.",
       "labelName": "Nimi",
-      "labelDescription": "Kuvaus"
+      "labelDescription": "Kuvaus (valinnainen)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "Ulkoasu",
-      "description": "Valitse asiakirjavarastoa parhaiten kuvaava väri ja kuvake.",
       "labelIcon": "Kuvake",
       "labelColor": "Väri"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "HTML-esikatselu",
+      "labelAutoOpen": "Näytä aloitustiedosto kansiota avattaessa",
+      "descriptionAutoOpen": "Juurikansiossa ja jokaisessa alikansiossa näytetään ensimmäinen vastaava tiedosto kaikille, joilla on lukuoikeus. Jos vastaavaa tiedostoa ei löydy, tiedostoluettelo avautuu. Sivun JavaScript suoritetaan esikatselussa.",
+      "labelStartFiles": "Aloitustiedostot",
+      "descriptionStartFiles": "Anna yksi tiedostonimi riviä kohti tärkeysjärjestyksessä. Käytä samaa kirjainkokoa kuin varastossa.",
+      "errorStartFiles": "Anna vähintään yksi kelvollinen .html- tai .htm-tiedostonimi. Poista polut, päällekkäiset nimet ja tyhjät rivit."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "HTML-esikatselu",
+      "labelActive": "Avaa aloitustiedosto automaattisesti",
+      "labelInactive": "Avaa aloitustiedosto manuaalisesti",
+      "labelEditHtmlPreview": "Määritä HTML-esikatselu"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Työtila",
-      "description": "Valitse työtila, johon asiakirjavarasto luodaan.",
       "labelName": "Työtila",
       "labelSelectWorkspace": "Valitse työtila."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "Esikatselu",
       "tabFiles": "Tiedostot",
       "tabSearch": "Kokotekstihaku",
       "tabInfo": "Tiedot"
@@ -144,11 +152,10 @@
   "page": {
     "labelTitle": "Asiakirjavarastot",
     "emptyTitle": "Ei asiakirjavarastoja",
-    "emptyDescription": "Asiakirjavarastoja ei ole vielä luotu.",
     "labelNewDocumentRepository": "Uusi asiakirjavarasto",
     "helpTitle": "Ohje",
-    "helpSearchDescription": "Voit hakea asiakirjavarastoja. Haku kattaa muun muassa asiakirjavaraston nimen, kuvauksen ja litteroijan.",
-    "helpSortDescription": "Asiakirjavarastot voidaan lajitella nimen mukaan ja jakaa eri ryhmiin. Ne voidaan näyttää kortteina tai taulukkona.",
-    "helpTranscriberDescription": "Voit valita asiakirjavarastoille litteroijan. Varastoon ladatut ääni- ja videotiedostot litteroidaan tällöin automaattisesti."
+    "helpSearchDescription": "Hae nimellä tai kuvauksella.",
+    "helpSortDescription": "Asetukset-valikossa voit lajitella nimen mukaan, ryhmitellä kohteita ja vaihtaa kortti- ja taulukkonäkymän välillä.",
+    "helpTranscriberDescription": "Kun litteroija on valittu, palvelimelle ladatut ääni- ja videotiedostot litteroidaan automaattisesti."
   }
 }

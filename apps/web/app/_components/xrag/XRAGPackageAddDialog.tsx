@@ -5,6 +5,7 @@ import { useAction } from "next-safe-action/hooks";
 import { useT } from "next-i18next/client";
 import {
   PackagePlus,
+  Database,
   FolderOpen,
   Zap,
   AudioLines,
@@ -52,6 +53,7 @@ import { addXRAGPackageItem } from "../../(main)/app/xrag/_actions/addXRAGPackag
 const objectIcons = {
   automation: Zap,
   agent: BotMessageSquare,
+  database: Database,
   documentRepository: FolderOpen,
   transcriber: AudioLines,
   model: Brain,
@@ -204,6 +206,9 @@ export function XRAGPackageAddDialog({
                       </div>
                       <FieldDescription className="text-xs">
                         {t("descriptionRelated")}
+                        {data.related.some(
+                          (object) => object.kind === "database",
+                        ) && <> {t("descriptionRelatedDatabase")}</>}
                       </FieldDescription>
                     </FieldSet>
                   )}

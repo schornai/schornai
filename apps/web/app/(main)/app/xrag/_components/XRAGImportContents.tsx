@@ -6,6 +6,7 @@ import {
   AudioLines,
   Brain,
   BotMessageSquare,
+  Database,
   FolderOpen,
   PackageOpen,
   SquareMinus,
@@ -37,6 +38,7 @@ import { SelectableResourceCard } from "../../../../_components/SelectableResour
 const kinds = {
   automation: [Zap, "zap"],
   agent: [BotMessageSquare, "bot-message-square"],
+  database: [Database, "database"],
   documentRepository: [FolderOpen, "folder-open"],
   transcriber: [AudioLines, "audio-lines"],
   ollamaModel: [Brain, "brain"],

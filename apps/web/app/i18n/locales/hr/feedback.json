@@ -3,7 +3,7 @@
     "Actions": {
       "copyFeedbackToClipboard": "Kopiraj tekst povratnih informacija u međuspremnik",
       "feedbackText": "Tekst povratnih informacija",
-      "feedbackTextRecommendation": "Hvala, pošaljite nam ovaj tekst na ",
+      "feedbackTextRecommendation": "Pošaljite ovaj tekst na adresu ",
       "sendFeedback": "Pošalji povratne informacije e-poštom",
       "showFeedbackText": "Prikaži tekst povratnih informacija",
       "thankYou": "Hvala što ste odvojili vrijeme za povratne informacije"
@@ -15,8 +15,8 @@
       "actionDeleteAllShort": "Izbriši poruke o pogreškama",
       "actionDeselectAll": "Poništi odabir svih poruka o pogreškama",
       "actionSelectAll": "Odaberi sve poruke o pogreškama",
-      "explainer": "Poruke o pogreškama također su dio povratnih informacija. Neke probleme sustav automatski rješava, a vaše se radnje nastavljaju bez prekida. Ipak, korisno je da i mi saznamo za te pogreške kako bismo ih mogli ukloniti.",
-      "explainerSecrecy": "Provjerite da poruke o pogreškama ne sadrže povjerljive ili osobne podatke. Sustav je u načelu osmišljen tako da takvi podaci ne budu u porukama o pogreškama. Međutim, pogreške su po svojoj prirodi povezane s nepredviđenim okolnostima. Zato iz sigurnosnih razloga osobno pregledajte povratne informacije.",
+      "explainer": "Vaše povratne informacije uključuju odabrane poruke o pogreškama.",
+      "explainerSecrecy": "Prije slanja pregledajte poruke o pogreškama. Poništite odabir onih koje sadrže povjerljive ili osobne podatke.",
       "explainerSecrecyHeading": "Bez povjerljivih podataka",
       "heading": "Pogreške",
       "tableColumnPartOfFeedback": "Dio povratnih informacija",

@@ -30,6 +30,8 @@ const i18nConfig: I18nConfig = {
     "activity",
     "automation",
     "documentRepository",
+    "database",
+    "databaseTable",
     "transcriber",
     "settings",
     "workspace",

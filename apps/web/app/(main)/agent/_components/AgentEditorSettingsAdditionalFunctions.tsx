@@ -48,7 +48,6 @@ export function AgentEditorSettingsAdditionalFunctions() {
     <ContainerMain id="additionalFunctions" className="scroll-mt-32">
       <FieldSet>
         <FieldLegend>{t("labelLegend")}</FieldLegend>
-        <FieldDescription>{t("description")}</FieldDescription>
         <FieldGroup>
           <Field orientation="horizontal">
             <Switch

@@ -11,7 +11,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "Aussehen",
-      "description": "Bestimmen Sie eine Farbe und ein Icon, welches den Agent am besten representiert.",
       "labelIcon": "Icon",
       "labelColor": "Farbe"
     },
@@ -54,13 +53,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "Beschreibung",
-      "description": "Wählen Sie einen passenden Namen für den Agenten. Darüber hinaus kann auch noch eine kurze Beschreibung dazu gespeichert werden.",
       "labelName": "Name",
-      "labelDescription": "Beschreibung"
+      "labelDescription": "Beschreibung (optional)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "Arbeitsplatz",
-      "description": "Wählen Sie den Arbeitsplatz aus, in dem der Agent erstellt werden soll.",
       "labelName": "Arbeitsplatz",
       "errorNoPermissions": "Sie haben keine Berechtigungen um Agenten zu erstellen",
       "errorNoWorkspaceSelected": "Sie haben keinen Arbeitsplatz ausgewählt",
@@ -68,7 +65,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "Zusätzliche Funktionen",
-      "description": "Den Agenten um nützliche Funktionen erweitern um das Arbeiten noch einfacher zu machen.",
       "labelFileUpload": "Dateien hochladen",
       "descriptionFileUpload": "Benutzer:innen können Dateien hochladen, deren Inhalt dem Agenten als Text zur Verfügung steht.",
       "labelBatch": "Stapelverarbeitung",
@@ -160,7 +156,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Unbekannter Arbeitsplatz",
-      "labelModelUnknown": "Unbekanntes Modell"
+      "labelModelUnknown": "Unbekanntes Modell",
+      "labelDatabases": "Datenbanken"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Web-Zugriff",
@@ -261,7 +258,8 @@
       "labelToolChatExtensions": "Werkzeug: Chat Erweiterung",
       "labelToolCalculator": "Werkzeug: Taschenrechner",
       "labelSystem": "System",
-      "labelToolPlatformAccess": "Werkzeug: schorn.ai Plattform Zugang"
+      "labelToolPlatformAccess": "Werkzeug: schorn.ai Plattform Zugang",
+      "labelConnectDatabase": "Datenbank anbinden"
     },
     "AgentEditorOverview": {
       "emptyTitle": "Neuer Agent",
@@ -281,15 +279,14 @@
       "descriptionRecommendedMessages": "Helfen Sie Benutzer:innen, in dem Sie ihnen Nachrichten vorschlagen, wie der Agent am besten zu benutzen ist.",
       "labelAddMessage": "Nachricht hinzufügen ",
       "labelDocumentation": "Dokumentation",
-      "descriptionDocumentation": "Teilen Sie hier zusätzliche Informationen zu diesem Agenten ihre Benutzer:innen mit",
+      "descriptionDocumentation": "Die Dokumentation wird beim Start eines neuen Chats angezeigt.",
       "labelShowPreview": "Vorschau anzeigen",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "Dokumentation unterstützt die Benutzer:innen beim Benutzen des Agenten. Die Dokumentation wird angezeigt, wenn der:die Benutzer:in einen neuen Chat startet.",
       "descriptionMarkdownHelp": "Markdown ist eine leichtgewichtige Auszeichnungssprache, um Texte schnell und einfach zu formatieren.\n\n* **Struktur:** Überschriften (`#`), Listen (geordnet `1.` und ungeordnet `-`), Trennlinien.\n* **Textstil:** **Fett** `**Fett**`, *Kursiv* `*Kursiv*`, ~~Durchgestrichen~~ `~~Durchgestrichen~~`.\n* **Code:** Inline-Code (`code`) und Code-Blöcke mit Syntax-Highlighting.\n* **Organisation:** Zitate (`>`), Checklisten (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "Keine Rollen",
-      "descriptionNoRoles": "Es wurden keine Rollen für den Agenten definiert, ohne Rolle funktioniert der Agent nicht.",
+      "descriptionNoRoles": "Ohne Rolle funktioniert der Agent nicht.",
       "labelAddRole": "Rolle hinzufügen ",
       "infoMultipleRoles": "Agenten können mehrere Rollen einnehmen. Eine Rolle kann sich auf eine Teilaufgabe besser konzentrieren.",
       "infoTools": "Agenten können Werkzeuge nutzen um Benutzer:innen Anfragen besser zu beantworten (Nach Dokumente suchen, Dokumente erstellen, etc.)."
@@ -332,7 +329,8 @@
       "toolWebAccess": "Internet Zugriff",
       "tabPlatform": "Plattformzugriff",
       "tabCalculator": "Taschenrechner",
-      "tabChatSupport": "Chat Support"
+      "tabChatSupport": "Chat Support",
+      "tabDatabases": "Datenbanken"
     },
     "AgentInfoMCPs": {
       "labelTitle": "Externe Werkzeuge (MCP)",
@@ -423,7 +421,14 @@
       "labelList": "Ordner auflisten",
       "labelSearch": "Dokumente suchen",
       "labelRead": "Dokument lesen",
-      "labelWrite": "Dokument schreiben"
+      "labelWrite": "Dokument schreiben",
+      "labelWritePending": "Schreibvorgang läuft",
+      "labelWriteApproval": "Wartet auf Schreibfreigabe",
+      "labelWriteDenied": "Schreiben abgelehnt",
+      "labelWritten": "Dokument geschrieben",
+      "errorWrite": "Fehler beim Schreiben",
+      "labelOpenDocument": "Zum Dokument",
+      "labelClose": "Schließen"
     },
     "ChatMessagePartReasoning": {
       "labelThinking": "Nachdenken",
@@ -550,7 +555,7 @@
         "ask": "Freigabe erforderlich",
         "off": "Aus"
       },
-      "descriptionModes": "Die Regeln gelten für jede Stufe unabhängig, auch für lesende Aktionen. Ausgeschaltete Aktionen sind nicht verfügbar. Standardmäßig laufen Aktionen für Benutzer:innen und Bearbeiter:innen automatisch. Für Arbeitsplatzadministrator:innen ist eine Freigabe erforderlich. Aktionen für globale Administrator:innen sind ausgeschaltet. Das Erteilen einer Werkzeugfreigabe in einem anderen Chat benötigt immer eine Bestätigung."
+      "descriptionModes": "Die Regeln gelten für jede Stufe unabhängig, auch für lesende Aktionen. Standardmäßig laufen Aktionen für Benutzer:innen und Bearbeiter:innen automatisch. Für Arbeitsplatzadministrator:innen ist eine Freigabe erforderlich. Aktionen für globale Administrator:innen sind ausgeschaltet. Das Erteilen einer Werkzeugfreigabe in einem anderen Chat benötigt immer eine Bestätigung."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Plattformzugriff",
@@ -622,6 +627,7 @@
         "mimeType": "Dateityp",
         "folder": "Ordner",
         "url": "Adresse",
+        "appUrl": "Link zur App",
         "language": "Sprache",
         "timeZone": "Zeitzone",
         "applicationUrl": "Anwendungsadresse",
@@ -639,7 +645,47 @@
         "text": "Inhalt",
         "expectedText": "Bisheriger Inhalt",
         "createIfMissing": "Neue Datei zulassen",
-        "apiKey": "API-Schlüssel"
+        "apiKey": "API-Schlüssel",
+        "databaseId": "Datenbank-ID",
+        "tableId": "Tabellen-ID",
+        "ownRowsOnly": "Nur eigene Zeilen",
+        "editorsReadOnly": "Schreibschutz für Bearbeiter:innen",
+        "rowId": "Zeilen-ID",
+        "columnId": "Spalten-ID",
+        "cells": "Zellen",
+        "column": "Spalte",
+        "expectedColumn": "Bisherige Spaltendefinition",
+        "columns": "Spalten",
+        "tables": "Tabellen",
+        "rows": "Zeilen",
+        "value": "Wert",
+        "values": "Werte",
+        "locked": "Gesperrt",
+        "targetTableId": "Zieltabelle",
+        "timeColumnId": "Verknüpfte Uhrzeitspalte",
+        "newTimeColumnName": "Name der neuen Uhrzeitspalte",
+        "separateTime": "Uhrzeit getrennt anzeigen",
+        "useGrouping": "Tausendertrennzeichen anzeigen",
+        "fixedDecimals": "Feste Nachkommastellen",
+        "scale": "Skalierung",
+        "currency": "Währung",
+        "min": "Minimum",
+        "max": "Maximum",
+        "defaultValue": "Standardwert",
+        "options": "Optionen",
+        "multiple": "Mehrfachauswahl",
+        "halfStars": "Halbe Sterne",
+        "imagesOnly": "Nur Bilder",
+        "search": "Suche",
+        "offset": "Startwert",
+        "fromId": "Ausgangsversion",
+        "toId": "Vergleichsversion",
+        "currentCreatedAtISO": "Zeitpunkt der aktuellen Version",
+        "before": "Vorher",
+        "after": "Nachher",
+        "kind": "Inhaltsart",
+        "limit": "Höchstzahl",
+        "nextOffset": "Nächster Startwert"
       },
       "tools": {
         "platform_workspaces_list": "Arbeitsplätze auflisten",
@@ -665,6 +711,9 @@
         "platform_files_list": "Dateien auflisten",
         "platform_file_read": "Datei lesen",
         "platform_documents_search": "Dokumente durchsuchen",
+        "platform_file_history": "Dateiversionen und Papierkorb anzeigen",
+        "platform_file_compare": "Dateiversionen vergleichen",
+        "platform_file_restore": "Datei wiederherstellen",
         "platform_file_write": "Datei schreiben",
         "platform_activity_file_write": "Datei schreiben (Chat-/Transkriptdateien)",
         "platform_file_transfer": "Datei kopieren oder verschieben",
@@ -773,7 +822,29 @@
         "platform_xrag_export_delete": "XRAG-Export löschen",
         "platform_xrag_export_cancel": "XRAG-Export abbrechen",
         "platform_xrag_export_download": "XRAG-Export herunterladen",
-        "platform_chat_voice_send": "Sprachnachricht senden"
+        "platform_chat_voice_send": "Sprachnachricht senden",
+        "platform_databases_list": "Datenbanken auflisten",
+        "platform_database_read": "Datenbankstruktur lesen",
+        "platform_database_rows": "Datenbankzeilen lesen",
+        "platform_database_changes": "Tabellenverlauf lesen",
+        "platform_database_row_undo": "Zeilenänderung rückgängig machen",
+        "platform_database_column_undo": "Spaltenänderung rückgängig machen",
+        "platform_database_save": "Datenbank speichern",
+        "platform_database_delete": "Datenbank löschen",
+        "platform_database_table_add": "Tabelle anlegen",
+        "platform_database_table_row_access": "Zugriff auf Tabellenzeilen ändern",
+        "platform_database_column_save": "Spalte speichern",
+        "platform_database_column_delete": "Spalte löschen",
+        "platform_database_row_add": "Zeile anlegen",
+        "platform_database_row_update": "Zeile ändern",
+        "platform_database_row_delete": "Zeile löschen",
+        "platform_database_attachment_upload": "Anhang hochladen",
+        "platform_database_attachment_download": "Anhang herunterladen",
+        "database-list": "Verbundene Datenbanken auflisten",
+        "database-read": "Tabellenzeilen lesen",
+        "database-add-row": "Zeile anlegen",
+        "database-update-row": "Zeile ändern",
+        "database-delete-row": "Zeile löschen"
       },
       "labelClose": "Schließen",
       "labelOpenFile": "Zum Dokument",
@@ -870,12 +941,35 @@
       "errorTranscriberCheck": "Der Transkriptor konnte nicht geprüft werden. Lade den Chat erneut.",
       "errorPlayback": "Die Aufnahme konnte nicht abgespielt werden.",
       "errorSend": "Der Versand konnte nicht gestartet werden. Prüfe die Verbindung und versuche es erneut, sobald der Chat frei ist."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Datenbanken",
+      "labelDatabase": "Datenbank",
+      "labelTable": "Tabelle",
+      "labelChoose": "Datenbank auswählen",
+      "labelUnavailable": "Nicht verfügbar",
+      "labelAll": "Alle aktuellen und künftigen Tabellen",
+      "labelPermission": "Berechtigung",
+      "labelAdd": "Weitere Verbindung",
+      "labelRemove": "Verbindung entfernen",
+      "labelEdit": "Datenbankzugriff bearbeiten",
+      "labelToggleDetails": "Datenbankzugriffe ein- oder ausblenden",
+      "labelCancel": "Abbrechen",
+      "description": "Wähle für unterschiedliche Berechtigungen jede Tabelle einzeln aus. Für den Agenten gelten auch die Rechte der Person im Chat.",
+      "descriptionEmpty": "Du hast noch keinen Zugriff auf eine Datenbank. Entferne diese Verbindung, um ohne Datenbank zu speichern.",
+      "descriptionPlatform": "Solange eine Verbindung besteht, ersetzen diese Berechtigungen die Datenbankwerkzeuge des Plattformzugriffs für diese Rolle.",
+      "descriptionRemove": "Der Agent verliert den Zugriff über diese Verbindung. Die Daten bleiben erhalten.",
+      "descriptionRemoveLast": "Nach dem Entfernen der letzten Verbindung gelten wieder die Berechtigungen des Plattformzugriffs. Der Agent kann dadurch auf weitere Datenbanken zugreifen.",
+      "permission": {
+        "read-only": "Nur lesen",
+        "confirm-write": "Vor Änderungen nachfragen",
+        "write": "Lesen und schreiben"
+      }
     }
   },
   "page": {
     "labelTitle": "Agenten",
     "emptyTitle": "Keine Agenten",
-    "emptyDescription": "Es wurden noch keine Agenten angelegt.",
     "labelNewAgent": "Neuer Agent",
     "helpSearchTitle": "Suche",
     "helpSearchDescription": "Sie können nach Agenten suchen. In die Suche einbezogen werden, unter anderem, Name und Beschreibung des Agenten, so wie das Modell des Agenten.",
