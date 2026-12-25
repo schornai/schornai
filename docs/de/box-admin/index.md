@@ -8,13 +8,14 @@ meta:
   role_scope: "Jeweilige Maschine"
   prerequisites: "Node.js ab Version 24; installierte Dienstdateien; für Container Docker Compose ab 2.24.4."
   status: "verfügbar"
-  last_verified: "2026-11-08"
+  last_verified: "2026-12-20"
   source_files:
     [
       "apps/admin-mac/src/main.ts",
       "apps/realtime/src/scheduler/startScheduler.ts",
       "apps/realtime/src/scheduler/worker.ts",
       "apps/realtime/src/scheduler/expireChat.ts",
+      "packages/realtime/src/platform/monitoringTools.ts",
       "apps/admin-mac/src/renderer/App.tsx",
       "apps/admin-mac/src/renderer/components/ServiceView.tsx",
       "packages/ui/src/lib/release.ts",
@@ -28,6 +29,8 @@ meta:
       "apps/realtime/src/transcription/worker.ts",
       "packages/service/src/dev.ts",
       "packages/service/src/services.ts",
+      "packages/service/src/realtimeWatchdog.ts",
+      "packages/service/src/docker.ts",
       "packages/service/src/serviceCommands.ts",
       "packages/service/src/installer.ts",
       "packages/xrag/update/bundleUpdate.mts",
@@ -271,6 +274,28 @@ noch nicht erreichbar ist. Eine bereits laufende Docker-VM wird beim Stoppen des
 Services nicht beendet. Verwende auf Linux eine vorhandene Docker-Engine.
 Auch das Setup kann Colima zum Laden der ausgewählten Container-Images kurzzeitig
 starten. Eine bereits laufende VM bleibt dabei bestehen.
+
+## Automatische Wiederherstellung von Realtime
+
+Auf der installierten Box startet Docker die drei Core-Container für Web-App,
+Realtime und Proxy nach einem Prozessende oder einem Docker-Neustart wieder.
+Bewusst gestoppte Container bleiben gestoppt. Für geplante Wartung verwende
+`npx schornai service stop`.
+
+Wenn der Realtime-Prozess läuft, aber keine Verbindungen mehr annimmt, greift
+der Watchdog im laufenden Service. Docker prüft im Realtime-Container alle
+15 Sekunden, ob sich ein WebSocket auf `/v2/realtime` öffnen lässt. Nach der
+Startphase und drei Fehlversuchen in Folge meldet Docker `unhealthy`. Der
+Service prüft den Zustand erneut und startet nur diesen Container neu.
+Er versucht das höchstens einmal in fünf Minuten. Dabei werden bestehende
+Live-Verbindungen und die Worker in diesem Container kurz unterbrochen.
+
+Suche in `npx schornai service logs --follow` nach `realtime:watchdog`.
+Dort stehen der beobachtete Fehler, der Neustartversuch und die Rückkehr zum
+Zustand `healthy`. Der Watchdog funktioniert auch ohne `sharing.url`.
+Die Prüfung erfasst weder den HTTPS-Proxy noch die Anmeldung oder die
+Datenbank. Bleiben Verbindungen trotz `healthy` aus, prüfe diese getrennt.
+In der Entwicklungsumgebung läuft dieser Watchdog nicht.
 
 ## Mac-App und Logs
 
@@ -519,7 +544,14 @@ und fehlgeschlagene Einträge bleiben gespeichert. Die
 beschreibt die Wiederaufnahme nach Behebung der Ursache. [Automatisches Löschen von Chats](../agent/chat/index.md#chat-automatisch-löschen)
 ist pro Chat einstellbar. Zeitgesteuerte Chat-Nachrichten sind noch nicht eingerichtet.
 
-### Plattform-MCP
+## Plattform-MCP
+
+Mit `platform_services_status` können globale Administrator:innen die zuletzt
+gemeldeten Dienstzustände lesen. Dafür brauchen sie die MCP-Zugriffsstufe
+**Globale Administration** und einen erreichbaren Realtime-Dienst.
+Bei unterbrochener Freigabe können die Angaben veraltet sein.
+Neustarts steuert der lokale Service automatisch.
+MCP hat keinen Zugriff auf die Docker-Steuerung der Box.
 
 Für die allgemeine Scheduler-Verwaltung gibt es keine Plattform-MCP-Tools und keine Benutzeroberfläche.
 Er ist interne Infrastruktur mit Service-Role-Zugriff. Neue benutzerbedienbare

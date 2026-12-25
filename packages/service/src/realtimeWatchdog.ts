@@ -1,0 +1,124 @@
+import { execFile } from "node:child_process";
+import { setTimeout as delay } from "node:timers/promises";
+import { promisify } from "node:util";
+import { composeContainers } from "./docker.ts";
+import type { Log } from "./log.ts";
+import type { Command } from "./process.ts";
+
+const pollMs = 15_000;
+const restartIntervalMs = 5 * 60_000;
+const sender = "realtime:watchdog";
+
+// Compose --wait fails if Realtime is already unhealthy on first startup.
+// Only defer that case to the watchdog when the whole stack did launch.
+export async function canRecoverRealtime(
+  spec: Command,
+  services: string[],
+  signal: AbortSignal,
+) {
+  const rows = await composeContainers(spec, signal).catch(() => []);
+  return (
+    !signal.aborted &&
+    services.every((service) =>
+      rows.some(
+        (row) =>
+          row.Service === service &&
+          row.State === "running" &&
+          (service === "realtimeyjs"
+            ? row.Health === "unhealthy"
+            : !row.Health || row.Health === "healthy"),
+      ),
+    )
+  );
+}
+
+async function checkRealtime(
+  spec: Command,
+  docker: string,
+  signal: AbortSignal,
+  nextRestart: number,
+) {
+  const rows = await composeContainers(spec, signal);
+  const container = rows.find((row) => row.Service === "realtimeyjs");
+  if (signal.aborted || container?.State !== "running") return;
+  if (container.Health === "healthy") return "healthy" as const;
+  if (container.Health !== "unhealthy" || Date.now() < nextRestart) return;
+
+  // Recheck the same ID before acting. A replacement must earn its own
+  // unhealthy state. Never log arbitrary inspect output or CLI errors.
+  const id = container.ID;
+  if (!/^[a-f0-9]{12,64}$/.test(id)) return;
+  const { stdout } = await promisify(execFile)(
+    docker,
+    ["inspect", "--format", "{{json .State}}", id],
+    { env: spec.env, signal, timeout: 3000 },
+  );
+  const { Status, Health } = JSON.parse(stdout);
+  if (Status !== "running" || Health?.Status !== "unhealthy") return;
+  const lastProbe: unknown = Health.Log?.at(-1)?.Output?.trim();
+  const reason =
+    lastProbe === "WebSocket timeout" ||
+    lastProbe === "WebSocket upgrade failed"
+      ? lastProbe
+      : "WebSocket health check failed";
+  return { id, reason };
+}
+
+// Docker handles exits. Only intervene in a running container whose local
+// WebSocket probe has exhausted Docker's consecutive failure threshold.
+export async function watchRealtime(
+  spec: Command,
+  docker: string,
+  log: Log,
+  signal: AbortSignal,
+) {
+  let nextRestart = 0;
+  let recovering = false;
+  let unavailable = false;
+  while (!signal.aborted) {
+    await delay(pollMs, undefined, { signal }).catch(() => {});
+    if (signal.aborted) return;
+    let result;
+    try {
+      result = await checkRealtime(spec, docker, signal, nextRestart);
+      unavailable = false;
+    } catch {
+      if (!signal.aborted && !unavailable)
+        log(
+          sender,
+          "Cannot read Realtime container health. Skipping restart",
+          "stderr",
+        );
+      unavailable = true;
+      continue;
+    }
+    if (signal.aborted || !result) continue;
+    if (result === "healthy") {
+      if (recovering) log(sender, "Realtime WebSocket is healthy again");
+      recovering = false;
+      continue;
+    }
+    const { id, reason } = result;
+    nextRestart = Date.now() + restartIntervalMs;
+    recovering = true;
+    log(
+      sender,
+      `${reason}. Restarting Realtime (${id.slice(0, 12)})`,
+      "stderr",
+    );
+    // Once submitted, drain this bounded restart before Compose stop. Killing
+    // the CLI would leave an in-flight restart racing shutdown or an update.
+    try {
+      await promisify(execFile)(docker, ["restart", "--timeout", "15", id], {
+        env: spec.env,
+        timeout: 30_000,
+      });
+    } catch {
+      log(
+        sender,
+        "Realtime restart failed. Waiting five minutes before retrying",
+        "stderr",
+      );
+    }
+  }
+}
