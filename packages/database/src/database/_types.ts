@@ -29,6 +29,12 @@ export type DatabaseSummary = z.infer<typeof saveDatabaseSchema> & {
 };
 export type DatabaseColumn = z.infer<typeof databaseColumnSchema>;
 export type CellValue = z.infer<typeof cellValueSchema>;
+/** Server-side snapshot used for a reviewed write, never part of tool input. */
+export type RowReview = {
+  columns: DatabaseColumn[];
+  values: Record<string, CellValue>;
+};
+export type RowWriteOptions = DatabaseOptions & { review?: RowReview };
 export type DatabaseAttachment = z.infer<typeof attachmentSchema>;
 export type DatabaseChange = {
   id: string;

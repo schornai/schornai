@@ -79,8 +79,11 @@ export function importBackend() {
     },
     storage,
     from: vi.fn((table: string) => {
-      if (table === "user_roles") return query({ data: roles() });
-      if (table === "organizations") return query({ data: [] });
+      if (table === "user_roles") {
+        const data = roles().map((role, i) => ({ id: String(i), ...role }));
+        return query({ data, count: data.length });
+      }
+      if (table === "organizations") return query({ data: [], count: 0 });
       if (
         !["xrag_import_transactions", "xrag_prepared_uploads"].includes(table)
       )

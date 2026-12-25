@@ -84,9 +84,18 @@ export function useVersionDiffEditor(
           removed: before ? removed : 0,
         });
       });
+      const original = editor.createModel(before, language);
+      // Inline diffs can paint deleted lines before the hidden original
+      // editor tokenizes them. Prime the first screen of small sources
+      // before mounting the diff. Larger files keep background tokenization.
+      if (before.length <= 16_384)
+        editor.colorizeModelLine(
+          original,
+          Math.min(80, original.getLineCount()),
+        );
       diff.setModel({
         modified: editor.createModel(after, language),
-        original: editor.createModel(before, language),
+        original,
       });
     },
   );

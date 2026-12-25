@@ -4,6 +4,7 @@ import {
   type RefObject,
   useEffectEvent,
   useLayoutEffect,
+  useRef,
   useState,
 } from "react";
 import {
@@ -81,10 +82,7 @@ export function useHtmlSdk(
     const timeout = setTimeout(() => setRevoked(true), 10_000);
     return () => clearTimeout(timeout);
   }, [waiting, revoked]);
-  const invalidate = useEffectEvent((tableId?: string) => {
-    if (tableId ? delivered[tableId] : Object.keys(delivered).length)
-      setRevoked(true);
-  });
+  const denyTable = useRef<((tableId: string) => void) | null>(null);
   const stillChanged = useEffectEvent((observed?: ObservedTable) => {
     if (!observed) return true;
     const { tableId, revision } = observed;
@@ -154,7 +152,10 @@ export function useHtmlSdk(
   useLayoutEffect(() => {
     if (!url || revoked) return;
     let ended = navigated;
-    const ports = new Map<MessagePort, (error: string) => void>();
+    const ports = new Map<
+      MessagePort,
+      { alias?: string; fail: (error: string) => void }
+    >();
     const listeners = new Map<
       MessagePort,
       {
@@ -165,8 +166,27 @@ export function useHtmlSdk(
     >();
     function dispose(error = "SESSION_EXPIRED") {
       ended = true;
-      ports.forEach((end) => end(error));
+      ports.forEach(({ fail }) => fail(error));
     }
+    // Track disclosure synchronously. A denial can arrive after postMessage
+    // but before React commits the new snapshot.
+    const disclosed = new Set<string>();
+    function invalidate(tableId?: string) {
+      if (tableId ? disclosed.has(tableId) : disclosed.size) setRevoked(true);
+    }
+    denyTable.current = (tableId) => {
+      if (disclosed.has(tableId)) {
+        setRevoked(true);
+        return dispose();
+      }
+      // Before the first read, drop only this table's listeners and any
+      // in-flight replies that could repopulate the frame after denial.
+      const aliases = new Set<string>();
+      for (const { alias, observed } of listeners.values())
+        if (observed?.tableId === tableId) aliases.add(alias);
+      for (const { alias, fail } of ports.values())
+        if (alias && aliases.has(alias)) fail("DENIED");
+    };
     function log(entry: SdkLogEntry) {
       setEntries((current) => [entry, ...current.slice(0, 99)]);
     }
@@ -196,7 +216,7 @@ export function useHtmlSdk(
               for (const [port, listener] of active) {
                 if (!listeners.has(port)) continue;
                 if (reply.denied.includes(listener.alias))
-                  ports.get(port)?.("DENIED");
+                  ports.get(port)?.fail("DENIED");
                 else listener.changed(started);
               }
               return reply.expires;
@@ -303,7 +323,7 @@ export function useHtmlSdk(
       if (typeof payload !== "string" || payload.length > 524288)
         return fail("INVALID_REQUEST");
       if (ports.size >= 32) return fail("BUSY");
-      ports.set(port, fail);
+      ports.set(port, { alias: summary.resource, fail });
       port.onmessage = () => {
         record(subscribed ? "unsubscribed" : "denied");
         close();
@@ -433,7 +453,10 @@ export function useHtmlSdk(
             port.postMessage({ subscribed: true });
           } else {
             const { observed } = reply;
-            if (observed && !acceptSnapshot(observed)) return fail("DENIED");
+            if (observed) {
+              if (!acceptSnapshot(observed)) return fail("DENIED");
+              disclosed.add(observed.tableId);
+            }
             record("success");
             port.postMessage({ value: reply.value });
             close();
@@ -445,6 +468,7 @@ export function useHtmlSdk(
     }
     window.addEventListener("message", receive);
     return () => {
+      denyTable.current = null;
       window.removeEventListener("message", receive);
       session?.stop();
       dispose();
@@ -454,6 +478,7 @@ export function useHtmlSdk(
     disable: () => setNavigated(true),
     entries,
     isPending,
+    onDenied: (tableId: string) => denyTable.current?.(tableId),
     onRevision,
     pending,
     revoked,

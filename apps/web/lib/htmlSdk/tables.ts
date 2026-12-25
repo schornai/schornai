@@ -7,6 +7,7 @@ import {
   readDatabaseRows,
   readDatabaseRowsSchema,
 } from "@schornio/aibox-realtime/tools/readDatabaseRows";
+import type { RowReview } from "@schornio/aibox-package-database/database/_types";
 import type { SdkResource } from "./manifest";
 import { addRow } from "@schornio/aibox-package-database/database/addRow";
 import { deleteRow } from "@schornio/aibox-package-database/database/deleteRow";
@@ -33,6 +34,7 @@ export const tableRequestSchema = z.discriminatedUnion("op", [
 export async function executeTable(
   request: z.infer<typeof tableRequestSchema>,
   { databaseId, tableId }: TableResource,
+  review?: RowReview,
 ) {
   const target = { databaseId, tableId };
   if (request.op === "table.list" || request.op === "table.get") {
@@ -67,7 +69,10 @@ export async function executeTable(
     };
   }
 
-  const context = await getDatabaseContext({ databaseId }, "editor");
+  const context = {
+    ...(await getDatabaseContext({ databaseId }, "editor")),
+    review,
+  };
   let result: { id: string };
   switch (request.op) {
     case "table.create":

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { AccessTokenWebhookBody } from "./_types.ts";
 import type { SupabaseClient } from "../_shared/_types.ts";
 import { buildAccessToken } from "./buildAccessToken.ts";
-import { database } from "../../../../tests/helpers/supabase.ts";
+import { database, query } from "../../../../tests/helpers/supabase.ts";
 
 const payload = {
   user_id: "u1",
@@ -33,16 +33,14 @@ function client(
   provider = "sso:provider-id",
 ) {
   const { supabase, builders } = database({
-    organizations: { data: organizations },
-    user_roles: { data: roles },
+    organizations: { data: organizations, count: organizations?.length },
+    user_roles: { data: roles, count: roles?.length },
   });
   builders.organizations!.eq.mockImplementation(
-    (field: string, value: unknown) => ({
-      then: (resolve: (result: unknown) => unknown) =>
-        Promise.resolve({
-          data: organizations?.filter((org) => org[field] === value),
-        }).then(resolve),
-    }),
+    (field: string, value: unknown) => {
+      const data = organizations?.filter((org) => org[field] === value);
+      return query({ data, count: data?.length });
+    },
   );
   const getUserById = vi.fn(async () => ({
     data: {
@@ -220,8 +218,12 @@ describe("access-token role aggregation", () => {
     ]);
     expect(db.getUserById).toHaveBeenCalledWith("u1");
   });
-  it("handles legacy descriptions, missing groups and absent query data", async () => {
-    expect(await buildAccessToken(payload, client({}, null, null))).toEqual([]);
+  it("rejects absent query data even without an explicit error", async () => {
+    await expect(
+      buildAccessToken(payload, client({}, null, null)),
+    ).rejects.toThrow("Unable to verify workspace permissions");
+  });
+  it("handles legacy descriptions and missing groups", async () => {
     expect(
       await buildAccessToken(
         payload,

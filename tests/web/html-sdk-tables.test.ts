@@ -419,6 +419,41 @@ it("routes writes through the editor's row operations and respects locks", async
   expect(revalidatePath).toHaveBeenCalledWith(`/app/databases/${databaseId}`);
 });
 
+it.each(["table.create", "table.update", "table.delete"])(
+  "binds %s to the reviewed columns and values until commit",
+  async (op) => {
+    setup("editor");
+    const review = {
+      columns: [{ ...column, type: "text" as const }],
+      values: op === "table.create" ? {} : values,
+    };
+    const request = tableRequestSchema.parse({
+      op,
+      resource: "films",
+      ...(op !== "table.create" && { rowId }),
+      ...(op !== "table.delete" && { values: { [column.id]: "New" } }),
+    });
+    io.rpc.mockResolvedValueOnce({ error: { message: "DATABASE_CHANGED" } });
+    await expect(executeTable(request, target, review)).rejects.toThrow(
+      "DATABASE_CHANGED",
+    );
+    expect(io.rpc).toHaveBeenCalledExactlyOnceWith(
+      "change_reviewed_database_row",
+      expect.objectContaining({
+        p_database_id: databaseId,
+        p_table_id: tableId,
+        p_user_id: user.id,
+        p_workspace_admin: false,
+        p_columns: review.columns,
+        p_expected_values: review.values,
+        p_operation: op === "table.create" ? "add" : op.slice(6),
+      }),
+    );
+    expect(io.notify).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
+  },
+);
+
 it("refuses target overrides, lock tokens and unbounded or malformed requests", () => {
   for (const invalid of [
     { op: "table.list", databaseId },
@@ -431,6 +466,7 @@ it("refuses target overrides, lock tokens and unbounded or malformed requests", 
     { op: "table.update", rowId, values, ownRowsOnly: false },
     { op: "table.update", rowId, values, editorsReadOnly: false },
     { op: "table.update", rowId, values, lockToken: crypto.randomUUID() },
+    { op: "table.update", rowId, values, review: { columns: [], values } },
     { op: "table.delete", rowId, tableId },
     { op: "table.get", rowId: "x" },
   ])

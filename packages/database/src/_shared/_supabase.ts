@@ -2576,6 +2576,20 @@ export type Database = {
         };
         Returns: Json;
       };
+      change_reviewed_database_row: {
+        Args: {
+          p_columns: Json;
+          p_database_id: string;
+          p_expected_values: Json;
+          p_operation: string;
+          p_row_id: string;
+          p_table_id: string;
+          p_user_id: string;
+          p_values?: Json;
+          p_workspace_admin: boolean;
+        };
+        Returns: Json;
+      };
       claim_artifact_publication: {
         Args: { p_owner_token: string };
         Returns: {

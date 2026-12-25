@@ -3,7 +3,7 @@ import {
   type lockRowSchema,
   type updateRowSchema,
 } from "./_schema.ts";
-import type { DatabaseOptions } from "./_types.ts";
+import type { RowWriteOptions } from "./_types.ts";
 import { databaseError } from "./_errors.ts";
 import { getDatabaseRowPage } from "./getDatabaseRowPage.ts";
 import { requireDatabaseTableAccess } from "./requireDatabaseTableAccess.ts";
@@ -14,7 +14,7 @@ import { z } from "zod";
 export async function changeDatabaseRow(
   operation: "add" | "update" | "delete" | "lock" | "release",
   input: z.infer<typeof lockRowSchema> | z.infer<typeof updateRowSchema>,
-  options: DatabaseOptions,
+  options: RowWriteOptions,
 ) {
   const { databaseId, tableId, rowId, lockToken } = input;
   const {
@@ -64,7 +64,9 @@ export async function changeDatabaseRow(
     if (error) throw databaseError(error);
     return workspaceAdmin ? { data, id: rowId } : editorLease(data);
   }
-  const columns = "values" in input ? definitions : undefined;
+  const { review } = options;
+  const columns =
+    "values" in input ? (review?.columns ?? definitions) : undefined;
   const values =
     columns && "values" in input
       ? validateCells(columns, input.values, operation === "add")
@@ -80,18 +82,23 @@ export async function changeDatabaseRow(
           });
       }
   }
-  const { data, error } = await options.supabaseServiceRole.rpc(
-    "change_database_row",
-    {
-      ...target,
-      p_activity_id: rowAutomationActivityIdSchema.parse(options.activityId),
-      p_agent_id: options.agentId,
-      p_columns: columns,
-      p_operation: operation,
-      p_token: lockToken,
-      p_values: values,
-    },
-  );
+  const { data, error } = review
+    ? await options.supabaseServiceRole.rpc("change_reviewed_database_row", {
+        ...target,
+        p_columns: review.columns,
+        p_expected_values: review.values,
+        p_operation: operation,
+        p_values: values,
+      })
+    : await options.supabaseServiceRole.rpc("change_database_row", {
+        ...target,
+        p_activity_id: rowAutomationActivityIdSchema.parse(options.activityId),
+        p_agent_id: options.agentId,
+        p_columns: columns,
+        p_operation: operation,
+        p_token: lockToken,
+        p_values: values,
+      });
   if (error) throw databaseError(error);
   const result =
     operation === "lock" && !workspaceAdmin

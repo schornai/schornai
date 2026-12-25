@@ -8,7 +8,7 @@ meta:
   role_scope: "Arbeitsplatz der HTML-Seite und Arbeitsplatz jeder verwendeten Ressource"
   prerequisites: "Angemeldetes Konto, HTML-Datei und schornai-manifest.json im selben Ordner. Für Tabellen, Dateiänderungen und Dateiverarbeitung muss der Realtime-Dienst erreichbar sein."
   status: "verfügbar"
-  last_verified: "2026-12-24"
+  last_verified: "2026-12-25"
   source_files:
     - "apps/web/app/_components/StorageHtmlFrame.tsx"
     - "apps/web/app/_components/StorageHtmlSdkApproval.tsx"
@@ -34,6 +34,8 @@ meta:
     - "packages/realtime/src/documents/storage/createStorageProcessingTask.ts"
     - "packages/realtime/src/tools/readDatabaseRows.ts"
     - "packages/database/src/database/_validation.ts"
+    - "packages/database/src/database/changeDatabaseRow.ts"
+    - "supabase/migrations/20261225070725_database_reviewed_row_changes.sql"
     - "packages/database/src/database/getDatabaseColumns.ts"
     - "packages/database/src/database/getDatabaseRowPage.ts"
     - "packages/database/src/database/getDatabaseTableDefinition.ts"
@@ -172,7 +174,9 @@ Du brauchst mindestens **Benutzer:in** im Arbeitsplatz der Seite und Leserechte 
 
 Prüfe im Dialog die HTML-Datei, das Ziel und die geplante Änderung. **Einmal erlauben** bestätigt nur den angezeigten Vorgang. **Erlauben** im Dialog **Automatisches Schreiben erlauben?** umfasst auch spätere Änderungen und Löschungen am selben Ziel, bis die Vorschau endet. Mit **Ablehnen** verhinderst du die angefragte Aktion.
 
-Beim Ändern einer Tabellenzeile zeigt die Vorschau für jedes betroffene Feld den bisherigen und den vorgeschlagenen Wert. Bei längeren Zeilen kannst du weitere unveränderte Felder aufklappen. Beim Anlegen siehst du die neuen Werte, beim Löschen die bisherige Zeile. Bei Anhängen siehst du die Dateinamen. Verknüpfungen erscheinen als **Verknüpfte Zeile**, ohne Daten aus anderen Tabellen zu laden. Hat sich die Zeile beim Bestätigen geändert, lehnt die App die veraltete Freigabe ab. Prüfe den aktuellen Stand und fordere die Änderung erneut an.
+Beim Ändern einer Tabellenzeile zeigt die Vorschau für jedes betroffene Feld den bisherigen und den vorgeschlagenen Wert. Bei längeren Zeilen kannst du weitere unveränderte Felder aufklappen. Beim Anlegen siehst du die neuen Werte, beim Löschen die bisherige Zeile. Bei Anhängen siehst du die Dateinamen. Verknüpfungen erscheinen als **Verknüpfte Zeile**, ohne Daten aus anderen Tabellen zu laden.
+
+Ändern sich zwischen Vorschau und Speichern die sichtbaren Zeilenwerte oder die Spalten der Tabelle, lehnt die App die veraltete Freigabe ab. Prüfe den aktuellen Stand und fordere die Änderung erneut an.
 
 ![Die Seite möchte die Aufgabe „Angebot prüfen“ als erledigt markieren. Die Zeilenvorschau zeigt den Wechsel von Nein zu Ja.](../../assets/datei-sdk-zeile.png)
 

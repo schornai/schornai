@@ -1,4 +1,5 @@
 import type { AccessTokenWebhookBody } from "./_types.ts";
+import type { PostgrestResponse } from "@supabase/supabase-js";
 import type { SupabaseClient } from "../_shared/_types.ts";
 import { trySync } from "@schornio/aibox-package-utils/trySync";
 import { z } from "zod/mini";
@@ -90,6 +91,37 @@ function tryGetOverride(overrides?: unknown): {
   return { error: "Unexpected override type" };
 }
 
+// PostgREST may cap a successful response below the requested page size.
+// Losing an editor mapping can grant broader user access through auto-join.
+// Require a complete set in stable ID order before using any permissions.
+async function permissionRows<T extends { id: string }>(
+  page: (from: number, to: number) => PromiseLike<PostgrestResponse<T>>,
+) {
+  const rows = new Map<string, T>();
+  let total: number | undefined;
+  do {
+    const { data, error, count } = await page(rows.size, rows.size + 499);
+    if (
+      error ||
+      !data ||
+      count == null ||
+      !Number.isSafeInteger(count) ||
+      (total !== undefined && count !== total)
+    )
+      throw new Error("Unable to verify workspace permissions");
+    total = count;
+    const expected = rows.size + data.length;
+    for (const row of data) rows.set(row.id, row);
+    if (
+      rows.size !== expected ||
+      rows.size > total ||
+      (!data.length && rows.size < total)
+    )
+      throw new Error("Unable to verify workspace permissions");
+  } while (rows.size < total);
+  return rows.values();
+}
+
 export async function buildAccessToken(
   accessToken: AccessTokenWebhookBody,
   { supabaseServiceRole }: { supabaseServiceRole: SupabaseClient },
@@ -141,14 +173,15 @@ export async function buildAccessToken(
   const { groups } = tryGetGroups(samlClaims?.groups);
 
   if (groups && groups.length > 0) {
-    const { data: dbOrganizations, error } = await supabaseServiceRole
-      .from("organizations")
-      .select();
-    // A missing editor mapping can expose a broader user read rule through
-    // auto-join. Never sign a partial set of permissions.
-    if (error) throw new Error("Unable to verify workspace permissions");
+    const dbOrganizations = await permissionRows((from, to) =>
+      supabaseServiceRole
+        .from("organizations")
+        .select("*", { count: "exact" })
+        .order("id")
+        .range(from, to),
+    );
 
-    for (const organization of dbOrganizations ?? []) {
+    for (const organization of dbOrganizations) {
       const workspace = mapWorkspace(organization);
       for (const [group, role] of [
         [workspace.samlMappingUser, "user"],
@@ -174,18 +207,18 @@ export async function buildAccessToken(
 
   // --- Roles in Database ---
 
-  const { data: dbRoles, error: roleError } = await supabaseServiceRole
-    .from("user_roles")
-    .select()
-    .eq("user_id", accessToken.user_id);
-  if (roleError) throw new Error("Unable to verify workspace permissions");
+  const dbRoles = await permissionRows((from, to) =>
+    supabaseServiceRole
+      .from("user_roles")
+      .select("id,organization_id,role", { count: "exact" })
+      .eq("user_id", accessToken.user_id)
+      .order("id")
+      .range(from, to),
+  );
 
-  if (dbRoles?.some((role) => role.role === "admin" && !role.organization_id)) {
-    return "admin";
-  }
-
-  for (const dbRoleItem of dbRoles ?? []) {
+  for (const dbRoleItem of dbRoles) {
     if (!dbRoleItem.organization_id) {
+      if (dbRoleItem.role === "admin") return "admin";
       continue;
     }
 
@@ -197,15 +230,16 @@ export async function buildAccessToken(
 
   // --- Auto join ---
 
-  const { data: autoJoinOrganizations, error: membershipError } =
-    await supabaseServiceRole
+  const autoJoinOrganizations = await permissionRows((from, to) =>
+    supabaseServiceRole
       .from("organizations")
-      .select("*")
-      .eq("auto_join", true);
-  if (membershipError)
-    throw new Error("Unable to verify workspace permissions");
+      .select("id", { count: "exact" })
+      .eq("auto_join", true)
+      .order("id")
+      .range(from, to),
+  );
 
-  for (const autoJoinOrganizationItem of autoJoinOrganizations ?? []) {
+  for (const autoJoinOrganizationItem of autoJoinOrganizations) {
     if (!organizationRoleMap.has(autoJoinOrganizationItem.id)) {
       organizationRoleMap.set(autoJoinOrganizationItem.id, "user");
     }

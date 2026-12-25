@@ -252,7 +252,7 @@ it("keeps the parent key out of the virtual script and revokes it on navigation"
     table.tableId,
   );
   expect(io.revision).toHaveBeenCalledBefore(io.table);
-  expect(io.table).toHaveBeenCalledWith(read, table);
+  expect(io.table).toHaveBeenCalledWith(read, table, undefined);
   io.catalog.mockImplementationOnce(async () => {
     await load("other.html", "iframe");
     return [];
@@ -559,14 +559,13 @@ it("shares the validated write preview with the parent log while excluding it fr
   const watch = crypto.randomUUID();
   const note = crypto.randomUUID();
   const empty = crypto.randomUUID();
-  io.definition.mockResolvedValue({
-    columns: [
-      { id: title, name: "Titel", type: "text" },
-      { id: empty, name: "Tags", type: "select", multiple: true },
-      { id: watch, name: "Watchlist", type: "checkbox" },
-      { id: note, name: "Notiz", type: "text" },
-    ],
-  });
+  const columns = [
+    { id: title, name: "Titel", type: "text" },
+    { id: empty, name: "Tags", type: "select", multiple: true },
+    { id: watch, name: "Watchlist", type: "checkbox" },
+    { id: note, name: "Notiz", type: "text" },
+  ];
+  io.definition.mockResolvedValue({ columns });
   io.rows.mockResolvedValue([
     {
       id: rowId,
@@ -614,7 +613,16 @@ it("shares the validated write preview with the parent log while excluding it fr
   expect(result.table).toEqual(reply.table);
   expect(io.definition).toHaveBeenCalledTimes(2);
   expect(io.rows).toHaveBeenCalledTimes(2);
-  expect(io.table).toHaveBeenCalledExactlyOnceWith(update, films);
+  expect(io.table).toHaveBeenCalledExactlyOnceWith(update, films, {
+    columns,
+    values: {
+      [watch]: false,
+      [empty]: [],
+      [title]: "Private title",
+      [note]: "Private note",
+    },
+  });
+  expect(result).not.toHaveProperty("review");
   const audit = JSON.stringify([result.details, reply.details, log.mock.calls]);
   for (const secret of [
     "Private",
@@ -672,6 +680,15 @@ it("previews defaults on create and refuses stale row or column previews on conf
   const staleRow = await call(remove, deletion.confirmation);
   expect(staleRow).toMatchObject({ error: "DENIED" });
   expect(staleRow.table).toBeUndefined();
+  // An empty cell has no preview label. Its definition is still part of
+  // the approved schema and must not be silently replaced before deletion.
+  io.rows.mockResolvedValue([{ values: {} }]);
+  const emptyRow = await call(remove);
+  if (emptyRow.kind !== "approval") throw Error("expected approval");
+  io.definition.mockResolvedValueOnce({ columns: [] });
+  expect(await call(remove, emptyRow.confirmation)).toMatchObject({
+    error: "DENIED",
+  });
   expect(io.table).not.toHaveBeenCalled();
 });
 

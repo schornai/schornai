@@ -15,7 +15,7 @@ meta:
   role_scope: "Eigenes Konto"
   prerequisites: "Ein zugänglicher Agent mit einsatzbereitem Modell und laufendem Realtime-Dienst. Je nach Auslöser brauchst du Lesezugriff auf den Speicherort oder die Datenbanktabelle."
   status: "verfügbar"
-  last_verified: "2026-12-24"
+  last_verified: "2026-12-25"
   source_files:
     - "apps/web/app/(main)/app/automation/_components/AutomationNextRun.tsx"
     - "apps/web/app/(main)/app/automation/_components/AutomationRuns.tsx"
@@ -34,6 +34,7 @@ meta:
     - "supabase/migrations/20261221175316_database_editor_write_protection.sql"
     - "supabase/migrations/20261224181306_database_row_access_rules.sql"
     - "supabase/migrations/20261224201708_database_private_reads.sql"
+    - "supabase/migrations/20261225070715_database_row_automation_chats.sql"
     - "packages/database/src/database/rowAccess.ts"
     - "supabase/migrations/20261221172442_database_admin_access.sql"
     - "apps/web/app/(main)/app/automation/_components/AutomationEditorAppearance.tsx"
@@ -113,7 +114,9 @@ Im Dialog **Neue Zeile** kannst du zuerst alle Angaben eintragen. Erst **Erstell
 
 Der Chat erhält zusätzlich zur Nachricht die Ereignisart, den Zeitpunkt und die IDs von Datenbank, Tabelle, Zeile und Änderung. Die Automation überträgt keine Zellwerte und erteilt dem Agenten keine Rechte. Für aktuelle Werte gelten die Werkzeuge und Freigaben der jeweiligen Agentenrolle. Die Zeile kann sich bis zum Lesen schon wieder geändert haben. Nach einer Löschung kannst du den Vorgang im [Änderungsverlauf](databases.md#eine-änderung-rückgängig-machen) nachvollziehen, wenn du Zugriff auf den Zeilenverlauf hast.
 
-Das Rückgängigmachen einer Zeilenänderung zählt als neues Ereignis. Ein unverändert gespeicherter Wert, eine Zeilensperre, Änderungen an Spalten und XRAG-Importe lösen keine Automation aus. Auch Änderungen durch Agenten, externe MCP-Clients und HTML-Seiten über das [schorn.ai SDK](documents/sdk.md) können die Automation auslösen. Hat ein Zeilenereignis einen Chat gestartet, lösen Änderungen des Agenten in diesem Chat keine weiteren Zeilenautomationen aus. Das verhindert Schleifen.
+Das Rückgängigmachen einer Zeilenänderung zählt als neues Ereignis. Ein unverändert gespeicherter Wert, eine Zeilensperre, Änderungen an Spalten und XRAG-Importe lösen keine Automation aus. Auch Änderungen durch Agenten, externe MCP-Clients und HTML-Seiten über das [schorn.ai SDK](documents/sdk.md) können die Automation auslösen.
+
+Hat ein Zeilenereignis einen Chat gestartet, lösen Änderungen des Agenten in diesem Chat keine weiteren Zeilenautomationen aus. Dieser Schutz vor Schleifen bleibt auch dann bestehen, wenn du später den Agenten der Automation wechselst oder die Automation löschst.
 
 Beim Speichern, vor jedem Start und vor der abschließenden Benachrichtigung prüft die App den Tabellenzugriff. Verlierst du den Zugriff, bleiben die betreffenden Zeilenereignisse auch im Ausführungsverlauf verborgen.
 

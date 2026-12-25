@@ -6,7 +6,8 @@ insert into public.organizations(id,name,description) values
 insert into public.user_roles(user_id,role,organization_id)
  values ('abe00000-0000-4000-8000-000000000001','user','row-automation-data');
 insert into public.chatbots(id,organization_id,name,description,roles,config)
-  values ('row-automation-agent','row-automation-test','Agent','','[]','{}');
+  values ('row-automation-agent','row-automation-test','Agent','','[]','{}'),
+    ('row-automation-replacement','row-automation-test','Replacement','','[]','{}');
 set local role service_role;
 do $$
 declare
@@ -26,6 +27,8 @@ declare
   lease uuid;
   deleted uuid;
   row_chat uuid;
+  row_run uuid;
+  job_token uuid := gen_random_uuid();
   manual_run uuid;
   other_chat uuid;
 begin
@@ -45,8 +48,11 @@ begin
   lease := (public.change_database_row(db,films,owner_id,'lock',movie)->>'lockToken')::uuid;
   perform public.change_database_row(db,films,owner_id,'release',movie,lease);
   perform public.change_database_row(db,films,owner_id,'update',movie,null,jsonb_build_object(title,'A'),columns_json);
-  select activity_id into strict row_chat from public.automation_runs
+  select id,activity_id into strict row_run,row_chat from public.automation_runs
     where automation_id=all_events and event->>'type'='created';
+  update public.scheduled_jobs set state='running', lease_token=job_token, lease_until=now()+interval '1 minute'
+    where id='automation.run:'||row_run;
+  assert (select count(*)=1 from public.begin_automation_run(row_run,job_token));
   perform public.change_database_row(db,films,owner_id,'update',movie,null,
     jsonb_build_object(title,'Agent edit'),columns_json,'row-automation-agent',null,row_chat);
   assert exists(select from public.database_changes where row_id=movie and from_row_automation
@@ -76,11 +82,24 @@ begin
   manual_run := public.enqueue_automation_manual(all_events,owner_id,
     (select revision from public.automations where id=all_events),gen_random_uuid(),
     '{"type":"manual","path":"","accessLevel":"editor"}');
-  select activity_id into strict other_chat from public.automation_runs where id=manual_run;
+  job_token := gen_random_uuid();
+  update public.scheduled_jobs set state='running', lease_token=job_token, lease_until=now()+interval '1 minute'
+    where id='automation.run:'||manual_run;
+  select activity_id into strict other_chat from public.begin_automation_run(manual_run,job_token);
   perform public.change_database_row(db,films,owner_id,'update',movie,null,
     jsonb_build_object(title,'Manual run'),columns_json,'row-automation-agent',null,other_chat);
   assert (select count(*)=4 from public.automation_runs where automation_id in (all_events,updates)
     and event->>'type'='updated'), 'Non-row automation chats can trigger row automations';
+
+  -- The original chat can still be active while the owner changes or
+  -- removes the saved definition. A second automation watches all updates.
+  update public.automations set agent_id='row-automation-replacement', revision=gen_random_uuid()
+    where id=all_events;
+  perform public.change_database_row(db,films,owner_id,'update',movie,null,
+    jsonb_build_object(title,'After edit'),columns_json,'row-automation-agent',null,row_chat);
+  assert (select count(*)=2 from public.automation_runs where automation_id=updates),
+    'Changing agents must preserve suppression in the original chat';
+  assert not has_table_privilege('authenticated','database_history.row_automation_chats','SELECT');
 end $$;
 reset role;
 set local role authenticated;
@@ -93,5 +112,32 @@ do $$ begin
   assert (select count(*)=4 from public.automations);
   assert (select count(*)=1 and bool_and(event->>'type'='manual') from public.automation_runs),
     'Losing access must hide row event metadata but preserve unrelated manual runs';
+end $$;
+reset role;
+set local role service_role;
+do $$
+declare
+  started public.automation_runs;
+  t public.database_tables;
+  actor uuid := 'abe00000-0000-4000-8000-000000000001';
+  row_id uuid;
+  watched uuid;
+begin
+  select r.* into strict started from public.automation_runs r join public.automations a on a.id=r.automation_id
+    where a.user_id=actor and a.agent_id='row-automation-replacement' and r.state='started'
+      and r.occurrence like 'database:%';
+  select * into strict t from public.database_tables where id=(started.event->>'tableId')::uuid;
+  row_id := (started.event->>'rowId')::uuid;
+  select id into strict watched from public.automations where user_id=actor and name='Updates';
+  delete from public.automations where id=started.automation_id;
+  assert not exists(select from public.automation_runs where id=started.id);
+  perform public.change_database_row(t.database_id,t.id,actor,'update',row_id,null,
+    jsonb_build_object(t.columns->0->>'id','After deletion'),t.columns,'row-automation-agent',null,started.activity_id);
+  assert (select count(*)=2 from public.automation_runs where automation_id=watched),
+    'Deleting a definition must preserve suppression in the original chat';
+  perform public.change_database_row(t.database_id,t.id,actor,'update',row_id,null,
+    jsonb_build_object(t.columns->0->>'id','Different agent'),t.columns,'row-automation-replacement',null,started.activity_id);
+  assert (select count(*)=3 from public.automation_runs where automation_id=watched),
+    'Only the actual originating agent is suppressed';
 end $$;
 rollback;

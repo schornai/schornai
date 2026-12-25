@@ -2,6 +2,7 @@ import "server-only";
 import type {
   CellValue,
   DatabaseRow,
+  RowReview,
 } from "@schornio/aibox-package-database/database/_types";
 import type { SdkDetails, SdkRowPreview, SdkTableLog } from "./log";
 import {
@@ -250,7 +251,7 @@ async function previewRow(
     )
       cells.push({ name, type, value });
   }
-  return cells;
+  return { cells, review: { columns, values: current.values } };
 }
 
 type Audit = {
@@ -370,22 +371,24 @@ async function dispatch(
   const scope = (write ? "write:" : "read:") + alias;
   const mode = approvalMode(resource, write, external, sdk.enabled.has(scope));
   if (!mode && (confirmation || reject)) return denied;
+  let review: RowReview | undefined;
   if (
     resource.type === "table" &&
     (request.op === "table.create" ||
       request.op === "table.update" ||
       request.op === "table.delete")
   ) {
-    const row = await previewRow(
+    const preview = await previewRow(
       resource,
       request,
       supabase,
       user.id,
       authorized.workspaceAdmin,
     );
-    if (!row || !table) return denied;
-    table.row = row;
-    table.columns = row
+    if (!preview || !table) return denied;
+    review = preview.review;
+    table.row = preview.cells;
+    table.columns = preview.cells
       .filter(({ next }) => request.op === "table.delete" || next !== undefined)
       .map(({ name }) => name);
   }
@@ -396,7 +399,7 @@ async function dispatch(
     // Rebuild the preview on confirmation so a change to the row or its
     // column labels invalidates the previous decision.
     const digest = createHash("sha256")
-      .update(JSON.stringify([payload, target, mode, row]))
+      .update(JSON.stringify([payload, target, mode, row, review]))
       .digest("hex");
     if (!confirmation && !reject) {
       const token = crypto.randomUUID();
@@ -448,7 +451,7 @@ async function dispatch(
     return { kind: "subscribed", observed, resource, table };
   const value =
     resource.type === "table"
-      ? await executeTable(tableRequestSchema.parse(request), resource)
+      ? await executeTable(tableRequestSchema.parse(request), resource, review)
       : await executeFiles(
           filesRequestSchema.parse(request),
           resource,

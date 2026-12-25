@@ -90,15 +90,15 @@ async function setup(role = "workspace-admin") {
       },
     },
     storage: { from: vi.fn(() => bucket) },
-    from: vi.fn((table: string) =>
-      query({
-        data:
-          table === "user_roles"
-            ? [{ organization_id: "workspace", role }]
-            : null,
-        error: null,
-      }),
-    ),
+    from: vi.fn((table: string) => {
+      if (table === "user_roles")
+        return query({
+          data: [{ id: "membership", organization_id: "workspace", role }],
+          count: 1,
+        });
+      if (table === "organizations") return query({ data: [], count: 0 });
+      return query({ data: null, error: null });
+    }),
     rpc: vi.fn(),
   };
   const fetchMock = vi.fn(async (url: string) => {

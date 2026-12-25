@@ -112,6 +112,7 @@ function Frame({ storage, path, className, toolbar }: FrameProps) {
           key={snapshot.tableId}
           databaseId={snapshot.databaseId}
           tableId={snapshot.tableId}
+          onDenied={() => sdk.onDenied(snapshot.tableId)}
           onRevision={(next) => sdk.onRevision(snapshot, next)}
         />
       ))}

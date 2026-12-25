@@ -445,6 +445,58 @@ const observed = {
 const observedRead = { data: { ...success, observed } };
 const observedListener = { data: { ...listening.data, observed } };
 
+it("discards one-off table data on confirmed denial even while disconnected", async () => {
+  const { send, frame, view } = timedPreview();
+  client.execute.mockResolvedValueOnce(observedRead);
+  send(read);
+  await advance(0);
+  const room = latestRoom();
+  room.receive(initialRevision);
+  room.receive("unavailable");
+  expect(frame.hidden).toBe(true);
+  room.receive("denied");
+  expect(view.container.querySelector("iframe")).toBeNull();
+  expect(screen.getByText("errorLoad")).toBeTruthy();
+  room.receive(initialRevision);
+  expect(view.container.querySelector("iframe")).toBeNull();
+});
+
+it("ends only the denied table's listeners before its first read and drops late results", async () => {
+  const { send, frame } = timedPreview();
+  const result = Promise.withResolvers<typeof observedRead>();
+  client.execute
+    .mockResolvedValueOnce(observedListener)
+    .mockResolvedValueOnce(observedListener)
+    .mockResolvedValueOnce({
+      data: { kind: "subscribed", resource: { type: "folder", path: "clips" } },
+    })
+    .mockReturnValueOnce(result.promise)
+    .mockImplementationOnce(async () => renewed());
+  const first = send(listen);
+  const second = send(listen);
+  const clips = send({ op: "files.subscribe", resource: "clips" });
+  await advance(0);
+  const room = latestRoom();
+  room.receive(initialRevision);
+  const stale = send(read);
+  await advance(0);
+  expect(client.execute).toHaveBeenCalledTimes(4);
+  room.receive("denied");
+  result.resolve(observedRead);
+  await advance(0);
+  for (const port of [first, second, stale]) {
+    expect(port.postMessage).toHaveBeenLastCalledWith({ error: "DENIED" });
+    expect(port.close).toHaveBeenCalledOnce();
+  }
+  expect(stale.postMessage).toHaveBeenCalledOnce();
+  expect(frame.isConnected).toBe(true);
+  expect(frame.hidden).toBe(false);
+  await advance(14 * minute);
+  expect(client.execute.mock.calls[4][0].subscriptions).toEqual(["clips"]);
+  expect(clips.postMessage).toHaveBeenLastCalledWith({ changed: true });
+  expect(clips.close).not.toHaveBeenCalled();
+});
+
 it("shares a private room per table and only signals a changed visible revision", async () => {
   const { send, frame } = timedPreview();
   client.execute

@@ -148,8 +148,10 @@ async function click(name: string) {
 
 function mockDiffEditor() {
   const disposeModel = vi.fn();
+  const colorizeModelLine = vi.fn();
   const createModel = vi.fn((text: string) => ({
     text,
+    getLineCount: () => text.split("\n").length,
     dispose: disposeModel,
   }));
   let updated: () => void;
@@ -185,19 +187,37 @@ function mockDiffEditor() {
   };
   const createDiffEditor = vi.fn(() => diff);
   mocks.loadEditor.mockResolvedValue({
-    editor: { createDiffEditor, createModel, setTheme: vi.fn() },
+    editor: {
+      colorizeModelLine,
+      createDiffEditor,
+      createModel,
+      setTheme: vi.fn(),
+    },
     language: "markdown",
     theme: () => "one-light",
   });
   const before = "Old\n2\n3\n4";
   const after = "New\n2\nA\nB\n3";
   mocks.compare.mockResolvedValue({ data: { kind: "source", before, after } });
-  return { before, after, createDiffEditor, diff, disposeModel };
+  return {
+    before,
+    after,
+    colorizeModelLine,
+    createDiffEditor,
+    diff,
+    disposeModel,
+  };
 }
 
 it("compares saved text, counts changed lines and switches layout without reloading or touching drafts", async () => {
-  const { before, after, createDiffEditor, diff, disposeModel } =
-    mockDiffEditor();
+  const {
+    before,
+    after,
+    colorizeModelLine,
+    createDiffEditor,
+    diff,
+    disposeModel,
+  } = mockDiffEditor();
   await openFile(true);
   await click("labelCompare");
   await screen.findByTitle("labelAdded");
@@ -223,6 +243,11 @@ it("compares saved text, counts changed lines and switches layout without reload
     original: expect.objectContaining({ text: before }),
     modified: expect.objectContaining({ text: after }),
   });
+  expect(colorizeModelLine).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ text: before }),
+    4,
+  );
+  expect(colorizeModelLine).toHaveBeenCalledBefore(diff.setModel);
   expect(screen.getByTitle("labelAdded").textContent).toContain("+3");
   expect(screen.getByTitle("labelRemoved").textContent).toContain("−2");
   await click("labelNext");
@@ -243,6 +268,17 @@ it("compares saved text, counts changed lines and switches layout without reload
   expect(mocks.restored).not.toHaveBeenCalled();
   expect(diff.dispose).toHaveBeenCalledOnce();
   expect(disposeModel).toHaveBeenCalledTimes(2);
+});
+
+it("keeps tokenization asynchronous for large comparisons", async () => {
+  const { colorizeModelLine } = mockDiffEditor();
+  mocks.compare.mockResolvedValue({
+    data: { kind: "source", before: "long line\n".repeat(2000), after: "new" },
+  });
+  await openFile();
+  await click("labelCompare");
+  await screen.findByTitle("labelAdded");
+  expect(colorizeModelLine).not.toHaveBeenCalled();
 });
 
 it("remembers the diff layout when reopening comparisons across files independently of reading width", async () => {
