@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "E-mail",
-      "headerSub": "Se connecter avec un e-mail et un mot de passe",
       "inputEmailLabel": "E-mail",
       "inputPasswordLabel": "Mot de passe",
       "buttonSignIn": "Se connecter par e-mail",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Se connecter avec un fournisseur SSO",
       "buttonSignIn": "Se connecter avec {{name}}"
     },
     "ResetPassword": {
       "labelTitle": "Réinitialiser le mot de passe",
-      "descriptionKey": "Saisissez votre adresse e-mail et la clé de réinitialisation fournie par votre administrateur. La clé est à usage unique et valable 7 jours.",
+      "descriptionKey": "Votre administrateur fournit la clé de réinitialisation. Elle est à usage unique et valable 7 jours.",
       "labelEmail": "E-mail",
       "labelKey": "Clé de réinitialisation du mot de passe",
       "labelPassword": "Nouveau mot de passe",

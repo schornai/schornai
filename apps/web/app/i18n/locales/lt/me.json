@@ -26,8 +26,7 @@
       "tableColumnName": "Pavadinimas",
       "tableColumnPermission": "Teisė",
       "tableColumnDescription": "Aprašymas",
-      "infoEmpty": "Teisių nėra",
-      "infoEmptyDescription": "Nė viena schorn.ai box funkcija neprieinama.",
+      "infoEmpty": "Nėra darbo srities teisių",
       "infoEmptyAdminDescription": "Kaip administratorius galite sukurti pirmąją darbo sritį.",
       "infoEmptyAdminAction": "Sukurti pirmąją darbo sritį",
       "infoUser": "Gali peržiūrėti organizacijos turinį (pokalbių robotus, transkribuotojus, dokumentus, saugyklas ir kt.), bet negali jo redaguoti.",
@@ -37,8 +36,6 @@
   },
   "page": {
     "title": "Profilis",
-    "infoPersonalize": "Suasmeninti",
-    "infoPersonalizeDescription": "Čia galite įkelti savo profilio paveikslėlį ir pakeisti vardą.",
     "cardFavoritesLabel": "Mėgstamiausi",
     "cardFavoritesDescription": "Sortuok, pašalink ir rodyk mėgėles pusėje.",
     "cardPermissionsLabel": "Teisės",
@@ -48,7 +45,7 @@
   },
   "resetPasswordSuccess.page": {
     "title": "Naujas slaptažodis nustatytas",
-    "description": "Naujas slaptažodis sėkmingai nustatytas. Dabar esate prisijungę su nauju slaptažodžiu.",
+    "description": "Prisijungėte naudodami naują slaptažodį.",
     "buttonBackToDashboard": "Eiti į skydelį"
   },
   "connections": {
@@ -72,7 +69,7 @@
       "labelExpired": "Išsiėta",
       "labelRevoke": "Ištraukti prieigą",
       "labelRevokeNamed": "Ištraukti prieigą iš {{name}}",
-      "descriptionRevoke": "Atšaukti „{{name}}“ prieigą? Visi šio leidimo prieigos ir atnaujinimo raktai nebegalios. Jau pradėtos užklausos dar gali būti užbaigtos. Norint vėl prisijungti, reikės jūsų leidimo.",
+      "descriptionRevoke": "„{{name}}“ neteks šiuo leidimu suteiktos prieigos. Jau vykdomos užklausos gali būti užbaigtos. Norint vėl prisijungti, reikės jūsų patvirtinimo.",
       "labelCancel": "Atšaukti",
       "errorRevoke": "Prisijungimas negalėjo būti atsisakyta. Pabandykite dar kartą.",
       "labelApplication": "Programėlė",
@@ -96,10 +93,10 @@
     },
     "labelConnectTitle": "Jūsų įrankiai. Jūsų pratybos.",
     "descriptionConnect": "Prisijungkite prie AI programos prie schorn.ai ir nustatykite, kokį prieigą leisti.",
-    "descriptionPermissions": "Jūsų turimi leidimai tebegalioja. Suteikus prieigą programai, jūsų teisės neišplečiamos.",
-    "descriptionExpiry": "Pratybų galiojimą – iki 30 dienų. Programos, kurios naudoja atnaujinimo korteles, automatiškai atsinaujina prieigą fone.",
+    "descriptionPermissions": "Prieigą riboja jūsų turimos teisės.",
+    "descriptionExpiry": "Leidimas galioja iki 30 dienų. Kai kurios programos tuo metu automatiškai atnaujina prieigą.",
     "labelPlatformAccess": "Prístojos prie platformos",
-    "descriptionLevel": "Pasirinkite aukščiausią prieigos lygį, kurį norite suteikti šiai programai. Galite rinktis tik iš lygių, kuriuos leidžia jūsų dabartinės teisės.",
+    "descriptionLevel": "Pasirinkite aukščiausią šiai programai leidžiamą prieigos lygį.",
     "descriptionNoAccess": "Jūsų paskyra šiu metu neturi pratybų prieigai prie platformos."
   },
   "favorites": {
@@ -114,6 +111,7 @@
     "labelShowInSidebar": "Rodyti šoninėje juostoje",
     "errorSave": "Nepavyjo išsaugoti mėgėtinų. Pabandykite dar kartą.",
     "types": {
+      "database": "Duomenų bazė",
       "agent": "Agentas",
       "workspace": "Darbo sritis",
       "transcriber": "Transkribuotojas",

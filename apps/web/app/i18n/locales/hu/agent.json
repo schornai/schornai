@@ -48,13 +48,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "Leírás",
-      "description": "Válasszon megfelelő nevet az ügynöknek. Rövid leírást is menthet.",
       "labelName": "Név",
-      "labelDescription": "Leírás"
+      "labelDescription": "Leírás (nem kötelező)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "Munkaterület",
-      "description": "Válassza ki azt a munkaterületet, ahol az ügynököt létre szeretné hozni.",
       "labelName": "Munkaterület",
       "errorNoPermissions": "Nincs jogosultsága ügynökök létrehozására",
       "errorNoWorkspaceSelected": "Nem választott munkaterületet",
@@ -62,7 +60,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "További funkciók",
-      "description": "Bővítse az ügynököt hasznos funkciókkal, hogy még egyszerűbb legyen a munka.",
       "labelFileUpload": "Fájlok feltöltése",
       "descriptionFileUpload": "A felhasználók fájlokat tölthetnek fel, amelyek tartalma szövegként elérhető az ügynök számára.",
       "labelBatch": "Kötegelt feldolgozás",
@@ -145,7 +142,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "Megjelenés",
-      "description": "Válassza ki az ügynököt legjobban jellemző színt és ikont.",
       "labelIcon": "Ikon",
       "labelColor": "Szín"
     },
@@ -160,7 +156,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Ismeretlen munkaterület",
-      "labelModelUnknown": "Ismeretlen modell"
+      "labelModelUnknown": "Ismeretlen modell",
+      "labelDatabases": "Adatbázisok"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Webes hozzáférés",
@@ -261,7 +258,8 @@
       "labelToolChatExtensions": "Eszköz: Beszélgetésbővítmények",
       "labelToolCalculator": "Eszköz: Számológép",
       "labelSystem": "Rendszer",
-      "labelToolPlatformAccess": "Eszköz: Hozzáférés a schorn.ai platformhoz"
+      "labelToolPlatformAccess": "Eszköz: Hozzáférés a schorn.ai platformhoz",
+      "labelConnectDatabase": "Adatbázis csatlakoztatása"
     },
     "AgentEditorOverview": {
       "emptyTitle": "Új ügynök",
@@ -281,15 +279,14 @@
       "descriptionRecommendedMessages": "Segítse a felhasználókat az ügynök legjobb használatát bemutató üzenetjavaslatokkal.",
       "labelAddMessage": "Üzenet hozzáadása ",
       "labelDocumentation": "Dokumentáció",
-      "descriptionDocumentation": "Itt osszon meg további információkat erről az ügynökről a felhasználókkal",
+      "descriptionDocumentation": "A dokumentáció akkor jelenik meg, amikor a felhasználó új beszélgetést indít.",
       "labelShowPreview": "Előnézet megjelenítése",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "A dokumentáció segít a felhasználóknak az ügynök használatában. Új beszélgetés indításakor jelenik meg.",
       "descriptionMarkdownHelp": "A Markdown egy egyszerű jelölőnyelv a szöveg gyors és könnyű formázásához.\n\n* **Szerkezet:** Címsorok (`#`), listák (számozott `1.` és számozatlan `-`), vízszintes vonalak.\n* **Szövegstílus:** **Félkövér** `**Félkövér**`, *Dőlt* `*Dőlt*`, ~~Áthúzott~~ `~~Áthúzott~~`.\n* **Kód:** Szövegközi kód (`code`) és szintaxiskiemeléssel ellátott kódblokkok.\n* **Rendszerezés:** Idézetek (`>`), ellenőrzőlisták (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "Nincsenek szerepek",
-      "descriptionNoRoles": "Az ügynökhöz nincs meghatározva szerep. Szerep nélkül az ügynök nem működik.",
+      "descriptionNoRoles": "Az ügynök szerepkör nélkül nem működik.",
       "labelAddRole": "Szerep hozzáadása ",
       "infoMultipleRoles": "Az ügynökök több szerepet is betölthetnek. Egy-egy szerep jobban összpontosíthat a feladat egy részére.",
       "infoTools": "Az ügynökök eszközöket használhatnak a felhasználói kérések jobb megválaszolásához (dokumentumkeresés, dokumentumkészítés stb.)."
@@ -332,7 +329,8 @@
       "labelPrompt": "Utasítás",
       "tabPlatform": "Platformhoz való hozzáférés",
       "tabCalculator": "Számológép",
-      "tabChatSupport": "Beszélgetés támogatása"
+      "tabChatSupport": "Beszélgetés támogatása",
+      "tabDatabases": "Adatbázisok"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "Módosítások elvetése",
@@ -448,6 +446,27 @@
       "labelTitle": "Keresés a weben",
       "descriptionSearch": "Engedélyezi az ügynöknek, hogy elküldje ezt a lekérdezést a beállított keresőszolgáltatónak?"
     },
+    "ChatToolCallStorage": {
+      "labelList": "Mappa tartalmának listázása",
+      "labelSearch": "Keresés a dokumentumokban",
+      "labelRead": "Dokumentum olvasása",
+      "labelWrite": "Dokumentum írása",
+      "labelWritePending": "Dokumentum írása folyamatban",
+      "labelWriteApproval": "Várakozás az írás jóváhagyására",
+      "labelWriteDenied": "Írás elutasítva",
+      "labelWritten": "Dokumentum megírva",
+      "errorWrite": "Hiba a dokumentum írásakor",
+      "labelOpenDocument": "Dokumentum megnyitása",
+      "labelClose": "Bezárás"
+    },
+    "ChatMessagePartReasoning": {
+      "labelThinking": "Gondolkodás",
+      "labelClose": "Bezárás"
+    },
+    "ChatMessageStep": {
+      "labelSteps_one": "{{count}} lépés",
+      "labelSteps_other": "{{count}} lépés"
+    },
     "ChatMessagePartToolWebLayout": {
       "labelClose": "Bezárás",
       "labelPending": "Fut",
@@ -536,7 +555,7 @@
         "ask": "Jóváhagyás kérése",
         "off": "Kikapcsolva"
       },
-      "descriptionModes": "Minden szinthez külön szabály tartozik, az olvasási műveletekre is. A letiltott műveletek nem érhetők el. Alapértelmezés szerint a felhasználók és szerkesztők műveletei automatikusak, a munkaterület-adminisztrátorok műveleteihez jóváhagyás szükséges, a globális adminisztrátorok műveletei pedig le vannak tiltva. Egy eszköz használatának jóváhagyását másik csevegésben mindig meg kell erősíteni."
+      "descriptionModes": "Minden szinthez külön szabály tartozik, az olvasási műveletekre is. Alapértelmezés szerint a felhasználók és szerkesztők műveletei automatikusak, a munkaterület-rendszergazdák műveleteihez jóváhagyás szükséges, a globális adminisztrátorok műveletei pedig le vannak tiltva. Egy eszköz használatának jóváhagyását másik beszélgetésben mindig meg kell erősíteni."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Platformhoz való hozzáférés",
@@ -608,6 +627,7 @@
         "mimeType": "Fájltípus",
         "folder": "Mappa",
         "url": "URL",
+        "appUrl": "Alkalmazáshivatkozás",
         "language": "Nyelv",
         "timeZone": "Időzóna",
         "applicationUrl": "Alkalmazási URL",
@@ -625,7 +645,47 @@
         "text": "Tartalom",
         "expectedText": "Korábbi tartalom",
         "createIfMissing": "Fájl létrehozásának engedélyezése",
-        "apiKey": "API-kulcs"
+        "apiKey": "API-kulcs",
+        "databaseId": "Adatbázis-azonosító",
+        "tableId": "Táblázatazonosító",
+        "ownRowsOnly": "Csak saját sorok",
+        "editorsReadOnly": "A szerkesztők csak olvashatnak",
+        "rowId": "Sorazonosító",
+        "columnId": "Oszlopazonosító",
+        "cells": "Cellák",
+        "column": "Oszlop",
+        "expectedColumn": "Eredeti oszlopdefiníció",
+        "columns": "Oszlopok",
+        "tables": "Táblázatok",
+        "rows": "Sorok",
+        "value": "Érték",
+        "values": "Értékek",
+        "locked": "Zárolva",
+        "targetTableId": "Céltáblázat",
+        "timeColumnId": "Kapcsolt időoszlop",
+        "newTimeColumnName": "Új időoszlop neve",
+        "separateTime": "Idő külön megjelenítése",
+        "useGrouping": "Ezreselválasztók megjelenítése",
+        "fixedDecimals": "Rögzített számú tizedesjegy",
+        "scale": "Lépték",
+        "currency": "Pénznem",
+        "min": "Minimum",
+        "max": "Maximum",
+        "defaultValue": "Alapértelmezett érték",
+        "options": "Lehetőségek",
+        "multiple": "Többszörös kijelölés",
+        "halfStars": "Fél csillagok",
+        "imagesOnly": "Csak képek",
+        "search": "Keresés",
+        "offset": "Kezdőpozíció",
+        "fromId": "Eredeti verzió",
+        "toId": "Összehasonlított verzió",
+        "currentCreatedAtISO": "Aktuális verzió időbélyege",
+        "before": "Előtte",
+        "after": "Utána",
+        "kind": "Tartalomtípus",
+        "limit": "Maximális darabszám",
+        "nextOffset": "Következő kezdőpozíció"
       },
       "tools": {
         "platform_workspaces_list": "Munkatervek listája",
@@ -651,6 +711,9 @@
         "platform_files_list": "Fájlok listázása",
         "platform_file_read": "Fájl olvasása",
         "platform_documents_search": "Keresés a dokumentumokban",
+        "platform_file_history": "Fájlverziók és a lomtár listázása",
+        "platform_file_compare": "Fájlverziók összehasonlítása",
+        "platform_file_restore": "Fájl visszaállítása",
         "platform_file_write": "Fájl írása",
         "platform_activity_file_write": "Fájl írása (csevegési vagy átírási fájlok)",
         "platform_file_transfer": "Fájl másolása vagy áthelyezése",
@@ -759,7 +822,29 @@
         "platform_xrag_export_delete": "XRAG export törlése",
         "platform_xrag_export_cancel": "XRAG export törlés",
         "platform_xrag_export_download": "XRAG export letöltés",
-        "platform_chat_voice_send": "Hangüzenet küldése"
+        "platform_chat_voice_send": "Hangüzenet küldése",
+        "platform_databases_list": "Adatbázisok listázása",
+        "platform_database_read": "Adatbázisséma olvasása",
+        "platform_database_rows": "Adatbázissorok olvasása",
+        "platform_database_changes": "Táblázat előzményeinek olvasása",
+        "platform_database_row_undo": "Sor módosításának visszavonása",
+        "platform_database_column_undo": "Oszlop módosításának visszavonása",
+        "platform_database_save": "Adatbázis mentése",
+        "platform_database_delete": "Adatbázis törlése",
+        "platform_database_table_add": "Táblázat létrehozása",
+        "platform_database_table_row_access": "Táblázat soraihoz való hozzáférés módosítása",
+        "platform_database_column_save": "Oszlop mentése",
+        "platform_database_column_delete": "Oszlop törlése",
+        "platform_database_row_add": "Sor hozzáadása",
+        "platform_database_row_update": "Sor frissítése",
+        "platform_database_row_delete": "Sor törlése",
+        "platform_database_attachment_upload": "Melléklet feltöltése",
+        "platform_database_attachment_download": "Melléklet letöltése",
+        "database-list": "Csatlakoztatott adatbázisok listázása",
+        "database-read": "Táblázatsorok olvasása",
+        "database-add-row": "Sor hozzáadása",
+        "database-update-row": "Sor frissítése",
+        "database-delete-row": "Sor törlése"
       },
       "labelClose": "Bezárás",
       "labelOpenFile": "Dokumentum megnyitása",
@@ -795,7 +880,7 @@
       "errorFileTimeout": "A melléklet feldolgozása a vártnál tovább tart. Amikor elkészült, újra kérheted a válasz létrehozását.",
       "errorFileProcessing": "Nem sikerült feldolgozni egy mellékletet. Ellenőrizd a fájlt, és szükség esetén indítsd újra a feldolgozását.",
       "errorVoiceTranscription": "Nem sikerült az anyagot átírni. Ellenőrizze az átírót, és próbálja meg újra.",
-      "errorVoiceTimeout": "Az átírási szolgáltatás tíz percen belül nem adott eredményt. Ellenőrizd, hogy fut-e átírási folyamat a kiválasztott Whisper-modellel, majd próbáld meg újra.",
+      "errorVoiceTimeout": "Az átírási szolgáltatás tíz percen belül nem adott eredményt. Ellenőrizze, hogy az átírást végző folyamat eléri-e a kiválasztott modellt, majd próbálja újra.",
       "errorVoiceEmpty": "A felvételen nem sikerült beszédet észlelni."
     },
     "AgentEditorRoleSupport": {
@@ -852,16 +937,39 @@
       "labelAwaitingTranscript": "Még nincs átirat",
       "errorTranscriberRequired": "A hangüzenet nem érhető el.",
       "errorTranscriberNotFound": "A hozzárendelt átíró hiányzik, vagy nincs hozzáférésed. Kérd meg a munkaterület rendszergazdáját, hogy az ügynök beállításainak További funkciók részében válasszon elérhető átírót.",
-      "errorTranscriberModel": "Az átíróhoz nem érhető el beszédfelismerő modell. Kérd meg a munkaterület rendszergazdáját, hogy az átíró beállításaiban válasszon Whisper-modellt.",
+      "errorTranscriberModel": "Az átíró számára nincs elérhető beszédfelismerő modell. Kérje meg a munkaterület egyik rendszergazdáját, hogy válasszon átírási modellt az átíró beállításaiban.",
       "errorTranscriberCheck": "Az átíró ellenőrzése nem sikerült. Töltsd újra a csevegést, és próbáld meg újra.",
       "errorPlayback": "A felvételt nem sikerült lejátszani.",
       "errorSend": "Az üzenetet nem sikerült a küldési sorba állítani. Ellenőrizd a kapcsolatodat, és próbáld meg újra, amikor a csevegés elérhető."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Adatbázisok",
+      "labelDatabase": "Adatbázis",
+      "labelTable": "Táblázat",
+      "labelChoose": "Adatbázis kiválasztása",
+      "labelUnavailable": "Nem érhető el",
+      "labelAll": "Minden jelenlegi és jövőbeli táblázat",
+      "labelPermission": "Jogosultság",
+      "labelAdd": "Kapcsolat hozzáadása",
+      "labelRemove": "Kapcsolat eltávolítása",
+      "labelEdit": "Adatbázis-hozzáférés szerkesztése",
+      "labelToggleDetails": "Az adatbázis-hozzáférés részleteinek megjelenítése vagy elrejtése",
+      "labelCancel": "Mégse",
+      "description": "Eltérő jogosultságok beállításához csatlakoztassa külön a táblázatokat. Az ügynök csak azokhoz az adatokhoz férhet hozzá, amelyek használatára a beszélgetésben részt vevő személy jogosult.",
+      "descriptionEmpty": "Még egyetlen adatbázishoz sincs hozzáférése. Ha adatbázis nélkül szeretne menteni, távolítsa el ezt a kapcsolatot.",
+      "descriptionPlatform": "Amíg a kapcsolat aktív, a szerepkör ezeket a jogosultságokat használja a platform adatbázis-kezelő eszközei helyett.",
+      "descriptionRemove": "Az ügynök ezen a kapcsolaton keresztül többé nem fér hozzá az adatokhoz. Az adatok megmaradnak.",
+      "descriptionRemoveLast": "Az utolsó kapcsolat eltávolításával visszaállnak a platform jogosultságai. Így az ügynök további adatbázisokhoz is hozzáférhet.",
+      "permission": {
+        "read-only": "Csak olvasás",
+        "confirm-write": "Megerősítés kérése módosítás előtt",
+        "write": "Olvasás és írás"
+      }
     }
   },
   "page": {
     "labelTitle": "Ügynökök",
     "emptyTitle": "Nincsenek ügynökök",
-    "emptyDescription": "Még nem hoztak létre ügynököt.",
     "labelNewAgent": "Új ügynök",
     "helpSearchTitle": "Keresés",
     "helpSearchDescription": "Kereshet az ügynökök között. A keresés többek között az ügynök nevére, leírására és modelljére is kiterjed.",

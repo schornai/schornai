@@ -26,8 +26,7 @@
       "tableColumnName": "Isem",
       "tableColumnPermission": "Permess",
       "tableColumnDescription": "Deskrizzjoni",
-      "infoEmpty": "Ebda permess",
-      "infoEmptyDescription": "Ebda funzjoni ta’ schorn.ai box ma hija disponibbli.",
+      "infoEmpty": "Ebda permess fl-ispazju tax-xogħol",
       "infoEmptyAdminDescription": "Bħala amministratur tista’ toħloq l-ewwel spazju tax-xogħol.",
       "infoEmptyAdminAction": "Oħloq l-ewwel spazju tax-xogħol",
       "infoUser": "Jista’ jara l-kontenut tal-organizzazzjoni (chatbots, traskritturi, dokumenti, repożitorji, eċċ.), iżda ma jistax jeditjah.",
@@ -37,8 +36,6 @@
   },
   "page": {
     "title": "Profil",
-    "infoPersonalize": "Ippersonalizza",
-    "infoPersonalizeDescription": "Tista’ ttella’ l-istampa tal-profil tiegħek u tippersonalizza ismek hawn.",
     "cardFavoritesLabel": "Favoriti",
     "cardFavoritesDescription": "Issortja l-favoriti, neħħihom jew urihom fil-barra tal-ġenb.",
     "cardPermissionsLabel": "Permessi",
@@ -48,7 +45,7 @@
   },
   "resetPasswordSuccess.page": {
     "title": "Password ġdida ssettjata",
-    "description": "Il-password il-ġdida ġiet issettjata b’suċċess. Issa dħalt bil-password il-ġdida.",
+    "description": "Dħalt bil-password il-ġdida tiegħek.",
     "buttonBackToDashboard": "Lejn id-dashboard"
   },
   "connections": {
@@ -72,7 +69,7 @@
       "labelExpired": "Skada",
       "labelRevoke": "Irrevoka l-aċċess",
       "labelRevokeNamed": "Irrevoka l-aċċess għal {{name}}",
-      "descriptionRevoke": "Trid tirrevoka l-aċċess għal “{{name}}”? It-tokens kollha ta’ aċċess u ta’ tiġdid għal din l-awtorizzazzjoni jsiru invalidi. It-talbiet li diġà bdew xorta jistgħu jitlestew. Biex terġa’ ssir konnessjoni jkun meħtieġ l-awtorizzazzjoni tiegħek.",
+      "descriptionRevoke": "“{{name}}” se jitlef l-aċċess mogħti b’din l-awtorizzazzjoni. It-talbiet li diġà bdew jistgħu jitlestew. Biex terġa’ ssir konnessjoni hemm bżonn l-approvazzjoni tiegħek.",
       "labelCancel": "Ikkanċella",
       "errorRevoke": "L-aċċess ma setax jiġi rrevokat. Erġa’ pprova.",
       "labelApplication": "Applikazzjoni",
@@ -96,10 +93,10 @@
     },
     "labelConnectTitle": "L-għodod tiegħek. Il-permess tiegħek.",
     "descriptionConnect": "Qabbad applikazzjoni tal-IA ma’ schorn.ai u agħżel liema aċċess trid tippermetti.",
-    "descriptionPermissions": "Il-permessi eżistenti tiegħek jibqgħu japplikaw. L-awtorizzazzjoni ta’ applikazzjoni ma tagħtikx drittijiet oħra.",
-    "descriptionExpiry": "L-awtorizzazzjoni ddum sa 30 jum. Applikazzjonijiet li jappoġġjaw it-tokens ta’ tiġdid iġeddu l-aċċess awtomatikament fl-isfond.",
+    "descriptionPermissions": "L-aċċess huwa limitat għall-permessi li diġà għandek.",
+    "descriptionExpiry": "L-awtorizzazzjoni ddum sa 30 jum. Xi applikazzjonijiet iġeddu l-aċċess awtomatikament matul dan iż-żmien.",
     "labelPlatformAccess": "Aċċess għall-pjattaforma",
-    "descriptionLevel": "Agħżel l-ogħla livell ta’ aċċess li trid tippermetti għal din l-applikazzjoni. Huma disponibbli biss livelli li jaqgħu fil-permessi kurrenti tiegħek.",
+    "descriptionLevel": "Agħżel l-ogħla livell ta’ aċċess li trid tagħti lil din l-applikazzjoni.",
     "descriptionNoAccess": "Bħalissa l-kont tiegħek m’għandux permess jaċċessa l-pjattaforma."
   },
   "favorites": {
@@ -114,6 +111,7 @@
     "labelShowInSidebar": "Uri fil-barra tal-ġenb",
     "errorSave": "Il-favoriti ma setgħux jiġu ssejvjati. Erġa’ pprova.",
     "types": {
+      "database": "Bażi tad-data",
       "agent": "Aġent",
       "workspace": "Spazju tax-xogħol",
       "transcriber": "Traskrittur",

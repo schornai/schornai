@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Можливості",
       "tableColumnNameActions": "Дії",
       "emptyTitle": "Немає транскрибаторів",
-      "emptyDescription": "Ще не створено жодного транскрибатора.",
       "labelOtherTranscribers": "Інші транскрибатори",
       "labelFavorites": "Обране",
       "labelNoGroup": "Без групування",
@@ -89,37 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "Новий транскрибатор",
-      "emptyDescription": "Визначте поведінку й зовнішній вигляд транскрибатора.",
       "labelDefinePrompt": "Визначте промпт",
-      "descriptionDefinePrompt": "Короткий промпт допомагає транскрибатору розуміти й правильно записувати імена, спеціальні терміни та назви продуктів так, як ви очікуєте.",
-      "helpTitle": "Довідка",
-      "helpPromptDescription": "Завдяки промпту текст транскрипції потребує менше виправлень, а довгі або тематичні записи дають послідовніший результат."
+      "descriptionDefinePrompt": "Підказка допомагає транскрибатору правильно записувати імена й технічні терміни."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Промпт",
-      "descriptionWhisperPrompt": "Промпт передається моделі транскрипції Whisper, щоб допомогти їй розуміти спеціалізовані терміни."
+      "descriptionExternalPrompt": "Зовнішній постачальник отримує цю підказку разом з аудіозаписом як рекомендації для розпізнавання або словник.",
+      "descriptionWhisperPrompt": "Введіть імена й технічні терміни в бажаному написанні."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Зовнішній вигляд",
-      "description": "Виберіть колір і піктограму, які найкраще представляють транскрибатор.",
       "labelIcon": "Піктограма",
       "labelColor": "Колір"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Опис",
-      "description": "Виберіть відповідну назву для транскрибатора. Також можна зберегти короткий опис.",
       "labelName": "Ім’я",
-      "labelDescription": "Опис"
+      "labelDescription": "Опис (необов’язково)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Модель",
-      "description": "Модель транскрипції, яку використовує транскрибатор.",
       "labelName": "Модель",
       "labelSelectModel": "Виберіть модель"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Робочий простір",
-      "description": "Виберіть робочий простір, у якому потрібно створити транскрибатор.",
       "labelName": "Робочий простір",
       "labelSelectWorkspace": "Виберіть робочий простір."
     },
@@ -145,7 +138,7 @@
       "labelDiscard": "Відкинути запис",
       "labelPreview": "Попереднє прослуховування запису",
       "descriptionSaved": "Запис збережено. Транскрипція почнеться автоматично.",
-      "errorUnsupported": "Для запису аудіо потрібні підтримуваний браузер і захищене з’єднання (HTTPS або localhost).",
+      "errorUnsupported": "Для запису звуку потрібні підтримуваний браузер і захищене з’єднання (HTTPS).",
       "errorPermission": "Доступ до мікрофона відхилено. Дозвольте доступ до мікрофона в браузері та спробуйте ще раз.",
       "errorRecording": "Не вдалося записати звук із мікрофона. Перевірте пристрій і спробуйте ще раз.",
       "errorEmpty": "Запис не містить звуку. Запишіть знову.",
@@ -162,7 +155,7 @@
       "labelFast": "Швидко",
       "labelBalanced": "Збалансовано",
       "labelThorough": "Ретельно",
-      "descriptionFast": "Одна спроба на аудіофрагмент, без автоматичного повторення.",
+      "descriptionFast": "Одна спроба на кожний аудіофрагмент.",
       "descriptionBalanced": "До 3 спроб на аудіофрагмент.",
       "descriptionThorough": "До 6 спроб на аудіофрагмент.",
       "errorLevel": "Виберіть один із трьох рівнів."
@@ -171,10 +164,9 @@
   "page": {
     "labelTitle": "Транскрипція",
     "emptyTitle": "Немає транскрибаторів",
-    "emptyDescription": "Ще не створено жодного транскрибатора.",
     "labelNewTranscriber": "Новий транскрибатор",
     "helpTitle": "Довідка",
-    "helpSearchDescription": "Ви можете шукати транскрибатори. Пошук охоплює, зокрема, назву, опис і модель транскрибатора.",
-    "helpSortDescription": "Транскрибатори можна сортувати за назвою та розподіляти на групи. Їх можна відображати картками або таблицею."
+    "helpSearchDescription": "Шукайте за назвою, описом або ID моделі.",
+    "helpSortDescription": "У меню «Параметри» можна сортувати за назвою, групувати записи й перемикатися між картками та таблицею."
   }
 }

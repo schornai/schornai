@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "الإمكانات",
       "tableColumnNameActions": "الإجراءات",
       "emptyTitle": "لا توجد أدوات تفريغ صوتي",
-      "emptyDescription": "لم تُنشأ أي أداة تفريغ صوتي بعد.",
       "labelOtherTranscribers": "أدوات تفريغ صوتي أخرى",
       "labelFavorites": "المفضلة",
       "labelNoGroup": "دون مجموعة",
@@ -89,37 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "أداة تفريغ صوتي جديدة",
-      "emptyDescription": "حدد سلوك أداة التفريغ الصوتي ومظهرها.",
       "labelDefinePrompt": "حدد التعليمات",
-      "descriptionDefinePrompt": "تساعد التعليمات القصيرة أداة التفريغ على فهم الأسماء والمصطلحات المتخصصة وأسماء المنتجات وكتابتها بالطريقة التي تتوقعها.",
-      "helpTitle": "المساعدة",
-      "helpPromptDescription": "بوجود تعليمات، يحتاج النص المفرغ إلى تصحيحات أقل لاحقًا، وتحصل على نتائج أكثر اتساقًا للتسجيلات الطويلة أو المتخصصة."
+      "descriptionDefinePrompt": "يساعد التوجيه أداة التفريغ الصوتي على كتابة الأسماء والمصطلحات التقنية بشكل صحيح."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "التعليمات",
-      "descriptionWhisperPrompt": "تُمرّر التعليمات إلى نموذج التفريغ الصوتي Whisper لمساعدته على فهم المصطلحات المتخصصة."
+      "descriptionExternalPrompt": "يتلقى المزوّد الخارجي هذا التوجيه مع الصوت على هيئة تلميحات للتعرّف على الكلام أو قائمة مفردات.",
+      "descriptionWhisperPrompt": "أدخل الأسماء والمصطلحات التقنية بالتهجئة التي تفضّلها."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "المظهر",
-      "description": "حدد لونًا وأيقونة يمثلان أداة التفريغ الصوتي بأفضل شكل.",
       "labelIcon": "الأيقونة",
       "labelColor": "اللون"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "الوصف",
-      "description": "اختر اسمًا مناسبًا لأداة التفريغ الصوتي. يمكنك أيضًا حفظ وصف قصير.",
       "labelName": "الاسم",
-      "labelDescription": "الوصف"
+      "labelDescription": "الوصف (اختياري)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "النموذج",
-      "description": "نموذج التفريغ الصوتي الذي تستخدمه الأداة.",
       "labelName": "النموذج",
       "labelSelectModel": "اختر نموذجًا"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "مساحة العمل",
-      "description": "اختر مساحة العمل التي تريد إنشاء أداة التفريغ الصوتي فيها.",
       "labelName": "مساحة العمل",
       "labelSelectWorkspace": "اختر مساحة عمل."
     },
@@ -145,7 +138,7 @@
       "labelDiscard": "تجاهل التسجيل",
       "labelPreview": "معاينة التسجيل",
       "descriptionSaved": "حُفظ التسجيل. سيبدأ التفريغ الصوتي تلقائيًا.",
-      "errorUnsupported": "يتطلب تسجيل الصوت متصفحًا مدعومًا واتصالًا آمنًا (HTTPS أو localhost).",
+      "errorUnsupported": "يتطلب تسجيل الصوت متصفحًا مدعومًا واتصالًا آمنًا (HTTPS).",
       "errorPermission": "رُفض الوصول إلى الميكروفون. اسمح بالوصول إليه في المتصفح وحاول مجددًا.",
       "errorRecording": "تعذر على الميكروفون تسجيل الصوت. تحقق من جهازك وحاول مجددًا.",
       "errorEmpty": "لا يحتوي التسجيل على صوت. يُرجى التسجيل مجددًا.",
@@ -162,7 +155,7 @@
       "labelFast": "سريع",
       "labelBalanced": "متوازن",
       "labelThorough": "دقيق",
-      "descriptionFast": "محاولة واحدة لكل مقطع صوتي، دون إعادة المحاولة تلقائيًا.",
+      "descriptionFast": "محاولة واحدة لكل مقطع صوتي.",
       "descriptionBalanced": "حتى 3 محاولات لكل مقطع صوتي.",
       "descriptionThorough": "حتى 6 محاولات لكل مقطع صوتي.",
       "errorLevel": "يرجى اختيار أحد المستويات الثلاثة."
@@ -171,10 +164,9 @@
   "page": {
     "labelTitle": "تفريغ صوتي",
     "emptyTitle": "لا توجد أدوات تفريغ صوتي",
-    "emptyDescription": "لم تُنشأ أي أداة تفريغ صوتي بعد.",
     "labelNewTranscriber": "أداة تفريغ صوتي جديدة",
     "helpTitle": "المساعدة",
-    "helpSearchDescription": "يمكنك البحث عن أدوات التفريغ الصوتي. يشمل البحث اسم الأداة ووصفها ونموذجها، من بين أمور أخرى.",
-    "helpSortDescription": "يمكن فرز أدوات التفريغ الصوتي حسب الاسم وتقسيمها إلى مجموعات مختلفة. ويمكن عرضها كبطاقات أو جدول."
+    "helpSearchDescription": "ابحث بالاسم أو الوصف أو معرّف النموذج.",
+    "helpSortDescription": "استخدم «الخيارات» للفرز حسب الاسم وتجميع الإدخالات والتبديل بين البطاقات والجدول."
   }
 }

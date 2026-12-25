@@ -2,9 +2,8 @@
   "_components": {
     "WorkspaceEditorDescription": {
       "legend": "Description",
-      "description": "Choisissez un nom adapté à l’espace de travail. Vous pouvez également enregistrer une courte description.",
       "labelName": "Nom",
-      "labelDescription": "Description",
+      "labelDescription": "Description (facultative)",
       "buttonSave": "Enregistrer",
       "buttonReset": "Réinitialiser"
     },
@@ -30,15 +29,15 @@
     },
     "WorkspaceEditorAutoJoin": {
       "legend": "Utilisateur automatique",
-      "description": "Lorsque « Utilisateur automatique » est activé, toute personne pouvant se connecter à la box reçoit automatiquement les droits d’utilisateur dans cette organisation.",
+      "description": "Si cette option est activée, toute personne pouvant se connecter à cette Box obtient le rôle d’utilisateur dans cet espace de travail.",
       "labelActive": "Utilisateur automatique activé",
       "labelInactive": "Utilisateur automatique désactivé"
     },
     "WorkspaceCreator": {
       "labelTitle": "Nouvel espace de travail",
-      "descriptionWorkspace": "Choisissez un nom et une description facultative. Vous pourrez configurer les autres paramètres après la création de l’espace de travail.",
+      "descriptionWorkspace": "Vous pourrez régler d’autres paramètres après la création de l’espace de travail.",
       "labelName": "Nom",
-      "labelDescription": "Description",
+      "labelDescription": "Description (facultative)",
       "labelCreate": "Créer un espace de travail",
       "labelCancel": "Annuler",
       "errorCreate": "L’espace de travail n’a pas pu être créé. Veuillez réessayer."
@@ -91,7 +90,7 @@
   "page": {
     "labelYourRole": "Votre rôle",
     "labelEmpty": "Aucun contenu pour le moment",
-    "descriptionEmpty": "Cet espace de travail ne contient encore aucun agent, aucune base documentaire ni aucun transcripteur disponible.",
+    "descriptionEmpty": "Cet espace de travail ne contient encore ni agents, ni bases documentaires, ni bases de données, ni transcripteurs.",
     "labelTitle": "Espaces de travail"
   }
 }

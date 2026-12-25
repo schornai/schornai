@@ -48,13 +48,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "Descriere",
-      "description": "Alege un nume potrivit pentru agent. Poți salva și o scurtă descriere.",
       "labelName": "Nume",
-      "labelDescription": "Descriere"
+      "labelDescription": "Descriere (opțional)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "Spațiu de lucru",
-      "description": "Selectează spațiul de lucru în care vrei să creezi agentul.",
       "labelName": "Spațiu de lucru",
       "errorNoPermissions": "Nu ai permisiuni pentru a crea agenți",
       "errorNoWorkspaceSelected": "Nu ai selectat un spațiu de lucru",
@@ -62,7 +60,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "Funcții suplimentare",
-      "description": "Adaugă funcții utile agentului pentru a simplifica și mai mult lucrul.",
       "labelFileUpload": "Încărcare de fișiere",
       "descriptionFileUpload": "Utilizatorii pot încărca fișiere al căror conținut este disponibil agentului ca text.",
       "labelBatch": "Procesare în lot",
@@ -146,7 +143,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "Aspect",
-      "description": "Alege o culoare și o pictogramă care reprezintă cel mai bine agentul.",
       "labelIcon": "Pictogramă",
       "labelColor": "Culoare"
     },
@@ -161,7 +157,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Spațiu de lucru necunoscut",
-      "labelModelUnknown": "Model necunoscut"
+      "labelModelUnknown": "Model necunoscut",
+      "labelDatabases": "Baze de date"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Acces web",
@@ -262,7 +259,8 @@
       "labelToolChatExtensions": "Instrument: extensii de conversație",
       "labelToolCalculator": "Instrument: calculator",
       "labelSystem": "Sistem",
-      "labelToolPlatformAccess": "Instrument: acces la platforma schorn.ai"
+      "labelToolPlatformAccess": "Instrument: acces la platforma schorn.ai",
+      "labelConnectDatabase": "Conectează o bază de date"
     },
     "AgentEditorOverview": {
       "emptyTitle": "Agent nou",
@@ -282,15 +280,14 @@
       "descriptionRecommendedMessages": "Ajută utilizatorii sugerând mesaje pentru a folosi cât mai bine agentul.",
       "labelAddMessage": "Adaugă mesaj ",
       "labelDocumentation": "Documentație",
-      "descriptionDocumentation": "Oferă aici utilizatorilor informații suplimentare despre acest agent",
+      "descriptionDocumentation": "Documentația apare la începutul fiecărei conversații noi.",
       "labelShowPreview": "Arată previzualizarea",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "Documentația îi ajută pe utilizatori să folosească agentul. Ea este afișată când utilizatorul începe o conversație nouă.",
       "descriptionMarkdownHelp": "Markdown este un limbaj simplu de marcare pentru formatarea rapidă și ușoară a textului.\n\n* **Structură:** titluri (`#`), liste numerotate (`1.`) și nenumerotate (`-`), linii orizontale.\n* **Stilul textului:** **aldin** `**aldin**`, *cursiv* `*cursiv*`, ~~tăiat~~ `~~tăiat~~`.\n* **Cod:** cod în linie (`code`) și blocuri de cod cu evidențierea sintaxei.\n* **Organizare:** citate (`>`) și liste de verificare (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "Niciun rol",
-      "descriptionNoRoles": "Nu au fost definite roluri pentru agent. Fără un rol, agentul nu va funcționa.",
+      "descriptionNoRoles": "Agentul nu funcționează fără un rol.",
       "labelAddRole": "Adaugă rol ",
       "infoMultipleRoles": "Agenții pot avea mai multe roluri. Un rol se poate concentra mai bine pe o parte a sarcinii.",
       "infoTools": "Agenții pot folosi instrumente pentru a răspunde mai bine solicitărilor utilizatorilor, de exemplu căutând sau creând documente."
@@ -333,7 +330,8 @@
       "labelPrompt": "Instrucțiuni",
       "tabPlatform": "Acces la platformă",
       "tabCalculator": "Calculator",
-      "tabChatSupport": "Suport Conversație"
+      "tabChatSupport": "Suport Conversație",
+      "tabDatabases": "Baze de date"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "Renunță la modificări",
@@ -449,6 +447,28 @@
       "labelTitle": "Caută pe web",
       "descriptionSearch": "Permiți agentului să trimită această interogare furnizorului de căutare configurat?"
     },
+    "ChatToolCallStorage": {
+      "labelList": "Afișează conținutul dosarului",
+      "labelSearch": "Caută documente",
+      "labelRead": "Citește documentul",
+      "labelWrite": "Scrie documentul",
+      "labelWritePending": "Scriere în curs",
+      "labelWriteApproval": "Se așteaptă aprobarea pentru scriere",
+      "labelWriteDenied": "Scriere refuzată",
+      "labelWritten": "Document scris",
+      "errorWrite": "Eroare la scrierea documentului",
+      "labelOpenDocument": "Deschide document",
+      "labelClose": "Închide"
+    },
+    "ChatMessagePartReasoning": {
+      "labelThinking": "Raționament",
+      "labelClose": "Închide"
+    },
+    "ChatMessageStep": {
+      "labelSteps_one": "{{count}} pas",
+      "labelSteps_other": "{{count}} de pași",
+      "labelSteps_few": "{{count}} pași"
+    },
     "ChatMessagePartToolWebLayout": {
       "labelClose": "Închide",
       "labelPending": "În execuție",
@@ -537,7 +557,7 @@
         "ask": "Solicită aprobare",
         "off": "Dezactivat"
       },
-      "descriptionModes": "Fiecare nivel are o regulă proprie, inclusiv pentru citire. Acțiunile dezactivate sunt indisponibile. Implicit, acțiunile utilizatorilor și editorilor sunt automate, cele ale administratorilor de spațiu de lucru necesită aprobare, iar cele ale administratorilor globali sunt dezactivate. Aprobarea folosirii unui instrument în alt chat necesită întotdeauna confirmare."
+      "descriptionModes": "Fiecare nivel are o regulă proprie, inclusiv pentru citire. Implicit, acțiunile utilizatorilor și editorilor sunt automate, cele ale administratorilor spațiului de lucru necesită aprobare, iar cele ale administratorilor globali sunt dezactivate. Aprobarea unui instrument în altă conversație necesită întotdeauna confirmare."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Acces la platformă",
@@ -609,6 +629,7 @@
         "mimeType": "Tip de fișier",
         "folder": "Dosar",
         "url": "URL",
+        "appUrl": "Link către aplicație",
         "language": "Limbă",
         "timeZone": "Fus orar",
         "applicationUrl": "URL aplicație",
@@ -626,7 +647,47 @@
         "text": "Conținut",
         "expectedText": "Conținut anterior",
         "createIfMissing": "Permite crearea unui fișier",
-        "apiKey": "Cheie API"
+        "apiKey": "Cheie API",
+        "databaseId": "ID bază de date",
+        "tableId": "ID tabel",
+        "ownRowsOnly": "Doar rândurile proprii",
+        "editorsReadOnly": "Editorii au doar acces de citire",
+        "rowId": "ID rând",
+        "columnId": "ID coloană",
+        "cells": "Celule",
+        "column": "Coloană",
+        "expectedColumn": "Definiția inițială a coloanei",
+        "columns": "Coloane",
+        "tables": "Tabele",
+        "rows": "Rânduri",
+        "value": "Valoare",
+        "values": "Valori",
+        "locked": "Blocat",
+        "targetTableId": "Tabel de destinație",
+        "timeColumnId": "Coloană de oră asociată",
+        "newTimeColumnName": "Numele noii coloane de oră",
+        "separateTime": "Afișează ora separat",
+        "useGrouping": "Afișează separatorii de mii",
+        "fixedDecimals": "Număr fix de zecimale",
+        "scale": "Scară",
+        "currency": "Monedă",
+        "min": "Minim",
+        "max": "Maxim",
+        "defaultValue": "Valoare implicită",
+        "options": "Opțiuni",
+        "multiple": "Selecție multiplă",
+        "halfStars": "Jumătăți de stea",
+        "imagesOnly": "Doar imagini",
+        "search": "Căutare",
+        "offset": "Poziție inițială",
+        "fromId": "Versiunea inițială",
+        "toId": "Versiunea comparată",
+        "currentCreatedAtISO": "Data și ora versiunii curente",
+        "before": "Înainte",
+        "after": "După",
+        "kind": "Tip de conținut",
+        "limit": "Limită",
+        "nextOffset": "Următoarea poziție inițială"
       },
       "tools": {
         "platform_workspaces_list": "Listează spații de lucru",
@@ -652,6 +713,9 @@
         "platform_files_list": "Afișează fișiere",
         "platform_file_read": "Cite fișier",
         "platform_documents_search": "Caută documente",
+        "platform_file_history": "Afișează versiunile fișierelor și coșul de gunoi",
+        "platform_file_compare": "Compară versiunile fișierelor",
+        "platform_file_restore": "Restaurează fișierul",
         "platform_file_write": "Scrie într-un fișier",
         "platform_activity_file_write": "Scrie într-un fișier (fișiere de conversație sau de transcriere)",
         "platform_file_transfer": "Copiază sau mută un fișier",
@@ -760,7 +824,29 @@
         "platform_xrag_export_delete": "Șterge exportul XRAG",
         "platform_xrag_export_cancel": "Anulează exportul XRAG",
         "platform_xrag_export_download": "Descarcă export XRAG",
-        "platform_chat_voice_send": "Trimite mesaj vocal"
+        "platform_chat_voice_send": "Trimite mesaj vocal",
+        "platform_databases_list": "Listează bazele de date",
+        "platform_database_read": "Citește schema bazei de date",
+        "platform_database_rows": "Citește rândurile din baza de date",
+        "platform_database_changes": "Citește istoricul tabelului",
+        "platform_database_row_undo": "Anulează modificarea rândului",
+        "platform_database_column_undo": "Anulează modificarea coloanei",
+        "platform_database_save": "Salvează baza de date",
+        "platform_database_delete": "Șterge baza de date",
+        "platform_database_table_add": "Creează un tabel",
+        "platform_database_table_row_access": "Modifică accesul la rândurile tabelului",
+        "platform_database_column_save": "Salvează coloana",
+        "platform_database_column_delete": "Șterge coloana",
+        "platform_database_row_add": "Adaugă un rând",
+        "platform_database_row_update": "Actualizează rândul",
+        "platform_database_row_delete": "Șterge rândul",
+        "platform_database_attachment_upload": "Încarcă atașamentul",
+        "platform_database_attachment_download": "Descarcă atașamentul",
+        "database-list": "Listează bazele de date conectate",
+        "database-read": "Citește rândurile tabelului",
+        "database-add-row": "Adaugă un rând",
+        "database-update-row": "Actualizează rândul",
+        "database-delete-row": "Șterge rândul"
       },
       "labelClose": "Închide",
       "labelOpenFile": "Deschide document",
@@ -796,7 +882,7 @@
       "errorFileTimeout": "Procesarea atașamentului durează mai mult decât era de așteptat. Când este gata, poți încerca din nou să generezi răspunsul.",
       "errorFileProcessing": "Nu s-a putut procesa atașamentul. Verifică fișierul și repornește procesarea dacă este necesar.",
       "errorVoiceTranscription": "Transcriere eșuată. Verificați transcriptorul și încercați din nou.",
-      "errorVoiceTimeout": "Serviciul de transcriere nu a returnat niciun rezultat în zece minute. Verifică dacă rulează un proces de transcriere cu modelul Whisper selectat și încearcă din nou.",
+      "errorVoiceTimeout": "Serviciul de transcriere nu a dat niciun rezultat în zece minute. Verifică dacă poate accesa modelul selectat și încearcă din nou.",
       "errorVoiceEmpty": "Nu a fost detectată vorbire în înregistrare."
     },
     "AgentEditorRoleSupport": {
@@ -853,16 +939,39 @@
       "labelAwaitingTranscript": "Nu există transcriere încă.",
       "errorTranscriberRequired": "Mesajul vocal nu este disponibil.",
       "errorTranscriberNotFound": "Transcriptorul asignat nu este disponibil sau nu aveți acces la el. Contactați un administrator al spațiului de lucru pentru a selecta un transcriptor disponibil în funcțiile suplimentare din setările agentului.",
-      "errorTranscriberModel": "Transcriptorul nu are un model de recunoaștere vocală disponibil. Contactați un administrator al spațiului de lucru pentru a selecta un model Whisper în setările transcriptorului.",
+      "errorTranscriberModel": "Transcriptorul nu are un model de recunoaștere vocală disponibil. Cere unui administrator al spațiului de lucru să aleagă un model de transcriere în setările transcriptorului.",
       "errorTranscriberCheck": "Nu s-a putut verifica transcriptorul. Refreceți conversația pentru a încerca din nou.",
       "errorPlayback": "Înregistrarea nu a putut fi redată.",
       "errorSend": "Mesajul nu a putut fi pus în coada de trimitere. Verifică legătura la rețea și încearcă din nou când conversația este disponibilă."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Baze de date",
+      "labelDatabase": "Bază de date",
+      "labelTable": "Tabel",
+      "labelChoose": "Alege o bază de date",
+      "labelUnavailable": "Indisponibil",
+      "labelAll": "Toate tabelele actuale și viitoare",
+      "labelPermission": "Permisiune",
+      "labelAdd": "Adaugă conexiune",
+      "labelRemove": "Elimină conexiunea",
+      "labelEdit": "Editează accesul la baza de date",
+      "labelToggleDetails": "Arată sau ascunde detaliile accesului la baza de date",
+      "labelCancel": "Anulează",
+      "description": "Pentru permisiuni diferite, conectează fiecare tabel separat. Agentul poate accesa doar datele pe care persoana din conversație are dreptul să le folosească.",
+      "descriptionEmpty": "Încă nu ai acces la nicio bază de date. Elimină această conexiune pentru a salva fără o bază de date.",
+      "descriptionPlatform": "Cât timp conexiunea e activă, rolul folosește aceste permisiuni în locul instrumentelor platformei pentru baze de date.",
+      "descriptionRemove": "Agentul va pierde accesul prin această conexiune. Datele se păstrează.",
+      "descriptionRemoveLast": "Eliminarea ultimei conexiuni restabilește permisiunile platformei. Astfel, agentul poate obține acces la alte baze de date.",
+      "permission": {
+        "read-only": "Doar citire",
+        "confirm-write": "Întreabă înainte de modificări",
+        "write": "Citire și scriere"
+      }
     }
   },
   "page": {
     "labelTitle": "Agenți",
     "emptyTitle": "Niciun agent",
-    "emptyDescription": "Nu au fost creați agenți încă.",
     "labelNewAgent": "Agent nou",
     "helpSearchTitle": "Căutare",
     "helpSearchDescription": "Poți căuta agenți. Căutarea include, printre altele, numele, descrierea și modelul agentului.",

@@ -48,13 +48,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "Opis",
-      "description": "Wybierz odpowiednią nazwę agenta. Możesz też zapisać krótki opis.",
       "labelName": "Nazwa",
-      "labelDescription": "Opis"
+      "labelDescription": "Opis (opcjonalnie)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "Obszar roboczy",
-      "description": "Wybierz obszar roboczy, w którym ma zostać utworzony agent.",
       "labelName": "Obszar roboczy",
       "errorNoPermissions": "Nie masz uprawnień do tworzenia agentów",
       "errorNoWorkspaceSelected": "Nie wybrano obszaru roboczego",
@@ -62,7 +60,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "Dodatkowe funkcje",
-      "description": "Rozszerz agenta o przydatne funkcje, które jeszcze bardziej ułatwią pracę.",
       "labelFileUpload": "Przesyłanie plików",
       "descriptionFileUpload": "Użytkownicy mogą przesyłać pliki, których zawartość jest dostępna dla agenta jako tekst.",
       "labelBatch": "Przetwarzanie wsadowe",
@@ -147,7 +144,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "Wygląd",
-      "description": "Wybierz kolor i ikonę, które najlepiej reprezentują agenta.",
       "labelIcon": "Ikona",
       "labelColor": "Kolor"
     },
@@ -162,7 +158,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Nieznany obszar roboczy",
-      "labelModelUnknown": "Nieznany model"
+      "labelModelUnknown": "Nieznany model",
+      "labelDatabases": "Bazy danych"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Dostęp do sieci",
@@ -263,7 +260,8 @@
       "labelToolChatExtensions": "Narzędzie: Rozszerzenia czatu",
       "labelToolCalculator": "Narzędzie: Kalkulator",
       "labelSystem": "System",
-      "labelToolPlatformAccess": "Narzędzie: Dostęp do platformy schorn.ai"
+      "labelToolPlatformAccess": "Narzędzie: Dostęp do platformy schorn.ai",
+      "labelConnectDatabase": "Połącz bazę danych"
     },
     "AgentEditorOverview": {
       "emptyTitle": "Nowy agent",
@@ -283,15 +281,14 @@
       "descriptionRecommendedMessages": "Pomóż użytkownikom, proponując wiadomości pokazujące, jak najlepiej korzystać z agenta.",
       "labelAddMessage": "Dodaj wiadomość ",
       "labelDocumentation": "Dokumentacja",
-      "descriptionDocumentation": "Udostępnij tutaj użytkownikom dodatkowe informacje o tym agencie",
+      "descriptionDocumentation": "Dokumentacja pojawia się, gdy użytkownik rozpoczyna nowy czat.",
       "labelShowPreview": "Pokaż podgląd",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "Dokumentacja pomaga użytkownikom korzystać z agenta. Jest wyświetlana po rozpoczęciu nowego czatu.",
       "descriptionMarkdownHelp": "Markdown to prosty język znaczników do szybkiego i łatwego formatowania tekstu.\n\n* **Struktura:** Nagłówki (`#`), listy (numerowane `1.` i nienumerowane `-`), linie poziome.\n* **Styl tekstu:** **Pogrubienie** `**Pogrubienie**`, *Kursywa* `*Kursywa*`, ~~Przekreślenie~~ `~~Przekreślenie~~`.\n* **Kod:** Kod w tekście (`code`) i bloki kodu z podświetlaniem składni.\n* **Organizacja:** Cytaty (`>`), listy kontrolne (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "Brak ról",
-      "descriptionNoRoles": "Nie zdefiniowano żadnych ról dla agenta. Bez roli agent nie będzie działać.",
+      "descriptionNoRoles": "Agent nie zadziała bez roli.",
       "labelAddRole": "Dodaj rolę ",
       "infoMultipleRoles": "Agenci mogą pełnić wiele ról. Każda rola może lepiej skupić się na części zadania.",
       "infoTools": "Agenci mogą korzystać z narzędzi, aby lepiej odpowiadać na prośby użytkowników (wyszukiwać dokumenty, tworzyć dokumenty itp.)."
@@ -334,7 +331,8 @@
       "labelPrompt": "Prompt",
       "tabPlatform": "Dostęp do platformy",
       "tabCalculator": "Kalkulator",
-      "tabChatSupport": "Wsparcie czatu"
+      "tabChatSupport": "Wsparcie czatu",
+      "tabDatabases": "Bazy danych"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "Odrzuć zmiany",
@@ -450,6 +448,29 @@
       "labelTitle": "Przeszukaj sieć",
       "descriptionSearch": "Zezwolić agentowi na wysłanie tego zapytania do skonfigurowanego dostawcy wyszukiwania?"
     },
+    "ChatToolCallStorage": {
+      "labelList": "Wyświetl zawartość folderu",
+      "labelSearch": "Wyszukaj dokumenty",
+      "labelRead": "Odczytaj dokument",
+      "labelWrite": "Zapisz dokument",
+      "labelWritePending": "Trwa zapis",
+      "labelWriteApproval": "Oczekiwanie na zgodę na zapis",
+      "labelWriteDenied": "Odmówiono zapisu",
+      "labelWritten": "Dokument zapisany",
+      "errorWrite": "Błąd zapisu dokumentu",
+      "labelOpenDocument": "Otwórz dokument",
+      "labelClose": "Zamknij"
+    },
+    "ChatMessagePartReasoning": {
+      "labelThinking": "Rozumowanie",
+      "labelClose": "Zamknij"
+    },
+    "ChatMessageStep": {
+      "labelSteps_one": "{{count}} krok",
+      "labelSteps_other": "{{count}} kroku",
+      "labelSteps_few": "{{count}} kroki",
+      "labelSteps_many": "{{count}} kroków"
+    },
     "ChatMessagePartToolWebLayout": {
       "labelClose": "Zamknij",
       "labelPending": "W trakcie",
@@ -538,7 +559,7 @@
         "ask": "Wymagaj zatwierdzenia",
         "off": "Wyłączone"
       },
-      "descriptionModes": "Każdy poziom ma własną regułę, również dla odczytu. Wyłączone działania są niedostępne. Domyślnie działania użytkowników i edytorów są wykonywane automatycznie, działania administratorów obszaru roboczego wymagają zatwierdzenia, a działania administratorów globalnych są wyłączone. Zgoda na użycie narzędzia w innym czacie zawsze wymaga potwierdzenia."
+      "descriptionModes": "Każdy poziom ma własną regułę, również dla odczytu. Domyślnie działania użytkowników i edytorów są wykonywane automatycznie, działania administratorów obszaru roboczego wymagają zgody, a działania administratorów globalnych są wyłączone. Zgoda na użycie narzędzia w innym czacie zawsze wymaga potwierdzenia."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Dostęp do platformy",
@@ -610,6 +631,7 @@
         "mimeType": "Typ pliku",
         "folder": "Folder",
         "url": "URL",
+        "appUrl": "Link do aplikacji",
         "language": "Język",
         "timeZone": "Strefa czasowa",
         "applicationUrl": "Adres URL aplikacji",
@@ -627,7 +649,47 @@
         "text": "Zawartość",
         "expectedText": "Poprzedni zapis",
         "createIfMissing": "Zezwól na utworzenie pliku",
-        "apiKey": "Klucz API"
+        "apiKey": "Klucz API",
+        "databaseId": "ID bazy danych",
+        "tableId": "ID tabeli",
+        "ownRowsOnly": "Tylko własne wiersze",
+        "editorsReadOnly": "Edytorzy mają tylko dostęp do odczytu",
+        "rowId": "ID wiersza",
+        "columnId": "ID kolumny",
+        "cells": "Komórki",
+        "column": "Kolumna",
+        "expectedColumn": "Pierwotna definicja kolumny",
+        "columns": "Kolumny",
+        "tables": "Tabele",
+        "rows": "Wiersze",
+        "value": "Wartość",
+        "values": "Wartości",
+        "locked": "Zablokowano",
+        "targetTableId": "Tabela docelowa",
+        "timeColumnId": "Powiązana kolumna czasu",
+        "newTimeColumnName": "Nazwa nowej kolumny czasu",
+        "separateTime": "Pokaż czas osobno",
+        "useGrouping": "Pokaż separatory tysięcy",
+        "fixedDecimals": "Stała liczba miejsc po przecinku",
+        "scale": "Skala",
+        "currency": "Waluta",
+        "min": "Minimum",
+        "max": "Maksimum",
+        "defaultValue": "Wartość domyślna",
+        "options": "Opcje",
+        "multiple": "Wielokrotny wybór",
+        "halfStars": "Połówki gwiazdek",
+        "imagesOnly": "Tylko obrazy",
+        "search": "Szukaj",
+        "offset": "Przesunięcie",
+        "fromId": "Pierwotna wersja",
+        "toId": "Porównywana wersja",
+        "currentCreatedAtISO": "Znacznik czasu bieżącej wersji",
+        "before": "Przed",
+        "after": "Po",
+        "kind": "Typ treści",
+        "limit": "Limit",
+        "nextOffset": "Następne przesunięcie"
       },
       "tools": {
         "platform_workspaces_list": "Obszary robocze",
@@ -653,6 +715,9 @@
         "platform_files_list": "Wyświetl pliki",
         "platform_file_read": "Otwórz plik",
         "platform_documents_search": "Wyszukaj dokumenty",
+        "platform_file_history": "Wyświetl wersje plików i zawartość kosza",
+        "platform_file_compare": "Porównaj wersje pliku",
+        "platform_file_restore": "Przywróć plik",
         "platform_file_write": "Zapisz dane do pliku",
         "platform_activity_file_write": "Zapisz dane do pliku (pliki czatu lub transkrypcji)",
         "platform_file_transfer": "Skopiuj lub przenieś plik",
@@ -761,7 +826,29 @@
         "platform_xrag_export_delete": "Usuń eksport XRAG",
         "platform_xrag_export_cancel": "Anuluj eksport XRAG",
         "platform_xrag_export_download": "Pobierz eksport XRAG",
-        "platform_chat_voice_send": "Wyślij wiadomość głosową"
+        "platform_chat_voice_send": "Wyślij wiadomość głosową",
+        "platform_databases_list": "Wyświetl listę baz danych",
+        "platform_database_read": "Odczytaj schemat bazy danych",
+        "platform_database_rows": "Odczytaj wiersze bazy danych",
+        "platform_database_changes": "Odczytaj historię tabeli",
+        "platform_database_row_undo": "Cofnij zmianę wiersza",
+        "platform_database_column_undo": "Cofnij zmianę kolumny",
+        "platform_database_save": "Zapisz bazę danych",
+        "platform_database_delete": "Usuń bazę danych",
+        "platform_database_table_add": "Utwórz tabelę",
+        "platform_database_table_row_access": "Zmień dostęp do wierszy tabeli",
+        "platform_database_column_save": "Zapisz kolumnę",
+        "platform_database_column_delete": "Usuń kolumnę",
+        "platform_database_row_add": "Dodaj wiersz",
+        "platform_database_row_update": "Zaktualizuj wiersz",
+        "platform_database_row_delete": "Usuń wiersz",
+        "platform_database_attachment_upload": "Prześlij załącznik",
+        "platform_database_attachment_download": "Pobierz załącznik",
+        "database-list": "Wyświetl połączone bazy danych",
+        "database-read": "Odczytaj wiersze tabeli",
+        "database-add-row": "Dodaj wiersz",
+        "database-update-row": "Zaktualizuj wiersz",
+        "database-delete-row": "Usuń wiersz"
       },
       "labelClose": "Zamknij",
       "labelOpenFile": "Otwórz dokument",
@@ -797,7 +884,7 @@
       "errorFileTimeout": "Przetwarzanie załącznika trwa dłużej niż oczekiwano. Gdy będzie gotowy, możesz ponownie wygenerować odpowiedź.",
       "errorFileProcessing": "Nie udało się przetworzyć załącznika. Sprawdź plik i w razie potrzeby uruchom jego przetwarzanie ponownie.",
       "errorVoiceTranscription": "Nie udało się transkrybować nagrania. Sprawdź transkrybenta i spróbuj ponownie.",
-      "errorVoiceTimeout": "Usługa transkrypcji nie zwróciła wyniku w ciągu dziesięciu minut. Sprawdź, czy działa proces z wybranym modelem Whisper, i spróbuj ponownie.",
+      "errorVoiceTimeout": "Usługa transkrypcji nie zwróciła wyniku w ciągu dziesięciu minut. Sprawdź, czy proces transkrypcji ma dostęp do wybranego modelu, i spróbuj ponownie.",
       "errorVoiceEmpty": "W nagraniu nie wykryto mowy."
     },
     "AgentEditorRoleSupport": {
@@ -854,16 +941,39 @@
       "labelAwaitingTranscript": "Brak transkrypcji jeszcze",
       "errorTranscriberRequired": "Nagranie niedostępne.",
       "errorTranscriberNotFound": "Przydzielony transkrybent nie istnieje, lub nie masz do niego dostępu. Poproś administratora obszaru roboczego o wybranie dostępnego transkrybenta w dodatkowych funkcjach ustawień agenta.",
-      "errorTranscriberModel": "Transkrybent nie posiada dostępnego modelu rozpoznawania mowy. Poproś administratora obszaru roboczego o wybranie modelu Whisper w ustawieniach transkrybenta.",
+      "errorTranscriberModel": "Transkrybent nie ma dostępu do modelu rozpoznawania mowy. Poproś administratora obszaru roboczego o wybranie modelu transkrypcji w ustawieniach transkrybenta.",
       "errorTranscriberCheck": "Nie udało się sprawdzić transkrybenta. Przeładuj czat, aby spróbować ponownie.",
       "errorPlayback": "Nie można odtworzyć nagrania.",
       "errorSend": "Nie udało się dodać wiadomości do kolejki wysyłania. Sprawdź połączenie i spróbuj ponownie, gdy czat będzie dostępny."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Bazy danych",
+      "labelDatabase": "Baza danych",
+      "labelTable": "Tabela",
+      "labelChoose": "Wybierz bazę danych",
+      "labelUnavailable": "Niedostępne",
+      "labelAll": "Wszystkie obecne i przyszłe tabele",
+      "labelPermission": "Uprawnienie",
+      "labelAdd": "Dodaj połączenie",
+      "labelRemove": "Usuń połączenie",
+      "labelEdit": "Edytuj dostęp do bazy danych",
+      "labelToggleDetails": "Pokaż lub ukryj szczegóły dostępu do bazy danych",
+      "labelCancel": "Anuluj",
+      "description": "Aby ustawić różne uprawnienia, połącz każdą tabelę osobno. Agent ma dostęp tylko do danych, z których może korzystać osoba na czacie.",
+      "descriptionEmpty": "Nie masz jeszcze dostępu do żadnej bazy danych. Usuń to połączenie, aby zapisać ustawienia bez bazy danych.",
+      "descriptionPlatform": "Dopóki połączenie jest aktywne, ta rola korzysta z tych uprawnień zamiast narzędzi platformy do obsługi baz danych.",
+      "descriptionRemove": "Agent straci dostęp przez to połączenie. Dane zostaną zachowane.",
+      "descriptionRemoveLast": "Usunięcie ostatniego połączenia przywróci uprawnienia platformy. Agent może w ten sposób uzyskać dostęp do kolejnych baz danych.",
+      "permission": {
+        "read-only": "Tylko odczyt",
+        "confirm-write": "Pytaj przed wprowadzeniem zmian",
+        "write": "Odczyt i zapis"
+      }
     }
   },
   "page": {
     "labelTitle": "Agenci",
     "emptyTitle": "Brak agentów",
-    "emptyDescription": "Nie utworzono jeszcze żadnych agentów.",
     "labelNewAgent": "Nowy agent",
     "helpSearchTitle": "Szukaj",
     "helpSearchDescription": "Możesz wyszukiwać agentów. Wyszukiwanie obejmuje między innymi nazwę i opis agenta oraz jego model.",

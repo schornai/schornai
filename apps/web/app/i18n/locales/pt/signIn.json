@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "E-mail",
-      "headerSub": "Iniciar sessão com e-mail e palavra-passe",
       "inputEmailLabel": "E-mail",
       "inputPasswordLabel": "Palavra-passe",
       "buttonSignIn": "Iniciar sessão com e-mail",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Iniciar sessão com fornecedor SSO",
       "buttonSignIn": "Iniciar sessão com {{name}}"
     },
     "ResetPassword": {
       "labelTitle": "Repor palavra-passe",
-      "descriptionKey": "Introduza o endereço de e-mail e a chave de reposição fornecida pelo administrador. A chave só pode ser utilizada uma vez e é válida durante 7 dias.",
+      "descriptionKey": "O administrador fornece a chave de reposição. Só pode usá-la uma vez e é válida por 7 dias.",
       "labelEmail": "E-mail",
       "labelKey": "Chave de reposição da palavra-passe",
       "labelPassword": "Nova palavra-passe",

@@ -26,8 +26,7 @@
       "tableColumnName": "Nazwa",
       "tableColumnPermission": "Uprawnienie",
       "tableColumnDescription": "Opis",
-      "infoEmpty": "Brak uprawnień",
-      "infoEmptyDescription": "Żadne funkcje schorn.ai box nie są dostępne.",
+      "infoEmpty": "Brak uprawnień w obszarach roboczych",
       "infoEmptyAdminDescription": "Jako administrator możesz utworzyć pierwszy obszar roboczy.",
       "infoEmptyAdminAction": "Utwórz pierwszy obszar roboczy",
       "infoUser": "Może przeglądać zawartość organizacji (chatboty, transkrybentów, dokumenty, repozytoria itp.), ale nie może jej edytować.",
@@ -37,8 +36,6 @@
   },
   "page": {
     "title": "Profil",
-    "infoPersonalize": "Personalizacja",
-    "infoPersonalizeDescription": "Tutaj możesz przesłać zdjęcie profilowe i zmienić swoje imię i nazwisko.",
     "cardFavoritesLabel": "Ulubione",
     "cardFavoritesDescription": "Sortuj, usuń i wyświetl ulubione w bocznym panelu.",
     "cardPermissionsLabel": "Uprawnienia",
@@ -48,7 +45,7 @@
   },
   "resetPasswordSuccess.page": {
     "title": "Ustawiono nowe hasło",
-    "description": "Nowe hasło zostało pomyślnie ustawione. Jesteś teraz zalogowany przy użyciu nowego hasła.",
+    "description": "Zalogowano przy użyciu nowego hasła.",
     "buttonBackToDashboard": "Przejdź do pulpitu"
   },
   "connections": {
@@ -72,7 +69,7 @@
       "labelExpired": "Zbyt staro",
       "labelRevoke": "Cofnij dostęp",
       "labelRevokeNamed": "Cofnij dostęp dla {{name}}",
-      "descriptionRevoke": "Cofnąć dostęp aplikacji „{{name}}”? Wszystkie tokeny dostępu i odświeżania związane z tą autoryzacją stracą ważność. Rozpoczęte żądania mogą jeszcze zostać ukończone. Ponowne połączenie będzie wymagać Twojej zgody.",
+      "descriptionRevoke": "„{{name}}” straci dostęp przyznany w ramach tej autoryzacji. Trwające żądania mogą się jeszcze zakończyć. Ponowne połączenie wymaga Twojej zgody.",
       "labelCancel": "Anuluj",
       "errorRevoke": "Dostęp nie mógł zostać cofnięty. Spróbuj ponownie.",
       "labelApplication": "Aplikacja",
@@ -96,10 +93,10 @@
     },
     "labelConnectTitle": "Two narzędzia. Twoja zgoda.",
     "descriptionConnect": "Połącz aplikację AI z schorn.ai i wybierz, jakie uprawnienia mają być przyznane.",
-    "descriptionPermissions": "Twoje dotychczasowe uprawnienia nadal obowiązują. Autoryzacja aplikacji ich nie rozszerza.",
-    "descriptionExpiry": "Uprawnienia są ważne do 30 dni. Aplikacje obsługujące tokeny odświeżania automatycznie odnawiają dostęp w tle.",
+    "descriptionPermissions": "Dostęp jest ograniczony do Twoich obecnych uprawnień.",
+    "descriptionExpiry": "Autoryzacja jest ważna do 30 dni. Niektóre aplikacje automatycznie odnawiają dostęp w tym czasie.",
     "labelPlatformAccess": "Dostęp do platformy",
-    "descriptionLevel": "Wybierz najwyższy poziom dostępu, na który chcesz zezwolić tej aplikacji. Dostępne są tylko poziomy mieszczące się w Twoich obecnych uprawnieniach.",
+    "descriptionLevel": "Wybierz najwyższy poziom dostępu, na który chcesz zezwolić tej aplikacji.",
     "descriptionNoAccess": "Twój account obecnie nie posiada uprawnień do dostępu do platformy."
   },
   "favorites": {
@@ -114,6 +111,7 @@
     "labelShowInSidebar": "Pokaż w bocznym panelu",
     "errorSave": "Nie udało się zapisać ulubionych. Spróbuj ponownie.",
     "types": {
+      "database": "Baza danych",
       "agent": "Agent",
       "workspace": "Obszar roboczy",
       "transcriber": "Transkrybent",

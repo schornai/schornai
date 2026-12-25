@@ -26,8 +26,7 @@
       "tableColumnName": "Namn",
       "tableColumnPermission": "Behörighet",
       "tableColumnDescription": "Beskrivning",
-      "infoEmpty": "Inga behörigheter",
-      "infoEmptyDescription": "Inga funktioner i schorn.ai box är tillgängliga.",
+      "infoEmpty": "Inga arbetsytebehörigheter",
       "infoEmptyAdminDescription": "Som administratör kan du skapa den första arbetsytan.",
       "infoEmptyAdminAction": "Skapa första arbetsytan",
       "infoUser": "Kan visa organisationens innehåll, som chattbotar, transkriberare, dokument och arkiv, men inte redigera det.",
@@ -37,8 +36,6 @@
   },
   "page": {
     "title": "Profil",
-    "infoPersonalize": "Anpassa",
-    "infoPersonalizeDescription": "Här kan du ladda upp din profilbild och ändra ditt namn.",
     "cardFavoritesLabel": "Favoriter",
     "cardFavoritesDescription": "Visa, ta bort och organisera favoriter i sidopanelen.",
     "cardPermissionsLabel": "Behörigheter",
@@ -48,7 +45,7 @@
   },
   "resetPasswordSuccess.page": {
     "title": "Nytt lösenord har angetts",
-    "description": "Det nya lösenordet har angetts. Du är nu inloggad med det nya lösenordet.",
+    "description": "Du är inloggad med ditt nya lösenord.",
     "buttonBackToDashboard": "Till översikten"
   },
   "connections": {
@@ -72,7 +69,7 @@
       "labelExpired": "Utgångna",
       "labelRevoke": "Ta tillbaka åtkomst",
       "labelRevokeNamed": "Återkalla åtkomst för {{name}}",
-      "descriptionRevoke": "Återkalla åtkomsten för ”{{name}}”? Alla åtkomst- och förnyelsetoken för godkännandet blir ogiltiga. Pågående begäranden kan fortfarande slutföras. Du måste godkänna en ny anslutning.",
+      "descriptionRevoke": "”{{name}}” förlorar åtkomsten via det här godkännandet. Pågående anrop kan fortfarande slutföras. En ny anslutning kräver ditt godkännande.",
       "labelCancel": "Avbryt",
       "errorRevoke": "Åtkomst kunde inte återkallas. Försök igen.",
       "labelApplication": "Applikation",
@@ -96,10 +93,10 @@
     },
     "labelConnectTitle": "Dina verktyg. Dina behörigheter.",
     "descriptionConnect": "Koppla ett AI-program till schorn.ai och bestäm vilka behörigheter du vill ge.",
-    "descriptionPermissions": "Dina befintliga behörigheter gäller fortfarande. Att godkänna en applikation utökar inte dina rättigheter.",
-    "descriptionExpiry": "Godkännandet gäller i upp till 30 dagar. Program som använder förnyelse-tokens förnyar åtkomsten automatiskt i bakgrunden.",
+    "descriptionPermissions": "Åtkomsten begränsas av dina befintliga behörigheter.",
+    "descriptionExpiry": "Godkännandet gäller i upp till 30 dagar. Vissa appar förnyar åtkomsten automatiskt under den tiden.",
     "labelPlatformAccess": "Åtkomst till plattform",
-    "descriptionLevel": "Välj den högsta åtkomstnivå du vill ge appen. Du kan bara välja nivåer som ryms inom dina nuvarande behörigheter.",
+    "descriptionLevel": "Välj den högsta åtkomstnivå du vill tillåta för den här appen.",
     "descriptionNoAccess": "Ditt konto har för närvarande inga behörigheter att komma åt plattformen."
   },
   "favorites": {
@@ -114,6 +111,7 @@
     "labelShowInSidebar": "Visa i sidopanelen",
     "errorSave": "Kunde inte spara favoriterna. Försök igen.",
     "types": {
+      "database": "Databas",
       "agent": "Agent",
       "workspace": "Arbetsyta",
       "transcriber": "Transkriberare",

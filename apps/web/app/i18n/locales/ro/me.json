@@ -26,8 +26,7 @@
       "tableColumnName": "Nume",
       "tableColumnPermission": "Permisiune",
       "tableColumnDescription": "Descriere",
-      "infoEmpty": "Fără permisiuni",
-      "infoEmptyDescription": "Nu este disponibilă nicio funcție a schorn.ai box.",
+      "infoEmpty": "Fără permisiuni în spațiile de lucru",
       "infoEmptyAdminDescription": "Ca administrator, poți crea primul spațiu de lucru.",
       "infoEmptyAdminAction": "Creează primul spațiu de lucru",
       "infoUser": "Poate vizualiza conținutul organizației, precum chatboturi, transcriptori, documente și depozite, dar nu îl poate edita.",
@@ -37,8 +36,6 @@
   },
   "page": {
     "title": "Profil",
-    "infoPersonalize": "Personalizare",
-    "infoPersonalizeDescription": "Aici poți încărca imaginea de profil și modifica numele.",
     "cardFavoritesLabel": "Favorite",
     "cardFavoritesDescription": "Sortați, eliminați și afișa favoritele în bara laterală.",
     "cardPermissionsLabel": "Permisiuni",
@@ -48,7 +45,7 @@
   },
   "resetPasswordSuccess.page": {
     "title": "Parolă nouă setată",
-    "description": "Parola nouă a fost setată cu succes. Acum ești autentificat cu noua parolă.",
+    "description": "Te-ai conectat cu noua parolă.",
     "buttonBackToDashboard": "La panoul de control"
   },
   "connections": {
@@ -72,7 +69,7 @@
       "labelExpired": "Expirat",
       "labelRevoke": "Anularea accesului",
       "labelRevokeNamed": "Anularea accesului pentru {{name}}",
-      "descriptionRevoke": "Revoci accesul pentru „{{name}}”? Toate tokenurile de acces și de reîmprospătare pentru această autorizare vor deveni nevalide. Solicitările în curs se pot finaliza. Reconectarea va necesita autorizarea ta.",
+      "descriptionRevoke": "„{{name}}” va pierde accesul acordat prin această autorizare. Solicitările în curs se pot finaliza. Reconectarea necesită aprobarea ta.",
       "labelCancel": "Anulează",
       "errorRevoke": "Accesul nu a putut fi revocat. Încercați din nou.",
       "labelApplication": "Aplicație",
@@ -96,10 +93,10 @@
     },
     "labelConnectTitle": "Instrumentele tale. Permisiunile tale.",
     "descriptionConnect": "Conectează o aplicație AI la schorn.ai și stabilește ce acces să autorizezi.",
-    "descriptionPermissions": "Permisiunile tale actuale se aplică în continuare. Autorizarea unei aplicații nu îți extinde drepturile.",
-    "descriptionExpiry": "Autorizarea durează până la 30 de zile. Aplicațiile care suportă token-uri de reîmprospătare își reînnoiesc accesul automat în fundal.",
+    "descriptionPermissions": "Accesul se limitează la permisiunile tale actuale.",
+    "descriptionExpiry": "Autorizația este valabilă până la 30 de zile. Unele aplicații reînnoiesc automat accesul în acest interval.",
     "labelPlatformAccess": "Acces la platformă",
-    "descriptionLevel": "Alege cel mai înalt nivel de acces permis acestei aplicații. Sunt disponibile doar nivelurile incluse în permisiunile tale actuale.",
+    "descriptionLevel": "Alege nivelul maxim de acces permis acestei aplicații.",
     "descriptionNoAccess": "Contul tău nu are în prezent nicio permisiune de acces la platformă."
   },
   "favorites": {
@@ -114,6 +111,7 @@
     "labelShowInSidebar": "Afișează în bara laterală",
     "errorSave": "Nu s-au putut salva favoritele. Încearcă din nou.",
     "types": {
+      "database": "Bază de date",
       "agent": "Agent",
       "workspace": "Spațiu de lucru",
       "transcriber": "Transcriptor",

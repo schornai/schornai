@@ -2,9 +2,8 @@
   "_components": {
     "WorkspaceEditorDescription": {
       "legend": "Opis",
-      "description": "Odaberite prikladan naziv radnog prostora. Možete spremiti i kratak opis.",
       "labelName": "Naziv",
-      "labelDescription": "Opis",
+      "labelDescription": "Opis (neobavezno)",
       "buttonSave": "Spremi",
       "buttonReset": "Vrati zadano"
     },
@@ -30,15 +29,15 @@
     },
     "WorkspaceEditorAutoJoin": {
       "legend": "Automatski korisnik",
-      "description": "Kada je uključen „Automatski korisnik”, svatko tko se može prijaviti u box automatski dobiva korisničke dozvole u ovoj organizaciji.",
+      "description": "Kad je ova mogućnost uključena, svi koji se mogu prijaviti na ovaj box dobivaju ulogu korisnika u ovom radnom prostoru.",
       "labelActive": "Automatski korisnik uključen",
       "labelInactive": "Automatski korisnik isključen"
     },
     "WorkspaceCreator": {
       "labelTitle": "Novi radni prostor",
-      "descriptionWorkspace": "Odaberite naziv i neobavezan opis. Dodatne postavke možete prilagoditi nakon stvaranja radnog prostora.",
+      "descriptionWorkspace": "Ostale postavke možete prilagoditi nakon stvaranja radnog prostora.",
       "labelName": "Naziv",
-      "labelDescription": "Opis",
+      "labelDescription": "Opis (neobavezno)",
       "labelCreate": "Stvori radni prostor",
       "labelCancel": "Odustani",
       "errorCreate": "Radni prostor nije moguće stvoriti. Pokušajte ponovno."
@@ -91,7 +90,7 @@
   "page": {
     "labelYourRole": "Vaša uloga",
     "labelEmpty": "Još nema sadržaja",
-    "descriptionEmpty": "U ovom radnom prostoru još nema agenata, spremišta dokumenata ni transkriptora.",
+    "descriptionEmpty": "U ovom radnom prostoru još nema agenata, spremišta dokumenata, baza podataka ni transkriptora.",
     "labelTitle": "Radni prostori"
   }
 }

@@ -26,8 +26,7 @@
       "tableColumnName": "Név",
       "tableColumnPermission": "Jogosultság",
       "tableColumnDescription": "Leírás",
-      "infoEmpty": "Nincsenek jogosultságok",
-      "infoEmptyDescription": "A schorn.ai box egyetlen funkciója sem érhető el.",
+      "infoEmpty": "Nincs munkaterületi jogosultság",
       "infoEmptyAdminDescription": "Rendszergazdaként létrehozhatja az első munkaterületet.",
       "infoEmptyAdminAction": "Első munkaterület létrehozása",
       "infoUser": "Megtekintheti a szervezet tartalmait (chatbotok, átírók, dokumentumok, tárak stb.), de nem szerkesztheti azokat.",
@@ -37,8 +36,6 @@
   },
   "page": {
     "title": "Profil",
-    "infoPersonalize": "Személyre szabás",
-    "infoPersonalizeDescription": "Itt feltöltheti a profilképét és módosíthatja a nevét.",
     "cardFavoritesLabel": "Kedvencek",
     "cardFavoritesDescription": "Rendeld, szürj ki és jeleníts meg kedvenceket a bal oldali ablaktól.",
     "cardPermissionsLabel": "Jogosultságok",
@@ -48,7 +45,7 @@
   },
   "resetPasswordSuccess.page": {
     "title": "Új jelszó beállítva",
-    "description": "Az új jelszó beállítása sikeres volt. Most az új jelszóval van bejelentkezve.",
+    "description": "Az új jelszavával jelentkezett be.",
     "buttonBackToDashboard": "Tovább az irányítópultra"
   },
   "connections": {
@@ -72,7 +69,7 @@
       "labelExpired": "Lejárta",
       "labelRevoke": "Engedély visszavonása",
       "labelRevokeNamed": "Engedély visszavonása {{name}}-nek",
-      "descriptionRevoke": "Visszavonja a(z) „{{name}}” hozzáférését? A felhatalmazás összes hozzáférési és frissítési tokenje érvénytelenné válik. A már folyamatban lévő kérések még befejeződhetnek. Az újbóli csatlakozáshoz ismét az Ön engedélye szükséges.",
+      "descriptionRevoke": "A(z) „{{name}}” elveszíti az ezzel a felhatalmazással kapott hozzáférését. A folyamatban lévő kérések még befejeződhetnek. Az újbóli csatlakozáshoz szükség lesz a jóváhagyására.",
       "labelCancel": "Mégse",
       "errorRevoke": "Nem sikerült lemondani az hozzáférést. Próbálja meg újra.",
       "labelApplication": "Alkalmazás",
@@ -96,10 +93,10 @@
     },
     "labelConnectTitle": "Az eszközöid. Az engedélyeid.",
     "descriptionConnect": "Kapcsold össze egy AI alkalmazást a schorn.ai-vel, és döntsd el, hogy milyen hozzáférést engedélyezhetsz.",
-    "descriptionPermissions": "A meglévő jogosultságai továbbra is érvényesek. Egy alkalmazás engedélyezése nem bővíti a jogosultságait.",
-    "descriptionExpiry": "Az engedélyek 30 napig érvényesek. Azok az alkalmazások, amelyek frissítő tokeneket támogatnak, automatikusan, hátteren frissítik az engedélyeket.",
+    "descriptionPermissions": "A hozzáférés a meglévő jogosultságaira korlátozódik.",
+    "descriptionExpiry": "A felhatalmazás legfeljebb 30 napig érvényes. Egyes alkalmazások ezalatt automatikusan megújítják a hozzáférést.",
     "labelPlatformAccess": "Platformhoz való hozzáférés",
-    "descriptionLevel": "Válassza ki a legmagasabb hozzáférési szintet, amelyet engedélyezni kíván az alkalmazásnak. Csak a jelenlegi jogosultságain belüli szintek érhetők el.",
+    "descriptionLevel": "Válassza ki az alkalmazás számára engedélyezett legmagasabb hozzáférési szintet.",
     "descriptionNoAccess": "Az fiókod jelenleg nem rendelkezik engedéllyel a platformhoz való hozzáférésre."
   },
   "favorites": {
@@ -114,6 +111,7 @@
     "labelShowInSidebar": "Megjelenítés az oldalsávon",
     "errorSave": "Nem sikerült a kedvencek mentése. Próbáld meg újra.",
     "types": {
+      "database": "Adatbázis",
       "agent": "Ügynök",
       "workspace": "Munkaterület",
       "transcriber": "Átíró",

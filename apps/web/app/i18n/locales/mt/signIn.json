@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "Email",
-      "headerSub": "Idħol bl-email u l-password",
       "inputEmailLabel": "Email",
       "inputPasswordLabel": "Password",
       "buttonSignIn": "Idħol bl-email",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Idħol ma’ fornitur SSO",
       "buttonSignIn": "Idħol ma’ {{name}}"
     },
     "ResetPassword": {
       "labelTitle": "Irrisettja l-password",
-      "descriptionKey": "Daħħal l-indirizz tal-email tiegħek u ċ-ċavetta għar-risettjar mogħtija mill-amministratur tiegħek. Iċ-ċavetta tista’ tintuża darba u hija valida għal 7 ijiem.",
+      "descriptionKey": "L-amministratur jagħtik iċ-ċavetta tal-irrisettjar. Tista’ tużaha darba u hija valida għal 7 ijiem.",
       "labelEmail": "Email",
       "labelKey": "Ċavetta għar-risettjar tal-password",
       "labelPassword": "Password ġdida",

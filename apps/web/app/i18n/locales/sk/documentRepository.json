@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Schopnosti",
       "tableColumnNameActions": "Akcie",
       "emptyTitle": "Žiadne úložiská dokumentov",
-      "emptyDescription": "Zatiaľ neboli vytvorené žiadne úložiská dokumentov.",
       "labelOtherDocumentRepositories": "Ďalšie úložiská dokumentov",
       "labelFavorites": "Obľúbené",
       "labelNoGroup": "Bez zoskupenia",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "Nové úložisko dokumentov",
-      "emptyDescription": "Nastavte správanie a vzhľad úložiska dokumentov.",
       "checklistSemanticSearchTitle": "Zapnúť sémantické vyhľadávanie",
-      "checklistSemanticSearchDescription": "Zapnite sémantické vyhľadávanie. Môže zlepšiť kvalitu výsledkov vyhľadávania.",
+      "checklistSemanticSearchDescription": "Nájdite relevantné dokumenty aj pri odlišnej formulácii.",
       "checklistTranscriberTitle": "Vybrať prepisovač",
-      "checklistTranscriberDescription": "Vyberte prepisovač, ktorý automaticky prepíše všetky nahrané video a zvukové súbory.",
+      "checklistTranscriberDescription": "Nahrané zvukové súbory a videá sa prepisujú automaticky.",
       "helpTitle": "Pomoc",
       "helpKeywordSearch": "Klasické vyhľadávanie podľa kľúčových slov. Najvhodnejšie na vyhľadávanie značiek, mien osôb a ďalších názvov.",
-      "helpEmbeddingDescription": "Pridajte embeddingový model na zapnutie sémantického vyhľadávania. Vyhľadáva podobné dokumenty podľa ich významu.",
+      "helpEmbeddingDescription": "Pre sémantické vyhľadávanie vyberte embeddingový model.",
       "helpTranscriberDescription": "Pridajte prepisovač do úložiska dokumentov a všetky video a zvukové súbory sa po nahraní automaticky prepíšu."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "Vyhľadávací index",
-      "description": "Podľa vyhľadávacieho indexu sa používajú rôzne metódy, ktoré pre daný dopyt poskytujú najlepšie výsledky.",
       "labelKeyword": "Vyhľadávanie podľa kľúčových slov",
       "descriptionKeyword": "Na vyhľadávanie presných výrazov a viet. (Mená, označenia atď.)",
       "labelSemantic": "Sémantické vyhľadávanie",
-      "descriptionSemantic": "Keď je dôležitý význam údajov, nie ich presné znenie. (Vyžaduje embeddingový model)",
-      "labelEmbeddingModel": "Embeddingový model",
-      "descriptionEmbeddingModel": "Embeddingový model je základom sémantického vyhľadávania."
+      "descriptionSemantic": "Nájde relevantný obsah aj pri odlišnej formulácii. Vyžaduje embeddingový model.",
+      "labelEmbeddingModel": "Embeddingový model"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "Bez prepisovača",
@@ -111,23 +107,35 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "Popis",
-      "description": "Vyberte vhodný názov úložiska dokumentov. Môžete uložiť aj krátky popis.",
       "labelName": "Názov",
-      "labelDescription": "Popis"
+      "labelDescription": "Popis (voliteľné)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "Vzhľad",
-      "description": "Vyberte farbu a ikonu, ktoré úložisko dokumentov najlepšie vystihujú.",
       "labelIcon": "Ikona",
       "labelColor": "Farba"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "Náhľad HTML",
+      "labelAutoOpen": "Pri otvorení priečinka zobraziť úvodný súbor",
+      "descriptionAutoOpen": "V koreňovom priečinku aj každom podpriečinku sa všetkým s oprávnením na čítanie zobrazí prvý zodpovedajúci súbor. Ak žiadny nezodpovedá, otvorí sa zoznam súborov. V náhľade sa spúšťa JavaScript stránky.",
+      "labelStartFiles": "Úvodné súbory",
+      "descriptionStartFiles": "Zadajte jeden názov súboru na riadok v poradí podľa priority. Dodržte veľkosť písmen ako v úložisku.",
+      "errorStartFiles": "Zadajte aspoň jeden platný názov súboru .html alebo .htm. Odstráňte cesty, duplicitné názvy a prázdne riadky."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "Náhľad HTML",
+      "labelActive": "Otvoriť úvodný súbor automaticky",
+      "labelInactive": "Otvoriť úvodný súbor ručne",
+      "labelEditHtmlPreview": "Nastaviť náhľad HTML"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Pracovný priestor",
-      "description": "Vyberte pracovný priestor, v ktorom sa má úložisko dokumentov vytvoriť.",
       "labelName": "Pracovný priestor",
       "labelSelectWorkspace": "Vyberte pracovný priestor."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "Náhľad",
       "tabFiles": "Súbory",
       "tabSearch": "Fulltextové vyhľadávanie",
       "tabInfo": "Informácie"
@@ -144,11 +152,10 @@
   "page": {
     "labelTitle": "Úložiská dokumentov",
     "emptyTitle": "Žiadne úložiská dokumentov",
-    "emptyDescription": "Zatiaľ neboli vytvorené žiadne úložiská dokumentov.",
     "labelNewDocumentRepository": "Nové úložisko dokumentov",
     "helpTitle": "Pomoc",
-    "helpSearchDescription": "Úložiská dokumentov môžete vyhľadávať. Vyhľadávanie zahŕňa okrem iného názov a popis úložiska aj jeho prepisovač.",
-    "helpSortDescription": "Úložiská dokumentov možno zoradiť podľa názvu a rozdeliť do rôznych skupín. Možno ich zobraziť ako karty alebo v tabuľke.",
-    "helpTranscriberDescription": "Pre úložiská dokumentov môžete vybrať prepisovač. Zvukové a video súbory nahrané do úložiska sa potom automaticky prepíšu."
+    "helpSearchDescription": "Hľadajte podľa názvu alebo popisu.",
+    "helpSortDescription": "V ponuke Možnosti môžete triediť podľa názvu, zoskupovať položky a prepínať medzi kartami a tabuľkou.",
+    "helpTranscriberDescription": "Ak vyberiete prepisovač, nahrané zvukové súbory a videá sa budú prepisovať automaticky."
   }
 }

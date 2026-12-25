@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Mogućnosti",
       "tableColumnNameActions": "Radnje",
       "emptyTitle": "Nema transkriptora",
-      "emptyDescription": "Još nije stvoren nijedan transkriptor.",
       "labelOtherTranscribers": "Ostali transkriptori",
       "labelFavorites": "Favoriti",
       "labelNoGroup": "Bez grupiranja",
@@ -89,37 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "Novi transkriptor",
-      "emptyDescription": "Odredite ponašanje i izgled transkriptora.",
       "labelDefinePrompt": "Napišite uputu",
-      "descriptionDefinePrompt": "Kratka uputa pomaže transkriptoru razumjeti i pravilno zapisati imena, stručne izraze i nazive proizvoda onako kako očekujete.",
-      "helpTitle": "Pomoć",
-      "helpPromptDescription": "Uz uputu transkript zahtijeva manje naknadnih ispravaka, a dulje ili tematski specifične snimke daju dosljedniji rezultat."
+      "descriptionDefinePrompt": "Uputa pomaže transkriptoru pravilno zapisivati imena i stručne izraze."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Uputa",
-      "descriptionWhisperPrompt": "Uputa se prosljeđuje modelu transkripcije (Whisper) kako bi lakše razumio stručne izraze."
+      "descriptionExternalPrompt": "Vanjski pružatelj uz zvuk prima ovu uputu kao smjernice za prepoznavanje ili rječnik.",
+      "descriptionWhisperPrompt": "Unesite imena i stručne izraze u željenom obliku."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Izgled",
-      "description": "Odaberite boju i ikonu koje najbolje predstavljaju transkriptor.",
       "labelIcon": "Ikona",
       "labelColor": "Boja"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Opis",
-      "description": "Odaberite prikladan naziv transkriptora. Možete spremiti i kratak opis.",
       "labelName": "Naziv",
-      "labelDescription": "Opis"
+      "labelDescription": "Opis (neobavezno)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Model",
-      "description": "Model transkripcije koji transkriptor koristi.",
       "labelName": "Model",
       "labelSelectModel": "Odaberite model"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Radni prostor",
-      "description": "Odaberite radni prostor u kojem želite stvoriti transkriptor.",
       "labelName": "Radni prostor",
       "labelSelectWorkspace": "Odaberite radni prostor."
     },
@@ -145,7 +138,7 @@
       "labelDiscard": "Odbaci snimku",
       "labelPreview": "Pretpregled snimke",
       "descriptionSaved": "Snimka je spremljena. Transkripcija će početi automatski.",
-      "errorUnsupported": "Snimanje zvuka zahtijeva podržan preglednik i sigurnu vezu (HTTPS ili localhost).",
+      "errorUnsupported": "Za snimanje zvuka potrebni su podržani preglednik i sigurna veza (HTTPS).",
       "errorPermission": "Pristup mikrofonu je odbijen. Dopustite pristup mikrofonu u pregledniku i pokušajte ponovno.",
       "errorRecording": "Mikrofon nije mogao snimiti zvuk. Provjerite uređaj i pokušajte ponovno.",
       "errorEmpty": "Snimka ne sadrži zvuk. Snimite ponovno.",
@@ -162,7 +155,7 @@
       "labelFast": "Brzo",
       "labelBalanced": "Uravnoteženo",
       "labelThorough": "Temeljito",
-      "descriptionFast": "Jedan pokušaj po dijelu zvučnog zapisa, bez automatskog ponavljanja.",
+      "descriptionFast": "Jedan pokušaj po dijelu zvučnog zapisa.",
       "descriptionBalanced": "Do 3 pokušaja po dijelu zvučnog zapisa.",
       "descriptionThorough": "Do 6 pokušaja po dijelu zvučnog zapisa.",
       "errorLevel": "Odaberite jednu od triju razina."
@@ -171,10 +164,9 @@
   "page": {
     "labelTitle": "Transkripcija",
     "emptyTitle": "Nema transkriptora",
-    "emptyDescription": "Još nije stvoren nijedan transkriptor.",
     "labelNewTranscriber": "Novi transkriptor",
     "helpTitle": "Pomoć",
-    "helpSearchDescription": "Možete pretraživati transkriptore. Pretraživanje obuhvaća, među ostalim, naziv i opis transkriptora te njegov model.",
-    "helpSortDescription": "Transkriptori se mogu sortirati po nazivu i rasporediti u različite grupe. Mogu se prikazati kao kartice ili tablica."
+    "helpSearchDescription": "Pretražujte po nazivu, opisu ili ID-ju modela.",
+    "helpSortDescription": "U izborniku Mogućnosti možete razvrstati stavke po nazivu, grupirati ih i prelaziti između kartica i tablice."
   }
 }

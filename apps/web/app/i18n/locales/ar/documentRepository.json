@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "الإمكانات",
       "tableColumnNameActions": "الإجراءات",
       "emptyTitle": "لا توجد مستودعات مستندات",
-      "emptyDescription": "لم يُنشأ أي مستودع مستندات بعد.",
       "labelOtherDocumentRepositories": "مستودعات مستندات أخرى",
       "labelFavorites": "المفضلة",
       "labelNoGroup": "دون مجموعة",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "مستودع مستندات جديد",
-      "emptyDescription": "حدد سلوك مستودع المستندات ومظهره.",
       "checklistSemanticSearchTitle": "تفعيل البحث الدلالي",
-      "checklistSemanticSearchDescription": "فعّل البحث الدلالي لتحسين جودة نتائج البحث.",
+      "checklistSemanticSearchDescription": "اعثر على المستندات ذات الصلة حتى عند اختلاف الصياغة.",
       "checklistTranscriberTitle": "اختر أداة تفريغ صوتي",
-      "checklistTranscriberDescription": "اختر أداة تفريغ صوتي تفرّغ تلقائيًا جميع ملفات الفيديو والصوت المرفوعة.",
+      "checklistTranscriberDescription": "تُفرَّغ ملفات الصوت والفيديو المرفوعة نصيًا بشكل تلقائي.",
       "helpTitle": "المساعدة",
       "helpKeywordSearch": "بحث تقليدي بالكلمات المفتاحية. يناسب البحث عن العلامات التجارية وأسماء الأشخاص والأسماء الأخرى.",
-      "helpEmbeddingDescription": "أضف نموذج تضمين لتفعيل البحث الدلالي. فهو يجد مستندات متشابهة بناءً على معناها.",
+      "helpEmbeddingDescription": "اختر نموذج تضمين للبحث الدلالي.",
       "helpTranscriberDescription": "أضف أداة تفريغ صوتي إلى مستودع المستندات، وستُفرّغ جميع ملفات الفيديو والصوت تلقائيًا بعد رفعها."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "فهرس البحث",
-      "description": "تُستخدم أساليب مختلفة بحسب فهرس البحث لتقديم أفضل النتائج المناسبة للاستعلام.",
       "labelKeyword": "البحث بالكلمات المفتاحية",
       "descriptionKeyword": "للبحث عن عبارات وجمل محددة، مثل الأسماء والتسميات.",
       "labelSemantic": "البحث الدلالي",
-      "descriptionSemantic": "عندما يكون معنى البيانات أهم من صياغتها الدقيقة. يتطلب نموذج تضمين.",
-      "labelEmbeddingModel": "نموذج التضمين",
-      "descriptionEmbeddingModel": "نموذج التضمين هو أساس البحث الدلالي."
+      "descriptionSemantic": "يعثر على المحتوى ذي الصلة حتى عند اختلاف الصياغة. يتطلب نموذج تضمين.",
+      "labelEmbeddingModel": "نموذج التضمين"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "دون أداة تفريغ صوتي",
@@ -111,23 +107,35 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "الوصف",
-      "description": "اختر اسمًا مناسبًا لمستودع المستندات. يمكنك أيضًا حفظ وصف قصير.",
       "labelName": "الاسم",
-      "labelDescription": "الوصف"
+      "labelDescription": "الوصف (اختياري)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "المظهر",
-      "description": "حدد لونًا وأيقونة يمثلان مستودع المستندات بأفضل شكل.",
       "labelIcon": "الأيقونة",
       "labelColor": "اللون"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "معاينة HTML",
+      "labelAutoOpen": "عرض ملف البدء عند فتح مجلد",
+      "descriptionAutoOpen": "يرى كل من لديه صلاحية القراءة أول ملف مطابق في المجلد الجذر وفي كل مجلد فرعي. إذا لم يوجد ملف مطابق، تُفتح قائمة الملفات. تعمل شيفرة JavaScript الخاصة بالصفحة في المعاينة.",
+      "labelStartFiles": "ملفات البدء",
+      "descriptionStartFiles": "أدخل اسم ملف واحدًا في كل سطر حسب ترتيب الأفضلية. طابق حالة الأحرف في كل اسم مع الاسم في المستودع.",
+      "errorStartFiles": "أدخل اسم ملف صالحًا واحدًا على الأقل بامتداد ‎.html أو ‎.htm. أزل المسارات والأسماء المكررة والأسطر الفارغة."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "معاينة HTML",
+      "labelActive": "فتح ملف البدء تلقائيًا",
+      "labelInactive": "فتح ملف البدء يدويًا",
+      "labelEditHtmlPreview": "إعداد معاينة HTML"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "مساحة العمل",
-      "description": "اختر مساحة العمل التي تريد إنشاء مستودع المستندات فيها.",
       "labelName": "مساحة العمل",
       "labelSelectWorkspace": "اختر مساحة عمل."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "معاينة",
       "tabFiles": "الملفات",
       "tabSearch": "البحث في النص الكامل",
       "tabInfo": "معلومات"
@@ -144,11 +152,10 @@
   "page": {
     "labelTitle": "مستودعات المستندات",
     "emptyTitle": "لا توجد مستودعات مستندات",
-    "emptyDescription": "لم يُنشأ أي مستودع مستندات بعد.",
     "labelNewDocumentRepository": "مستودع مستندات جديد",
     "helpTitle": "المساعدة",
-    "helpSearchDescription": "يمكنك البحث عن مستودعات المستندات. يشمل البحث اسم المستودع ووصفه وأداة التفريغ الصوتي الخاصة به، من بين أمور أخرى.",
-    "helpSortDescription": "يمكن فرز مستودعات المستندات حسب الاسم وتقسيمها إلى مجموعات مختلفة. ويمكن عرضها كبطاقات أو جدول.",
-    "helpTranscriberDescription": "يمكنك اختيار أداة تفريغ صوتي لمستودعات المستندات. عند رفع ملفات صوت أو فيديو إلى المستودع، تُفرّغ تلقائيًا."
+    "helpSearchDescription": "ابحث بالاسم أو الوصف.",
+    "helpSortDescription": "استخدم «الخيارات» للفرز حسب الاسم وتجميع الإدخالات والتبديل بين البطاقات والجدول.",
+    "helpTranscriberDescription": "عند اختيار أداة تفريغ صوتي، تُفرّغ ملفات الصوت والفيديو المرفوعة نصيًا بشكل تلقائي."
   }
 }

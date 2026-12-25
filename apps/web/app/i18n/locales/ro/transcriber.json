@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Capabilități",
       "tableColumnNameActions": "Acțiuni",
       "emptyTitle": "Niciun transcriptor",
-      "emptyDescription": "Nu au fost creați transcriptori încă.",
       "labelOtherTranscribers": "Alți transcriptori",
       "labelFavorites": "Favorite",
       "labelNoGroup": "Fără grup",
@@ -89,37 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "Transcriptor nou",
-      "emptyDescription": "Definește comportamentul și aspectul transcriptorului.",
       "labelDefinePrompt": "Definește instrucțiunile",
-      "descriptionDefinePrompt": "Instrucțiunile scurte ajută transcriptorul să înțeleagă și să scrie corect nume, termeni tehnici și denumiri de produse, așa cum te aștepți.",
-      "helpTitle": "Ajutor",
-      "helpPromptDescription": "Cu instrucțiuni, transcrierea necesită mai puține corecturi ulterioare și oferă rezultate mai consecvente pentru înregistrări lungi sau specializate."
+      "descriptionDefinePrompt": "Instrucțiunile ajută transcriptorul să scrie corect numele și termenii tehnici."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Instrucțiuni",
-      "descriptionWhisperPrompt": "Instrucțiunile sunt transmise modelului de transcriere Whisper pentru a-l ajuta să înțeleagă termenii specifici domeniului."
+      "descriptionExternalPrompt": "Furnizorul extern primește aceste instrucțiuni împreună cu sunetul, ca indicii de recunoaștere sau vocabular.",
+      "descriptionWhisperPrompt": "Introdu numele și termenii tehnici cu ortografia preferată."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Aspect",
-      "description": "Alege o culoare și o pictogramă care reprezintă cel mai bine transcriptorul.",
       "labelIcon": "Pictogramă",
       "labelColor": "Culoare"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Descriere",
-      "description": "Alege un nume potrivit pentru transcriptor. Poți salva și o scurtă descriere.",
       "labelName": "Nume",
-      "labelDescription": "Descriere"
+      "labelDescription": "Descriere (opțional)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Model",
-      "description": "Modelul de transcriere folosit de transcriptor.",
       "labelName": "Model",
       "labelSelectModel": "Selectează un model"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Spațiu de lucru",
-      "description": "Selectează spațiul de lucru în care vrei să creezi transcriptorul.",
       "labelName": "Spațiu de lucru",
       "labelSelectWorkspace": "Selectează un spațiu de lucru."
     },
@@ -145,7 +138,7 @@
       "labelDiscard": "Renunță la înregistrare",
       "labelPreview": "Previzualizarea înregistrării",
       "descriptionSaved": "Înregistrare salvată. Transcrierea va începe automat.",
-      "errorUnsupported": "Înregistrarea audio necesită un browser compatibil și o conexiune sigură (HTTPS sau localhost).",
+      "errorUnsupported": "Înregistrarea audio necesită un browser compatibil și o conexiune securizată (HTTPS).",
       "errorPermission": "Accesul la microfon a fost refuzat. Permite accesul în browser și încearcă din nou.",
       "errorRecording": "Microfonul nu a putut înregistra audio. Verifică dispozitivul și încearcă din nou.",
       "errorEmpty": "Înregistrarea nu conține audio. Înregistrează din nou.",
@@ -162,7 +155,7 @@
       "labelFast": "Rapid",
       "labelBalanced": "Echilibrat",
       "labelThorough": "Aprofundat",
-      "descriptionFast": "O încercare pe segment audio, fără reîncercări automate.",
+      "descriptionFast": "O încercare pe segment audio.",
       "descriptionBalanced": "Până la 3 încercări pe segment audio.",
       "descriptionThorough": "Până la 6 încercări pe segment audio.",
       "errorLevel": "Selectează unul dintre cele trei niveluri."
@@ -171,10 +164,9 @@
   "page": {
     "labelTitle": "Transcriere",
     "emptyTitle": "Niciun transcriptor",
-    "emptyDescription": "Nu au fost creați transcriptori încă.",
     "labelNewTranscriber": "Transcriptor nou",
     "helpTitle": "Ajutor",
-    "helpSearchDescription": "Poți căuta transcriptori. Căutarea include, printre altele, numele, descrierea și modelul transcriptorului.",
-    "helpSortDescription": "Transcriptorii pot fi sortați după nume și împărțiți în grupuri diferite. Pot fi afișați ca carduri sau ca tabel."
+    "helpSearchDescription": "Caută după nume, descriere sau ID de model.",
+    "helpSortDescription": "Folosește Opțiuni pentru a sorta după nume, a grupa intrările și a comuta între carduri și tabel."
   }
 }

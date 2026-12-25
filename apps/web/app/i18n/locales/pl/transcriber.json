@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Możliwości",
       "tableColumnNameActions": "Działania",
       "emptyTitle": "Brak transkrybentów",
-      "emptyDescription": "Nie utworzono jeszcze żadnych transkrybentów.",
       "labelOtherTranscribers": "Inni transkrybenci",
       "labelFavorites": "Ulubione",
       "labelNoGroup": "Bez grupowania",
@@ -89,37 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "Nowy transkrybent",
-      "emptyDescription": "Określ zachowanie i wygląd transkrybenta.",
       "labelDefinePrompt": "Napisz prompt",
-      "descriptionDefinePrompt": "Krótki prompt pomaga transkrybentowi rozumieć i poprawnie zapisywać imiona, terminy specjalistyczne oraz nazwy produktów zgodnie z Twoimi oczekiwaniami.",
-      "helpTitle": "Pomoc",
-      "helpPromptDescription": "Dzięki promptowi transkrypcja wymaga mniej późniejszych poprawek, a dłuższe lub tematyczne nagrania dają bardziej spójny wynik."
+      "descriptionDefinePrompt": "Instrukcja pomaga transkrybentowi poprawnie zapisywać nazwy i terminy specjalistyczne."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Prompt",
-      "descriptionWhisperPrompt": "Prompt jest przekazywany do modelu transkrypcji (Whisper), aby pomóc mu zrozumieć terminy specjalistyczne."
+      "descriptionExternalPrompt": "Zewnętrzny dostawca otrzymuje tę instrukcję wraz z nagraniem jako wskazówki do rozpoznawania mowy lub słownictwo.",
+      "descriptionWhisperPrompt": "Wpisz nazwy i terminy specjalistyczne w preferowanej pisowni."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Wygląd",
-      "description": "Wybierz kolor i ikonę, które najlepiej reprezentują transkrybenta.",
       "labelIcon": "Ikona",
       "labelColor": "Kolor"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Opis",
-      "description": "Wybierz odpowiednią nazwę transkrybenta. Możesz też zapisać krótki opis.",
       "labelName": "Nazwa",
-      "labelDescription": "Opis"
+      "labelDescription": "Opis (opcjonalnie)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Model",
-      "description": "Model transkrypcji używany przez transkrybenta.",
       "labelName": "Model",
       "labelSelectModel": "Wybierz model"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Obszar roboczy",
-      "description": "Wybierz obszar roboczy, w którym ma zostać utworzony transkrybent.",
       "labelName": "Obszar roboczy",
       "labelSelectWorkspace": "Wybierz obszar roboczy."
     },
@@ -145,7 +138,7 @@
       "labelDiscard": "Odrzuć nagranie",
       "labelPreview": "Podgląd nagrania",
       "descriptionSaved": "Nagranie zostało zapisane. Transkrypcja rozpocznie się automatycznie.",
-      "errorUnsupported": "Nagrywanie dźwięku wymaga obsługiwanej przeglądarki i bezpiecznego połączenia (HTTPS lub localhost).",
+      "errorUnsupported": "Nagrywanie dźwięku wymaga obsługiwanej przeglądarki i bezpiecznego połączenia (HTTPS).",
       "errorPermission": "Odmówiono dostępu do mikrofonu. Zezwól na dostęp do mikrofonu w przeglądarce i spróbuj ponownie.",
       "errorRecording": "Mikrofon nie mógł nagrać dźwięku. Sprawdź urządzenie i spróbuj ponownie.",
       "errorEmpty": "Nagranie nie zawiera dźwięku. Nagraj ponownie.",
@@ -162,7 +155,7 @@
       "labelFast": "Szybki",
       "labelBalanced": "Zrównoważony",
       "labelThorough": "Dokładny",
-      "descriptionFast": "Jedna próba na fragment audio, bez automatycznego ponawiania.",
+      "descriptionFast": "Jedna próba na każdy fragment nagrania.",
       "descriptionBalanced": "Do 3 prób na fragment audio.",
       "descriptionThorough": "Do 6 prób na fragment audio.",
       "errorLevel": "Wybierz jeden z trzech poziomów."
@@ -171,10 +164,9 @@
   "page": {
     "labelTitle": "Transkrypcja",
     "emptyTitle": "Brak transkrybentów",
-    "emptyDescription": "Nie utworzono jeszcze żadnych transkrybentów.",
     "labelNewTranscriber": "Nowy transkrybent",
     "helpTitle": "Pomoc",
-    "helpSearchDescription": "Możesz wyszukiwać transkrybentów. Wyszukiwanie obejmuje między innymi nazwę i opis transkrybenta oraz jego model.",
-    "helpSortDescription": "Transkrybentów można sortować według nazwy i dzielić na różne grupy. Można ich wyświetlać jako karty lub w tabeli."
+    "helpSearchDescription": "Szukaj według nazwy, opisu lub ID modelu.",
+    "helpSortDescription": "W menu Opcje możesz sortować według nazwy, grupować wpisy i przełączać się między kartami a tabelą."
   }
 }

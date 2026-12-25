@@ -2,9 +2,8 @@
   "_components": {
     "WorkspaceEditorDescription": {
       "legend": "Kirjeldus",
-      "description": "Vali tööruumile sobiv nimi. Lisaks saad salvestada lühikese kirjelduse.",
       "labelName": "Nimi",
-      "labelDescription": "Kirjeldus",
+      "labelDescription": "Kirjeldus (valikuline)",
       "buttonSave": "Salvesta",
       "buttonReset": "Lähtesta"
     },
@@ -30,15 +29,15 @@
     },
     "WorkspaceEditorAutoJoin": {
       "legend": "Automaatne kasutaja",
-      "description": "Kui „Automaatne kasutaja“ on lubatud, saab igaüks, kes boxi sisse logida saab, selles organisatsioonis automaatselt kasutaja õigused.",
+      "description": "Kui see seade on sisse lülitatud, saavad kõik, kes saavad sellesse boxi sisse logida, selles tööruumis kasutaja rolli.",
       "labelActive": "Automaatne kasutaja lubatud",
       "labelInactive": "Automaatne kasutaja keelatud"
     },
     "WorkspaceCreator": {
       "labelTitle": "Uus tööruum",
-      "descriptionWorkspace": "Vali nimi ja soovi korral kirjeldus. Täiendavad seaded saad määrata pärast tööruumi loomist.",
+      "descriptionWorkspace": "Pärast tööruumi loomist saad määrata lisaseadeid.",
       "labelName": "Nimi",
-      "labelDescription": "Kirjeldus",
+      "labelDescription": "Kirjeldus (valikuline)",
       "labelCreate": "Loo tööruum",
       "labelCancel": "Tühista",
       "errorCreate": "Tööruumi ei õnnestunud luua. Proovi uuesti."
@@ -91,7 +90,7 @@
   "page": {
     "labelYourRole": "Sinu roll",
     "labelEmpty": "Sisu veel pole",
-    "descriptionEmpty": "Selles tööruumis pole veel agente, dokumendihoidlaid ega transkribeerijaid.",
+    "descriptionEmpty": "Selles tööruumis pole veel saadaval agente, dokumendihoidlaid, andmebaase ega transkribeerijaid.",
     "labelTitle": "Tööruumid"
   }
 }

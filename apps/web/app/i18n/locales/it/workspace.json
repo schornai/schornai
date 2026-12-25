@@ -2,9 +2,8 @@
   "_components": {
     "WorkspaceEditorDescription": {
       "legend": "Descrizione",
-      "description": "Scegli un nome adatto per lo spazio di lavoro. Puoi anche salvare una breve descrizione.",
       "labelName": "Nome",
-      "labelDescription": "Descrizione",
+      "labelDescription": "Descrizione (facoltativa)",
       "buttonSave": "Salva",
       "buttonReset": "Reimposta"
     },
@@ -30,15 +29,15 @@
     },
     "WorkspaceEditorAutoJoin": {
       "legend": "Utente automatico",
-      "description": "Quando «Utente automatico» è attivo, chiunque possa accedere al sistema viene automaticamente autorizzato come utente di questa organizzazione.",
+      "description": "Se attivo, chiunque possa accedere a questa Box ottiene il ruolo di utente in questo spazio di lavoro.",
       "labelActive": "Utente automatico attivo",
       "labelInactive": "Utente automatico disattivo"
     },
     "WorkspaceCreator": {
       "labelTitle": "Nuovo spazio di lavoro",
-      "descriptionWorkspace": "Scegli un nome e una descrizione facoltativa. Puoi configurare le altre impostazioni dopo aver creato lo spazio di lavoro.",
+      "descriptionWorkspace": "Puoi configurare altre impostazioni dopo aver creato lo spazio di lavoro.",
       "labelName": "Nome",
-      "labelDescription": "Descrizione",
+      "labelDescription": "Descrizione (facoltativa)",
       "labelCreate": "Crea spazio di lavoro",
       "labelCancel": "Annulla",
       "errorCreate": "Impossibile creare lo spazio di lavoro. Riprova."
@@ -91,7 +90,7 @@
   "page": {
     "labelYourRole": "Il tuo ruolo",
     "labelEmpty": "Nessun contenuto ancora",
-    "descriptionEmpty": "In questo spazio di lavoro non sono ancora disponibili agenti, archivi di documenti o trascrittori.",
+    "descriptionEmpty": "In questo spazio di lavoro non ci sono ancora agenti, archivi di documenti, database o trascrittori.",
     "labelTitle": "Spazi di lavoro"
   }
 }

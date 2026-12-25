@@ -8,9 +8,9 @@
   "labelMessage": "Mensagem",
   "labelEnabled": "Ativa",
   "labelPaused": "Em pausa",
-  "labelTrigger": "Acionar",
+  "labelTrigger": "Gatilho",
   "labelSchedule": "Agendar",
-  "descriptionInterval": "Inicia no próximo horário completo, e repete a cada número especificado de horas.",
+  "descriptionInterval": "Começa na próxima hora certa e repete-se de acordo com o intervalo de horas indicado.",
   "labelWeekdays": "Dias da semana",
   "labelMonthday": "Dia do mês",
   "descriptionMonthday": "Os dias sem este dia são omitidos.",
@@ -27,7 +27,7 @@
   "descriptionAttachment": "Referências requerem uma pasta montada no agente. Ficheiros processáveis devem ser processados primeiro. Ficheiros eliminados são mencionados apenas pelo caminho.",
   "labelSave": "Guardar",
   "errorInvalid": "Corrija os campos marcados nas abas destacadas.",
-  "errorSave": "A automação não pôde ser guardada. Seus dados foram preservados. Tente novamente.",
+  "errorSave": "Não foi possível guardar a automação. Tente novamente.",
   "labelDelete": "Excluir automação",
   "descriptionDelete": "A automação e seu histórico de execução serão eliminados. As conversas já iniciadas serão mantidas.",
   "labelCancel": "Cancelar",
@@ -37,7 +37,7 @@
   "labelRuns": "Execuções",
   "labelEmpty": "Sem automações ainda",
   "labelChat": "Abrir conversa",
-  "descriptionApp": "Iniciar conversas pessoais em um horário ou quando ficheiros mudarem.",
+  "descriptionApp": "Inicie conversas pessoais de acordo com um horário, por eventos de ficheiros ou quando as linhas de uma tabela mudarem.",
   "options": {
     "time": "Baseado em tempo",
     "storage": "Baseado em ficheiro",
@@ -58,7 +58,8 @@
     "paused": "Em pausa",
     "interval": "Por hora",
     "favorite": "Favoritos",
-    "other": "Outras automações"
+    "other": "Outras automações",
+    "database": "Base de dados"
   },
   "states": {
     "pending": "Pendente",
@@ -77,11 +78,11 @@
   "labelSaveView": "Guardar vista",
   "labelStartChat": "Iniciar Conversa",
   "descriptionEnabled": "Após guardar, esta automação inicia uma nova conversa para cada gatilho correspondente.",
-  "descriptionPaused": "Esta automação permanece guardada e não inicia novas conversas.",
+  "descriptionPaused": "Esta automação não inicia novas conversas.",
   "labelRunNow": "Executar agora",
   "labelTestFile": "Selecionar ficheiro para teste",
   "descriptionTestFile": "Escolha um ficheiro existente no repositório configurado, dentro de {{folder}}. O teste utiliza as definições guardadas e não altera o agendamento.",
-  "errorRun": "Não foi possível iniciar o teste. Verifique o ficheiro e as permissões e tente novamente.",
+  "errorRun": "Não foi possível iniciar o teste. Verifique o gatilho e as suas permissões e tente novamente.",
   "labelView": "Exibir",
   "labelCards": "Cartões",
   "labelTable": "Tabela",
@@ -101,14 +102,13 @@
   "labelIntervalDays": "Intervalo em dias",
   "descriptionSearch": "Pesquisar por nome ou mensagem da automação.",
   "descriptionOptions": "Use as Opções para alternar entre cartões e tabelas, organizar e agrupar suas automações, ou guardar a visualização preferida.",
-  "descriptionEditorOverview": "Defina o gatilho e a conversa, e depois nomeie a automação nas Definições. Ative ou pause-a aqui e revise seu rascunho atual.",
-  "descriptionTrigger": "Escolha se a conversa deve iniciar com um agendamento ou em uma data específica.",
-  "descriptionStartChat": "Selecione o agente e a mensagem para a nova conversa.",
+  "descriptionTrigger": "Escolha um horário, um evento de ficheiro ou um evento de linha para iniciar a conversa.",
   "descriptionSchedule": "Escolha a frequência e ajuste o intervalo ou a data abaixo.",
   "descriptionFolderScope": "Selecione o repositório e a pasta juntos na caixa de diálogo. A pasta raiz cobre todo o repositório selecionado.",
   "descriptions": {
     "time": "Inicia em um agendamento ou em uma data única.",
-    "storage": "Responde a ficheiros em um repositório ou pasta."
+    "storage": "Responde a ficheiros em um repositório ou pasta.",
+    "database": "Reage à criação, atualização ou eliminação de linhas numa tabela."
   },
   "summary": {
     "hours_one": "A cada hora",
@@ -121,7 +121,6 @@
     "days_many": "A cada {{count}} dias"
   },
   "labelAppearance": "Aspeto",
-  "descriptionAppearance": "Escolher um ícone e cor para o cartão do app.",
   "labelIcon": "Ícone",
   "labelDefaultIcon": "Ícone de Automação",
   "labelColor": "Cor",
@@ -141,7 +140,7 @@
   "labelDefineName": "Nomear a automação",
   "descriptionDefineName": "Defina o nome, descrição e aparência nas Definições.",
   "labelDefineTrigger": "Definir o gatilho",
-  "descriptionDefineTrigger": "Escolher uma programação ou eventos de ficheiros e pastas.",
+  "descriptionDefineTrigger": "Escolha um horário, eventos de ficheiros ou eventos de linhas.",
   "labelDefineChat": "Preparar a conversa",
   "descriptionDefineChat": "Escolher um Agente e escrever uma mensagem.",
   "labelInformation": "Informações",
@@ -158,7 +157,6 @@
   "labelOldestFirst": "Mais antigos primeiro",
   "labelNoMatchingRuns": "Sem resultados encontrados",
   "descriptionNoMatchingRuns": "Ajustar a pesquisa.",
-  "descriptionNoRuns": "Resultados aparecem aqui após a automação.",
   "descriptionRuns": "Os últimos 50 resultados. As datas e horários usam o fuso horário do seu dispositivo: {{timezone}}.",
   "labelStorageOptions": "Mais opções",
   "labelScopeRecursive": "Incluir subpastas",
@@ -168,7 +166,7 @@
   "labelNoNextRun": "Sem execuções agendadas.",
   "labelAfterSave": "após guardar",
   "labelOnFileEvent": "Quando ocorre um evento de ficheiro",
-  "descriptionNextRun": "Use seu idioma e fuso horário do dispositivo para datas e horários. Alterações não guardadas exibem uma prévia após guardar.",
+  "descriptionNextRun": "As horas são apresentadas no fuso horário do seu dispositivo.",
   "errorName": "Digite um nome com 1 a 200 caracteres.",
   "errorDescription": "A descrição não pode exceder 10.000 caracteres.",
   "errorAgent": "Selecione um agente para a nova conversa.",
@@ -182,5 +180,19 @@
   "errorTimezone": "Introduza um fuso horário válido, por exemplo Europe/Vienna.",
   "errorWeekdays": "Selecione pelo menos um dia da semana.",
   "errorOnce": "Digite uma data e hora válidas.",
-  "descriptionRunsConnecting": "Conectando com atualizações em tempo real. Os dados exibidos serão atualizados automaticamente após a conexão."
+  "descriptionRunsConnecting": "A estabelecer ligação às atualizações em tempo real.",
+  "labelDatabaseTable": "Base de dados e tabela",
+  "labelChooseDatabaseTable": "Selecionar uma tabela",
+  "labelNoDatabaseTables": "Sem tabelas disponíveis",
+  "labelDatabaseEvents": "Eventos de linhas",
+  "labelOnDatabaseEvent": "Quando ocorre um evento de linha",
+  "descriptionDatabaseEvents": "A conversa recebe o tipo de evento, a data e hora e os IDs da base de dados, da tabela, da linha e da alteração. O agente precisa de acesso próprio para ler os valores das células. As edições em conversas iniciadas por eventos de linha e as importações XRAG não iniciam outras conversas.",
+  "errorDatabaseTable": "Selecione uma tabela da base de dados.",
+  "errorDatabaseUnavailable": "A tabela selecionada já não está disponível.",
+  "errorDatabaseEvents": "Selecione pelo menos um evento de linha.",
+  "rowEvents": {
+    "created": "Linha criada",
+    "updated": "Linha atualizada",
+    "deleted": "Linha eliminada"
+  }
 }

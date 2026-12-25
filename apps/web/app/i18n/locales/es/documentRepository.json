@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Capacidades",
       "tableColumnNameActions": "Acciones",
       "emptyTitle": "Sin repositorios de documentos",
-      "emptyDescription": "Todavía no se ha creado ningún repositorio de documentos.",
       "labelOtherDocumentRepositories": "Otros repositorios de documentos",
       "labelFavorites": "Favoritos",
       "labelNoGroup": "Sin grupo",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "Nuevo repositorio de documentos",
-      "emptyDescription": "Define el comportamiento y la apariencia del repositorio de documentos.",
       "checklistSemanticSearchTitle": "Activar búsqueda semántica",
-      "checklistSemanticSearchDescription": "Activa la búsqueda semántica para mejorar la calidad de los resultados.",
+      "checklistSemanticSearchDescription": "Encuentra documentos relevantes aunque usen otras palabras.",
       "checklistTranscriberTitle": "Seleccionar transcriptor",
-      "checklistTranscriberDescription": "Selecciona un transcriptor para transcribir automáticamente todos los archivos de audio y vídeo subidos.",
+      "checklistTranscriberDescription": "Los archivos de audio y vídeo subidos se transcriben automáticamente.",
       "helpTitle": "Ayuda",
       "helpKeywordSearch": "Búsqueda clásica por palabras clave. Es especialmente adecuada para nombres de marcas, personas y otros nombres propios.",
-      "helpEmbeddingDescription": "Añade un modelo de representaciones vectoriales para activar la búsqueda semántica, que encuentra documentos similares por su significado.",
+      "helpEmbeddingDescription": "Elige un modelo de representaciones vectoriales para la búsqueda semántica.",
       "helpTranscriberDescription": "Añade un transcriptor al repositorio para transcribir automáticamente los archivos de audio y vídeo después de subirlos."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "Índice de búsqueda",
-      "description": "Según el índice, se utilizan distintos métodos para ofrecer los mejores resultados para la consulta.",
       "labelKeyword": "Búsqueda por palabras clave",
       "descriptionKeyword": "Para buscar expresiones y frases precisas. (Nombres, denominaciones, etc.)",
       "labelSemantic": "Búsqueda semántica",
-      "descriptionSemantic": "Cuando importa el significado de los datos y no su redacción exacta. (Requiere un modelo de representaciones vectoriales)",
-      "labelEmbeddingModel": "Modelo de representaciones vectoriales",
-      "descriptionEmbeddingModel": "El modelo de representaciones vectoriales es la base de la búsqueda semántica."
+      "descriptionSemantic": "Encuentra contenido relevante aunque use otras palabras. Requiere un modelo de representaciones vectoriales.",
+      "labelEmbeddingModel": "Modelo de representaciones vectoriales"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "Sin transcriptor",
@@ -111,23 +107,35 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "Descripción",
-      "description": "Elige un nombre adecuado para el repositorio de documentos. También puedes guardar una breve descripción.",
       "labelName": "Nombre",
-      "labelDescription": "Descripción"
+      "labelDescription": "Descripción (opcional)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "Apariencia",
-      "description": "Elige un color y un icono que representen al repositorio de documentos.",
       "labelIcon": "Icono",
       "labelColor": "Color"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "Vista previa HTML",
+      "labelAutoOpen": "Mostrar el archivo de inicio al abrir una carpeta",
+      "descriptionAutoOpen": "En la raíz y en cada subcarpeta, quienes tengan acceso de lectura verán el primer archivo que coincida. Si no hay coincidencias, se abrirá la lista de archivos. El JavaScript de la página se ejecuta en la vista previa.",
+      "labelStartFiles": "Archivos de inicio",
+      "descriptionStartFiles": "Introduce un nombre de archivo por línea en orden de preferencia. Respeta las mayúsculas y minúsculas del repositorio.",
+      "errorStartFiles": "Introduce al menos un nombre de archivo .html o .htm válido. Quita las rutas, los nombres duplicados y las líneas en blanco."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "Vista previa HTML",
+      "labelActive": "Abrir el archivo de inicio automáticamente",
+      "labelInactive": "Abrir el archivo de inicio manualmente",
+      "labelEditHtmlPreview": "Configurar vista previa HTML"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Espacio de trabajo",
-      "description": "Selecciona el espacio de trabajo donde se creará el repositorio de documentos.",
       "labelName": "Espacio de trabajo",
       "labelSelectWorkspace": "Selecciona un espacio de trabajo."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "Vista previa",
       "tabFiles": "Archivos",
       "tabSearch": "Búsqueda de texto completo",
       "tabInfo": "Información"
@@ -144,11 +152,10 @@
   "page": {
     "labelTitle": "Repositorios de documentos",
     "emptyTitle": "Sin repositorios de documentos",
-    "emptyDescription": "Todavía no se ha creado ningún repositorio de documentos.",
     "labelNewDocumentRepository": "Nuevo repositorio de documentos",
     "helpTitle": "Ayuda",
-    "helpSearchDescription": "Puedes buscar repositorios de documentos por su nombre, descripción y transcriptor, entre otros datos.",
-    "helpSortDescription": "Los repositorios de documentos se pueden ordenar por nombre, agrupar y mostrar como tarjetas o como tabla.",
-    "helpTranscriberDescription": "Puedes seleccionar un transcriptor para los repositorios de documentos. Los archivos de audio y vídeo que subas se transcribirán automáticamente."
+    "helpSearchDescription": "Buscar por nombre o descripción.",
+    "helpSortDescription": "Usa Opciones para ordenar por nombre, agrupar entradas y alternar entre tarjetas y tabla.",
+    "helpTranscriberDescription": "Si seleccionas un transcriptor, los archivos de audio y vídeo subidos se transcribirán automáticamente."
   }
 }

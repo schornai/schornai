@@ -26,8 +26,7 @@
       "tableColumnName": "Nimi",
       "tableColumnPermission": "Oikeus",
       "tableColumnDescription": "Kuvaus",
-      "infoEmpty": "Ei oikeuksia",
-      "infoEmptyDescription": "Mikään schorn.ai boxin toiminto ei ole käytettävissä.",
+      "infoEmpty": "Ei työtilan käyttöoikeuksia",
       "infoEmptyAdminDescription": "Ylläpitäjänä voit luoda ensimmäisen työtilan.",
       "infoEmptyAdminAction": "Luo ensimmäinen työtila",
       "infoUser": "Voi tarkastella organisaation sisältöä (keskustelubotteja, litteroijia, asiakirjoja, varastoja jne.), mutta ei muokata sitä.",
@@ -37,8 +36,6 @@
   },
   "page": {
     "title": "Profiili",
-    "infoPersonalize": "Mukauta",
-    "infoPersonalizeDescription": "Voit ladata profiilikuvasi ja muokata nimeäsi tässä.",
     "cardFavoritesLabel": "Suosikit",
     "cardFavoritesDescription": "Suodota, poista ja näytä suosikit sivupalkissa.",
     "cardPermissionsLabel": "Oikeudet",
@@ -48,7 +45,7 @@
   },
   "resetPasswordSuccess.page": {
     "title": "Uusi salasana asetettu",
-    "description": "Uuden salasanan asettaminen onnistui. Olet nyt kirjautunut sisään uudella salasanalla.",
+    "description": "Olet kirjautunut sisään uudella salasanallasi.",
     "buttonBackToDashboard": "Siirry aloitusnäkymään"
   },
   "connections": {
@@ -72,7 +69,7 @@
       "labelExpired": "Vanhentunut",
       "labelRevoke": "Peruuta pääsy",
       "labelRevokeNamed": "Peruuta pääsy {{name}}:lle",
-      "descriptionRevoke": "Perutaanko sovelluksen ”{{name}}” käyttöoikeus? Kaikki tähän valtuutukseen liittyvät käyttö- ja päivitystunnisteet mitätöidään. Jo käynnissä olevat pyynnöt voivat valmistua. Yhteyden muodostaminen uudelleen edellyttää valtuutustasi.",
+      "descriptionRevoke": "”{{name}}” menettää tämän valtuutuksen antaman käyttöoikeuden. Käynnissä olevat pyynnöt voivat vielä valmistua. Yhteyden muodostaminen uudelleen edellyttää hyväksyntääsi.",
       "labelCancel": "Peruuta",
       "errorRevoke": "Pääsyä ei voitu peruuttaa. Yritä uudelleen.",
       "labelApplication": "Sovellus",
@@ -96,10 +93,10 @@
     },
     "labelConnectTitle": "Sinun työkalut. Sinun valtuutuksesi.",
     "descriptionConnect": "Yhdistä AI-sovellus schorn.ai:hin ja määritä, mitä käyttöoikeuksia annetaan.",
-    "descriptionPermissions": "Nykyiset käyttöoikeutesi pysyvät voimassa. Sovelluksen valtuuttaminen ei laajenna oikeuksiasi.",
-    "descriptionExpiry": "Valtuutus on voimassa jopa 30 päivän ajan. Sovellukset, jotka tukevat virkistystunnuksia, uusiutuvat automaattisesti taustalla.",
+    "descriptionPermissions": "Käyttöoikeus rajoittuu nykyisiin oikeuksiisi.",
+    "descriptionExpiry": "Valtuutus on voimassa enintään 30 päivää. Osa sovelluksista uusii käyttöoikeuden automaattisesti tänä aikana.",
     "labelPlatformAccess": "Alustan pääsy",
-    "descriptionLevel": "Valitse korkein käyttöoikeustaso, jonka haluat myöntää tälle sovellukselle. Valittavissa ovat vain omiin nykyisiin oikeuksiisi sisältyvät tasot.",
+    "descriptionLevel": "Valitse sovellukselle sallittava korkein käyttöoikeustaso.",
     "descriptionNoAccess": "Tililläsi ei tällä hetkellä ole käyttöoikeutta päästä alustalle."
   },
   "favorites": {
@@ -114,6 +111,7 @@
     "labelShowInSidebar": "Näytä sivupalkissa",
     "errorSave": "Suosikit eivät tallentuneet. Yritä uudelleen.",
     "types": {
+      "database": "Tietokanta",
       "agent": "Agentti",
       "workspace": "Työtila",
       "transcriber": "Litteroija",

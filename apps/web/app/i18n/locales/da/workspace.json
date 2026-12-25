@@ -2,9 +2,8 @@
   "_components": {
     "WorkspaceEditorDescription": {
       "legend": "Beskrivelse",
-      "description": "Vælg et passende navn til arbejdsområdet. Du kan også gemme en kort beskrivelse.",
       "labelName": "Navn",
-      "labelDescription": "Beskrivelse",
+      "labelDescription": "Beskrivelse (valgfri)",
       "buttonSave": "Gem",
       "buttonReset": "Nulstil"
     },
@@ -30,15 +29,15 @@
     },
     "WorkspaceEditorAutoJoin": {
       "legend": "Automatisk bruger",
-      "description": "Når »Automatisk bruger« er aktiveret, får alle, der kan logge ind i systemet, automatisk brugeradgang i denne organisation.",
+      "description": "Når dette er slået til, får alle, der kan logge ind på denne boks, brugerrollen i dette arbejdsområde.",
       "labelActive": "Automatisk bruger aktiveret",
       "labelInactive": "Automatisk bruger deaktiveret"
     },
     "WorkspaceCreator": {
       "labelTitle": "Nyt arbejdsområde",
-      "descriptionWorkspace": "Vælg et navn og en valgfri beskrivelse. Du kan konfigurere yderligere indstillinger, efter at arbejdsområdet er oprettet.",
+      "descriptionWorkspace": "Du kan tilpasse flere indstillinger, når arbejdsområdet er oprettet.",
       "labelName": "Navn",
-      "labelDescription": "Beskrivelse",
+      "labelDescription": "Beskrivelse (valgfri)",
       "labelCreate": "Opret arbejdsområde",
       "labelCancel": "Annuller",
       "errorCreate": "Arbejdsområdet kunne ikke oprettes. Prøv igen."
@@ -91,7 +90,7 @@
   "page": {
     "labelYourRole": "Din rolle",
     "labelEmpty": "Intet indhold endnu",
-    "descriptionEmpty": "Der er endnu ingen tilgængelige agenter, dokumentarkiver eller transskriberingsværktøjer i dette arbejdsområde.",
+    "descriptionEmpty": "I dette arbejdsområde er der endnu ingen tilgængelige agenter, dokumentarkiver, databaser eller transskriberingsværktøjer.",
     "labelTitle": "Arbejdsområder"
   }
 }

@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "E-mail",
-      "headerSub": "Přihlásit se e-mailem a heslem",
       "inputEmailLabel": "E-mail",
       "inputPasswordLabel": "Heslo",
       "buttonSignIn": "Přihlásit se e-mailem",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Přihlásit se přes poskytovatele SSO",
       "buttonSignIn": "Přihlásit se pomocí {{name}}"
     },
     "ResetPassword": {
       "labelTitle": "Obnovit heslo",
-      "descriptionKey": "Zadejte svou e-mailovou adresu a klíč pro obnovení, který vám poskytl správce. Klíč lze použít jednou a platí 7 dní.",
+      "descriptionKey": "Klíč k obnovení hesla vám poskytne správce. Lze jej použít jednou a platí 7 dní.",
       "labelEmail": "E-mail",
       "labelKey": "Klíč pro obnovení hesla",
       "labelPassword": "Nové heslo",

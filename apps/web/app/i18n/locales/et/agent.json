@@ -48,13 +48,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "Kirjeldus",
-      "description": "Vali agendile sobiv nimi. Lisaks saad salvestada lühikese kirjelduse.",
       "labelName": "Nimi",
-      "labelDescription": "Kirjeldus"
+      "labelDescription": "Kirjeldus (valikuline)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "Tööruum",
-      "description": "Vali tööruum, kuhu agent luua.",
       "labelName": "Tööruum",
       "errorNoPermissions": "Sul pole õigust agente luua",
       "errorNoWorkspaceSelected": "Sa pole tööruumi valinud",
@@ -62,7 +60,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "Lisafunktsioonid",
-      "description": "Lisa agendile kasulikke funktsioone, et töötamine oleks veelgi lihtsam.",
       "labelFileUpload": "Failide üleslaadimine",
       "descriptionFileUpload": "Kasutajad saavad üles laadida faile, mille sisu on agendile tekstina kättesaadav.",
       "labelBatch": "Pakktöötlus",
@@ -145,7 +142,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "Välimus",
-      "description": "Vali värv ja ikoon, mis agenti kõige paremini iseloomustavad.",
       "labelIcon": "Ikoon",
       "labelColor": "Värv"
     },
@@ -160,7 +156,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Tundmatu tööruum",
-      "labelModelUnknown": "Tundmatu mudel"
+      "labelModelUnknown": "Tundmatu mudel",
+      "labelDatabases": "Andmebaasid"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Veebijuurdepääs",
@@ -261,7 +258,8 @@
       "labelToolChatExtensions": "Tööriist: Vestluse laiendused",
       "labelToolCalculator": "Tööriist: Kalkulaator",
       "labelSystem": "Süsteem",
-      "labelToolPlatformAccess": "Tööriist: Juurdepääs schorn.ai platvormile"
+      "labelToolPlatformAccess": "Tööriist: Juurdepääs schorn.ai platvormile",
+      "labelConnectDatabase": "Ühenda andmebaas"
     },
     "AgentEditorOverview": {
       "emptyTitle": "Uus agent",
@@ -281,15 +279,14 @@
       "descriptionRecommendedMessages": "Aita kasutajaid sõnumisoovitustega, mis näitavad, kuidas agenti kõige paremini kasutada.",
       "labelAddMessage": "Lisa sõnum ",
       "labelDocumentation": "Dokumentatsioon",
-      "descriptionDocumentation": "Jaga siin kasutajatega selle agendi kohta lisateavet",
+      "descriptionDocumentation": "Dokumentatsioon kuvatakse, kui kasutaja alustab uut vestlust.",
       "labelShowPreview": "Näita eelvaadet",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "Dokumentatsioon aitab kasutajatel agenti kasutada. See kuvatakse, kui kasutaja alustab uut vestlust.",
       "descriptionMarkdownHelp": "Markdown on lihtne märgistuskeel teksti kiireks ja hõlpsaks vormindamiseks.\n\n* **Struktuur:** Pealkirjad (`#`), loendid (nummerdatud `1.` ja nummerdamata `-`), horisontaaljooned.\n* **Teksti laad:** **Paks kiri** `**Paks kiri**`, *Kaldkiri* `*Kaldkiri*`, ~~Läbikriipsutus~~ `~~Läbikriipsutus~~`.\n* **Kood:** Reasisene kood (`code`) ja süntaksi esiletõstmisega koodiplokid.\n* **Korraldus:** Tsitaadid (`>`), kontroll-loendid (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "Rolle pole",
-      "descriptionNoRoles": "Agendile pole rolle määratud. Ilma rollita agent ei tööta.",
+      "descriptionNoRoles": "Agent ei tööta ilma rollita.",
       "labelAddRole": "Lisa roll ",
       "infoMultipleRoles": "Agentidel võib olla mitu rolli. Iga roll saab paremini keskenduda osalisele ülesandele.",
       "infoTools": "Agendid saavad kasutada tööriistu, et kasutajate päringutele paremini vastata (dokumentide otsimine, dokumentide loomine jne)."
@@ -332,7 +329,8 @@
       "labelPrompt": "Viip",
       "tabPlatform": "Juurdepääs platvormile",
       "tabCalculator": "Kalkulaator",
-      "tabChatSupport": "Vestluse tugi"
+      "tabChatSupport": "Vestluse tugi",
+      "tabDatabases": "Andmebaasid"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "Loobu muudatustest",
@@ -448,6 +446,27 @@
       "labelTitle": "Otsi veebist",
       "descriptionSearch": "Kas lubada agendil saata see päring seadistatud otsinguteenuse pakkujale?"
     },
+    "ChatToolCallStorage": {
+      "labelList": "Kuva kausta sisu",
+      "labelSearch": "Otsi dokumentidest",
+      "labelRead": "Loe dokumenti",
+      "labelWrite": "Kirjuta dokument",
+      "labelWritePending": "Dokumendi kirjutamine on pooleli",
+      "labelWriteApproval": "Oodatakse kirjutamise kinnitust",
+      "labelWriteDenied": "Kirjutamine keelatud",
+      "labelWritten": "Dokument on kirjutatud",
+      "errorWrite": "Dokumendi kirjutamisel tekkis viga",
+      "labelOpenDocument": "Ava dokument",
+      "labelClose": "Sulge"
+    },
+    "ChatMessagePartReasoning": {
+      "labelThinking": "Mõtleb",
+      "labelClose": "Sulge"
+    },
+    "ChatMessageStep": {
+      "labelSteps_one": "{{count}} samm",
+      "labelSteps_other": "{{count}} sammu"
+    },
     "ChatMessagePartToolWebLayout": {
       "labelClose": "Sulge",
       "labelPending": "Töötab",
@@ -536,7 +555,7 @@
         "ask": "Nõua heakskiitu",
         "off": "Väljas"
       },
-      "descriptionModes": "Igal tasemel on oma reegel, ka lugemistoimingute jaoks. Keelatud toiminguid ei saa kasutada. Vaikimisi tehakse kasutajate ja toimetajate toimingud automaatselt, tööruumi haldurite toimingud vajavad kinnitust ning üldhaldurite toimingud on välja lülitatud. Tööriista kasutamise lubamine teises vestluses nõuab alati kinnitust."
+      "descriptionModes": "Igal tasemel on oma reegel, ka lugemistoimingute jaoks. Vaikimisi tehakse kasutajate ja toimetajate toimingud automaatselt, tööruumi administraatorite toimingud vajavad kinnitust ning globaalsete administraatorite toimingud on välja lülitatud. Tööriista kasutamise lubamine teises vestluses nõuab alati kinnitust."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Juurdepääs platvormile",
@@ -608,6 +627,7 @@
         "mimeType": "Failitüüp",
         "folder": "Kaust",
         "url": "URL",
+        "appUrl": "Rakenduse link",
         "language": "Keel",
         "timeZone": "Aegadeala",
         "applicationUrl": "Rakenduse URL",
@@ -625,7 +645,47 @@
         "text": "Sisu",
         "expectedText": "Varem loodud sisu",
         "createIfMissing": "Luba faili loomine",
-        "apiKey": "API-võti"
+        "apiKey": "API-võti",
+        "databaseId": "Andmebaasi ID",
+        "tableId": "Tabeli ID",
+        "ownRowsOnly": "Ainult enda read",
+        "editorsReadOnly": "Toimetajatel on ainult lugemisõigus",
+        "rowId": "Rea ID",
+        "columnId": "Veeru ID",
+        "cells": "Lahtrid",
+        "column": "Veerg",
+        "expectedColumn": "Algne veerumääratlus",
+        "columns": "Veerud",
+        "tables": "Tabelid",
+        "rows": "Read",
+        "value": "Väärtus",
+        "values": "Väärtused",
+        "locked": "Lukus",
+        "targetTableId": "Sihttabel",
+        "timeColumnId": "Lingitud kellaajaveerg",
+        "newTimeColumnName": "Uue kellaajaveeru nimi",
+        "separateTime": "Näita kellaaega eraldi",
+        "useGrouping": "Kuva tuhandete eraldajad",
+        "fixedDecimals": "Kindel arv komakohti",
+        "scale": "Skaala",
+        "currency": "Valuuta",
+        "min": "Miinimum",
+        "max": "Maksimum",
+        "defaultValue": "Vaikeväärtus",
+        "options": "Valikud",
+        "multiple": "Mitmikvalik",
+        "halfStars": "Poolikud tähed",
+        "imagesOnly": "Ainult pildid",
+        "search": "Otsi",
+        "offset": "Alguskoht",
+        "fromId": "Algne versioon",
+        "toId": "Võrdlusversioon",
+        "currentCreatedAtISO": "Praeguse versiooni ajatempel",
+        "before": "Enne",
+        "after": "Pärast",
+        "kind": "Sisu tüüp",
+        "limit": "Suurim arv",
+        "nextOffset": "Järgmine alguskoht"
       },
       "tools": {
         "platform_workspaces_list": "Tööruumi loend",
@@ -651,6 +711,9 @@
         "platform_files_list": "Kuva failide loend",
         "platform_file_read": "Loe faili",
         "platform_documents_search": "Otsi dokumentidest",
+        "platform_file_history": "Kuva failiversioonid ja prügikast",
+        "platform_file_compare": "Võrdle failiversioone",
+        "platform_file_restore": "Taasta fail",
         "platform_file_write": "Kirjuta faili",
         "platform_activity_file_write": "Kirjuta faili (vestlus- või transkriptsioonifailid)",
         "platform_file_transfer": "Kopeeri või teisalda fail",
@@ -759,7 +822,29 @@
         "platform_xrag_export_delete": "Loa XRAG ekspordi",
         "platform_xrag_export_cancel": "Katkesta XRAG ekspordi",
         "platform_xrag_export_download": "Lae XRAG faili alla",
-        "platform_chat_voice_send": "Saada hääliviis"
+        "platform_chat_voice_send": "Saada hääliviis",
+        "platform_databases_list": "Kuva andmebaasid",
+        "platform_database_read": "Loe andmebaasi skeemi",
+        "platform_database_rows": "Loe andmebaasi ridu",
+        "platform_database_changes": "Loe tabeli ajalugu",
+        "platform_database_row_undo": "Võta rea muudatus tagasi",
+        "platform_database_column_undo": "Võta veeru muudatus tagasi",
+        "platform_database_save": "Salvesta andmebaas",
+        "platform_database_delete": "Kustuta andmebaas",
+        "platform_database_table_add": "Loo tabel",
+        "platform_database_table_row_access": "Muuda juurdepääsu tabeli ridadele",
+        "platform_database_column_save": "Salvesta veerg",
+        "platform_database_column_delete": "Kustuta veerg",
+        "platform_database_row_add": "Lisa rida",
+        "platform_database_row_update": "Uuenda rida",
+        "platform_database_row_delete": "Kustuta rida",
+        "platform_database_attachment_upload": "Laadi manus üles",
+        "platform_database_attachment_download": "Laadi manus alla",
+        "database-list": "Kuva ühendatud andmebaasid",
+        "database-read": "Loe tabeli ridu",
+        "database-add-row": "Lisa rida",
+        "database-update-row": "Uuenda rida",
+        "database-delete-row": "Kustuta rida"
       },
       "labelClose": "Sulge",
       "labelOpenFile": "Ava dokument",
@@ -778,7 +863,7 @@
       "labelInfo": "Teave"
     },
     "ChatError": {
-      "labelDetails": "Viga: [Error details]",
+      "labelDetails": "Vea üksikasjad",
       "labelRetry": "Proovi uuesti",
       "descriptionFailed": "Vastust ei saanud genereerida.",
       "descriptionNoDetails": "Lisainformatsiooni saada ei saa.",
@@ -795,7 +880,7 @@
       "errorFileTimeout": "Manuse töötlemine võtab oodatust kauem aega. Kui manus on valmis, võid vastuse loomist uuesti proovida.",
       "errorFileProcessing": "Manuse töötlemine ebaõnnestus. Kontrolli faili ja käivita vajaduse korral selle töötlemine uuesti.",
       "errorVoiceTranscription": "Ei suutnud salvestust transcripeerida. Kontrolli transkribeerija ja proovi uuesti.",
-      "errorVoiceTimeout": "Transkriptsiooniteenus ei tagastanud kümne minuti jooksul tulemust. Kontrolli, kas valitud Whisper-mudeliga tööprotsess töötab, ja proovi uuesti.",
+      "errorVoiceTimeout": "Transkribeerimisteenus ei andnud kümne minuti jooksul tulemust. Kontrolli, kas teenus saab valitud mudeliga ühendust, ja proovi uuesti.",
       "errorVoiceEmpty": "Salvestises ei tuvastatud kõnet."
     },
     "AgentEditorRoleSupport": {
@@ -852,16 +937,39 @@
       "labelAwaitingTranscript": "Transkriptsioon pole veel valmis",
       "errorTranscriberRequired": "Häälsõnum pole saadaval.",
       "errorTranscriberNotFound": "Määratud transkribeerija puudub või sul puudub sellele juurdepääs. Palu tööruumi administraatoril valida agendi seadete jaotises „Lisafunktsioonid“ saadaolev transkribeerija.",
-      "errorTranscriberModel": "Transkribeerijal pole saadaolevat kõnetuvastusmudelit. Palu tööruumi administraatoril valida transkribeerija seadetes Whisper-mudel.",
+      "errorTranscriberModel": "Transkribeerijal pole saadaval kõnetuvastusmudelit. Palu tööruumi administraatoril valida transkribeerija seadetes transkribeerimismudel.",
       "errorTranscriberCheck": "Transkribeerija kontrollimine ebaõnnestus. Laadi vestlus uuesti ja proovi veel kord.",
       "errorPlayback": "Salvestise esitamine ebaõnnestus.",
       "errorSend": "Sõnumit ei saanud saatmisjärjekorda lisada. Kontrolli ühendust ja proovi uuesti, kui vestlus on saadaval."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Andmebaasid",
+      "labelDatabase": "Andmebaas",
+      "labelTable": "Tabel",
+      "labelChoose": "Vali andmebaas",
+      "labelUnavailable": "Pole saadaval",
+      "labelAll": "Kõik praegused ja tulevased tabelid",
+      "labelPermission": "Õigus",
+      "labelAdd": "Lisa ühendus",
+      "labelRemove": "Eemalda ühendus",
+      "labelEdit": "Muuda andmebaasi juurdepääsuõigusi",
+      "labelToggleDetails": "Kuva või peida andmebaasi juurdepääsu üksikasjad",
+      "labelCancel": "Tühista",
+      "description": "Erinevate õiguste määramiseks ühenda iga tabel eraldi. Agent pääseb ligi ainult nendele andmetele, mida vestluses osaleval inimesel on õigus kasutada.",
+      "descriptionEmpty": "Sul pole veel juurdepääsu ühelegi andmebaasile. Ilma andmebaasita salvestamiseks eemalda see ühendus.",
+      "descriptionPlatform": "Ühenduse ajal kasutab roll neid õigusi platvormi andmebaasitööriistade asemel.",
+      "descriptionRemove": "Agent kaotab selle ühenduse kaudu saadud juurdepääsu. Andmed säilivad.",
+      "descriptionRemoveLast": "Viimase ühenduse eemaldamisel taastuvad platvormi õigused. See võib anda agendile juurdepääsu täiendavatele andmebaasidele.",
+      "permission": {
+        "read-only": "Ainult lugemine",
+        "confirm-write": "Küsi enne muudatuste tegemist",
+        "write": "Lugemine ja kirjutamine"
+      }
     }
   },
   "page": {
     "labelTitle": "Agendid",
     "emptyTitle": "Agente pole",
-    "emptyDescription": "Ühtegi agenti pole veel loodud.",
     "labelNewAgent": "Uus agent",
     "helpSearchTitle": "Otsi",
     "helpSearchDescription": "Saad agente otsida. Otsing hõlmab muu hulgas agendi nime, kirjeldust ja mudelit.",

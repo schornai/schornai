@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "E-pošta",
-      "headerSub": "Prijavi se e-poštom i lozinkom",
       "inputEmailLabel": "E-pošta",
       "inputPasswordLabel": "Lozinka",
       "buttonSignIn": "Prijavi se e-poštom",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Prijavi se putem SSO pružatelja",
       "buttonSignIn": "Prijavi se putem {{name}}"
     },
     "ResetPassword": {
       "labelTitle": "Ponovno postavi lozinku",
-      "descriptionKey": "Unesite adresu e-pošte i ključ za ponovno postavljanje koji vam je dao administrator. Ključ se može upotrijebiti jednom i vrijedi 7 dana.",
+      "descriptionKey": "Ključ za ponovno postavljanje daje vam administrator. Može se upotrijebiti jednom i vrijedi 7 dana.",
       "labelEmail": "E-pošta",
       "labelKey": "Ključ za ponovno postavljanje lozinke",
       "labelPassword": "Nova lozinka",

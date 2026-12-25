@@ -27,7 +27,7 @@
   "descriptionAttachment": "Odvolania vyžadujú priečinok, ktorý je namontovaný v agentovi. Súbory, ktoré boli odstránené, sú spomenuté len cez ich cestu.",
   "labelSave": "Uložiť",
   "errorInvalid": "Opravte označené polia v zvýraznených taburiach.",
-  "errorSave": "Automatizáciu sa nepodarilo uložiť. Vaše údaje boli uložené. Prosím, skúste znova.",
+  "errorSave": "Automatizáciu sa nepodarilo uložiť. Skúste to znova.",
   "labelDelete": "Odstrániť automatizáciu",
   "descriptionDelete": "Automatizácia a jej história budú odstránené. Aktívne chaty budú zachované.",
   "labelCancel": "Zrušiť",
@@ -37,7 +37,7 @@
   "labelRuns": "Vykonania",
   "labelEmpty": "Zatiaľ žiadne automatizácie",
   "labelChat": "Otvoriť chat",
-  "descriptionApp": "Spustiť osobné chaty podľa plánu alebo pri zmene súborov.",
+  "descriptionApp": "Spúšťajte osobné chaty podľa plánu, pri udalostiach súborov alebo pri zmenách riadkov tabuľky.",
   "options": {
     "time": "Podľa času",
     "storage": "Podľa súboru",
@@ -58,7 +58,8 @@
     "paused": "Pozastavené",
     "interval": "Hodinovo",
     "favorite": "Obľúbené",
-    "other": "Ďalšie automatizácie"
+    "other": "Ďalšie automatizácie",
+    "database": "Databáza"
   },
   "states": {
     "pending": "Čaká",
@@ -77,11 +78,11 @@
   "labelSaveView": "Uložiť zobrazenie",
   "labelStartChat": "Začať chat",
   "descriptionEnabled": "Po uložení táto automatizácia spustí nový chat pri každom zodpovedajúcom spúšťači.",
-  "descriptionPaused": "Tá automatizácia zostane uložená a nebude začínať nové chaty.",
+  "descriptionPaused": "Táto automatizácia nespúšťa nové chaty.",
   "labelRunNow": "Spustiť teraz",
   "labelTestFile": "Vybrať súbor pre testovanie",
   "descriptionTestFile": "Vyberte existujúci súbor v priečinku {{folder}} v nastavenom úložisku. Test použije uložené nastavenia a nezmení plán.",
-  "errorRun": "Test sa nepodarilo spustiť. Skontrolujte súbor a oprávnenia a skúste znova.",
+  "errorRun": "Test sa nepodarilo spustiť. Skontrolujte spúšťač a svoje oprávnenia a skúste to znova.",
   "labelView": "Zobraziť",
   "labelCards": "Karty",
   "labelTable": "Tabuľka",
@@ -101,14 +102,13 @@
   "labelIntervalDays": "Interval v dňoch",
   "descriptionSearch": "Hľadať podľa názvu alebo správy automatizácie.",
   "descriptionOptions": "Použite možnosti na prepínanie medzi kartami a tabuľkami, triedenie a organizáciu vašich automatizácií, alebo si uložte svoj obľúbený zobrazenie.",
-  "descriptionEditorOverview": "Definuje trigger a chat, a potom pomenujte automatizáciu v Nastaveniach. Zapnite alebo pozastavte ju tu a preštudujte svoj aktuálny návrh.",
-  "descriptionTrigger": "Najprv si vyberte, či má chat spustiť rozpis alebo udalost s súborom.",
-  "descriptionStartChat": "Vyberte agenta a správu pre nový chat.",
+  "descriptionTrigger": "Na spustenie chatu vyberte plán, udalosť súboru alebo udalosť riadka.",
   "descriptionSchedule": "Vyberte frekvenciu, a potom upravte interval alebo dátum nižšie.",
   "descriptionFolderScope": "Vyberte repozitór a priečinok naraz v dialóge. Hlavný priečinok pokrýva celý vybraný repozitór.",
   "descriptions": {
     "time": "Spustí sa podľa rozpisu alebo v konkrétny dátum.",
-    "storage": "Reaguje na súbory v repozitóriu alebo priečinku."
+    "storage": "Reaguje na súbory v repozitóriu alebo priečinku.",
+    "database": "Reaguje na vytvorenie, aktualizáciu alebo odstránenie riadka v tabuľke."
   },
   "summary": {
     "hours_one": "Každú hodinu",
@@ -123,7 +123,6 @@
     "days_many": "Každých {{count}} dňa"
   },
   "labelAppearance": "Vzhľad",
-  "descriptionAppearance": "Vybrať ikonu a farbu pre kartu aplikácie.",
   "labelIcon": "Ikona",
   "labelDefaultIcon": "Symbol automatizácie",
   "labelColor": "Farba",
@@ -143,7 +142,7 @@
   "labelDefineName": "Nazvi automat",
   "descriptionDefineName": "Zadaj názov, popis a vzhľad v Nastaveniach.",
   "labelDefineTrigger": "Definiuj spúšť",
-  "descriptionDefineTrigger": "Vyber rozpis alebo udalosti a priečkové.",
+  "descriptionDefineTrigger": "Vyberte plán, udalosti súborov alebo udalosti riadkov.",
   "labelDefineChat": "Prípravu pre chat",
   "descriptionDefineChat": "Vyber Agenta a napíš správu.",
   "labelInformation": "Informácie",
@@ -160,7 +159,6 @@
   "labelOldestFirst": "Najstaršie prvé",
   "labelNoMatchingRuns": "Žiadny nájdený výsledok",
   "descriptionNoMatchingRuns": "Upraviť vyhľadávanie",
-  "descriptionNoRuns": "Výsledky sa zobrazujú tu po vykonaní automatizácie.",
   "descriptionRuns": "Posledných 50 výsledkov. Čas a dátum sú podľa času vášho zariadenia: {{timezone}}.",
   "labelStorageOptions": "Ďalšie možnosti",
   "labelScopeRecursive": "Aj pod priečiny",
@@ -170,7 +168,7 @@
   "labelNoNextRun": "Žiadne ďalšie spustenie",
   "labelAfterSave": "po uložení",
   "labelOnFileEvent": "Pri udalosti súboru",
-  "descriptionNextRun": "Používajte svoj jazyk a časové pásmo zariadenia pre dátumy a časy. Neošetrené zmeny zobrazujú predspoj po uložení.",
+  "descriptionNextRun": "Časy sa zobrazujú v časovom pásme zariadenia.",
   "errorName": "Zadajte názov s dĺžkou 1 až 200 znakov.",
   "errorDescription": "Popis nesmie presiahnuť 10 000 znakov.",
   "errorAgent": "Vyberte agenta pre nový chat.",
@@ -184,5 +182,19 @@
   "errorTimezone": "Zadajte platné časové pásmo, napríklad Europe/Vienna.",
   "errorWeekdays": "Vyberte aspoň jeden pracovný deň.",
   "errorOnce": "Zadajte platnú dátum a čas.",
-  "descriptionRunsConnecting": "Pripojenie na živé aktualizácie. Zobrazené údaje sa automaticky obnovia po pripojení."
+  "descriptionRunsConnecting": "Pripájanie k aktualizáciám v reálnom čase.",
+  "labelDatabaseTable": "Databáza a tabuľka",
+  "labelChooseDatabaseTable": "Vybrať tabuľku",
+  "labelNoDatabaseTables": "Žiadne dostupné tabuľky",
+  "labelDatabaseEvents": "Udalosti riadkov",
+  "labelOnDatabaseEvent": "Pri udalosti riadka",
+  "descriptionDatabaseEvents": "Do chatu sa odošle typ udalosti, časová pečiatka a ID databázy, tabuľky, riadka a zmeny. Na čítanie hodnôt buniek potrebuje agent vlastný prístup. Úpravy z chatov spustených udalosťou riadka ani importy XRAG nespúšťajú ďalšie chaty.",
+  "errorDatabaseTable": "Vyberte databázovú tabuľku.",
+  "errorDatabaseUnavailable": "Vybraná tabuľka už nie je dostupná.",
+  "errorDatabaseEvents": "Vyberte aspoň jednu udalosť riadka.",
+  "rowEvents": {
+    "created": "Riadok vytvorený",
+    "updated": "Riadok aktualizovaný",
+    "deleted": "Riadok odstránený"
+  }
 }

@@ -2,9 +2,8 @@
   "_components": {
     "WorkspaceEditorDescription": {
       "legend": "Kuvaus",
-      "description": "Valitse työtilalle sopiva nimi. Voit tallentaa myös lyhyen kuvauksen.",
       "labelName": "Nimi",
-      "labelDescription": "Kuvaus",
+      "labelDescription": "Kuvaus (valinnainen)",
       "buttonSave": "Tallenna",
       "buttonReset": "Palauta"
     },
@@ -30,15 +29,15 @@
     },
     "WorkspaceEditorAutoJoin": {
       "legend": "Automaattinen käyttäjä",
-      "description": "Kun ”Automaattinen käyttäjä” on käytössä, jokainen boxiin kirjautuva saa automaattisesti käyttäjän oikeudet tässä organisaatiossa.",
+      "description": "Kun asetus on käytössä, kaikki, joilla on oikeus kirjautua tähän boxiin, saavat käyttäjän roolin tässä työtilassa.",
       "labelActive": "Automaattinen käyttäjä käytössä",
       "labelInactive": "Automaattinen käyttäjä pois käytöstä"
     },
     "WorkspaceCreator": {
       "labelTitle": "Uusi työtila",
-      "descriptionWorkspace": "Valitse nimi ja halutessasi kuvaus. Voit määrittää muut asetukset työtilan luomisen jälkeen.",
+      "descriptionWorkspace": "Voit määrittää lisää asetuksia työtilan luomisen jälkeen.",
       "labelName": "Nimi",
-      "labelDescription": "Kuvaus",
+      "labelDescription": "Kuvaus (valinnainen)",
       "labelCreate": "Luo työtila",
       "labelCancel": "Peruuta",
       "errorCreate": "Työtilaa ei voitu luoda. Yritä uudelleen."
@@ -91,7 +90,7 @@
   "page": {
     "labelYourRole": "Oma roolisi",
     "labelEmpty": "Ei vielä sisältöä",
-    "descriptionEmpty": "Tässä työtilassa ei ole vielä agentteja, asiakirjavarastoja tai litteroijia.",
+    "descriptionEmpty": "Tässä työtilassa ei ole vielä käytettävissä agentteja, asiakirjavarastoja, tietokantoja tai litteroijia.",
     "labelTitle": "Työtilat"
   }
 }

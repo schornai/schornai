@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Възможности",
       "tableColumnNameActions": "Действия",
       "emptyTitle": "Няма хранилища за документи",
-      "emptyDescription": "Все още няма създадени хранилища за документи.",
       "labelOtherDocumentRepositories": "Други хранилища за документи",
       "labelFavorites": "Любими",
       "labelNoGroup": "Без група",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "Ново хранилище за документи",
-      "emptyDescription": "Задайте поведението и външния вид на хранилището за документи.",
       "checklistSemanticSearchTitle": "Включване на семантичното търсене",
-      "checklistSemanticSearchDescription": "Включете семантичното търсене. Това може да подобри качеството на резултатите от търсенето.",
+      "checklistSemanticSearchDescription": "Намерете подходящи документи дори при различна формулировка.",
       "checklistTranscriberTitle": "Избор на транскрибатор",
-      "checklistTranscriberDescription": "Изберете транскрибатор, който автоматично да транскрибира всички качени видео- и аудиофайлове.",
+      "checklistTranscriberDescription": "Качените аудио- и видеофайлове се транскрибират автоматично.",
       "helpTitle": "Помощ",
       "helpKeywordSearch": "Класическо търсене по ключови думи. Най-подходящо за търсене на марки, имена на хора и други наименования.",
-      "helpEmbeddingDescription": "Добавете модел за векторно представяне, за да включите семантичното търсене. То намира подобни документи въз основа на значението им.",
+      "helpEmbeddingDescription": "За семантично търсене изберете модел за векторно представяне.",
       "helpTranscriberDescription": "Добавете транскрибатор към хранилището за документи и всички видео- и аудиофайлове ще се транскрибират автоматично след качване."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "Индекс за търсене",
-      "description": "В зависимост от индекса за търсене се използват различни методи за предоставяне на най-добрите резултати въз основа на заявката.",
       "labelKeyword": "Търсене по ключови думи",
       "descriptionKeyword": "При търсене на точни изрази и изречения. (Имена, наименования и др.)",
       "labelSemantic": "Семантично търсене",
-      "descriptionSemantic": "Когато е важно значението на данните, а не точната формулировка. (Изисква модел за векторно представяне)",
-      "labelEmbeddingModel": "Модел за векторно представяне",
-      "descriptionEmbeddingModel": "Моделът за векторно представяне е основата на семантичното търсене."
+      "descriptionSemantic": "Намира подходящо съдържание дори при различна формулировка. Изисква модел за векторно представяне.",
+      "labelEmbeddingModel": "Модел за векторно представяне"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "Няма транскрибатор",
@@ -111,23 +107,35 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "Описание",
-      "description": "Изберете подходящо име за хранилището за документи. Можете да запазите и кратко описание.",
       "labelName": "Име",
-      "labelDescription": "Описание"
+      "labelDescription": "Описание (по избор)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "Външен вид",
-      "description": "Изберете цвят и икона, които най-добре представят хранилището за документи.",
       "labelIcon": "Икона",
       "labelColor": "Цвят"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "Преглед на HTML",
+      "labelAutoOpen": "Показване на началния файл при отваряне на папка",
+      "descriptionAutoOpen": "В основната папка и всяка подпапка всеки с достъп за четене вижда първия съответстващ файл. Ако няма такъв, се отваря списъкът с файлове. JavaScript кодът на страницата се изпълнява в прегледа.",
+      "labelStartFiles": "Начални файлове",
+      "descriptionStartFiles": "Въведете по едно име на файл на ред в реда на предпочитание. Спазвайте главните и малките букви в имената от хранилището.",
+      "errorStartFiles": "Въведете поне едно валидно име на файл .html или .htm. Премахнете пътищата, повтарящите се имена и празните редове."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "Преглед на HTML",
+      "labelActive": "Автоматично отваряне на началния файл",
+      "labelInactive": "Ръчно отваряне на началния файл",
+      "labelEditHtmlPreview": "Настройване на прегледа на HTML"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Работно пространство",
-      "description": "Изберете работното пространство, в което да бъде създадено хранилището за документи.",
       "labelName": "Работно пространство",
       "labelSelectWorkspace": "Изберете работно пространство."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "Преглед",
       "tabFiles": "Файлове",
       "tabSearch": "Пълнотекстово търсене",
       "tabInfo": "Информация"
@@ -144,11 +152,10 @@
   "page": {
     "labelTitle": "Хранилища за документи",
     "emptyTitle": "Няма хранилища за документи",
-    "emptyDescription": "Все още няма създадени хранилища за документи.",
     "labelNewDocumentRepository": "Ново хранилище за документи",
     "helpTitle": "Помощ",
-    "helpSearchDescription": "Можете да търсите хранилища за документи. Търсенето включва, наред с друго, името и описанието на хранилището, както и неговия транскрибатор.",
-    "helpSortDescription": "Хранилищата за документи могат да се сортират по име и да се разпределят в различни групи. Могат да се показват като карти или като таблица.",
-    "helpTranscriberDescription": "Можете да изберете транскрибатор за хранилищата за документи. Когато в хранилището се качат аудио- или видеофайлове, те се транскрибират автоматично."
+    "helpSearchDescription": "Търсете по име или описание.",
+    "helpSortDescription": "Използвайте „Опции“ за сортиране по име, групиране на записи и превключване между карти и таблица.",
+    "helpTranscriberDescription": "Когато е избран транскрибатор, качените аудио- и видеофайлове се транскрибират автоматично."
   }
 }

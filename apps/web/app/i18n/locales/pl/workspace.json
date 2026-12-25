@@ -2,9 +2,8 @@
   "_components": {
     "WorkspaceEditorDescription": {
       "legend": "Opis",
-      "description": "Wybierz odpowiednią nazwę obszaru roboczego. Możesz też zapisać krótki opis.",
       "labelName": "Nazwa",
-      "labelDescription": "Opis",
+      "labelDescription": "Opis (opcjonalnie)",
       "buttonSave": "Zapisz",
       "buttonReset": "Resetuj"
     },
@@ -30,15 +29,15 @@
     },
     "WorkspaceEditorAutoJoin": {
       "legend": "Automatyczny użytkownik",
-      "description": "Gdy opcja „Automatyczny użytkownik” jest włączona, każda osoba mogąca zalogować się do boxa automatycznie otrzymuje uprawnienia użytkownika w tej organizacji.",
+      "description": "Po włączeniu tej opcji każda osoba, która może zalogować się do tego boxa, otrzyma rolę użytkownika w tym obszarze roboczym.",
       "labelActive": "Automatyczny użytkownik włączony",
       "labelInactive": "Automatyczny użytkownik wyłączony"
     },
     "WorkspaceCreator": {
       "labelTitle": "Nowy obszar roboczy",
-      "descriptionWorkspace": "Wybierz nazwę i opcjonalny opis. Dalsze ustawienia możesz skonfigurować po utworzeniu obszaru roboczego.",
+      "descriptionWorkspace": "Pozostałe ustawienia możesz skonfigurować po utworzeniu obszaru roboczego.",
       "labelName": "Nazwa",
-      "labelDescription": "Opis",
+      "labelDescription": "Opis (opcjonalnie)",
       "labelCreate": "Utwórz obszar roboczy",
       "labelCancel": "Anuluj",
       "errorCreate": "Nie udało się utworzyć obszaru roboczego. Spróbuj ponownie."
@@ -91,7 +90,7 @@
   "page": {
     "labelYourRole": "Twoja rola",
     "labelEmpty": "Brak zawartości",
-    "descriptionEmpty": "W tym obszarze roboczym nie ma jeszcze dostępnych agentów, repozytoriów dokumentów ani transkrybentów.",
+    "descriptionEmpty": "W tym obszarze roboczym nie ma jeszcze agentów, repozytoriów dokumentów, baz danych ani transkrybentów.",
     "labelTitle": "Obszary robocze"
   }
 }

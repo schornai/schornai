@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "E-mail",
-      "headerSub": "Bejelentkezés e-mail-címmel és jelszóval",
       "inputEmailLabel": "E-mail",
       "inputPasswordLabel": "Jelszó",
       "buttonSignIn": "Bejelentkezés e-mail-címmel",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Bejelentkezés SSO-szolgáltatóval",
       "buttonSignIn": "Bejelentkezés ezzel: {{name}}"
     },
     "ResetPassword": {
       "labelTitle": "Jelszó visszaállítása",
-      "descriptionKey": "Adja meg az e-mail-címét és a rendszergazdától kapott visszaállító kulcsot. A kulcs egyszer használható fel, és 7 napig érvényes.",
+      "descriptionKey": "A visszaállító kulcsot a rendszergazdától kapja meg. A kulcs egyszer használható fel, és 7 napig érvényes.",
       "labelEmail": "E-mail",
       "labelKey": "Jelszó-visszaállító kulcs",
       "labelPassword": "Új jelszó",

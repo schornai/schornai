@@ -2,9 +2,8 @@
   "_components": {
     "WorkspaceEditorDescription": {
       "legend": "Aprašymas",
-      "description": "Pasirinkite tinkamą darbo srities pavadinimą. Taip pat galite išsaugoti trumpą aprašymą.",
       "labelName": "Pavadinimas",
-      "labelDescription": "Aprašymas",
+      "labelDescription": "Aprašas (nebūtina)",
       "buttonSave": "Išsaugoti",
       "buttonReset": "Atkurti"
     },
@@ -30,15 +29,15 @@
     },
     "WorkspaceEditorAutoJoin": {
       "legend": "Automatinis naudotojas",
-      "description": "Kai įjungta parinktis „Automatinis naudotojas“, kiekvienas, galintis prisijungti prie box, automatiškai gauna naudotojo teises šioje organizacijoje.",
+      "description": "Įjungus šią parinktį visi, galintys prisijungti prie šio „Box“, gauna naudotojo vaidmenį šioje darbo srityje.",
       "labelActive": "Automatinis naudotojas įjungtas",
       "labelInactive": "Automatinis naudotojas išjungtas"
     },
     "WorkspaceCreator": {
       "labelTitle": "Nauja darbo sritis",
-      "descriptionWorkspace": "Pasirinkite pavadinimą ir, jei norite, aprašymą. Kitas nuostatas galėsite nustatyti sukūrę darbo sritį.",
+      "descriptionWorkspace": "Daugiau nuostatų galėsite keisti sukūrę darbo sritį.",
       "labelName": "Pavadinimas",
-      "labelDescription": "Aprašymas",
+      "labelDescription": "Aprašas (nebūtina)",
       "labelCreate": "Sukurti darbo sritį",
       "labelCancel": "Atšaukti",
       "errorCreate": "Nepavyko sukurti darbo srities. Bandykite dar kartą."
@@ -91,7 +90,7 @@
   "page": {
     "labelYourRole": "Jūsų vaidmuo",
     "labelEmpty": "Turinio dar nėra",
-    "descriptionEmpty": "Šioje darbo srityje dar nėra agentų, dokumentų saugyklų ar transkribuotojų.",
+    "descriptionEmpty": "Šioje darbo srityje dar nėra agentų, dokumentų saugyklų, duomenų bazių ar transkribuotojų.",
     "labelTitle": "Darbo sritys"
   }
 }

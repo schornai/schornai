@@ -3,7 +3,7 @@
     "Actions": {
       "copyFeedbackToClipboard": "Kopiraj besedilo povratnih informacij v odložišče",
       "feedbackText": "Besedilo povratnih informacij",
-      "feedbackTextRecommendation": "Hvala, pošljite nam to besedilo na ",
+      "feedbackTextRecommendation": "Pošljite to besedilo na naslov ",
       "sendFeedback": "Pošlji povratne informacije po e-pošti",
       "showFeedbackText": "Prikaži besedilo povratnih informacij",
       "thankYou": "Hvala, ker ste si vzeli čas za povratne informacije"
@@ -15,8 +15,8 @@
       "actionDeleteAllShort": "Izbriši sporočila o napakah",
       "actionDeselectAll": "Počisti izbor vseh sporočil o napakah",
       "actionSelectAll": "Izberi vsa sporočila o napakah",
-      "explainer": "Tudi sporočila o napakah so del povratnih informacij. Nekatere težave sistem odpravi samodejno, vaše delo pa se nadaljuje brez prekinitev. Vseeno je koristno, da za te napake izvemo tudi mi, da jih lahko odpravimo.",
-      "explainerSecrecy": "Preverite, da sporočila o napakah ne vsebujejo zaupnih ali osebnih podatkov. Sistem je načeloma zasnovan tako, da takšni podatki ne pridejo v sporočila o napakah. Vendar so napake po naravi povezane z nepredvidenimi okoliščinami. Zato zaradi varnosti sami preglejte povratne informacije.",
+      "explainer": "Povratne informacije vključujejo izbrana sporočila o napakah.",
+      "explainerSecrecy": "Pred pošiljanjem preglejte sporočila o napakah. Odznačite tista, ki vsebujejo zaupne ali osebne podatke.",
       "explainerSecrecyHeading": "Brez zaupnih podatkov",
       "heading": "Napake",
       "tableColumnPartOfFeedback": "Del povratnih informacij",
