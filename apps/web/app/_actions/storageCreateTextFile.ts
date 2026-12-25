@@ -40,5 +40,6 @@ export const storageCreateTextFile = serverActionClient
         revalidatePath("/", "layout");
         return { file };
       },
+      { lock: true },
     );
   });

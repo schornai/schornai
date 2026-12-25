@@ -5,17 +5,14 @@ import {
   HeaderMainAsideContent,
 } from "@schornio/aibox-package-ui/components/header-main";
 import { BotMessageSquare } from "lucide-react";
-import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
-import { StorageBreadcrumbs } from "../../../../../../_components/StorageBreadcrumbs";
 import { StorageFilePreview } from "../../../../../../_components/StorageFilePreview";
 import type { StorageObject } from "@schornio/aibox-package-database/storage/_types";
 import { StorageSession } from "@schornio/aibox-package-database/storage/_utils/StorageSession";
 import { TabsChat } from "../../_components/TabsChat";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
 import { getAgentById } from "@schornio/aibox-package-database/agent/getAgentById";
-import { getDocumentContent } from "@schornio/aibox-package-database/storage/getDocumentContent";
+import { loadStorageFile } from "../../../../../../_models/loadStorageFile";
 import { notFound } from "next/navigation";
-import { storageToAppBasePath } from "@/lib/storageToAppBasePath";
 import { tryAsync } from "@schornio/aibox-package-utils/tryAsync";
 
 export async function File({
@@ -37,7 +34,7 @@ export async function File({
   const { data } = await tryAsync(() =>
     Promise.all([
       getAgentById(agentId, { supabase }),
-      getDocumentContent(file.path, storageSession),
+      loadStorageFile(file.path, storageSession),
     ]),
   );
 
@@ -58,11 +55,11 @@ export async function File({
           {file.file && (
             <StorageFileActions
               file={file}
+              hasTextSource={content.source !== undefined}
               storage={storageSession.storage}
               canWrite={true}
               navigateAfterChange
               options
-              editable={content !== undefined}
             />
           )}
         </HeaderMainAsideContent>
@@ -75,21 +72,14 @@ export async function File({
         hasDocumentation={Boolean(agent?.documentation?.trim())}
       />
 
-      <ContainerMain>
-        <StorageBreadcrumbs
-          basePathApp={storageToAppBasePath(storageSession.storage) ?? ""}
-          path={file.path}
-        />
-
-        {/* todo: hier wrappen mit dem realtime log (refresh bei neuer action "content changed" oder so) */}
-        <StorageFilePreview
-          detailView
-          canWrite
-          fileContent={content}
-          fileObject={file}
-          storage={storageSession.storage}
-        />
-      </ContainerMain>
+      <StorageFilePreview
+        key={file.path}
+        detailView
+        canWrite
+        {...content}
+        fileObject={file}
+        storage={storageSession.storage}
+      />
     </>
   );
 }

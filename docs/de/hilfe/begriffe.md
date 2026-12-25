@@ -15,6 +15,7 @@ meta:
       "apps/web/app/i18n/locales/de/settings.json",
       "packages/service/src/config.ts",
       "apps/web/app/i18n/locales/de/agent.json",
+      "apps/web/app/i18n/locales/de/database.json",
       "apps/web/app/i18n/locales/de/documentRepository.json",
       "apps/web/app/i18n/locales/de/transcriber.json",
     ]
@@ -25,7 +26,7 @@ meta:
 | Begriff                           | Bedeutung                                                                                                          |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | **Instanz / Box**                 | Die schorn.ai-Umgebung deiner Organisation mit eigener Adresse, Konfiguration und verfügbaren Ressourcen.          |
-| **Arbeitsplatz / Workspace**      | Organisatorischer Bereich für Agenten, Ablagen und Transkriptoren samt Rollen. Früher „Organisation“.              |
+| **Arbeitsplatz / Workspace**      | Organisatorischer Bereich für Agenten, Ablagen, Datenbanken und Transkriptoren samt Rollen. Früher „Organisation“. |
 | **Agent**                         | Konfigurierter KI-Assistent für eine oder mehrere Aufgaben. Früher „Chatbot“.                                      |
 | **Agentenrolle**                  | Teilkonfiguration eines Agenten mit Prompt, Modelloptionen und Werkzeugen.                                         |
 | **Arbeitsplatzrolle**             | Zugriffsrecht einer Person: Benutzer:in, Bearbeiter:in oder Arbeitsplatzadministrator:in.                          |
@@ -39,6 +40,7 @@ meta:
 | **Nachrichtenstapel**             | Mehrere vorbereitete Nachrichten innerhalb eines Chats, die nacheinander verarbeitet werden.                       |
 | **Favorit**                       | Persönliche Markierung einer Ressource für den schnellen Zugriff.                                                  |
 | **Anheften**                      | Persönliche Hervorhebung eines konkreten Verlaufseintrags.                                                         |
+| **Datenbank**                     | Sammlung von Tabellen in einem Arbeitsplatz. Jede Zeile ist ein Datensatz.                                         |
 | **Dokumentenablage / Repository** | Gemeinsamer Dateibereich und mögliche Wissensquelle für Agenten.                                                   |
 | **Gesprächsdateien**              | Dateien eines einzelnen Chats, getrennt von gemeinsamen Ablagen.                                                   |
 | **Textextraktion**                | Verarbeitung einer Datei, um ihren Inhalt für Vorschau, Suche und KI verfügbar zu machen.                          |
@@ -52,7 +54,7 @@ meta:
 | **Web Fetch**                     | Abruf, Speicherung und Verarbeitung einer konkreten HTTP(S)-Adresse.                                               |
 | **Web Search**                    | Suchanfrage an einen konfigurierten Suchanbieter.                                                                  |
 | **Whitelist**                     | Liste erlaubter Hosts für Web Fetch; gilt nicht automatisch für Web Search oder MCP.                               |
-| **MCP**                           | Schnittstelle, über die ein externer Dienst dem Agenten Werkzeuge bereitstellt.                                    |
+| **MCP**                           | Protokoll, über das KI-Anwendungen [Werkzeuge und Datenquellen](../agent/edit/plattformzugriff.md) nutzen.         |
 | **SSO / Single Sign-on**          | Anmeldung über einen vorhandenen Organisationsanbieter.                                                            |
 | **SAML**                          | Das für die SSO-Anbindung verwendete Austauschverfahren.                                                           |
 | **Cluster**                       | Administrationsbereich für Service, Aufgabenstapel und veröffentlichte Artefakte.                                  |
@@ -63,4 +65,4 @@ meta:
 | **XRAG**                          | Paketformat zur Installation von Modellen, Ressourcen und Softwareupdates.                                         |
 | **Aufgabenstapel**                | Administrative Übersicht der Hintergrundverarbeitung; kein persönlicher Verlauf.                                   |
 
-In älteren Anleitungen können außerdem „Text-Datenbank“ oder „Datenbank“ für heutige Dokumentenablagen stehen. Orientiere dich bei der Bedienung an den aktuellen Bereichen [Agenten](../agent/index.md), [Apps](../app/index.md) und [Arbeitsplätze](../workspace/index.md).
+In älteren Anleitungen bezeichnen „Text-Datenbank“ und „Datenbank“ mitunter eine [Dokumentenablage](../app/documents/index.md). In der aktuellen Oberfläche findest du Dateien unter **Dokumentenablagen** und Tabellen unter [Datenbanken](../app/databases.md).

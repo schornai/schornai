@@ -7,6 +7,10 @@ import { getDocumentRepositories } from "@schornio/aibox-database/documentReposi
 import { requireStorageAccess } from "@schornio/aibox-database/storage/requireStorageAccess";
 import { storageToAgentPath } from "@schornio/aibox-database/storage/_utils/storageToAgentPath";
 import {
+  type PlatformAccessLevel,
+  requirePlatformAccess,
+} from "@schornio/aibox-database/mcp/platformAccess";
+import {
   ServerBatchRealtimeProvider,
   ServerRealtimeProvider,
 } from "@schornio/aibox-realtime/server/ServerRealtimeProvider";
@@ -29,15 +33,18 @@ import { addChatMessage } from "@schornio/aibox-realtime/documents/chat/addChatM
 import { prepareAgentRun } from "./prepareAgentRun.ts";
 import { claimNextChatCurrentMessage } from "@schornio/aibox-realtime/documents/chatCurrentMessage/claimNextChatCurrentMessage";
 import { convertToModelMessages } from "ai";
-import { createClientWithClaims } from "@schornio/aibox-database/auth/createClientWithClaims";
 import { getActivitiesDocumentName } from "@schornio/aibox-realtime/documents/activity/_utils";
 import { resolveChatAgent } from "@schornio/aibox-realtime/documents/chat/resolveChatAgent";
 import { getAllowedUserIdsByDocumentName } from "@schornio/aibox-realtime/_lib/getAllowedUserIdsByDocumentName";
 import { getChat } from "@schornio/aibox-realtime/documents/chat/getChat";
+import { getChatCurrentMessageBatch } from "@schornio/aibox-realtime/documents/chatCurrentMessage/getChatCurrentMessageBatch";
 import { getChatCurrentMessageDocumentName } from "@schornio/aibox-realtime/documents/chatCurrentMessage/_utils";
 import { getChatDocumentName } from "@schornio/aibox-realtime/documents/chat/_utils";
 import { getChatInteraction } from "@schornio/aibox-realtime/documents/chat/getChatInteraction";
 import { createDelegationTools, finishHandoff } from "./agentDelegation.ts";
+import { getAgentById } from "@schornio/aibox-database/agent/getAgentById";
+import { getWorkerAuthorization } from "@schornio/aibox-database/auth/getWorkerAuthorization";
+import { isDeepStrictEqual } from "node:util";
 import { loadMessageFiles } from "@schornio/aibox-database/chat/loadMessageFiles";
 import { respondToToolApproval } from "@schornio/aibox-realtime/documents/chat/respondToToolApproval";
 import { setChatState } from "@schornio/aibox-realtime/documents/chat/setChatState";
@@ -103,11 +110,7 @@ export async function chatWorker({
         websocketProvider,
       });
 
-      const [supabase] = await Promise.all([
-        createClientWithClaims(
-          claimedTask.parameters.userId,
-          claimedTask.parameters.userClaims,
-        ),
+      await Promise.all([
         chat.waitForSynced({ abortSignal }),
         currentChatMessage.waitForSynced({ abortSignal }),
         activites.waitForSynced({ abortSignal }),
@@ -134,6 +137,51 @@ export async function chatWorker({
           )
             throw new DOMException("Generation no longer active", "AbortError");
         };
+        // Check before consuming a draft. Use the same reduced claims for RLS,
+        // voice tasks, mounted tools and delegated platform operations.
+        const authorizeInput = async (
+          saved = claimedTask.parameters.userClaims,
+          inherited = claimedTask.parameters.databaseEditorWorkspaces,
+          ceiling?: PlatformAccessLevel,
+        ) => {
+          assertGenerationActive();
+          const { userId, agentId } = claimedTask.parameters;
+          if (!allowedUserIds.includes(userId))
+            throw new Error("NOT_AUTHORIZED");
+          try {
+            const {
+              claims: userClaims,
+              createClient,
+              level,
+              databaseEditorWorkspaces,
+            } = await getWorkerAuthorization(userId, saved, {
+              ceiling,
+              databaseEditorWorkspaces: inherited,
+              supabaseServiceRole,
+            });
+            const supabase = await createClient();
+            const agent = await getAgentById(agentId, {
+              abortSignal,
+              supabase,
+            });
+            requirePlatformAccess(
+              userClaims,
+              "admin",
+              "user",
+              agent.workspaceId,
+            );
+            return {
+              agent,
+              databaseEditorWorkspaces,
+              level,
+              supabase,
+              userClaims,
+            };
+          } catch {
+            abortSignal.throwIfAborted();
+            throw new Error("NOT_AUTHORIZED");
+          }
+        };
         const claimNextInput = () => {
           assertGenerationActive();
           return claimNextChatCurrentMessage(currentChatMessage.document, {
@@ -143,6 +191,7 @@ export async function chatWorker({
               ).type === "tool-approval",
           });
         };
+        let access = await authorizeInput();
         assertGenerationActive();
         const lastMessage = getChat(chat.document).messages?.toArray().at(-1);
         // A failed transcription is retried against the same history entry.
@@ -204,9 +253,15 @@ export async function chatWorker({
           await chat.waitForSynced({ abortSignal });
           const text = await transcribeVoiceMessage(
             voice.path,
-            claimedTask.parameters,
-            { supabase, serverToken, websocketProvider, abortSignal },
+            { ...claimedTask.parameters, userClaims: access.userClaims },
+            {
+              abortSignal,
+              serverToken,
+              supabase: access.supabase,
+              websocketProvider,
+            },
           );
+          access = await authorizeInput();
           assertGenerationActive();
           // Replace only the provisional title of a conversation started by this recording.
           for (const doc of activites.documents) {
@@ -229,6 +284,12 @@ export async function chatWorker({
 
         while (claimedCurrentChatMessage) {
           abortSignal.throwIfAborted();
+          const {
+            userClaims,
+            supabase,
+            agent: mainAgent,
+            databaseEditorWorkspaces,
+          } = access;
           const { content: messageContent } = claimedCurrentChatMessage;
 
           if (messageContent.type === "text") {
@@ -301,10 +362,17 @@ export async function chatWorker({
             });
 
           const { agent, messages, allowHandoff } = await resolveChatAgent(
-            claimedTask.parameters.agentId,
+            mainAgent,
             history,
             { abortSignal, supabase },
           );
+          if (!allowHandoff)
+            requirePlatformAccess(
+              userClaims,
+              "admin",
+              "user",
+              agent.workspaceId,
+            );
           let handoffCallId: string | undefined;
           const repositories = messages.some((message) =>
             message.parts.some(
@@ -423,8 +491,7 @@ export async function chatWorker({
                   data: { state },
                 });
               };
-              const { activityId, agentId, userId, userClaims } =
-                claimedTask.parameters;
+              const { activityId, agentId, userId } = claimedTask.parameters;
               const modelOptions = {
                 chat: { activityId, agentId },
                 supabaseServiceRole,
@@ -446,6 +513,67 @@ export async function chatWorker({
                 userClaims,
                 supabase,
                 actingAgentId: agent.id,
+                authorizeTools: async (ceiling?: PlatformAccessLevel) => {
+                  // A long generation may outlive access to the chat, the
+                  // agent's mounts, or a workspace. Start with this input's
+                  // grants so a later promotion cannot widen the delegation.
+                  const members = await getAllowedUserIdsByDocumentName(
+                    chatDocumentName,
+                    { abortSignal, supabase: supabaseServiceRole },
+                  );
+                  if (!members.includes(userId))
+                    throw new Error("NOT_AUTHORIZED");
+                  const fresh = await authorizeInput(
+                    userClaims,
+                    databaseEditorWorkspaces,
+                    ceiling,
+                  );
+                  // The chat stays with its main agent, but the handed-off
+                  // reply runs with the receiving agent's own role and tools.
+                  const current = allowHandoff
+                    ? fresh.agent
+                    : (
+                        await resolveChatAgent(fresh.agent, history, {
+                          abortSignal,
+                          supabase: fresh.supabase,
+                        })
+                      ).agent;
+                  requirePlatformAccess(
+                    fresh.userClaims,
+                    "admin",
+                    "user",
+                    current.workspaceId,
+                  );
+                  const currentRole = current.roles.find(
+                    ({ id }) => id === role.id,
+                  );
+                  if (
+                    !currentRole ||
+                    fresh.agent.workspaceId !== mainAgent.workspaceId ||
+                    current.id !== agent.id ||
+                    current.workspaceId !== agent.workspaceId ||
+                    !isDeepStrictEqual(
+                      currentRole.databaseMounts,
+                      role.databaseMounts,
+                    ) ||
+                    !isDeepStrictEqual(
+                      currentRole.toolPlatformAccess,
+                      role.toolPlatformAccess,
+                    ) ||
+                    !isDeepStrictEqual(
+                      currentRole.toolDelegation,
+                      role.toolDelegation,
+                    )
+                  )
+                    throw new Error("NOT_AUTHORIZED");
+                  assertGenerationActive();
+                  return {
+                    claims: fresh.userClaims,
+                    databaseEditorWorkspaces: fresh.databaseEditorWorkspaces,
+                    level: fresh.level,
+                    supabase: fresh.supabase,
+                  };
+                },
               };
               await using toolSession = new AgentToolSession(
                 activityId,
@@ -568,6 +696,10 @@ export async function chatWorker({
               },
             });
             if (completed.parts.at(-1)?.type === "data-agentHandoff") {
+              access = await authorizeInput(
+                userClaims,
+                databaseEditorWorkspaces,
+              );
               claimedCurrentChatMessage = {
                 content: { type: "handoff", thinking },
               };
@@ -576,10 +708,10 @@ export async function chatWorker({
           }
 
           await currentChatMessage.waitForSynced();
-          claimedCurrentChatMessage =
-            voice || claimedTask.parameters.retry
-              ? undefined
-              : claimNextInput();
+          if (voice || claimedTask.parameters.retry) break;
+          if (getChatCurrentMessageBatch(currentChatMessage.document).length)
+            access = await authorizeInput();
+          claimedCurrentChatMessage = claimNextInput();
         }
 
         assertGenerationActive();

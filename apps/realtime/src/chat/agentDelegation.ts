@@ -6,6 +6,7 @@ import type {
   ToolAgentAsk,
   ToolAgentHandoff,
 } from "@schornio/aibox-database/chat/_types";
+import { requirePlatformAccess } from "@schornio/aibox-database/mcp/platformAccess";
 import { getAgentById } from "@schornio/aibox-database/agent/getAgentById";
 import { getAgentChoices } from "@schornio/aibox-database/agent/getAgentChoices";
 import { canDelegate } from "@schornio/aibox-realtime/documents/chat/resolveChatAgent";
@@ -30,7 +31,7 @@ async function consult(agent: Agent, question: string, context: Context) {
   await using session = new AgentToolSession(
     chat.activityId,
     chat.agentId,
-    role,
+    { ...role, databaseMounts: undefined, toolPlatformAccess: undefined },
     {
       ...context,
       actingAgentId: agent.id,
@@ -91,10 +92,15 @@ export async function createDelegationTools(
     abortSignal.throwIfAborted();
     if (!choices.some((target) => target.id === id))
       throw new Error("UNAVAILABLE");
-    const target = await getAgentById(id, { supabase, abortSignal });
+    const fresh = await context.authorizeTools();
+    const target = await getAgentById(id, {
+      supabase: fresh.supabase,
+      abortSignal,
+    });
+    requirePlatformAccess(fresh.claims, "admin", "user", target.workspaceId);
     if (!canDelegate(agent, role, target) || !target.roles.length)
       throw new Error("UNAVAILABLE");
-    return target;
+    return { target, fresh };
   }
   const tools: ToolSet = {
     "agent-ask": tool({
@@ -105,8 +111,12 @@ export async function createDelegationTools(
       }),
       async execute({ agentId, question }): Promise<ToolAgentAsk["output"]> {
         try {
-          const target = await resolve(agentId);
-          const answer = await consult(target, question, context);
+          const { target, fresh } = await resolve(agentId);
+          const answer = await consult(target, question, {
+            ...context,
+            supabase: fresh.supabase,
+            userClaims: fresh.claims,
+          });
           abortSignal.throwIfAborted();
           return { ok: true, agentName: target.name, answer };
         } catch {
@@ -130,7 +140,7 @@ export async function createDelegationTools(
         { toolCallId },
       ): Promise<ToolAgentHandoff["output"]> {
         try {
-          const target = await resolve(agentId);
+          const { target } = await resolve(agentId);
           if (reserved) return { ok: false, error: "AGENT_HANDOFF_CONFLICT" };
           reserved = true;
           onHandoff(toolCallId);

@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Funktioner",
       "tableColumnNameActions": "Åtgärder",
       "emptyTitle": "Inga dokumentarkiv",
-      "emptyDescription": "Inga dokumentarkiv har skapats ännu.",
       "labelOtherDocumentRepositories": "Andra dokumentarkiv",
       "labelFavorites": "Favoriter",
       "labelNoGroup": "Ingen grupp",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "Nytt dokumentarkiv",
-      "emptyDescription": "Ange dokumentarkivets beteende och utseende.",
       "checklistSemanticSearchTitle": "Aktivera semantisk sökning",
-      "checklistSemanticSearchDescription": "Aktivera semantisk sökning. Det kan förbättra sökresultatens kvalitet.",
+      "checklistSemanticSearchDescription": "Hitta relevanta dokument även om ordvalet skiljer sig åt.",
       "checklistTranscriberTitle": "Välj transkriberare",
-      "checklistTranscriberDescription": "Välj en transkriberare som automatiskt transkriberar alla uppladdade video- och ljudfiler.",
+      "checklistTranscriberDescription": "Uppladdade ljud- och videofiler transkriberas automatiskt.",
       "helpTitle": "Hjälp",
       "helpKeywordSearch": "Klassisk nyckelordssökning. Passar bäst för sökning efter varumärken, personnamn och andra namn.",
-      "helpEmbeddingDescription": "Lägg till en inbäddningsmodell för att aktivera semantisk sökning. Den hittar liknande dokument utifrån deras betydelse.",
+      "helpEmbeddingDescription": "Välj en inbäddningsmodell för semantisk sökning.",
       "helpTranscriberDescription": "Lägg till en transkriberare i dokumentarkivet så transkriberas alla video- och ljudfiler automatiskt efter uppladdning."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "Sökindex",
-      "description": "Beroende på sökindex används olika metoder för att ge de bästa resultaten för sökfrågan.",
       "labelKeyword": "Nyckelordssökning",
       "descriptionKeyword": "För sökning efter exakta uttryck och meningar, som namn och beteckningar.",
       "labelSemantic": "Semantisk sökning",
-      "descriptionSemantic": "När uppgifternas betydelse är viktigare än den exakta ordalydelsen. Kräver en inbäddningsmodell.",
-      "labelEmbeddingModel": "Inbäddningsmodell",
-      "descriptionEmbeddingModel": "Inbäddningsmodellen är grunden för semantisk sökning."
+      "descriptionSemantic": "Hittar relevant innehåll även om ordvalet skiljer sig åt. Kräver en inbäddningsmodell.",
+      "labelEmbeddingModel": "Inbäddningsmodell"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "Ingen transkriberare",
@@ -111,23 +107,35 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "Beskrivning",
-      "description": "Välj ett lämpligt namn för dokumentarkivet. Du kan även spara en kort beskrivning.",
       "labelName": "Namn",
-      "labelDescription": "Beskrivning"
+      "labelDescription": "Beskrivning (valfri)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "Utseende",
-      "description": "Välj en färg och en ikon som bäst representerar dokumentarkivet.",
       "labelIcon": "Ikon",
       "labelColor": "Färg"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "HTML-förhandsvisning",
+      "labelAutoOpen": "Visa startfilen när en mapp öppnas",
+      "descriptionAutoOpen": "I rotmappen och varje undermapp ser alla med läsåtkomst den första matchande filen. Om ingen fil matchar öppnas fillistan. Sidans JavaScript körs i förhandsvisningen.",
+      "labelStartFiles": "Startfiler",
+      "descriptionStartFiles": "Ange ett filnamn per rad i prioritetsordning. Använd samma stora och små bokstäver som i arkivet.",
+      "errorStartFiles": "Ange minst ett giltigt filnamn som slutar på .html eller .htm. Ta bort sökvägar, dubblerade namn och tomma rader."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "HTML-förhandsvisning",
+      "labelActive": "Öppna startfilen automatiskt",
+      "labelInactive": "Öppna startfilen manuellt",
+      "labelEditHtmlPreview": "Konfigurera HTML-förhandsvisning"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Arbetsyta",
-      "description": "Välj den arbetsyta där dokumentarkivet ska skapas.",
       "labelName": "Arbetsyta",
       "labelSelectWorkspace": "Välj en arbetsyta."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "Förhandsvisning",
       "tabFiles": "Filer",
       "tabSearch": "Fulltextsökning",
       "tabInfo": "Information"
@@ -144,11 +152,10 @@
   "page": {
     "labelTitle": "Dokumentarkiv",
     "emptyTitle": "Inga dokumentarkiv",
-    "emptyDescription": "Inga dokumentarkiv har skapats ännu.",
     "labelNewDocumentRepository": "Nytt dokumentarkiv",
     "helpTitle": "Hjälp",
-    "helpSearchDescription": "Du kan söka efter dokumentarkiv. Sökningen omfattar bland annat arkivets namn, beskrivning och transkriberare.",
-    "helpSortDescription": "Dokumentarkiv kan sorteras efter namn och delas in i olika grupper. De kan visas som kort eller som en tabell.",
-    "helpTranscriberDescription": "Du kan välja en transkriberare för dokumentarkiv. När ljud- eller videofiler laddas upp till arkivet transkriberas de automatiskt."
+    "helpSearchDescription": "Sök efter namn eller beskrivning.",
+    "helpSortDescription": "Använd Alternativ för att sortera efter namn, gruppera poster och växla mellan kort och tabell.",
+    "helpTranscriberDescription": "När en transkriberare har valts transkriberas uppladdade ljud- och videofiler automatiskt."
   }
 }

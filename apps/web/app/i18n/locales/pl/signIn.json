@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "E-mail",
-      "headerSub": "Zaloguj się za pomocą e-maila i hasła",
       "inputEmailLabel": "E-mail",
       "inputPasswordLabel": "Hasło",
       "buttonSignIn": "Zaloguj się za pomocą e-maila",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Zaloguj się przez dostawcę SSO",
       "buttonSignIn": "Zaloguj się przez {{name}}"
     },
     "ResetPassword": {
       "labelTitle": "Zresetuj hasło",
-      "descriptionKey": "Wpisz adres e-mail i klucz resetowania otrzymany od administratora. Klucza można użyć raz i jest ważny przez 7 dni.",
+      "descriptionKey": "Klucz resetowania hasła otrzymasz od administratora. Można go użyć raz i jest ważny przez 7 dni.",
       "labelEmail": "E-mail",
       "labelKey": "Klucz resetowania hasła",
       "labelPassword": "Nowe hasło",

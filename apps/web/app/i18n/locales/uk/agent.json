@@ -48,13 +48,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "Опис",
-      "description": "Виберіть відповідну назву для агента. Також можна зберегти короткий опис.",
       "labelName": "Ім’я",
-      "labelDescription": "Опис"
+      "labelDescription": "Опис (необов’язково)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "Робочий простір",
-      "description": "Виберіть робочий простір, у якому потрібно створити агента.",
       "labelName": "Робочий простір",
       "errorNoPermissions": "У вас немає дозволів на створення агентів",
       "errorNoWorkspaceSelected": "Ви не вибрали робочий простір",
@@ -62,7 +60,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "Додаткові функції",
-      "description": "Додайте агенту корисні функції, щоб ще більше спростити роботу.",
       "labelFileUpload": "Завантаження файлів",
       "descriptionFileUpload": "Користувачі можуть завантажувати файли, вміст яких буде доступний агенту як текст.",
       "labelBatch": "Пакетна обробка",
@@ -147,7 +144,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "Зовнішній вигляд",
-      "description": "Виберіть колір і піктограму, які найкраще представляють агента.",
       "labelIcon": "Піктограма",
       "labelColor": "Колір"
     },
@@ -162,7 +158,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Невідомий робочий простір",
-      "labelModelUnknown": "Невідома модель"
+      "labelModelUnknown": "Невідома модель",
+      "labelDatabases": "Бази даних"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Доступ до інтернету",
@@ -263,7 +260,8 @@
       "labelToolChatExtensions": "Інструмент: розширення чату",
       "labelToolCalculator": "Інструмент: калькулятор",
       "labelSystem": "Система",
-      "labelToolPlatformAccess": "Інструмент: доступ до платформи schorn.ai"
+      "labelToolPlatformAccess": "Інструмент: доступ до платформи schorn.ai",
+      "labelConnectDatabase": "Підключити базу даних"
     },
     "AgentEditorOverview": {
       "emptyTitle": "Новий агент",
@@ -283,15 +281,14 @@
       "descriptionRecommendedMessages": "Допоможіть користувачам, запропонувавши повідомлення для ефективного використання агента.",
       "labelAddMessage": "Додати повідомлення ",
       "labelDocumentation": "Документація",
-      "descriptionDocumentation": "Поділіться тут із користувачами додатковою інформацією про цього агента",
+      "descriptionDocumentation": "Документація з’являється, коли користувач починає новий чат.",
       "labelShowPreview": "Показати попередній перегляд",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "Документація допомагає користувачам працювати з агентом. Вона відображається, коли користувач починає новий чат.",
       "descriptionMarkdownHelp": "Markdown — це проста мова розмітки для швидкого й зручного форматування тексту.\n\n* **Структура:** заголовки (`#`), списки (нумеровані `1.` і ненумеровані `-`), горизонтальні лінії.\n* **Стиль тексту:** **жирний** `**жирний**`, *курсив* `*курсив*`, ~~закреслений~~ `~~закреслений~~`.\n* **Код:** вбудований код (`code`) і блоки коду з підсвічуванням синтаксису.\n* **Організація:** цитати (`>`), списки завдань (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "Немає ролей",
-      "descriptionNoRoles": "Для агента не визначено жодної ролі. Без ролі агент не працюватиме.",
+      "descriptionNoRoles": "Без ролі агент не працюватиме.",
       "labelAddRole": "Додати роль ",
       "infoMultipleRoles": "Агенти можуть мати кілька ролей. Окрема роль може краще зосередитися на частині завдання.",
       "infoTools": "Агенти можуть використовувати інструменти для кращих відповідей на запити користувачів: шукати документи, створювати їх тощо."
@@ -334,7 +331,8 @@
       "labelPrompt": "Промпт",
       "tabPlatform": "Доступ до платформи",
       "tabCalculator": "Калькулятор",
-      "tabChatSupport": "Підтримка чату"
+      "tabChatSupport": "Підтримка чату",
+      "tabDatabases": "Бази даних"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "Скасувати зміни",
@@ -450,6 +448,29 @@
       "labelTitle": "Шукати в інтернеті",
       "descriptionSearch": "Дозволити агенту надіслати цей запит налаштованому пошуковому сервісу?"
     },
+    "ChatToolCallStorage": {
+      "labelList": "Показати вміст папки",
+      "labelSearch": "Знайти документи",
+      "labelRead": "Прочитати документ",
+      "labelWrite": "Записати документ",
+      "labelWritePending": "Триває запис",
+      "labelWriteApproval": "Очікування дозволу на запис",
+      "labelWriteDenied": "У записі відмовлено",
+      "labelWritten": "Документ записано",
+      "errorWrite": "Помилка запису документа",
+      "labelOpenDocument": "Відкрити документ",
+      "labelClose": "Закрити"
+    },
+    "ChatMessagePartReasoning": {
+      "labelThinking": "Міркування",
+      "labelClose": "Закрити"
+    },
+    "ChatMessageStep": {
+      "labelSteps_one": "{{count}} крок",
+      "labelSteps_other": "{{count}} кроку",
+      "labelSteps_few": "{{count}} кроки",
+      "labelSteps_many": "{{count}} кроків"
+    },
     "ChatMessagePartToolWebLayout": {
       "labelClose": "Закрити",
       "labelPending": "Виконується",
@@ -538,7 +559,7 @@
         "ask": "Вимагати схвалення",
         "off": "Вимкнено"
       },
-      "descriptionModes": "Для кожного рівня діє окреме правило, зокрема й для читання. Вимкнені дії недоступні. Типово дії користувачів і редакторів виконуються автоматично, дії адміністраторів робочого простору потребують схвалення, а дії глобальних адміністраторів вимкнено. Схвалення використання інструмента в іншому чаті завжди потребує підтвердження."
+      "descriptionModes": "Кожен рівень має окреме правило, зокрема й для читання. За замовчуванням дії користувачів і редакторів виконуються автоматично, дії адміністраторів робочого простору потребують схвалення, а дії глобальних адміністраторів вимкнено. Схвалення інструмента в іншому чаті завжди потребує підтвердження."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Доступ до платформи",
@@ -610,6 +631,7 @@
         "mimeType": "Тип файлу",
         "folder": "Папка",
         "url": "URL-адреса",
+        "appUrl": "Посилання на застосунок",
         "language": "Мова",
         "timeZone": "Часовий пояс",
         "applicationUrl": "URL додатку",
@@ -627,7 +649,47 @@
         "text": "Вміст",
         "expectedText": "Попередній вміст",
         "createIfMissing": "Дозволити створення файлу",
-        "apiKey": "Ключ API"
+        "apiKey": "Ключ API",
+        "databaseId": "ID бази даних",
+        "tableId": "ID таблиці",
+        "ownRowsOnly": "Лише власні рядки",
+        "editorsReadOnly": "Редакторам доступне лише читання",
+        "rowId": "ID рядка",
+        "columnId": "ID стовпця",
+        "cells": "Клітинки",
+        "column": "Стовпець",
+        "expectedColumn": "Початкове визначення стовпця",
+        "columns": "Стовпці",
+        "tables": "Таблиці",
+        "rows": "Рядки",
+        "value": "Значення",
+        "values": "Значення",
+        "locked": "Заблоковано",
+        "targetTableId": "Цільова таблиця",
+        "timeColumnId": "Пов’язаний стовпець часу",
+        "newTimeColumnName": "Назва нового стовпця часу",
+        "separateTime": "Показувати час окремо",
+        "useGrouping": "Показувати роздільники тисяч",
+        "fixedDecimals": "Фіксована кількість знаків після коми",
+        "scale": "Масштаб",
+        "currency": "Валюта",
+        "min": "Мінімум",
+        "max": "Максимум",
+        "defaultValue": "Значення за замовчуванням",
+        "options": "Варіанти",
+        "multiple": "Множинний вибір",
+        "halfStars": "Половинки зірок",
+        "imagesOnly": "Лише зображення",
+        "search": "Пошук",
+        "offset": "Зміщення",
+        "fromId": "Початкова версія",
+        "toId": "Версія для порівняння",
+        "currentCreatedAtISO": "Позначка часу поточної версії",
+        "before": "До",
+        "after": "Після",
+        "kind": "Тип вмісту",
+        "limit": "Обмеження",
+        "nextOffset": "Наступне зміщення"
       },
       "tools": {
         "platform_workspaces_list": "Список робочих просторів",
@@ -653,6 +715,9 @@
         "platform_files_list": "Переглянути файли",
         "platform_file_read": "Відкрити файл",
         "platform_documents_search": "Знайти документи",
+        "platform_file_history": "Показати версії файлів і вміст кошика",
+        "platform_file_compare": "Порівняти версії файлу",
+        "platform_file_restore": "Відновити файл",
         "platform_file_write": "Записати дані у файл",
         "platform_activity_file_write": "Записати дані у файл (файли чату або транскрипції)",
         "platform_file_transfer": "Скопіювати або перемістити файл",
@@ -761,7 +826,29 @@
         "platform_xrag_export_delete": "Видалити експорт XRAG",
         "platform_xrag_export_cancel": "Скасувати експорт XRAG",
         "platform_xrag_export_download": "Завантажити XRAG експорт",
-        "platform_chat_voice_send": "Надіслати голосове повідомлення"
+        "platform_chat_voice_send": "Надіслати голосове повідомлення",
+        "platform_databases_list": "Показати список баз даних",
+        "platform_database_read": "Прочитати схему бази даних",
+        "platform_database_rows": "Прочитати рядки бази даних",
+        "platform_database_changes": "Прочитати історію таблиці",
+        "platform_database_row_undo": "Скасувати зміну рядка",
+        "platform_database_column_undo": "Скасувати зміну стовпця",
+        "platform_database_save": "Зберегти базу даних",
+        "platform_database_delete": "Видалити базу даних",
+        "platform_database_table_add": "Створити таблицю",
+        "platform_database_table_row_access": "Змінити доступ до рядків таблиці",
+        "platform_database_column_save": "Зберегти стовпець",
+        "platform_database_column_delete": "Видалити стовпець",
+        "platform_database_row_add": "Додати рядок",
+        "platform_database_row_update": "Оновити рядок",
+        "platform_database_row_delete": "Видалити рядок",
+        "platform_database_attachment_upload": "Додати вкладення до бази даних",
+        "platform_database_attachment_download": "Завантажити вкладення з бази даних",
+        "database-list": "Показати підключені бази даних",
+        "database-read": "Прочитати рядки таблиці",
+        "database-add-row": "Додати рядок",
+        "database-update-row": "Оновити рядок",
+        "database-delete-row": "Видалити рядок"
       },
       "labelClose": "Закрити",
       "labelOpenFile": "Відкрити документ",
@@ -797,7 +884,7 @@
       "errorFileTimeout": "Обробка вкладення триває довше, ніж очікувалося. Коли воно буде готове, можна буде повторно згенерувати відповідь.",
       "errorFileProcessing": "Не вдалося обробити вкладення. Перевірте файл і за потреби запустіть його обробку ще раз.",
       "errorVoiceTranscription": "Не вдалося транскрибувати аудіо. Перевірте Транскрибатора та спробуйте ще раз.",
-      "errorVoiceTimeout": "Служба транскрипції не повернула результат протягом десяти хвилин. Перевірте, чи запущено процес транскрипції з вибраною моделлю Whisper, і повторіть спробу.",
+      "errorVoiceTimeout": "Служба транскрипції не повернула результат протягом десяти хвилин. Перевірте, чи має процес транскрипції доступ до вибраної моделі, і повторіть спробу.",
       "errorVoiceEmpty": "У записі не виявлено мовлення."
     },
     "AgentEditorRoleSupport": {
@@ -854,16 +941,39 @@
       "labelAwaitingTranscript": "Транскриптів поки немає.",
       "errorTranscriberRequired": "Немає можливості записати голос.",
       "errorTranscriberNotFound": "Призначений транскрибатор недоступний або у вас немає доступу до нього. Зверніться до адміністратора робочого простору, щоб обрати доступного транскрибатора в розділі \"Додаткові функції\" в налаштуваннях агента.",
-      "errorTranscriberModel": "Транскрибатор не має доступного моделі розпізнавання мов. Зверніться до адміністратора робочого простору, щоб обрати модель Whisper в налаштуваннях транскрибатора.",
+      "errorTranscriberModel": "Транскрибатор не має доступної моделі розпізнавання мовлення. Попросіть адміністратора робочого простору вибрати модель транскрипції в налаштуваннях транскрибатора.",
       "errorTranscriberCheck": "Не вдалося перевірити транскрибатора. Оновіть чат, щоб спробувати знову.",
       "errorPlayback": "Не вдалося відтворити аудіозапис.",
       "errorSend": "Не вдалося додати повідомлення до черги надсилання. Перевірте з’єднання та повторіть спробу, коли чат стане доступним."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Бази даних",
+      "labelDatabase": "База даних",
+      "labelTable": "Таблиця",
+      "labelChoose": "Вибрати базу даних",
+      "labelUnavailable": "Недоступно",
+      "labelAll": "Усі наявні й майбутні таблиці",
+      "labelPermission": "Дозвіл",
+      "labelAdd": "Додати підключення",
+      "labelRemove": "Видалити підключення",
+      "labelEdit": "Змінити доступ до бази даних",
+      "labelToggleDetails": "Показати або приховати відомості про доступ до бази даних",
+      "labelCancel": "Скасувати",
+      "description": "Щоб призначити різні дозволи, підключіть кожну таблицю окремо. Агент має доступ лише до даних, які дозволено використовувати учаснику чату.",
+      "descriptionEmpty": "У вас ще немає доступу до жодної бази даних. Щоб зберегти налаштування без бази даних, видаліть це підключення.",
+      "descriptionPlatform": "Поки підключення активне, ця роль використовує вказані дозволи замість інструментів платформи для роботи з базами даних.",
+      "descriptionRemove": "Агент втратить доступ через це підключення. Дані буде збережено.",
+      "descriptionRemoveLast": "Видалення останнього підключення відновить дозволи платформи. Так агент може отримати доступ до додаткових баз даних.",
+      "permission": {
+        "read-only": "Лише читання",
+        "confirm-write": "Запитувати перед внесенням змін",
+        "write": "Читання й запис"
+      }
     }
   },
   "page": {
     "labelTitle": "Агенти",
     "emptyTitle": "Немає агентів",
-    "emptyDescription": "Ще не створено жодного агента.",
     "labelNewAgent": "Новий агент",
     "helpSearchTitle": "Пошук",
     "helpSearchDescription": "Ви можете шукати агентів. Пошук охоплює, зокрема, назву, опис і модель агента.",

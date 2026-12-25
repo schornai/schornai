@@ -30,13 +30,28 @@ vi.mock("next/link", () => ({
   ),
 }));
 afterEach(cleanup);
+it("links the Mina signet and documentation externally and keeps feedback in the app", () => {
+  render(<Footer />);
+  const links = screen.getAllByRole("link");
+  expect(links.map((link) => link.getAttribute("href"))).toEqual([
+    "https://schorn.ai",
+    "/feedback",
+    "https://schorn.ai/docs",
+  ]);
+  expect(links[0]).toBe(screen.getByRole("link", { name: "schorn.ai" }));
+  expect(links[1]?.hasAttribute("target")).toBe(false);
+  expect(links[2]?.textContent).toBe("footer.docs");
+  for (const link of [links[0]!, links[2]!]) {
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toContain("noopener");
+  }
+});
 it.each(["de", "en"])(
   "renders %s and changes language and theme preferences",
   async (language) => {
     boundary.language = language;
     boundary.theme = language === "de" ? "dark" : "light";
     render(<Footer />);
-    expect(document.querySelector('a[href="/feedback"]')).toBeTruthy();
     const user = userEvent.setup();
     act(() => screen.getAllByRole("combobox")[0].focus());
     await user.keyboard("[ArrowDown]");

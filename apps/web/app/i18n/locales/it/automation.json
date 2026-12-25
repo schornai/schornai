@@ -8,9 +8,9 @@
   "labelMessage": "Messaggio",
   "labelEnabled": "Attiva",
   "labelPaused": "In pausa",
-  "labelTrigger": "Avvia",
+  "labelTrigger": "Attivatore",
   "labelSchedule": "Pianificazione",
-  "descriptionInterval": "Avvia per la prossima ora completa, poi tutte le ore indicate.",
+  "descriptionInterval": "Si avvia alla prossima ora intera e si ripete ogni volta che trascorre il numero di ore indicato.",
   "labelWeekdays": "Giorni della settimana",
   "labelMonthday": "Giorno del mese",
   "descriptionMonthday": "Salta i mesi senza questo giorno.",
@@ -27,7 +27,7 @@
   "descriptionAttachment": "I riferimenti richiedono una cartella montata nell'agente. I file da elaborare devono essere completati prima. I file eliminati vengono menzionati solo tramite percorso.",
   "labelSave": "Salva",
   "errorInvalid": "Correggi i campi evidenziati nelle schede.",
-  "errorSave": "L'automazione non è stata salvata. I tuoi dati sono stati conservati. Riprova.",
+  "errorSave": "Impossibile salvare l’automazione. Riprova.",
   "labelDelete": "Elimina automazione",
   "descriptionDelete": "L'automazione e la cronologia delle esecuzioni verranno eliminate. Le chat già avviate saranno mantenute.",
   "labelCancel": "Annulla",
@@ -37,7 +37,7 @@
   "labelRuns": "Esecuzioni",
   "labelEmpty": "Nessuna automazione ancora",
   "labelChat": "Apri chat",
-  "descriptionApp": "Avvia chat personali su un programma o quando cambiano i file.",
+  "descriptionApp": "Avvia chat personali in base a una pianificazione, a eventi sui file o a modifiche alle righe di una tabella.",
   "options": {
     "time": "Basato sul tempo",
     "storage": "Basato su file",
@@ -58,7 +58,8 @@
     "paused": "In pausa",
     "interval": "Ogni ora",
     "favorite": "Preferiti",
-    "other": "Altre automazioni"
+    "other": "Altre automazioni",
+    "database": "Database"
   },
   "states": {
     "pending": "In attesa",
@@ -77,11 +78,11 @@
   "labelSaveView": "Salva visualizzazione",
   "labelStartChat": "Inizia una chat",
   "descriptionEnabled": "Una volta salvata, questa automazione avvia una nuova chat per ogni trigger corrispondente.",
-  "descriptionPaused": "Questa automazione rimane salvata e non avvia nuove chat.",
+  "descriptionPaused": "Questa automazione non avvia nuove chat.",
   "labelRunNow": "Esegui ora",
   "labelTestFile": "Seleziona un file per il test",
   "descriptionTestFile": "Scegli un file esistente dal repository configurato in {{folder}}. Il test utilizza le impostazioni salvate e non modifica la pianificazione.",
-  "errorRun": "Impossibile avviare il test. Controlla il file e i permessi e riprova.",
+  "errorRun": "Impossibile avviare il test. Controlla l’attivatore e le tue autorizzazioni e riprova.",
   "labelView": "Mostra",
   "labelCards": "Schede",
   "labelTable": "Tabella",
@@ -101,14 +102,13 @@
   "labelIntervalDays": "Intervallo in giorni",
   "descriptionSearch": "Cerca per nome o messaggio dell'automazione.",
   "descriptionOptions": "Utilizza le Opzioni per passare tra schede e tabelle, ordinare e raggruppare le tue automazioni, o salvare la visualizzazione preferita.",
-  "descriptionEditorOverview": "Definisci il trigger e la chat, quindi dai un nome all'automazione nelle Impostazioni. Attiva o metti in pausa l'automazione qui e rivedi la bozza attuale.",
-  "descriptionTrigger": "Scegli se la chat deve partire in base a un programma o a un evento di file.",
-  "descriptionStartChat": "Seleziona l'agente e il messaggio per la nuova chat.",
+  "descriptionTrigger": "Scegli una pianificazione o un evento su file o riga per avviare la chat.",
   "descriptionSchedule": "Scegli la ricorrenza e poi regola l'intervallo o la data qui sotto.",
   "descriptionFolderScope": "Seleziona il repository e la cartella insieme nella finestra di dialogo. La cartella principale copre l'intero repository selezionato.",
   "descriptions": {
     "time": "Avvia la chat in base a un programma o a una data specifica.",
-    "storage": "Rispondi ai file in un repository o una cartella."
+    "storage": "Rispondi ai file in un repository o una cartella.",
+    "database": "Reagisce alla creazione, all’aggiornamento o all’eliminazione di righe di una tabella."
   },
   "summary": {
     "hours_one": "Ogni ora",
@@ -121,7 +121,6 @@
     "days_many": "Ogni {{count}} giorni"
   },
   "labelAppearance": "Aspetto",
-  "descriptionAppearance": "Scegli un'icona e un colore per la scheda dell'app.",
   "labelIcon": "Icona",
   "labelDefaultIcon": "Icona Automazione",
   "labelColor": "Colore",
@@ -141,7 +140,7 @@
   "labelDefineName": "Definisci l'automazione",
   "descriptionDefineName": "Inserisci il nome, la descrizione e l'aspetto nelle impostazioni.",
   "labelDefineTrigger": "Definisci l'attivatore",
-  "descriptionDefineTrigger": "Seleziona un orario o eventi/cartelle",
+  "descriptionDefineTrigger": "Scegli una pianificazione o eventi su file o righe.",
   "labelDefineChat": "Prepara il chat",
   "descriptionDefineChat": "Scegli un agente e scrivi un messaggio.",
   "labelInformation": "Informazioni",
@@ -158,7 +157,6 @@
   "labelOldestFirst": "Più vecchi prima",
   "labelNoMatchingRuns": "Nessun risultato trovato",
   "descriptionNoMatchingRuns": "Modifica la ricerca.",
-  "descriptionNoRuns": "I risultati appaiono qui quando l'automazione viene eseguita.",
   "descriptionRuns": "Gli ultimi 50 risultati. Data e ora utilizzano il fuso orario del tuo dispositivo: {{timezone}}.",
   "labelStorageOptions": "Altre opzioni",
   "labelScopeRecursive": "Includi sottocartelle",
@@ -168,7 +166,7 @@
   "labelNoNextRun": "Nessuna esecuzione imminente",
   "labelAfterSave": "dopo il salvataggio",
   "labelOnFileEvent": "Al verificarsi di un evento sui file",
-  "descriptionNextRun": "Le date e gli orari utilizzano la lingua e il fuso orario del dispositivo. Salva le modifiche per visualizzarne l’anteprima.",
+  "descriptionNextRun": "Gli orari seguono il fuso orario del dispositivo.",
   "errorName": "Inserisci un nome con 1 a 200 caratteri.",
   "errorDescription": "La descrizione non deve superare i 10.000 caratteri.",
   "errorAgent": "Seleziona un agente per la nuova chat.",
@@ -182,5 +180,19 @@
   "errorTimezone": "Inserisci un fuso orario valido, ad esempio Europe/Vienna.",
   "errorWeekdays": "Seleziona almeno un giorno feriale.",
   "errorOnce": "Inserisci una data e un orario validi.",
-  "descriptionRunsConnecting": "Connessione agli aggiornamenti in tempo reale. I dati visualizzati si aggiorneranno automaticamente una volta connesso."
+  "descriptionRunsConnecting": "Connessione agli aggiornamenti in tempo reale.",
+  "labelDatabaseTable": "Database e tabella",
+  "labelChooseDatabaseTable": "Seleziona una tabella",
+  "labelNoDatabaseTables": "Nessuna tabella disponibile",
+  "labelDatabaseEvents": "Eventi di riga",
+  "labelOnDatabaseEvent": "Al verificarsi di un evento di riga",
+  "descriptionDatabaseEvents": "La chat riceve il tipo di evento, la data e l’ora e gli ID di database, tabella, riga e modifica. L’agente deve avere un proprio accesso per leggere i valori delle celle. Le modifiche dalle chat avviate da eventi di riga e le importazioni XRAG non avviano altre chat.",
+  "errorDatabaseTable": "Seleziona una tabella del database.",
+  "errorDatabaseUnavailable": "La tabella selezionata non è più disponibile.",
+  "errorDatabaseEvents": "Seleziona almeno un evento di riga.",
+  "rowEvents": {
+    "created": "Riga creata",
+    "updated": "Riga aggiornata",
+    "deleted": "Riga eliminata"
+  }
 }

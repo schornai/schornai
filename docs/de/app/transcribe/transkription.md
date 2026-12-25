@@ -13,10 +13,13 @@ meta:
   role_scope: "Jeweiliger Dateispeicher"
   prerequisites: "Erfolgreich erzeugtes Transkript; für Wiedergabe eine erreichbare und vom Browser abspielbare Mediendatei."
   status: "verfügbar"
-  last_verified: "2026-10-15"
+  last_verified: "2026-12-21"
   source_files:
     [
+      "apps/web/app/_components/StorageFilePreview.tsx",
+      "apps/web/app/_components/transcription/MediaPlayer.tsx",
       "apps/web/app/_components/transcription/StorageFilePreviewTranscription.tsx",
+      "packages/realtime/src/platform/storageTools.ts",
       "apps/web/app/_components/transcription/TranscriptionSegmentEditor.tsx",
       "apps/web/app/_components/transcription/transcriptionText.ts",
       "apps/web/app/_actions/storageUpdateTranscriptionSegment.ts",
@@ -27,7 +30,7 @@ meta:
 
 # Transkripte prüfen, bearbeiten und exportieren
 
-Öffne eine erfolgreich transkribierte Datei. Du siehst den Text in zeitlich zugeordneten Abschnitten und einen Mediaplayer. Diese Ansicht steht auch für Medien zur Verfügung, die in einem Chat oder einer Dokumentenablage verarbeitet wurden.
+Öffne eine erfolgreich transkribierte Datei und wähle **Transkription**. Du siehst den Text in zeitlich zugeordneten Abschnitten und einen Mediaplayer. Unter **Vorschau** kannst du die Aufnahme auch unabhängig vom Verarbeitungsstand abspielen. Diese Ansicht steht auch für Medien zur Verfügung, die in einem Chat oder einer Dokumentenablage verarbeitet wurden.
 
 ![Transkript mit mehreren Abschnitten, Zeitangaben, Wiedergabe und Prüfstand](../../assets/transkription.png)
 
@@ -38,6 +41,8 @@ Starte die Wiedergabe am Player oder am gewünschten Abschnitt. Du kannst pausie
 Die Übersicht nennt **Abschnitte**, **Wörter** und den Anteil **Geprüft**. **Geprüft** zählt die Abschnitte, die du mit **Speichern & als geprüft markieren** bestätigt hast. Höre insbesondere Namen, Zahlen und unklare Formulierungen nach, bevor du einen Abschnitt markierst.
 
 ## Einen Abschnitt korrigieren
+
+Korrigiere das Transkript abschnittsweise. Für den gesamten Text gibt es keinen gemeinsamen Editor. So bleiben die Zeitmarken für den Untertitelexport zugeordnet.
 
 1. Klicke am Abschnitt auf das Stiftsymbol.
 2. Korrigiere den Text unter **Text des Abschnitts**.
@@ -65,11 +70,14 @@ Abschluss und versuche es erneut; dein Entwurf bleibt erhalten.
 
 Der Export enthält den gespeicherten Text einschließlich Korrekturen und die vorhandenen Zeitmarken. Er ist nicht auf als geprüft markierte Abschnitte beschränkt. Leere Abschnitte oder Abschnitte ohne gültige Zeitspanne werden ausgelassen. Für die Weiterverarbeitung als Dokument lade über **Verarbeiteten Text herunterladen** den Text herunter und öffne ihn in deinem Textverarbeitungsprogramm.
 
+Bei älteren Transkripten mit einer gespeicherten Korrektur des gesamten Texts erscheint die korrigierte Fassung schreibgeschützt. Für diese Fassung fehlen die Zuordnungen zu einzelnen Zeitmarken. Verwende **Verarbeiteten Text herunterladen**, um sie zu sichern. **Erneut verarbeiten** ersetzt die Korrekturen und erzeugt neue Abschnitte.
+
 ## Zugehörige MCP-Werkzeuge
 
-- `platform_transcription_segment_update`: Transkriptsegment korrigieren oder prüfen. Mindeststufe: **Bearbeiter:in**.
-- `platform_activity_transcription_segment_update`: Transkriptsegment korrigieren oder prüfen. Mindeststufe: **Benutzer:in**.
-- `platform_file_read`: Extrahierten Inhalt, Textversionen und Transkript lesen. Mindeststufe: **Benutzer:in**.
-- `platform_file_download`: Kurzlebige Downloadadresse für Originaldatei erhalten. Mindeststufe: **Benutzer:in**.
+- `platform_transcription_segment_update` korrigiert oder prüft einen Abschnitt ab **Bearbeiter:in** mit Schreibrechten für die Ablage.
+- `platform_activity_transcription_segment_update` ermöglicht dieselbe Korrektur ab **Benutzer:in** mit Schreibzugriff auf die Chat- oder Transkriptionsaktivität.
+- `platform_file_read` liest ab **Benutzer:in** mit Dateizugriff das verfügbare Transkript. `platform_file_download` liefert mit denselben Rechten eine 60 Sekunden gültige Downloadadresse für die Originalaufnahme.
+
+Der SRT-Export wird im Browser aus den gespeicherten Abschnitten erzeugt und hat kein eigenes MCP-Werkzeug. Die Textschreibwerkzeuge können kein gesamtes Transkript ersetzen.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).

@@ -6,6 +6,7 @@ import { formatFileSize } from "../packages/utils/src/formatFileSize";
 import { getEnvSafe } from "../packages/utils/src/getEnvSafe";
 import {
   getFileCategory,
+  isTextFile,
   fileNeedsProcessing,
 } from "../packages/utils/src/getFileTypeLabel";
 import { getLocalized } from "../packages/utils/src/getLocalized";
@@ -44,6 +45,38 @@ describe("file utilities", () => {
   ])("classifies %s", (path, category, processing) => {
     expect(getFileCategory(path!)).toBe(category);
     expect(fileNeedsProcessing(path!)).toBe(processing);
+  });
+  it.each([
+    "notes.md",
+    "text.txt",
+    "chart.js",
+    "data.json",
+    "INDEX.HTML",
+    "index.htm",
+    "page.xhtml",
+    "table.CSV",
+    "image.svg",
+  ])("allows source edits for %s", (path) =>
+    expect(isTextFile(path)).toBe(true),
+  );
+  it.each([
+    "archive.zip",
+    "contract.pdf",
+    "image.svgz",
+    "drawing.jpg",
+    "recording.webm",
+    "table.xlsx",
+  ])("protects the original of %s", (path) =>
+    expect(isTextFile(path)).toBe(false),
+  );
+  it("distinguishes WebM audio recordings from video, including codec parameters", () => {
+    expect(getFileCategory("clip.WEBM", "audio/webm;codecs=opus")).toBe(
+      "audio",
+    );
+    expect(getFileCategory("clip.webm", "audio/webm")).toBe("audio");
+    expect(getFileCategory("clip.webm", "video/webm")).toBe("video");
+    expect(getFileCategory("clip.webm")).toBe("video");
+    expect(fileNeedsProcessing("clip.webm")).toBe("transcript");
   });
   it("encodes binary blobs without changing their MIME type", async () => {
     expect(

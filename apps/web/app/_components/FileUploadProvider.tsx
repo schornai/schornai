@@ -52,6 +52,15 @@ type FileUploadError = Omit<FileUploadQueued, "state"> & {
 export type FileUpload =
   FileUploadQueued | FileUploadProgress | FileUploadSuccess | FileUploadError;
 
+type AfterUpload = (
+  fileUploads: (FileUploadSuccess | FileUploadError)[],
+  context: {
+    clearErrors: () => void;
+    clearFinished: () => void;
+    reportError: (upload: FileUploadSuccess, message: string) => void;
+  },
+) => void | Promise<void>;
+
 function sanitizeFileType(file: File) {
   if (file.type === "") {
     return "application/octet-stream";
@@ -101,10 +110,7 @@ async function fileSystemEntriesToFileUploads(
 
 const fileUploadContext = createContext<
   | {
-      afterUpload?: (
-        fileUploads: (FileUploadSuccess | FileUploadError)[],
-        context: { clearErrors: () => void; clearFinished: () => void },
-      ) => void | Promise<void>;
+      afterUpload?: AfterUpload;
       basePath: string;
       beforeUpload?: (fileUploads: FileUploadQueued[]) => void | Promise<void>;
       bucketName: string;
@@ -135,10 +141,7 @@ export function FileUploadProvider({
   upsert = true,
   resumable = false,
 }: {
-  afterUpload?: (
-    fileUploads: (FileUploadSuccess | FileUploadError)[],
-    context: { clearErrors: () => void; clearFinished: () => void },
-  ) => void | Promise<void>;
+  afterUpload?: AfterUpload;
   basePath: string;
   beforeUpload?: (fileUploads: FileUploadQueued[]) => void | Promise<void>;
   bucketName: string;
@@ -362,7 +365,22 @@ export function useFileUpload() {
       await uploadPromise;
     }
 
-    await afterUpload?.(finishedFileUploads, { clearErrors, clearFinished });
+    await afterUpload?.(finishedFileUploads, {
+      clearErrors,
+      clearFinished,
+      reportError(upload, errorMessage) {
+        const index = finishedFileUploads.indexOf(upload);
+        if (index < 0) return;
+        const failed: FileUploadError = {
+          ...upload,
+          state: "error",
+          errorMessage,
+        };
+        finishedFileUploads[index] = failed;
+        upsertUploadById(failed);
+        onFileUploadError?.(failed);
+      },
+    });
     return finishedFileUploads;
   };
 

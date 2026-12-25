@@ -297,9 +297,6 @@ export function XRAGTransfer({
         (conflicts.length > 0 ||
           externalModels.some((model) => model.candidates.length > 1)) ? (
           <FieldGroup>
-            {conflicts.length > 0 && (
-              <FieldDescription>{t("descriptionConfirm")}</FieldDescription>
-            )}
             {externalModels.map((model, index) => (
               <Field key={model.sourceIdentifier}>
                 <FieldLabel htmlFor={`${fieldId}-external-model-${index}`}>
@@ -360,10 +357,30 @@ export function XRAGTransfer({
                 )}
               </Field>
             ))}
+            {conflicts.length > 0 && (
+              <FieldDescription>{t("descriptionConfirm")}</FieldDescription>
+            )}
+            {conflicts.some((entry) => entry.kind === "documentRepository") && (
+              <FieldDescription>
+                {t("descriptionReplaceRepository")}
+              </FieldDescription>
+            )}
+            {conflicts.some((entry) => entry.kind === "database") && (
+              <Alert variant="destructive">
+                <AlertDescription id={`${fieldId}-database-warning`}>
+                  {t("descriptionReplaceDatabase")}
+                </AlertDescription>
+              </Alert>
+            )}
             {conflicts.map((entry) => (
               <Field orientation="horizontal" key={entry.id}>
                 <Checkbox
                   id={`${fieldId}-conflict-${entry.id}`}
+                  aria-describedby={
+                    entry.kind === "database"
+                      ? `${fieldId}-database-warning`
+                      : undefined
+                  }
                   disabled={busy}
                   checked={confirmed[entry.id] === entry.revision}
                   onCheckedChange={(checked) =>
@@ -376,8 +393,16 @@ export function XRAGTransfer({
                     })
                   }
                 />
-                <FieldLabel htmlFor={`${fieldId}-conflict-${entry.id}`}>
-                  {t("labelReplace", { name: entry.name })}
+                <FieldLabel
+                  className="min-w-0 wrap-anywhere"
+                  htmlFor={`${fieldId}-conflict-${entry.id}`}
+                >
+                  {entry.kind === "database"
+                    ? t("labelReplaceDatabase", {
+                        name: entry.name,
+                        id: entry.id,
+                      })
+                    : t("labelReplace", { name: entry.name })}
                 </FieldLabel>
               </Field>
             ))}
@@ -465,7 +490,15 @@ export function XRAGTransfer({
         )}
         {error && (
           <Alert variant="destructive">
-            <AlertDescription>{t("errorAction")}</AlertDescription>
+            <AlertDescription>
+              {t(
+                preview.result.validationErrors?._errors?.includes(
+                  "XRAG_REFERENCE_UNAVAILABLE",
+                )
+                  ? "errorMissingReference"
+                  : "errorAction",
+              )}
+            </AlertDescription>
           </Alert>
         )}
         {(error || succeeded) && (

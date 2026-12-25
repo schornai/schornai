@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "E-mail",
-      "headerSub": "Prihlásiť sa e-mailom a heslom",
       "inputEmailLabel": "E-mail",
       "inputPasswordLabel": "Heslo",
       "buttonSignIn": "Prihlásiť sa e-mailom",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Prihlásiť sa cez poskytovateľa SSO",
       "buttonSignIn": "Prihlásiť sa pomocou {{name}}"
     },
     "ResetPassword": {
       "labelTitle": "Obnoviť heslo",
-      "descriptionKey": "Zadajte svoju e-mailovú adresu a kľúč na obnovenie, ktorý vám poskytol správca. Kľúč možno použiť raz a platí 7 dní.",
+      "descriptionKey": "Kľúč na obnovenie hesla vám poskytne správca. Možno ho použiť raz a platí 7 dní.",
       "labelEmail": "E-mail",
       "labelKey": "Kľúč na obnovenie hesla",
       "labelPassword": "Nové heslo",

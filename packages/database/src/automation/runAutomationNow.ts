@@ -5,6 +5,7 @@ import {
 } from "./_schemas.ts";
 import type { AutomationOptions } from "./_types.ts";
 import { getAgentById } from "../agent/getAgentById.ts";
+import { getDatabaseColumns } from "../database/getDatabaseColumns.ts";
 import { requirePlatformAccess } from "../mcp/platformAccess.ts";
 import { requireStorageAccess } from "../storage/requireStorageAccess.ts";
 import { validateAutomationFilePath } from "./validateAutomationFilePath.ts";
@@ -36,7 +37,9 @@ export async function runAutomationNow(
   );
   const trigger = automationTriggerSchema.parse(automation.trigger);
   let path = "";
-  if (trigger.type === "storage") {
+  if (trigger.type === "database") {
+    await getDatabaseColumns(trigger, { supabase: options.supabase });
+  } else if (trigger.type === "storage") {
     await requireStorageAccess(trigger.storage, "read", {
       supabase: options.supabase,
     });

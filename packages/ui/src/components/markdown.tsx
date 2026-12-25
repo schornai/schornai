@@ -95,8 +95,10 @@ function extractAlert(blockquote: Blockquote) {
 
 export function Markdown({
   children: mdast,
+  images = "inline",
 }: {
   children?: string | Nodes | Nodes[] | null;
+  images?: "inline" | "alt";
 }) {
   if (!mdast) {
     return undefined;
@@ -113,17 +115,25 @@ export function Markdown({
       ],
     });
 
-    return <Markdown>{actualMdast}</Markdown>;
+    return <Markdown images={images}>{actualMdast}</Markdown>;
   }
 
   if (Array.isArray(mdast)) {
     return (
       <>
         {mdast.map((mdastChild, index) => (
-          <Markdown key={`${index}-${mdastChild.type}`}>{mdastChild}</Markdown>
+          <Markdown images={images} key={`${index}-${mdastChild.type}`}>
+            {mdastChild}
+          </Markdown>
         ))}
       </>
     );
+  }
+
+  if (images === "alt") {
+    if (mdast.type === "image" || mdast.type === "imageReference")
+      return mdast.alt;
+    if (mdast.type === "definition") return null;
   }
 
   switch (mdast.type) {
@@ -133,54 +143,54 @@ export function Markdown({
       switch (blockquote?.alert) {
         case "[!CAUTION]":
           return (
-            <Alert className="prose-p:my-0 my-5 border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-50">
+            <Alert className="prose-p:my-0 border-destructive/30 bg-destructive-bg text-destructive my-5">
               <OctagonAlert />
-              <AlertDescription>
-                <Markdown>{blockquote.children}</Markdown>
+              <AlertDescription className="text-inherit">
+                <Markdown images={images}>{blockquote.children}</Markdown>
               </AlertDescription>
             </Alert>
           );
         case "[!IMPORTANT]":
           return (
-            <Alert className="prose-p:my-0 my-5 border-fuchsia-200 bg-fuchsia-50 text-fuchsia-900 dark:border-fuchsia-900 dark:bg-fuchsia-950 dark:text-fuchsia-50">
+            <Alert className="prose-p:my-0 border-primary/30 bg-accent text-accent-foreground my-5">
               <Megaphone />
-              <AlertDescription>
-                <Markdown>{blockquote.children}</Markdown>
+              <AlertDescription className="text-inherit">
+                <Markdown images={images}>{blockquote.children}</Markdown>
               </AlertDescription>
             </Alert>
           );
         case "[!NOTE]":
           return (
-            <Alert className="prose-p:my-0 my-5 border-indigo-200 bg-indigo-50 text-indigo-900 dark:border-indigo-900 dark:bg-indigo-950 dark:text-indigo-50">
+            <Alert className="prose-p:my-0 border-primary/30 bg-accent text-accent-foreground my-5">
               <Info />
-              <AlertDescription>
-                <Markdown>{blockquote.children}</Markdown>
+              <AlertDescription className="text-inherit">
+                <Markdown images={images}>{blockquote.children}</Markdown>
               </AlertDescription>
             </Alert>
           );
         case "[!TIP]":
           return (
-            <Alert className="prose-p:my-0 my-5 border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-50">
+            <Alert className="prose-p:my-0 border-success/30 bg-success-bg text-success my-5">
               <Lightbulb />
-              <AlertDescription>
-                <Markdown>{blockquote.children}</Markdown>
+              <AlertDescription className="text-inherit">
+                <Markdown images={images}>{blockquote.children}</Markdown>
               </AlertDescription>
             </Alert>
           );
         case "[!WARNING]":
           return (
-            <Alert className="prose-p:my-0 my-5 border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-50">
+            <Alert className="prose-p:my-0 border-warning/30 bg-warning-bg text-warning my-5">
               <TriangleAlert />
-              <AlertDescription>
-                <Markdown>{blockquote.children}</Markdown>
+              <AlertDescription className="text-inherit">
+                <Markdown images={images}>{blockquote.children}</Markdown>
               </AlertDescription>
             </Alert>
           );
       }
 
       return (
-        <blockquote className="border-l-4 pl-2">
-          <Markdown>{mdast.children}</Markdown>
+        <blockquote className="sa-quote border-s-4 ps-3">
+          <Markdown images={images}>{mdast.children}</Markdown>
         </blockquote>
       );
     }
@@ -193,20 +203,20 @@ export function Markdown({
     case "delete":
       return (
         <del>
-          <Markdown>{mdast.children}</Markdown>
+          <Markdown images={images}>{mdast.children}</Markdown>
         </del>
       );
     case "emphasis":
       return (
         <em>
-          <Markdown>{mdast.children}</Markdown>
+          <Markdown images={images}>{mdast.children}</Markdown>
         </em>
       );
     case "heading": {
       const Heading = `h${mdast.depth}` as keyof JSX.IntrinsicElements;
       return (
-        <Heading>
-          <Markdown>{mdast.children}</Markdown>
+        <Heading className="font-heading font-[540]">
+          <Markdown images={images}>{mdast.children}</Markdown>
         </Heading>
       );
     }
@@ -233,7 +243,7 @@ export function Markdown({
     case "link": {
       return (
         <Link href={mdast.url}>
-          <Markdown>{mdast.children}</Markdown>
+          <Markdown images={images}>{mdast.children}</Markdown>
         </Link>
       );
     }
@@ -241,20 +251,20 @@ export function Markdown({
       if (mdast.children.every((child) => typeof child.checked === "boolean")) {
         return (
           <ul className="list-none pl-1.5">
-            <Markdown>{mdast.children}</Markdown>
+            <Markdown images={images}>{mdast.children}</Markdown>
           </ul>
         );
       }
       if (mdast.ordered) {
         return (
           <ol className="list-decimal pl-6">
-            <Markdown>{mdast.children}</Markdown>
+            <Markdown images={images}>{mdast.children}</Markdown>
           </ol>
         );
       }
       return (
         <ul className="list-disc pl-6">
-          <Markdown>{mdast.children}</Markdown>
+          <Markdown images={images}>{mdast.children}</Markdown>
         </ul>
       );
     }
@@ -267,13 +277,13 @@ export function Markdown({
               className="absolute top-1 left-0"
               disabled
             />
-            <Markdown>{mdast.children}</Markdown>
+            <Markdown images={images}>{mdast.children}</Markdown>
           </li>
         );
       }
       return (
         <li>
-          <Markdown>{mdast.children}</Markdown>
+          <Markdown images={images}>{mdast.children}</Markdown>
         </li>
       );
     case "math":
@@ -286,15 +296,15 @@ export function Markdown({
     case "paragraph":
       return (
         <p>
-          <Markdown>{mdast.children}</Markdown>
+          <Markdown images={images}>{mdast.children}</Markdown>
         </p>
       );
     case "root":
-      return <Markdown>{mdast.children}</Markdown>;
+      return <Markdown images={images}>{mdast.children}</Markdown>;
     case "strong":
       return (
         <strong>
-          <Markdown>{mdast.children}</Markdown>
+          <Markdown images={images}>{mdast.children}</Markdown>
         </strong>
       );
     case "table":
@@ -312,7 +322,7 @@ export function Markdown({
                       })}
                       key={index}
                     >
-                      <Markdown>{cell.children}</Markdown>
+                      <Markdown images={images}>{cell.children}</Markdown>
                     </TableHead>
                   ))}
                 </TableRow>
@@ -330,7 +340,7 @@ export function Markdown({
                         })}
                         key={cellIndex}
                       >
-                        <Markdown>{cell.children}</Markdown>
+                        <Markdown images={images}>{cell.children}</Markdown>
                       </TableCell>
                     ))}
                   </TableRow>
@@ -343,13 +353,13 @@ export function Markdown({
     case "tableCell":
       return (
         <TableCell>
-          <Markdown>{mdast.children}</Markdown>
+          <Markdown images={images}>{mdast.children}</Markdown>
         </TableCell>
       );
     case "tableRow":
       return (
         <TableRow>
-          <Markdown>{mdast.children}</Markdown>
+          <Markdown images={images}>{mdast.children}</Markdown>
         </TableRow>
       );
     case "text":

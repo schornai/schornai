@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import {
   Empty,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -92,7 +91,6 @@ export default async function Page() {
                 <AudioLines />
               </EmptyMedia>
               <EmptyTitle>{t("emptyTitle")}</EmptyTitle>
-              <EmptyDescription>{t("emptyDescription")}</EmptyDescription>
             </EmptyHeader>
           </Empty>
         </ContainerMain>

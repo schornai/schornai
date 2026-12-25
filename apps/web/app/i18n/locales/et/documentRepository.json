@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Võimalused",
       "tableColumnNameActions": "Toimingud",
       "emptyTitle": "Dokumendihoidlaid pole",
-      "emptyDescription": "Ühtegi dokumendihoidlat pole veel loodud.",
       "labelOtherDocumentRepositories": "Teised dokumendihoidlad",
       "labelFavorites": "Lemmikud",
       "labelNoGroup": "Rühmitamata",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "Uus dokumendihoidla",
-      "emptyDescription": "Määra dokumendihoidla käitumine ja välimus.",
       "checklistSemanticSearchTitle": "Luba semantiline otsing",
-      "checklistSemanticSearchDescription": "Luba semantiline otsing. See võib parandada otsingutulemuste kvaliteeti.",
+      "checklistSemanticSearchDescription": "Leia asjakohaseid dokumente ka siis, kui sõnastus erineb.",
       "checklistTranscriberTitle": "Vali transkribeerija",
-      "checklistTranscriberDescription": "Vali transkribeerija, mis transkribeerib kõik üles laaditud video- ja helifailid automaatselt.",
+      "checklistTranscriberDescription": "Üles laaditud heli- ja videofailid transkribeeritakse automaatselt.",
       "helpTitle": "Abi",
       "helpKeywordSearch": "Tavaline märksõnaotsing. Sobib kõige paremini kaubamärkide, inimeste ja muude nimede otsimiseks.",
-      "helpEmbeddingDescription": "Lisa vektormudel semantilise otsingu lubamiseks. See leiab sarnaseid dokumente nende tähenduse põhjal.",
+      "helpEmbeddingDescription": "Vali semantiliseks otsinguks vektormudel.",
       "helpTranscriberDescription": "Lisa dokumendihoidlale transkribeerija ja kõik video- ning helifailid transkribeeritakse pärast üleslaadimist automaatselt."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "Otsinguindeks",
-      "description": "Olenevalt otsinguindeksist kasutatakse erinevaid meetodeid, et anda otsingupäringule parimad tulemused.",
       "labelKeyword": "Märksõnaotsing",
       "descriptionKeyword": "Täpsete väljendite ja lausete otsimiseks. (Nimed, nimetused jne)",
       "labelSemantic": "Semantiline otsing",
-      "descriptionSemantic": "Kui oluline on andmete tähendus, mitte täpne sõnastus. (Nõuab vektormudelit)",
-      "labelEmbeddingModel": "Vektormudel",
-      "descriptionEmbeddingModel": "Vektormudel on semantilise otsingu alus."
+      "descriptionSemantic": "Leiab asjakohast sisu ka erineva sõnastuse korral. Vajab vektormudelit.",
+      "labelEmbeddingModel": "Vektormudel"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "Transkribeerija puudub",
@@ -111,23 +107,35 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "Kirjeldus",
-      "description": "Vali dokumendihoidlale sobiv nimi. Lisaks saad salvestada lühikese kirjelduse.",
       "labelName": "Nimi",
-      "labelDescription": "Kirjeldus"
+      "labelDescription": "Kirjeldus (valikuline)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "Välimus",
-      "description": "Vali värv ja ikoon, mis dokumendihoidlat kõige paremini iseloomustavad.",
       "labelIcon": "Ikoon",
       "labelColor": "Värv"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "HTML-i eelvaade",
+      "labelAutoOpen": "Kuva kausta avamisel avafail",
+      "descriptionAutoOpen": "Juurkaustas ja igas alamkaustas näevad kõik lugemisõigusega kasutajad esimest sobivat faili. Kui sobivat faili pole, avaneb faililoend. Eelvaates käivitatakse lehe JavaScript.",
+      "labelStartFiles": "Avafailid",
+      "descriptionStartFiles": "Sisesta iga failinimi eraldi reale eelistusjärjekorras. Kasuta samu suur- ja väiketähti nagu hoidlas.",
+      "errorStartFiles": "Sisesta vähemalt üks kehtiv .html- või .htm-lõpuga failinimi. Eemalda failiteed, korduvad nimed ja tühjad read."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "HTML-i eelvaade",
+      "labelActive": "Ava avafail automaatselt",
+      "labelInactive": "Ava avafail käsitsi",
+      "labelEditHtmlPreview": "Seadista HTML-i eelvaade"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Tööruum",
-      "description": "Vali tööruum, kuhu dokumendihoidla luua.",
       "labelName": "Tööruum",
       "labelSelectWorkspace": "Vali tööruum."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "Eelvaade",
       "tabFiles": "Failid",
       "tabSearch": "Täistekstiotsing",
       "tabInfo": "Teave"
@@ -144,11 +152,10 @@
   "page": {
     "labelTitle": "Dokumendihoidlad",
     "emptyTitle": "Dokumendihoidlaid pole",
-    "emptyDescription": "Ühtegi dokumendihoidlat pole veel loodud.",
     "labelNewDocumentRepository": "Uus dokumendihoidla",
     "helpTitle": "Abi",
-    "helpSearchDescription": "Saad dokumendihoidlaid otsida. Otsing hõlmab muu hulgas hoidla nime, kirjeldust ja transkribeerijat.",
-    "helpSortDescription": "Dokumendihoidlaid saab sortida nime järgi ja jagada erinevatesse rühmadesse. Neid saab kuvada kaartidena või tabelina.",
-    "helpTranscriberDescription": "Saad dokumendihoidlale transkribeerija valida. Kui hoidlasse laaditakse heli- või videofaile, transkribeeritakse need automaatselt."
+    "helpSearchDescription": "Otsi nime või kirjelduse järgi.",
+    "helpSortDescription": "Menüüs „Valikud“ saad nime järgi sortida, kirjeid rühmitada ning kaardi- ja tabelivaate vahel vahetada.",
+    "helpTranscriberDescription": "Kui transkribeerija on valitud, transkribeeritakse üles laaditud heli- ja videofailid automaatselt."
   }
 }

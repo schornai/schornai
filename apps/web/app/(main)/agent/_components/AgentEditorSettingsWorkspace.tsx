@@ -2,7 +2,6 @@
 
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -44,7 +43,6 @@ export function AgentEditorSettingsWorkspace() {
     <ContainerMain id="workspace" className="scroll-mt-32">
       <FieldSet>
         <FieldLegend>{t("labelLegend")}</FieldLegend>
-        <FieldDescription>{t("description")}</FieldDescription>
         <FieldGroup>
           <Field data-invalid={Boolean(validationErrors?.workspaceId)}>
             <FieldLabel>

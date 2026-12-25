@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "E-mail",
-      "headerSub": "Log ind med e-mail og adgangskode",
       "inputEmailLabel": "E-mail",
       "inputPasswordLabel": "Adgangskode",
       "buttonSignIn": "Log ind med e-mail",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Log ind med SSO-udbyder",
       "buttonSignIn": "Log ind med {{name}}"
     },
     "ResetPassword": {
       "labelTitle": "Nulstil adgangskode",
-      "descriptionKey": "Indtast din e-mailadresse og den nulstillingsnøgle, du har fået af administratoren. Nøglen kan bruges én gang og er gyldig i 7 dage.",
+      "descriptionKey": "Du får nulstillingsnøglen af din administrator. Den kan bruges én gang og er gyldig i 7 dage.",
       "labelEmail": "E-mail",
       "labelKey": "Nøgle til nulstilling af adgangskode",
       "labelPassword": "Ny adgangskode",

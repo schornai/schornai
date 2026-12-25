@@ -85,6 +85,7 @@ const input = {
 };
 const file = { file: true, name: "voice.wav", path: "folder/voice.wav" };
 const options = {
+  createServiceClient: () => ({}) as any,
   supabase: {} as any,
   websocketProvider: {} as any,
   serverToken: "Worker test" as const,

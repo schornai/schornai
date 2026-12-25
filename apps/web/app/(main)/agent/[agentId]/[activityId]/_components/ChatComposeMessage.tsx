@@ -18,14 +18,17 @@ import { useT } from "next-i18next/client";
 import { getResponseSuggestions } from "@schornio/aibox-realtime/documents/chat/getResponseSuggestions";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { useChatAgent } from "./chatAgents";
+import type { DatabaseCatalog } from "@schornio/aibox-package-database/database/_types";
 import { useMessages } from "./ChatContext";
 
 export function ChatComposeMessage({
   agentColor,
+  databases,
   mcpServers,
   recommendedMessages = [],
 }: {
   agentColor?: AppColor;
+  databases?: DatabaseCatalog;
   mcpServers?: MCPServerDisplay[];
   recommendedMessages?: Agent["recommendedMessages"];
 }) {
@@ -35,6 +38,7 @@ export function ChatComposeMessage({
     <ContainerMain className="z-10 pt-0 shadow-[0_-3px_8px_0_var(--background),0_-10px_20px_1px_var(--background)]">
       <ChatInteractionContent
         agentColor={agentColor}
+        databases={databases}
         interaction={interaction}
         mcpServers={mcpServers}
         recommendedMessages={recommendedMessages}
@@ -45,11 +49,13 @@ export function ChatComposeMessage({
 
 function ChatInteractionContent({
   agentColor,
+  databases,
   interaction,
   mcpServers,
   recommendedMessages,
 }: {
   agentColor?: AppColor;
+  databases?: DatabaseCatalog;
   recommendedMessages: Agent["recommendedMessages"];
   mcpServers?: MCPServerDisplay[];
   interaction: ReturnType<typeof useChatComposeMessage>["interaction"];
@@ -71,6 +77,7 @@ function ChatInteractionContent({
       return (
         <ChatToolApproval
           agentColor={target?.color ?? agentColor}
+          databases={databases}
           key={interaction.request.approvalId}
           mcpServers={interaction.request.mcpServers ?? mcpServers}
           request={interaction.request}

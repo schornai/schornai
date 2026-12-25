@@ -12,7 +12,7 @@ meta:
   role_scope: "Arbeitsplatz des Agenten und zugängliches Gespräch"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-12-14"
+  last_verified: "2026-12-25"
   source_files:
     [
       "apps/web/app/(main)/agent/_components/AgentInfoToolDelegation.tsx",
@@ -20,10 +20,11 @@ meta:
       "packages/realtime/src/platform/tools.ts",
       "apps/web/app/_components/InfoTranscriber.tsx",
       "apps/web/app/(main)/agent/_components/AgentInfoModel.tsx",
+      "apps/web/app/(main)/agent/_components/AgentInfoRoleDatabases.tsx",
+      "packages/database/src/agent/getAgentDatabases.ts",
       "apps/web/app/_components/ModelContextSize.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/info/page.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/documentation/page.tsx",
-      "packages/realtime/src/platform/tools.ts",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/TabsChat.tsx",
     ]
 ---
@@ -32,7 +33,7 @@ meta:
 
 Wähle im Gespräch den Reiter **Info**, wenn du wissen möchtest, mit welchem Agenten du arbeitest. Dort findest du die vollständige Agentenbeschreibung, die aktuelle Übersicht und die hinterlegte Dokumentation.
 
-Klappe die Informationsbereiche auf, um Modell, Prompt, Rollen, angebundene Ablagen und Werkzeuge zu prüfen. Ist ein Transkriptor eingerichtet und für dich zugänglich, führt **Zum Transkriptor** im aufgeklappten Bereich zu seinen Infos. Die [Agentenübersicht](../details.md) erklärt die einzelnen Angaben.
+Klappe die Informationsbereiche auf, um Modell, Prompt, Rollen, Datenquellen und Werkzeuge zu prüfen. Bei [verbundenen Tabellen](../edit/rollen.md#datenbank-anbinden) siehst du auch, ob Änderungen eine [Freigabe im Chat](freigaben.md#datenbankzeilen) erfordern. Ist ein Transkriptor eingerichtet und für dich zugänglich, führt **Zum Transkriptor** zu seinen Infos. Die [Agentenübersicht](../details.md) erklärt die einzelnen Angaben.
 
 **Dokumentation** steht zwischen **Dateien** und **Info**, wenn beim Agenten ein Dokumentationstext hinterlegt ist. Der Reiter zeigt den vollständigen Text mit Markdown-Formatierung. Bei fehlender oder nur aus Leerraum bestehender Dokumentation erscheint er nicht; die direkte Dokumentationsadresse liefert dann „Nicht gefunden“.
 
@@ -49,4 +50,6 @@ Die Grenze verwalten globale Administrator:innen unter **Modelle**.
 
 ## Zugehörige MCP-Werkzeuge
 
-`platform_agent_get` liest die aktuelle Konfiguration einschließlich `documentation` und `roles[].toolDelegation` eines zugänglichen Agenten. Mindeststufe: **Benutzer:in**; erforderlich ist Zugriff auf den Agenten im jeweiligen Arbeitsplatz. Die Dokumentation gehört zum Agenten und ist keine historische Kopie für das Gespräch. Die Navigation zwischen Reitern ist eine Browserfunktion und benötigt kein eigenes Werkzeug.
+Mit `platform_agent_get` liest du die aktuelle Konfiguration einschließlich `documentation`, `roles[].databaseMounts` und `roles[].toolDelegation`. Du brauchst mindestens die Stufe **Benutzer:in** und Zugriff auf den Agenten. Die Navigation zwischen Reitern ist eine Browserfunktion.
+
+`platform_databases_list` und `platform_database_read` liefern ab **Benutzer:in** Namen und Tabellenstruktur der zugänglichen Datenbanken. Dafür brauchst du Lesezugriff im jeweiligen Arbeitsplatz.

@@ -1,14 +1,12 @@
 "use client";
 
+import { ThemeLanguageHeader } from "./ThemeLanguageHeader";
 import { useId } from "react";
 import { Eye, X } from "lucide-react";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
-  CardHeader,
-  CardTitle,
 } from "@schornio/aibox-package-ui/components/card";
 import {
   Collapsible,
@@ -36,6 +34,7 @@ import {
   type AccessMessageTemplates,
 } from "@/lib/accessMessage";
 import { getThemeLanguageName } from "@/lib/themeLanguages";
+import { withDefaultLanguage } from "@/lib/themeEditorSettings";
 import { ThemeLanguageAdd } from "./ThemeLanguageAdd";
 
 export function ThemeAccessMessageEditor({
@@ -76,14 +75,19 @@ export function ThemeAccessMessageEditor({
             return (
               <Collapsible key={language}>
                 <Card>
-                  <CardHeader>
-                    <CardTitle>{languageLabel}</CardTitle>
-                    {index === 0 && (
-                      <CardDescription>
-                        {t("descriptionDefault")}
-                      </CardDescription>
-                    )}
-                  </CardHeader>
+                  <ThemeLanguageHeader
+                    language={languageLabel}
+                    defaultDescription={t("descriptionDefault")}
+                    isDefault={index === 0}
+                    disabled={
+                      disabled ||
+                      !template.subject.trim() ||
+                      !template.body.trim()
+                    }
+                    onSetDefault={() =>
+                      onChange(withDefaultLanguage(localized, language))
+                    }
+                  />
                   <CardContent>
                     <FieldGroup>
                       <Field>
@@ -187,6 +191,7 @@ export function ThemeAccessMessageEditor({
         </div>
         <Field orientation="horizontal">
           <ThemeLanguageAdd
+            kind="template"
             languages={Object.keys(localized)}
             disabled={disabled}
             onAdd={(language) =>

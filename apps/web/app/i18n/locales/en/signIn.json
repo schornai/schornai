@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "Email",
-      "headerSub": "Sign in with email and password",
       "inputEmailLabel": "Email",
       "inputPasswordLabel": "Password",
       "buttonSignIn": "Sign in with email",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Sign in with SSO provider",
       "buttonSignIn": "Sign in with {{name}}"
     },
     "ResetPassword": {
       "labelTitle": "Reset password",
-      "descriptionKey": "Enter your email address and the reset key provided by your administrator. The key can be used once and is valid for 7 days.",
+      "descriptionKey": "Your administrator provides the reset key. It can be used once and is valid for 7 days.",
       "labelEmail": "Email",
       "labelKey": "Password reset key",
       "labelPassword": "New password",

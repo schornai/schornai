@@ -1,6 +1,6 @@
 "use client";
 
-import { Brain, FolderOpen, Library, Plug } from "lucide-react";
+import { Brain, Database, FolderOpen, Library, Plug } from "lucide-react";
 import {
   IconGroup,
   IconGroupInfo,
@@ -52,6 +52,11 @@ export function AgentIconGroupInfos({
           <FolderOpen />
         </IconGroupInfo>
       ) : undefined}
+      {agent?.roles?.some((role) => role.databaseMounts?.length) && (
+        <IconGroupInfo tooltip={t("labelDatabases")}>
+          <Database />
+        </IconGroupInfo>
+      )}
       {agent?.roles?.some((role) => (role.mcps?.length ?? 0) > 0) ? (
         <IconGroupInfo
           tooltip={Array.from(

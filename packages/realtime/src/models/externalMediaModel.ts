@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@schornio/aibox-database/_shared/_types";
+import type { Provider } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createAzure } from "@ai-sdk/azure";
 import { createMistral } from "@ai-sdk/mistral";
@@ -42,9 +43,11 @@ export async function externalMediaModel(
     throw new Error("INVALID_MEDIA_MODEL");
   const provider = mediaProvider(connection.config, connection.apiKey);
   if (connection.type === "external_embedding_v1") {
+    // Providers specialize their generic model IDs differently. Stored IDs are strings.
+    const embeddingProvider: Pick<Provider, "embeddingModel"> = provider;
     return {
       type: connection.type,
-      model: provider.embeddingModel(connection.config.modelId),
+      model: embeddingProvider.embeddingModel(connection.config.modelId),
       dimensions: connection.config.embeddingVectorSize,
     };
   }

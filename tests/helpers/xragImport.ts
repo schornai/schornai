@@ -6,11 +6,21 @@ export function importBackend() {
   const objects = new Map<string, Buffer>();
   const jobs = new Map<string, any>();
   const prepared = new Map<string, any>();
+  const roles = vi.fn(
+    (): { role: string; organization_id: string | null }[] => [
+      { role: "admin", organization_id: null },
+    ],
+  );
   let commitFailure: "before" | "after" | undefined;
   const upload = vi.fn(
-    async (bucket: string, path: string, body: AsyncIterable<Buffer>) => {
-      const chunks: Buffer[] = [];
-      for await (const chunk of body) chunks.push(chunk);
+    async (
+      bucket: string,
+      path: string,
+      body: AsyncIterable<Buffer> | Blob,
+    ) => {
+      const chunks: Uint8Array[] = [];
+      for await (const chunk of body instanceof Blob ? body.stream() : body)
+        chunks.push(chunk);
       objects.set(`${bucket}/${path}`, Buffer.concat(chunks));
       return { data: {}, error: null as unknown };
     },
@@ -35,7 +45,13 @@ export function importBackend() {
         },
         error: null,
       })),
-      upload: (path: string, body: AsyncIterable<Buffer>) =>
+      download: async (path: string) => {
+        const content = objects.get(`${bucket}/${path}`);
+        return content
+          ? { data: new Blob([new Uint8Array(content)]), error: null }
+          : { data: null, error: new Error("missing object") };
+      },
+      upload: (path: string, body: AsyncIterable<Buffer> | Blob) =>
         upload(bucket, path, body),
       copy: (
         from: string,
@@ -53,8 +69,21 @@ export function importBackend() {
     })),
   };
   const client = {
+    auth: {
+      admin: {
+        getUserById: vi.fn(async (id: string) => ({
+          data: { user: { id, app_metadata: {} } },
+          error: null,
+        })),
+      },
+    },
     storage,
     from: vi.fn((table: string) => {
+      if (table === "user_roles") {
+        const data = roles().map((role, i) => ({ id: String(i), ...role }));
+        return query({ data, count: data.length });
+      }
+      if (table === "organizations") return query({ data: [], count: 0 });
       if (
         !["xrag_import_transactions", "xrag_prepared_uploads"].includes(table)
       )
@@ -176,6 +205,7 @@ export function importBackend() {
   };
   return {
     client,
+    roles,
     objects,
     jobs,
     prepared,

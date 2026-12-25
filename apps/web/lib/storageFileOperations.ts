@@ -1,3 +1,4 @@
+import { createSupabaseServiceRoleClient } from "./supabase/createSupabaseServiceRoleClient";
 import { getRealtimeServerToken } from "@schornio/aibox-realtime/server/getRealtimeServerToken";
 import { withStorageFileLock } from "@schornio/aibox-package-database/storage/withStorageFileLock";
 import type {
@@ -47,17 +48,21 @@ export async function withStorageFileOperation<T>(
       await queue.waitForSynced({ abortSignal: signal });
       const perform = async (abortSignal: AbortSignal) => {
         await using session = new StorageRealtimeSession({
+          history: {
+            supabase,
+            createServiceClient: createSupabaseServiceRoleClient,
+          },
           storage,
           supabaseStorage: supabase.storage,
           serverToken: getRealtimeServerToken(),
           websocketProvider,
           abortSignal,
         });
-        return action({ session, queue });
+        return await action({ session, queue });
       };
       return lock
-        ? withStorageFileLock(storage, path, supabase, signal, perform)
-        : perform(signal);
+        ? await withStorageFileLock(storage, path, supabase, signal, perform)
+        : await perform(signal);
     });
   operations.set(key, current);
   try {

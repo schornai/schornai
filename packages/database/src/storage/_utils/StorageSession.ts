@@ -1,3 +1,4 @@
+import type { StorageHistoryWriter } from "./repositoryHistory.ts";
 import type {
   SupabaseClient,
   SupabaseStorageAPI,
@@ -14,15 +15,20 @@ export class StorageSession {
   #storageName: string;
   #supabaseStorage: SupabaseStorageAPI;
 
+  readonly #history?: StorageHistoryWriter;
+
   constructor({
+    history,
     abortSignal,
     storage,
     supabaseStorage,
   }: {
+    history?: StorageHistoryWriter;
     abortSignal?: AbortSignal;
     storage: Storage;
     supabaseStorage: SupabaseClient["storage"];
   }) {
+    this.#history = history;
     this.#abortSignal = abortSignal ?? new AbortController().signal;
     this.#storage = storage;
     this.#storageName = StorageSession.getStorageName(storage.type);
@@ -31,6 +37,10 @@ export class StorageSession {
 
   get abortSignal() {
     return this.#abortSignal;
+  }
+
+  get history() {
+    return this.#history;
   }
 
   get storage() {

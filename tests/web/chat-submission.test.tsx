@@ -14,6 +14,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChatComposeMessageSelected } from "../../apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatComposeMessageSelected";
 import { ChatToolApproval } from "../../apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApproval";
 import { ChatComposeMessage } from "../../apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatComposeMessage";
+import {
+  databaseCatalog,
+  databaseRowInput,
+} from "../../apps/web/.storybook/agent-database-fixtures";
 const mocks = vi.hoisted(() => ({
   context: {} as any,
   canSend: true,
@@ -164,6 +168,27 @@ function compose() {
     </Collapsible>,
   );
 }
+it("names the connected database and table and shows the cell changes before approval", async () => {
+  mocks.context.interaction = {
+    type: "tool-approval",
+    request: {
+      approvalId: "database",
+      toolName: "database-add-row",
+      input: databaseRowInput,
+    },
+  };
+  render(<ChatComposeMessage databases={databaseCatalog} />);
+  expect(screen.getByText("Filmtagebuch · Filme")).toBeTruthy();
+  expect(screen.getByText("Die Reise zum Mond")).toBeTruthy();
+  expect(screen.getByText("1902")).toBeTruthy();
+  await act(async () =>
+    fireEvent.click(screen.getByRole("button", { name: "labelReject" })),
+  );
+  expect(mocks.approve).toHaveBeenCalledWith({
+    approvalId: "database",
+    approved: false,
+  });
+});
 
 it("stops an active generation through the server action and reports failures", async () => {
   mocks.context.activity = { state: "running" };

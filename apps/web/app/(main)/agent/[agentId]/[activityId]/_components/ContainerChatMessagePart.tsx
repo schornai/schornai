@@ -17,6 +17,7 @@ export function ContainerChatMessagePart({
   return (
     <ContainerStyled
       appColor={agentColor}
+      variant="accent"
       className={cn(
         "bg-muted rounded-2xl",
         {

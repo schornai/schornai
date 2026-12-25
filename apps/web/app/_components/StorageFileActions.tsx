@@ -12,7 +12,7 @@ import {
   Download,
   Ellipsis,
   FileDown,
-  Pencil,
+  History,
   RotateCw,
   SlidersHorizontal,
   TextCursorInput,
@@ -44,46 +44,58 @@ import {
 } from "@schornio/aibox-package-ui/components/field";
 import { StorageActionMenu } from "./StorageActionMenu";
 import { storageFileAction } from "../_actions/storageFileAction";
-import { storageToAppBasePath } from "@/lib/storageToAppBasePath";
+import { storageAppPath } from "@/lib/storageToAppBasePath";
 import {
+  canStoreText,
   fileNeedsProcessing,
-  getFileCategory,
+  isTextFile,
 } from "@schornio/aibox-package-utils/getFileTypeLabel";
 
 export function StorageFileActions({
   file,
   storage,
   canWrite = false,
+  hasTextSource,
   navigateAfterChange = false,
   busy = false,
   children,
   options = false,
-  editable = false,
 }: {
   file: StorageFileObject;
   storage: Storage;
   canWrite?: boolean;
+  hasTextSource?: boolean;
   navigateAfterChange?: boolean;
   busy?: boolean;
   options?: boolean;
-  editable?: boolean;
   children?: (actions: ReactNode) => ReactElement;
 }) {
   const { t } = useT("common", { keyPrefix: "_components.StorageFileActions" });
   const id = useId();
   const router = useRouter();
+  const repository = storage.type === "documentRepository";
+  const removeLabel = repository ? "labelTrash" : "labelDelete";
   const [transfer, setTransfer] = useState<"copy" | "move">();
   const [action, setAction] = useState<"rename" | "delete" | "process">();
   const [name, setName] = useState(file.name);
   const [message, setMessage] = useState<string>();
   const [error, setError] = useState(false);
   const { executeAsync, isPending } = useAction(storageFileAction);
-  const downloadableText =
-    file.readableContent ||
-    ["plain-text", "code"].includes(getFileCategory(file.path) ?? "");
-  const processable =
-    fileNeedsProcessing(file.path) ||
-    ["plain-text", "code"].includes(getFileCategory(file.path) ?? "");
+  function openParentFolder() {
+    const folder = file.path.split("/").slice(0, -1).join("/");
+    router.push(
+      `${storageAppPath(storage, folder)}${repository ? "?preview=off" : ""}`,
+    );
+  }
+  // Detail views already have a verified source. Folder menus only have metadata.
+  const text =
+    hasTextSource ??
+    (isTextFile(file.path) ||
+      (canStoreText(file.path) &&
+        (file.readableContent === "text" || file.type?.startsWith("text/"))));
+  const processing = fileNeedsProcessing(file.path);
+  const downloadableText = processing ? file.readableContent : text;
+  const processable = processing || text;
   const url = (format: string) =>
     `/api/storage-file/download?${new URLSearchParams({ storage: JSON.stringify(storage), path: file.path, format })}`;
   return (
@@ -140,21 +152,21 @@ export function StorageFileActions({
                 {t("labelMove")}
               </DropdownMenuItem>
             )}
-            {canWrite && editable && (
-              <DropdownMenuItem
-                disabled={busy}
-                onClick={() =>
-                  router.push(
-                    `${storageToAppBasePath(storage)}/${file.path.split("/").map(encodeURIComponent).join("/")}?view=edit`,
-                  )
-                }
-              >
-                <Pencil />
-                {t("labelEdit")}
-              </DropdownMenuItem>
-            )}
             {canWrite && (
               <>
+                {repository && !options && (
+                  <DropdownMenuItem
+                    disabled={busy}
+                    onClick={() =>
+                      router.push(
+                        `${storageAppPath(storage, file.path)}?view=history`,
+                      )
+                    }
+                  >
+                    <History />
+                    {t("labelHistory")}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem
                   disabled={busy}
                   onClick={() => {
@@ -187,7 +199,7 @@ export function StorageFileActions({
                   }}
                 >
                   <X />
-                  {t("labelDelete")}
+                  {t(removeLabel)}
                 </DropdownMenuItem>
               </>
             )}
@@ -219,10 +231,7 @@ export function StorageFileActions({
               ? "descriptionTransferProcessingError"
               : "descriptionTransferred",
           );
-          if (transfer === "move" && navigateAfterChange)
-            router.push(
-              `${storageToAppBasePath(storage)}/${file.path.split("/").slice(0, -1).join("/")}`,
-            );
+          if (transfer === "move" && navigateAfterChange) openParentFolder();
           router.refresh();
         }}
       />
@@ -271,15 +280,10 @@ export function StorageFileActions({
                       ? "descriptionUnsupported"
                       : "descriptionQueued",
                   );
-                if (
-                  navigateAfterChange &&
-                  !("processing" in data) &&
-                  (data.file || data.deleted)
-                ) {
-                  const path =
-                    data.file?.path ??
-                    file.path.split("/").slice(0, -1).join("/");
-                  router.push(`${storageToAppBasePath(storage)}/${path}`);
+                if (navigateAfterChange && !("processing" in data)) {
+                  if (data.file)
+                    router.push(storageAppPath(storage, data.file.path));
+                  else if (data.deleted) openParentFolder();
                 }
                 router.refresh();
                 setAction(undefined);
@@ -292,7 +296,7 @@ export function StorageFileActions({
               <DialogTitle>
                 {t(
                   action === "delete"
-                    ? "labelDelete"
+                    ? removeLabel
                     : action === "process"
                       ? "labelProcess"
                       : "labelRename",
@@ -302,7 +306,9 @@ export function StorageFileActions({
                 <DialogDescription>
                   {t(
                     action === "delete"
-                      ? "descriptionDelete"
+                      ? repository
+                        ? "descriptionTrash"
+                        : "descriptionDelete"
                       : "descriptionProcess",
                     { name: file.name },
                   )}
@@ -326,7 +332,7 @@ export function StorageFileActions({
             )}
             {error && (
               <FieldDescription role="alert">
-                {t("errorAction")}
+                {t(action === "rename" ? "errorRename" : "errorAction")}
               </FieldDescription>
             )}
             <DialogFooter>
@@ -343,7 +349,11 @@ export function StorageFileActions({
                 isPending={isPending}
                 variant={action === "delete" ? "destructive" : "default"}
               >
-                {t("labelConfirm")}
+                {t(
+                  action === "delete" && repository
+                    ? "labelTrash"
+                    : "labelConfirm",
+                )}
               </ButtonAction>
             </DialogFooter>
           </form>

@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "E-post",
-      "headerSub": "Logga in med e-post och lösenord",
       "inputEmailLabel": "E-post",
       "inputPasswordLabel": "Lösenord",
       "buttonSignIn": "Logga in med e-post",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Logga in med SSO-leverantör",
       "buttonSignIn": "Logga in med {{name}}"
     },
     "ResetPassword": {
       "labelTitle": "Återställ lösenord",
-      "descriptionKey": "Ange din e-postadress och återställningsnyckeln från administratören. Nyckeln kan användas en gång och gäller i 7 dagar.",
+      "descriptionKey": "Du får återställningsnyckeln av din administratör. Den kan användas en gång och gäller i 7 dagar.",
       "labelEmail": "E-post",
       "labelKey": "Nyckel för lösenordsåterställning",
       "labelPassword": "Nytt lösenord",

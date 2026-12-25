@@ -8,14 +8,22 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Bearbeitbarer Agent und zugängliche Dokumentenablage."
   status: "verfügbar"
-  last_verified: "2026-10-18"
+  last_verified: "2026-12-24"
   source_files:
     [
       "apps/web/app/(main)/agent/_components/AgentEditorRoleDocumentRepositoryMounts.tsx",
       "packages/database/src/storage/_utils/agentToStoragePath.ts",
       "packages/database/src/storage/validatePath.ts",
       "packages/utils/src/resolvePath.ts",
+      "apps/web/app/(main)/agent/_components/AgentInfoRoleDocumentRepository.tsx",
+      "apps/realtime/src/chat/tools/documentRepository/storageList.ts",
+      "apps/realtime/src/chat/tools/documentRepository/storageSearch.ts",
+      "packages/realtime/src/tools/documentLink.ts",
       "apps/realtime/src/chat/tools/documentRepository/storageWriteFile.ts",
+      "apps/realtime/src/chat/tools/documentRepository/storageReadFile.ts",
+      "packages/realtime/src/documents/storage/writeStorageFileText.ts",
+      "packages/realtime/src/platform/storageTools.ts",
+      "apps/web/app/_components/StorageHistoryDialog.tsx",
       "apps/realtime/src/chat/tools/documentRepository/storageTransferFile.ts",
     ]
 ---
@@ -47,11 +55,13 @@ Beispiel: Der Ordner `/handbuch` aus einer Ablage erscheint für den Agenten unt
 
 Für das Lesen braucht das Konto der chattenden Person mindestens die Benutzerrolle im Arbeitsplatz der Ablage; zum Schreiben mindestens die Bearbeiterrolle. Wähle zusätzlich den passenden Schreibmodus an der Verbindung. Verwende vollständige Agentenpfade wie `/wissen/urlaub.md`; Pfadsegmente wie `..` werden bei Dateiänderungen und Transfers abgelehnt.
 
-## Dateien durch den Agenten übertragen
+Das Lesewerkzeug liefert den [für die KI verfügbaren Inhalt](../../app/documents/files.md#vorschau-und-dateitypen). Bei HTML, XHTML, CSV und SVG ist das der extrahierte Text. Das Schreibwerkzeug ersetzt die gesamte Originaldatei und braucht dafür den vollständigen Quelltext. Es akzeptiert Text- und Codedateien bis 1 MiB UTF-8, auch [bei unbekannter oder fehlender Dateiendung](../../app/documents/files.md#neue-datei-und-text-bearbeiten). Extrahierte Inhalte und Transkripte kann es nicht ändern.
 
-Beim Schreiben von Dateiinhalten erhält der Agent nur nach erfolgreichem Speichern
-eine Erfolgsmeldung. Schlägt das Speichern fehl, meldet das Werkzeug einen Fehler;
-der Agent kann darauf reagieren und den Schreibvorgang erneut versuchen.
+Beschränke die Schreibfreigabe auf die Ordner, in denen der Agent Dateien anlegen oder ändern soll. Bewahre HTML-Startseiten und Skripte außerhalb dieser Ordner auf.
+
+Im **Versionsverlauf** siehst du den Agenten und die Person, die ihn verwendet hat. Mit Schreibrechten kannst du auch bei automatischen Änderungen [Versionen vergleichen](../../app/documents/files.md#zwei-dateiversionen-vergleichen) und [frühere Stände wiederherstellen](../../app/documents/files.md#eine-frühere-version-wiederherstellen).
+
+## Dateien durch den Agenten übertragen
 
 Mit eingebundenen Ablagen stehen auch die Werkzeuge **Datei kopieren** und **Datei verschieben** zur Verfügung. Der Agent verwendet seine eingebundenen Pfade; Gesprächsdateien liegen unter `this_conversation/`. Quelle und Ziel sind vollständige Dateipfade. Fehlende Zielordner werden automatisch angelegt. Die Dateiendung bleibt gleich; eine vorhandene Zieldatei wird nicht überschrieben.
 
@@ -64,3 +74,11 @@ Verarbeitete Inhalte bleiben erhalten; im Ziel einer Ablage wird die Indexierung
 Mit **Weitere Verbindung** fügst du zusätzliche Quellen hinzu. **Verbindung löschen** entfernt nach Bestätigung die ausgewählte Zuordnung aus der Rolle; speichere anschließend den Agenten. Die zugrunde liegende Dokumentenablage wird dadurch nicht gelöscht.
 
 Wenn der Agent nichts findet, prüfe Pfad, Berechtigungen, abgeschlossene Dateiverarbeitung und die [Suchindex-Einstellungen](../../app/documents/edit.md).
+
+## Zugehörige MCP-Werkzeuge
+
+Beim Auflisten, Suchen, Lesen und Speichern von Ablagedateien verweist `appUrl` auf die Datei über die lokale Ablage-ID und den tatsächlichen Pfad. Für Werkzeugaufrufe gilt der eingebundene Pfad. Gesprächsdateien unter `this_conversation/` haben keinen Ablagelink.
+
+Mit `platform_file_read` liest du ab **Benutzer:in** mit Lesezugriff den verfügbaren Text oder das Transkript. `platform_file_download` liefert mit denselben Rechten einen 60 Sekunden gültigen Link zum Original. `platform_file_write` benötigt mindestens **Bearbeiter:in** und Schreibrechte an der Ablage. Bei Änderungen dient der bisherige Quelltext als `expectedText` zur Konfliktprüfung.
+
+Über den [Plattformzugriff](plattformzugriff.md) listet `platform_file_history` die Dateiversionen oder den Papierkorb auf. `platform_file_compare` liefert die Texte zweier gespeicherter Versionen derselben Datei bis 1 MiB je Stand. `platform_file_restore` stellt einen Eintrag wieder her. Alle drei Werkzeuge benötigen mindestens die Stufe **Bearbeiter:in** und Schreibrechte an der Ablage. Eine eingebundene Ablage allein aktiviert diese Werkzeuge nicht. Die [Dateianleitung](../../app/documents/files.md#zugehörige-mcp-werkzeuge) beschreibt die Grenzen für Versionen, Fristen und belegte Dateipfade.

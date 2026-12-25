@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Capabilități",
       "tableColumnNameActions": "Acțiuni",
       "emptyTitle": "Niciun depozit de documente",
-      "emptyDescription": "Nu au fost create depozite de documente încă.",
       "labelOtherDocumentRepositories": "Alte depozite de documente",
       "labelFavorites": "Favorite",
       "labelNoGroup": "Fără grup",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "Depozit de documente nou",
-      "emptyDescription": "Definește comportamentul și aspectul depozitului de documente.",
       "checklistSemanticSearchTitle": "Activează căutarea semantică",
-      "checklistSemanticSearchDescription": "Activează căutarea semantică. Aceasta poate îmbunătăți calitatea rezultatelor.",
+      "checklistSemanticSearchDescription": "Găsește documente relevante chiar dacă formularea diferă.",
       "checklistTranscriberTitle": "Selectează transcriptorul",
-      "checklistTranscriberDescription": "Selectează un transcriptor care transcrie automat toate fișierele video și audio încărcate.",
+      "checklistTranscriberDescription": "Fișierele audio și video încărcate se transcriu automat.",
       "helpTitle": "Ajutor",
       "helpKeywordSearch": "Căutare clasică după cuvinte-cheie. Potrivită pentru căutarea mărcilor, numelor de persoane și altor denumiri.",
-      "helpEmbeddingDescription": "Adaugă un model de embeddings pentru a activa căutarea semantică. Aceasta găsește documente similare pe baza semnificației lor.",
+      "helpEmbeddingDescription": "Selectează un model de embeddings pentru căutarea semantică.",
       "helpTranscriberDescription": "Adaugă un transcriptor la depozitul de documente, iar toate fișierele video și audio vor fi transcrise automat după încărcare."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "Index de căutare",
-      "description": "În funcție de indexul de căutare, se folosesc metode diferite pentru a oferi cele mai bune rezultate pentru interogare.",
       "labelKeyword": "Căutare după cuvinte-cheie",
       "descriptionKeyword": "Pentru căutarea expresiilor și propozițiilor exacte, precum nume și denumiri.",
       "labelSemantic": "Căutare semantică",
-      "descriptionSemantic": "Când sensul datelor este mai important decât formularea exactă. Necesită un model de embeddings.",
-      "labelEmbeddingModel": "Model de embeddings",
-      "descriptionEmbeddingModel": "Modelul de embeddings reprezintă baza căutării semantice."
+      "descriptionSemantic": "Găsește conținut relevant chiar dacă formularea diferă. Necesită un model de embeddings.",
+      "labelEmbeddingModel": "Model de embeddings"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "Fără transcriptor",
@@ -111,23 +107,35 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "Descriere",
-      "description": "Alege un nume potrivit pentru depozitul de documente. Poți salva și o scurtă descriere.",
       "labelName": "Nume",
-      "labelDescription": "Descriere"
+      "labelDescription": "Descriere (opțional)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "Aspect",
-      "description": "Alege o culoare și o pictogramă care reprezintă cel mai bine depozitul de documente.",
       "labelIcon": "Pictogramă",
       "labelColor": "Culoare"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "Previzualizare HTML",
+      "labelAutoOpen": "Afișează fișierul de pornire la deschiderea unui dosar",
+      "descriptionAutoOpen": "În rădăcină și în fiecare subdosar, cei cu acces de citire văd primul fișier care corespunde. Dacă nu există potriviri, se deschide lista fișierelor. Codul JavaScript al paginii rulează în previzualizare.",
+      "labelStartFiles": "Fișiere de pornire",
+      "descriptionStartFiles": "Introdu un nume de fișier pe linie, în ordinea preferințelor. Respectă literele mari și mici din fiecare nume din depozit.",
+      "errorStartFiles": "Introdu cel puțin un nume valid de fișier .html sau .htm. Elimină căile, numele duplicate și liniile goale."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "Previzualizare HTML",
+      "labelActive": "Deschide automat fișierul de pornire",
+      "labelInactive": "Deschide manual fișierul de pornire",
+      "labelEditHtmlPreview": "Configurează previzualizarea HTML"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Spațiu de lucru",
-      "description": "Selectează spațiul de lucru în care vrei să creezi depozitul de documente.",
       "labelName": "Spațiu de lucru",
       "labelSelectWorkspace": "Selectează un spațiu de lucru."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "Previzualizare",
       "tabFiles": "Fișiere",
       "tabSearch": "Căutare în textul integral",
       "tabInfo": "Informații"
@@ -144,11 +152,10 @@
   "page": {
     "labelTitle": "Depozite de documente",
     "emptyTitle": "Niciun depozit de documente",
-    "emptyDescription": "Nu au fost create depozite de documente încă.",
     "labelNewDocumentRepository": "Depozit de documente nou",
     "helpTitle": "Ajutor",
-    "helpSearchDescription": "Poți căuta depozite de documente. Căutarea include, printre altele, numele, descrierea și transcriptorul depozitului.",
-    "helpSortDescription": "Depozitele de documente pot fi sortate după nume și împărțite în grupuri diferite. Pot fi afișate ca carduri sau ca tabel.",
-    "helpTranscriberDescription": "Poți selecta un transcriptor pentru depozitele de documente. Fișierele audio sau video încărcate în depozit sunt transcrise automat."
+    "helpSearchDescription": "Caută după nume sau descriere.",
+    "helpSortDescription": "Folosește Opțiuni pentru a sorta după nume, a grupa intrările și a comuta între carduri și tabel.",
+    "helpTranscriberDescription": "Dacă selectezi un transcriptor, fișierele audio și video încărcate se transcriu automat."
   }
 }

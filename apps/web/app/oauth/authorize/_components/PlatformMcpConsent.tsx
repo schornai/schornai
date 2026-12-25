@@ -53,11 +53,9 @@ export function PlatformMcpConsent({
     <main className="grid flex-1 grid-cols-1 lg:grid-cols-2">
       <section className="bg-primary text-primary-foreground flex items-center justify-center px-6 py-10 lg:p-12">
         <div className="flex w-full max-w-md flex-col gap-8">
-          <LogoSchornAI className="w-36" aria-label="schorn.ai" />
+          <LogoSchornAI className="w-36" variant="mono" />
           <div className="flex flex-col gap-4">
-            <h2 className="text-3xl font-semibold tracking-tight lg:text-4xl">
-              {t("labelConnectTitle")}
-            </h2>
+            <h2 className="sa-title">{t("labelConnectTitle")}</h2>
             <p className="text-base leading-relaxed">
               {t("descriptionConnect")}
             </p>

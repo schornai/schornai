@@ -3,7 +3,7 @@
     "Actions": {
       "copyFeedbackToClipboard": "Copiar comentários para a área de transferência",
       "feedbackText": "Texto dos comentários",
-      "feedbackTextRecommendation": "Obrigado! Envie-nos este texto para ",
+      "feedbackTextRecommendation": "Envie este texto para ",
       "sendFeedback": "Enviar comentários por e-mail",
       "showFeedbackText": "Mostrar texto dos comentários",
       "thankYou": "Obrigado por dedicar algum tempo a enviar comentários"
@@ -15,8 +15,8 @@
       "actionDeleteAllShort": "Eliminar mensagens de erro",
       "actionDeselectAll": "Desmarcar todas as mensagens de erro",
       "actionSelectAll": "Selecionar todas as mensagens de erro",
-      "explainer": "As mensagens de erro também fazem parte dos comentários. Alguns problemas são resolvidos automaticamente pelo sistema e as operações continuam sem interrupções. Mesmo assim, é útil conhecermos esses erros para os podermos corrigir.",
-      "explainerSecrecy": "Certifique-se de que as mensagens de erro não contêm dados confidenciais ou pessoais. O sistema foi concebido para excluir esses dados das mensagens de erro. No entanto, os erros estão associados a circunstâncias imprevistas. Por motivos de segurança, reveja pessoalmente os comentários.",
+      "explainer": "O seu comentário inclui as mensagens de erro selecionadas.",
+      "explainerSecrecy": "Reveja as mensagens de erro antes do envio. Desmarque as que contêm dados confidenciais ou pessoais.",
       "explainerSecrecyHeading": "Sem dados confidenciais",
       "heading": "Erros",
       "tableColumnPartOfFeedback": "Parte dos comentários",

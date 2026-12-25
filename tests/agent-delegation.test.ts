@@ -111,6 +111,11 @@ function tools(
     { ...source.roles[0]!, toolDelegation: { active, scope } },
     {
       ...options,
+      authorizeTools: async () => ({
+        claims: "admin",
+        supabase,
+        level: "admin",
+      }),
       supabase,
       abortSignal: controller.signal,
       onHandoff: allow ? options.onHandoff : undefined,

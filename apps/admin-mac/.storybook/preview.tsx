@@ -2,7 +2,7 @@ import type { Preview } from "@storybook/react-vite";
 import { ThemeProvider } from "next-themes";
 import { I18nextProvider } from "react-i18next";
 import { createAdminI18n } from "../src/i18n";
-import "../src/index.css";
+import "@schornio/aibox-package-ui/desktop.css";
 
 const i18n = createAdminI18n("de");
 const preview: Preview = {

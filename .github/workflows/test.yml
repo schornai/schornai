@@ -69,6 +69,8 @@ jobs:
             command: npm run build:app:realtime
           - target: cli-service
             command: npm run build:cli
+          - target: package-types
+            command: npm run typecheck:packages
           - target: desktop-types
             command: npm run typecheck --workspace apps/admin-mac && node_modules/.bin/tsc --noEmit -p apps/transcriber-mac/tsconfig.json
     name: Production (${{ matrix.target }})

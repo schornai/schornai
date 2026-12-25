@@ -5,6 +5,7 @@ import type { Json } from "../_shared/_supabase.ts";
 
 export const IMPORT_STAGING_BUCKET = "xrag-import-staging";
 export const importPlanSchema = z.object({
+  agentId: z.string().optional(),
   source: z
     .object({ path: z.string(), uploadId: z.uuid().optional() })
     .optional(),
@@ -32,6 +33,8 @@ export const importPlanSchema = z.object({
   processing: z.array(
     z.object({
       id: z.uuid(),
+      // Older plans keep their rollback copies in the staging bucket.
+      versionId: z.uuid().optional(),
       path: z.string(),
       useSavedContent: z.boolean(),
       storage: z.object({

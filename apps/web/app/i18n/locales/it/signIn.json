@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "E-mail",
-      "headerSub": "Accedi con e-mail e password",
       "inputEmailLabel": "E-mail",
       "inputPasswordLabel": "Password",
       "buttonSignIn": "Accedi con e-mail",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Accedi con fornitore SSO",
       "buttonSignIn": "Accedi con {{name}}"
     },
     "ResetPassword": {
       "labelTitle": "Reimposta password",
-      "descriptionKey": "Inserisci l’indirizzo e-mail e la chiave di reimpostazione fornita dall’amministratore. La chiave può essere usata una volta ed è valida per 7 giorni.",
+      "descriptionKey": "L’amministratore fornisce la chiave di reimpostazione. È monouso e valida per 7 giorni.",
       "labelEmail": "E-mail",
       "labelKey": "Chiave di reimpostazione della password",
       "labelPassword": "Nuova password",

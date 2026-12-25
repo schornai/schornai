@@ -6,7 +6,7 @@ import { ThemeLogoEditor } from "../../../../../app/(settings)/settings/theme/_c
 const meta = {
   title: "Web/(settings)/settings/theme/ThemeLogoEditor",
   component: ThemeLogoEditor,
-  args: { language: "de", onChange: fn(), onRemove: fn() },
+  args: { language: "de", onChange: fn(), onRemove: fn(), onSetDefault: fn() },
   render: function Render(args) {
     const [logo, setLogo] = useState(args.logo);
     return <ThemeLogoEditor {...args} logo={logo} onChange={setLogo} />;

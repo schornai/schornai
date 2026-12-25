@@ -99,7 +99,7 @@ export function StorageViewColumns() {
                     className="flex w-64 shrink-0 flex-col border-r last:border-r-0"
                     aria-label={column.path.split("/").at(-1) || t("labelRoot")}
                   >
-                    <h2 className="bg-muted shrink-0 border-b px-3 py-2 text-sm font-medium">
+                    <h2 className="bg-muted shrink-0 border-b px-3 py-2 font-sans text-sm font-medium">
                       {column.path.split("/").at(-1) || t("labelRoot")}
                     </h2>
                     {column.objects.length === 0 ? (
@@ -188,7 +188,7 @@ export function StorageViewColumns() {
                   aria-label={t("labelDetails")}
                 >
                   <FileIcon className="size-16" path={selected.path} />
-                  <h2 className="w-full text-center font-medium break-words">
+                  <h2 className="w-full text-center font-sans font-medium break-words">
                     {selected.name}
                   </h2>
                   <dl className="grid w-full grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">

@@ -126,7 +126,7 @@ export async function main() {
     ),
   );
   console.log(
-    "Neue Beispieldaten: Admin demo@aibox.test, Workspace „Lokale Entwicklung“, Qwen3, Nomic Embed, Whisper Tiny, Testagent, Dokumentenablage und Transkriptor.",
+    "Die neuen Beispieldaten umfassen Admin demo@aibox.test, den Arbeitsplatz „Lokale Entwicklung“, Qwen3, Nomic Embed, Whisper Tiny, Testagent, Dokumentenablage, Transkriptor und die Datenbank „Filmabend“ mit Agent und pausierter Automation.",
   );
   console.log(
     "Alle Daten der lokalen Datenbank einschließlich Benutzer, Einstellungen, Chats und Datei-Metadaten werden gelöscht. Migrationen und Seed werden neu eingespielt. Kein Backup wird erstellt.",

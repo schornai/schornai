@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Galimybės",
       "tableColumnNameActions": "Veiksmai",
       "emptyTitle": "Dokumentų saugyklų nėra",
-      "emptyDescription": "Dar nesukurta nė viena dokumentų saugykla.",
       "labelOtherDocumentRepositories": "Kitos dokumentų saugyklos",
       "labelFavorites": "Mėgstamiausi",
       "labelNoGroup": "Negrupuoti",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "Nauja dokumentų saugykla",
-      "emptyDescription": "Nustatykite dokumentų saugyklos elgseną ir išvaizdą.",
       "checklistSemanticSearchTitle": "Įjungti semantinę paiešką",
-      "checklistSemanticSearchDescription": "Įjunkite semantinę paiešką. Ji gali pagerinti paieškos rezultatų kokybę.",
+      "checklistSemanticSearchDescription": "Raskite aktualius dokumentus net tada, kai vartojami kiti žodžiai.",
       "checklistTranscriberTitle": "Pasirinkti transkribuotoją",
-      "checklistTranscriberDescription": "Pasirinkite transkribuotoją, kuris automatiškai transkribuoja visus įkeltus vaizdo ir garso failus.",
+      "checklistTranscriberDescription": "Įkelti garso ir vaizdo įrašai automatiškai transkribuojami.",
       "helpTitle": "Pagalba",
       "helpKeywordSearch": "Įprasta paieška pagal raktažodžius. Geriausiai tinka prekių ženklams, asmenvardžiams ir kitiems pavadinimams ieškoti.",
-      "helpEmbeddingDescription": "Pridėkite įterpinių modelį, kad įjungtumėte semantinę paiešką. Jis randa panašius dokumentus pagal jų prasmę.",
+      "helpEmbeddingDescription": "Pasirinkite įterpinių modelį semantinei paieškai.",
       "helpTranscriberDescription": "Pridėkite transkribuotoją prie dokumentų saugyklos, ir visi vaizdo bei garso failai bus automatiškai transkribuojami po įkėlimo."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "Paieškos indeksas",
-      "description": "Priklausomai nuo paieškos indekso, naudojami skirtingi metodai, kad pagal užklausą būtų pateikti geriausi rezultatai.",
       "labelKeyword": "Paieška pagal raktažodžius",
       "descriptionKeyword": "Tikslių posakių ir sakinių paieškai. (Vardai, pavadinimai ir kt.)",
       "labelSemantic": "Semantinė paieška",
-      "descriptionSemantic": "Kai svarbi duomenų prasmė, o ne tiksli formuluotė. (Reikalingas įterpinių modelis)",
-      "labelEmbeddingModel": "Įterpinių modelis",
-      "descriptionEmbeddingModel": "Įterpinių modelis yra semantinės paieškos pagrindas."
+      "descriptionSemantic": "Randa aktualų turinį net tada, kai vartojami kiti žodžiai. Reikia įterpinių modelio.",
+      "labelEmbeddingModel": "Įterpinių modelis"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "Transkribuotojo nėra",
@@ -111,23 +107,35 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "Aprašymas",
-      "description": "Pasirinkite tinkamą dokumentų saugyklos pavadinimą. Taip pat galite išsaugoti trumpą aprašymą.",
       "labelName": "Pavadinimas",
-      "labelDescription": "Aprašymas"
+      "labelDescription": "Aprašas (nebūtina)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "Išvaizda",
-      "description": "Pasirinkite spalvą ir piktogramą, geriausiai apibūdinančias dokumentų saugyklą.",
       "labelIcon": "Piktograma",
       "labelColor": "Spalva"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "HTML peržiūra",
+      "labelAutoOpen": "Atvėrus aplanką rodyti pradinį failą",
+      "descriptionAutoOpen": "Šakniniame aplanke ir kiekviename poaplankyje visi, turintys skaitymo teisę, mato pirmąjį atitinkantį failą. Jei tokio failo nėra, atveriamas failų sąrašas. Peržiūroje vykdomas puslapio „JavaScript“ kodas.",
+      "labelStartFiles": "Pradiniai failai",
+      "descriptionStartFiles": "Kiekvienoje eilutėje įveskite po vieną failo pavadinimą pirmumo tvarka. Didžiosios ir mažosios raidės turi sutapti su pavadinimais saugykloje.",
+      "errorStartFiles": "Įveskite bent vieną tinkamą .html arba .htm failo pavadinimą. Pašalinkite kelius, pasikartojančius pavadinimus ir tuščias eilutes."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "HTML peržiūra",
+      "labelActive": "Atverti pradinį failą automatiškai",
+      "labelInactive": "Atverti pradinį failą rankiniu būdu",
+      "labelEditHtmlPreview": "Konfigūruoti HTML peržiūrą"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Darbo sritis",
-      "description": "Pasirinkite darbo sritį, kurioje norite sukurti dokumentų saugyklą.",
       "labelName": "Darbo sritis",
       "labelSelectWorkspace": "Pasirinkite darbo sritį."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "Peržiūra",
       "tabFiles": "Failai",
       "tabSearch": "Viso teksto paieška",
       "tabInfo": "Informacija"
@@ -144,11 +152,10 @@
   "page": {
     "labelTitle": "Dokumentų saugyklos",
     "emptyTitle": "Dokumentų saugyklų nėra",
-    "emptyDescription": "Dar nesukurta nė viena dokumentų saugykla.",
     "labelNewDocumentRepository": "Nauja dokumentų saugykla",
     "helpTitle": "Pagalba",
-    "helpSearchDescription": "Galite ieškoti dokumentų saugyklų. Paieška apima, be kita ko, saugyklos pavadinimą, aprašymą ir transkribuotoją.",
-    "helpSortDescription": "Dokumentų saugyklas galima rikiuoti pagal pavadinimą ir skirstyti į skirtingas grupes. Jas galima rodyti kortelėmis arba lentelėje.",
-    "helpTranscriberDescription": "Dokumentų saugykloms galite pasirinkti transkribuotoją. Į saugyklą įkelti garso ar vaizdo failai bus automatiškai transkribuojami."
+    "helpSearchDescription": "Ieškokite pagal pavadinimą arba aprašą.",
+    "helpSortDescription": "Meniu „Parinktys“ galite rikiuoti pagal pavadinimą, grupuoti įrašus ir perjungti kortelių bei lentelės rodinius.",
+    "helpTranscriberDescription": "Pasirinkus transkribuotoją, įkelti garso ir vaizdo įrašai automatiškai transkribuojami."
   }
 }

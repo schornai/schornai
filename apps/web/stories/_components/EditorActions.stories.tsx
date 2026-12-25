@@ -55,7 +55,7 @@ export const Menu: Story = {
   render: (args) => (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button />}>Optionen</DropdownMenuTrigger>
-      <DropdownMenuContent className="w-auto">
+      <DropdownMenuContent>
         <DropdownMenuGroup>
           <EditorActions {...args} />
         </DropdownMenuGroup>

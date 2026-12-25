@@ -1,3 +1,4 @@
+import { cleanupStorageHistory } from "@schornio/aibox-database/storage/cleanupStorageHistory";
 import { prepareXRAGJob } from "@schornio/aibox-database/xrag/prepareXRAGJob";
 import { recoverXRAGImports } from "@schornio/aibox-database/xrag/recoverXRAGImports";
 import { processXRAGImportFiles } from "@schornio/aibox-realtime/platform/processXRAGImportFiles";
@@ -6,6 +7,7 @@ import { expireChat } from "./expireChat.ts";
 import { scheduleJob } from "@schornio/aibox-database/scheduler/scheduleJob";
 import { cleanupXRAGTransfers } from "@schornio/aibox-database/xrag/cleanupXRAGTransfers";
 import { cleanupArtifactPublications } from "@schornio/aibox-database/xrag/cleanupArtifactPublications";
+import { cleanupDatabaseAttachments } from "@schornio/aibox-database/database/cleanupDatabaseAttachments";
 import type { SchedulerOptions } from "@schornio/aibox-database/scheduler/_types";
 import { schedulerWorker, type JobHandler } from "./worker.ts";
 import { dispatchAutomationTimes } from "@schornio/aibox-database/automation/dispatchAutomationTimes";
@@ -26,7 +28,21 @@ export async function startScheduler(
         await dispatchAutomationTimes(options);
       },
     ],
+    [
+      "repository.history.cleanup",
+      async (_job, signal) => {
+        signal.throwIfAborted();
+        await cleanupStorageHistory(options);
+      },
+    ],
     ["chat.expire", (job, signal) => expireChat(job, signal, options)],
+    [
+      "database.attachments.cleanup",
+      async (_job, signal) => {
+        signal.throwIfAborted();
+        await cleanupDatabaseAttachments(options);
+      },
+    ],
     [
       "artifacts.cleanup",
       async (_job, signal) => {
@@ -37,12 +53,34 @@ export async function startScheduler(
   ]);
   await scheduleJob(
     {
+      id: "system:repository.history.cleanup",
+      kind: "repository.history.cleanup",
+      payload: {},
+      runAt: new Date(),
+      intervalSeconds: 60,
+      maxAttempts: 100,
+    },
+    options,
+  );
+  await scheduleJob(
+    {
       id: "system:automation.dispatch",
       kind: "automation.dispatch",
       payload: {},
       runAt: new Date(),
       intervalSeconds: 10,
       maxAttempts: 100,
+    },
+    options,
+  );
+  await scheduleJob(
+    {
+      id: "system:database.attachments.cleanup",
+      intervalSeconds: 60,
+      kind: "database.attachments.cleanup",
+      maxAttempts: 100,
+      payload: {},
+      runAt: new Date(),
     },
     options,
   );

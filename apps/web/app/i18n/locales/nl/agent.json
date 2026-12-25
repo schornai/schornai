@@ -48,13 +48,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "Beschrijving",
-      "description": "Kies een geschikte naam voor de agent. Je kunt ook een korte beschrijving opslaan.",
       "labelName": "Naam",
-      "labelDescription": "Beschrijving"
+      "labelDescription": "Beschrijving (optioneel)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "Werkruimte",
-      "description": "Selecteer de werkruimte waarin je de agent wilt aanmaken.",
       "labelName": "Werkruimte",
       "errorNoPermissions": "Je hebt geen rechten om agenten aan te maken",
       "errorNoWorkspaceSelected": "Je hebt geen werkruimte geselecteerd",
@@ -62,7 +60,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "Extra functies",
-      "description": "Breid de agent uit met handige functies om het werken nog eenvoudiger te maken.",
       "labelFileUpload": "Bestanden uploaden",
       "descriptionFileUpload": "Gebruikers kunnen bestanden uploaden waarvan de inhoud als tekst beschikbaar is voor de agent.",
       "labelBatch": "Batchverwerking",
@@ -145,7 +142,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "Uiterlijk",
-      "description": "Kies een kleur en een pictogram die de agent het best weergeven.",
       "labelIcon": "Pictogram",
       "labelColor": "Kleur"
     },
@@ -160,7 +156,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Onbekende werkruimte",
-      "labelModelUnknown": "Onbekend model"
+      "labelModelUnknown": "Onbekend model",
+      "labelDatabases": "Databases"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Webtoegang",
@@ -261,7 +258,8 @@
       "labelToolChatExtensions": "Tool: chatuitbreidingen",
       "labelToolCalculator": "Tool: rekenmachine",
       "labelSystem": "Systeem",
-      "labelToolPlatformAccess": "Tool: toegang tot het schorn.ai-platform"
+      "labelToolPlatformAccess": "Tool: toegang tot het schorn.ai-platform",
+      "labelConnectDatabase": "Een database koppelen"
     },
     "AgentEditorOverview": {
       "emptyTitle": "Nieuwe agent",
@@ -281,15 +279,14 @@
       "descriptionRecommendedMessages": "Help gebruikers door berichten voor te stellen waarmee ze de agent optimaal gebruiken.",
       "labelAddMessage": "Bericht toevoegen ",
       "labelDocumentation": "Documentatie",
-      "descriptionDocumentation": "Deel hier aanvullende informatie over deze agent met je gebruikers",
+      "descriptionDocumentation": "De documentatie verschijnt wanneer de gebruiker een nieuwe chat start.",
       "labelShowPreview": "Voorbeeld tonen",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "Documentatie helpt gebruikers de agent te gebruiken. Ze wordt weergegeven wanneer de gebruiker een nieuwe chat begint.",
       "descriptionMarkdownHelp": "Markdown is een eenvoudige opmaaktaal om tekst snel en gemakkelijk te formatteren.\n\n* **Structuur:** koppen (`#`), lijsten (genummerd `1.` en ongenummerd `-`), horizontale lijnen.\n* **Tekststijl:** **vet** `**vet**`, *cursief* `*cursief*`, ~~doorgestreept~~ `~~doorgestreept~~`.\n* **Code:** inline code (`code`) en codeblokken met syntaxiskleuring.\n* **Indeling:** citaten (`>`) en controlelijsten (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "Geen rollen",
-      "descriptionNoRoles": "Er zijn geen rollen voor de agent gedefinieerd. Zonder rol werkt de agent niet.",
+      "descriptionNoRoles": "De agent werkt niet zonder rol.",
       "labelAddRole": "Rol toevoegen ",
       "infoMultipleRoles": "Agenten kunnen meerdere rollen aannemen. Een rol kan zich beter concentreren op een deel van de taak.",
       "infoTools": "Agenten kunnen tools gebruiken om gebruikersverzoeken beter te beantwoorden, zoals documenten zoeken en aanmaken."
@@ -332,7 +329,8 @@
       "labelPrompt": "Prompt",
       "tabPlatform": "Toegang tot platform",
       "tabCalculator": "Rekenmachine",
-      "tabChatSupport": "Chat-ondersteuning"
+      "tabChatSupport": "Chat-ondersteuning",
+      "tabDatabases": "Databases"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "Wijzigingen verwerpen",
@@ -448,6 +446,27 @@
       "labelTitle": "Op het web zoeken",
       "descriptionSearch": "Mag de agent deze zoekopdracht naar de ingestelde zoekdienst sturen?"
     },
+    "ChatToolCallStorage": {
+      "labelList": "Mapinhoud tonen",
+      "labelSearch": "Documenten doorzoeken",
+      "labelRead": "Document lezen",
+      "labelWrite": "Document schrijven",
+      "labelWritePending": "Document wordt geschreven",
+      "labelWriteApproval": "Wachten op toestemming om te schrijven",
+      "labelWriteDenied": "Schrijven geweigerd",
+      "labelWritten": "Document geschreven",
+      "errorWrite": "Fout bij het schrijven van het document",
+      "labelOpenDocument": "Document openen",
+      "labelClose": "Sluiten"
+    },
+    "ChatMessagePartReasoning": {
+      "labelThinking": "Denkt na",
+      "labelClose": "Sluiten"
+    },
+    "ChatMessageStep": {
+      "labelSteps_one": "{{count}} stap",
+      "labelSteps_other": "{{count}} stappen"
+    },
     "ChatMessagePartToolWebLayout": {
       "labelClose": "Sluiten",
       "labelPending": "Actief",
@@ -536,7 +555,7 @@
         "ask": "Goedkeuring vereisen",
         "off": "Uit"
       },
-      "descriptionModes": "Elk niveau heeft een eigen regel, ook voor leesacties. Uitgeschakelde acties zijn niet beschikbaar. Standaard verlopen acties van gebruikers en editors automatisch, vereisen acties van werkruimtebeheerders goedkeuring en staan acties van globale beheerders uit. Het gebruik van een hulpmiddel in een andere chat goedkeuren vereist altijd bevestiging."
+      "descriptionModes": "Elk niveau heeft een eigen regel, ook voor leesacties. Standaard verlopen acties van gebruikers en bewerkers automatisch, vereisen acties van werkruimtebeheerders goedkeuring en staan acties van globale beheerders uit. Goedkeuring voor een tool in een andere chat moet je altijd bevestigen."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Toegang tot platform",
@@ -608,6 +627,7 @@
         "mimeType": "Bestandstype",
         "folder": "Map",
         "url": "URL",
+        "appUrl": "Applink",
         "language": "Taal",
         "timeZone": "Tijdzone",
         "applicationUrl": "App URL",
@@ -625,7 +645,47 @@
         "text": "Inhoud",
         "expectedText": "Vorige inhoud",
         "createIfMissing": "Toestaan dat een bestand wordt aangemaakt",
-        "apiKey": "API-sleutel"
+        "apiKey": "API-sleutel",
+        "databaseId": "Database-ID",
+        "tableId": "Tabel-ID",
+        "ownRowsOnly": "Alleen eigen rijen",
+        "editorsReadOnly": "Bewerkers mogen alleen lezen",
+        "rowId": "Rij-ID",
+        "columnId": "Kolom-ID",
+        "cells": "Cellen",
+        "column": "Kolom",
+        "expectedColumn": "Oorspronkelijke kolomdefinitie",
+        "columns": "Kolommen",
+        "tables": "Tabellen",
+        "rows": "Rijen",
+        "value": "Waarde",
+        "values": "Waarden",
+        "locked": "Vergrendeld",
+        "targetTableId": "Doeltabel",
+        "timeColumnId": "Gekoppelde tijdkolom",
+        "newTimeColumnName": "Naam van de nieuwe tijdkolom",
+        "separateTime": "Tijd apart tonen",
+        "useGrouping": "Scheidingstekens voor duizendtallen tonen",
+        "fixedDecimals": "Vast aantal decimalen",
+        "scale": "Schaal",
+        "currency": "Valuta",
+        "min": "Minimum",
+        "max": "Maximum",
+        "defaultValue": "Standaardwaarde",
+        "options": "Opties",
+        "multiple": "Meerdere keuzes",
+        "halfStars": "Halve sterren",
+        "imagesOnly": "Alleen afbeeldingen",
+        "search": "Zoeken",
+        "offset": "Startpositie",
+        "fromId": "Oorspronkelijke versie",
+        "toId": "Vergelijkingsversie",
+        "currentCreatedAtISO": "Tijdstempel van de huidige versie",
+        "before": "Voor",
+        "after": "Na",
+        "kind": "Inhoudstype",
+        "limit": "Maximumaantal",
+        "nextOffset": "Volgende startpositie"
       },
       "tools": {
         "platform_workspaces_list": "Werkruimtes bekijken",
@@ -651,6 +711,9 @@
         "platform_files_list": "Bestandenlijst bekijken",
         "platform_file_read": "Bestand lezen",
         "platform_documents_search": "Document zoeken",
+        "platform_file_history": "Bestandsversies en prullenbak tonen",
+        "platform_file_compare": "Bestandsversies vergelijken",
+        "platform_file_restore": "Bestand herstellen",
         "platform_file_write": "Naar een bestand schrijven",
         "platform_activity_file_write": "Naar een bestand schrijven (chat- of transcriptiebestanden)",
         "platform_file_transfer": "Bestand kopiëren of verplaatsen",
@@ -759,7 +822,29 @@
         "platform_xrag_export_delete": "XRAG export verwijderen",
         "platform_xrag_export_cancel": "XRAG export annuleren",
         "platform_xrag_export_download": "XRAG-bestand downloaden",
-        "platform_chat_voice_send": "Spraakbericht verzenden"
+        "platform_chat_voice_send": "Spraakbericht verzenden",
+        "platform_databases_list": "Databases tonen",
+        "platform_database_read": "Databaseschema lezen",
+        "platform_database_rows": "Databaserijen lezen",
+        "platform_database_changes": "Tabelgeschiedenis lezen",
+        "platform_database_row_undo": "Rijwijziging ongedaan maken",
+        "platform_database_column_undo": "Kolomwijziging ongedaan maken",
+        "platform_database_save": "Database opslaan",
+        "platform_database_delete": "Database verwijderen",
+        "platform_database_table_add": "Tabel aanmaken",
+        "platform_database_table_row_access": "Toegang tot tabelrijen wijzigen",
+        "platform_database_column_save": "Kolom opslaan",
+        "platform_database_column_delete": "Kolom verwijderen",
+        "platform_database_row_add": "Rij toevoegen",
+        "platform_database_row_update": "Rij bijwerken",
+        "platform_database_row_delete": "Rij verwijderen",
+        "platform_database_attachment_upload": "Bijlage uploaden",
+        "platform_database_attachment_download": "Bijlage downloaden",
+        "database-list": "Gekoppelde databases tonen",
+        "database-read": "Tabelrijen lezen",
+        "database-add-row": "Rij toevoegen",
+        "database-update-row": "Rij bijwerken",
+        "database-delete-row": "Rij verwijderen"
       },
       "labelClose": "Sluiten",
       "labelOpenFile": "Document openen",
@@ -795,7 +880,7 @@
       "errorFileTimeout": "Het verwerken van de bijlage duurt langer dan verwacht. Zodra de bijlage klaar is, kun je het antwoord opnieuw laten genereren.",
       "errorFileProcessing": "Een bijlage kon niet worden verwerkt. Controleer het bestand en start de verwerking zo nodig opnieuw.",
       "errorVoiceTranscription": "De opname kon niet worden getranscribeerd. Controleer de transcriptor en probeer opnieuw.",
-      "errorVoiceTimeout": "De transcriptiedienst heeft binnen tien minuten geen resultaat opgeleverd. Controleer of er een werkproces met het geselecteerde Whisper-model draait en probeer het opnieuw.",
+      "errorVoiceTimeout": "De transcriptieservice heeft binnen tien minuten geen resultaat opgeleverd. Controleer of het transcriptieproces het gekozen model kan bereiken en probeer het opnieuw.",
       "errorVoiceEmpty": "Er is geen spraak herkend in de opname."
     },
     "AgentEditorRoleSupport": {
@@ -852,16 +937,39 @@
       "labelAwaitingTranscript": "Geen transcriptie nog beschikbaar",
       "errorTranscriberRequired": "Spraakbericht niet beschikbaar.",
       "errorTranscriberNotFound": "De toegewezen transcriptor is niet beschikbaar of u heeft geen toegang. Vraag een werkruimtebeheerder om een beschikbare transcriptor te selecteren onder ‘Aanvullende functies’ in de agentinstellingen.",
-      "errorTranscriberModel": "De transcriptor heeft geen beschikbare spraakherkenningsmodel. Vraag een werkruimtebeheerder om een Whisper-model te selecteren in de transcriptorinstellingen.",
+      "errorTranscriberModel": "Er is geen spraakherkenningsmodel beschikbaar voor de transcriptor. Vraag een werkruimtebeheerder om in de instellingen van de transcriptor een transcriptiemodel te kiezen.",
       "errorTranscriberCheck": "Kon de transcriptor niet controleren. Herlaad de chat om opnieuw te proberen.",
       "errorPlayback": "Het opnamebestand kon niet worden afgespeeld.",
       "errorSend": "Het bericht kon niet aan de verzendwachtrij worden toegevoegd. Controleer je verbinding en probeer het opnieuw zodra de chat beschikbaar is."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Databases",
+      "labelDatabase": "Database",
+      "labelTable": "Tabel",
+      "labelChoose": "Een database kiezen",
+      "labelUnavailable": "Niet beschikbaar",
+      "labelAll": "Alle huidige en toekomstige tabellen",
+      "labelPermission": "Recht",
+      "labelAdd": "Verbinding toevoegen",
+      "labelRemove": "Verbinding verwijderen",
+      "labelEdit": "Databasetoegang bewerken",
+      "labelToggleDetails": "Details over databasetoegang tonen of verbergen",
+      "labelCancel": "Annuleren",
+      "description": "Koppel elke tabel apart om verschillende rechten in te stellen. De agent heeft alleen toegang tot gegevens die de persoon in de chat mag gebruiken.",
+      "descriptionEmpty": "Je hebt nog geen toegang tot databases. Verwijder deze verbinding om zonder database op te slaan.",
+      "descriptionPlatform": "Zolang de verbinding actief is, gebruikt deze rol deze rechten in plaats van de databasetools van het platform.",
+      "descriptionRemove": "De agent verliest de toegang via deze verbinding. De gegevens blijven behouden.",
+      "descriptionRemoveLast": "Als je de laatste verbinding verwijdert, worden de platformrechten hersteld. Hierdoor kan de agent toegang krijgen tot meer databases.",
+      "permission": {
+        "read-only": "Alleen lezen",
+        "confirm-write": "Vragen voordat wijzigingen worden aangebracht",
+        "write": "Lezen en schrijven"
+      }
     }
   },
   "page": {
     "labelTitle": "Agenten",
     "emptyTitle": "Geen agenten",
-    "emptyDescription": "Er zijn nog geen agenten aangemaakt.",
     "labelNewAgent": "Nieuwe agent",
     "helpSearchTitle": "Zoeken",
     "helpSearchDescription": "Je kunt naar agenten zoeken. De zoekopdracht omvat onder andere de naam, beschrijving en het model van de agent.",

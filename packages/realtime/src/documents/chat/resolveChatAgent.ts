@@ -63,11 +63,12 @@ function mainAgentHistory(history: ChatMessage[]) {
 /** Recheck the sending role and target with the caller's RLS client, including
  * on retries and approvals. A completed transfer never routes a new message. */
 export async function resolveChatAgent(
-  agentId: string,
+  main: Agent | string,
   history: ChatMessage[],
   options: { supabase: SupabaseClient; abortSignal?: AbortSignal },
 ) {
-  const agent = await getAgentById(agentId, options);
+  const agent =
+    typeof main === "string" ? await getAgentById(main, options) : main;
   const handoff = getActiveHandoff(history);
   if (!handoff)
     return { agent, messages: mainAgentHistory(history), allowHandoff: true };

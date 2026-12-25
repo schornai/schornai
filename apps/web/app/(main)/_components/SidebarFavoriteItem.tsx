@@ -11,6 +11,7 @@ import type {
 import {
   AudioLines,
   BotMessageSquare,
+  Database,
   FolderOpen,
   Library,
 } from "lucide-react";
@@ -22,6 +23,8 @@ import type { Agent } from "@schornio/aibox-package-database/agent/_types";
 import { AvatarApp } from "@schornio/aibox-package-ui/components/avatar-app";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ContainerStyled } from "@schornio/aibox-package-ui/components/container-styled";
+import { DatabaseIconGroupActions } from "../app/databases/_components/DatabaseIconGroupActions";
+import type { DatabaseSummary } from "@schornio/aibox-package-database/database/_types";
 import type { DocumentRepository } from "@schornio/aibox-package-database/documentRepositories/_types";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -34,6 +37,10 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@schornio/aibox-package-ui/components/dropdown-menu";
+import {
+  appColorForeground,
+  fallbackAppColor,
+} from "@schornio/aibox-package-ui/lib/app-colors";
 import { useRouter } from "next/navigation";
 
 import { AgentIconGroupActions } from "../agent/_components/AgentIconGroupActions";
@@ -72,7 +79,10 @@ function SidebarFavoriteItem({
     keyPrefix: "main._components.SidebarFavorites",
   });
   return (
-    <SidebarMenuItem className="flex items-center">
+    <SidebarMenuItem
+      className="flex items-center"
+      style={{ color: appColorForeground(color ?? fallbackAppColor) }}
+    >
       <ContainerStyled
         appColor={color}
         interactive
@@ -201,6 +211,31 @@ export function SidebarFavoriteItemDocumentRepository({
       icon={documentRepository.icon}
       link={`/app/documents/${documentRepository.id}/files`}
       name={documentRepository.name}
+    />
+  );
+}
+
+export function SidebarFavoriteItemDatabase({
+  database,
+  workspace,
+  favorites,
+}: FavoriteItemProps & { database?: DatabaseSummary }) {
+  if (!database) return null;
+  return (
+    <SidebarFavoriteItem
+      typeIcon={<Database />}
+      actions={
+        <DatabaseIconGroupActions
+          display="menu"
+          favorites={favorites}
+          database={database}
+          workspace={workspace}
+        />
+      }
+      color={database.color}
+      icon={database.icon}
+      name={database.name}
+      link={`/app/databases/${database.id}`}
     />
   );
 }

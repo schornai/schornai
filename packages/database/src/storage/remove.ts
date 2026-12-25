@@ -1,5 +1,11 @@
 import {
-  MDC_FILE_EXTENSION,
+  cancelTrash,
+  captureVersion,
+  publishChange,
+} from "./_utils/repositoryHistory.ts";
+import {
+  EMPTY_FOLDER_PLACEHOLDER,
+  MARKDOWN_FILE_EXTENSION,
   TRANSCRIPT_FILE_EXTENSION,
   TEXT_WRITE_FILE_EXTENSION,
 } from "./_utils/toStorageObjectArray.ts";
@@ -32,17 +38,31 @@ async function removeFile(
       async (signal) => {
         beforeRemove(target.path);
         signal.throwIfAborted();
+        const version =
+          target.name === EMPTY_FOLDER_PLACEHOLDER
+            ? undefined
+            : await captureVersion(storageSession, target.path);
         // Stop on index errors: never report a deleted file whose text is searchable.
         // If object deletion fails, retrying this operation safely repeats the cleanup.
         await removeFileIndex(target.path, storageSession, supabase);
         signal.throwIfAborted();
+        // Make the archived objects recoverable even if this process stops
+        // immediately after Storage removes the live files.
+        if (version)
+          await publishChange(storageSession, target.path, {
+            trash: version.id,
+          });
         const { error } = await storageSession.supabaseStorage.remove([
           storagePath,
-          `${storagePath}${MDC_FILE_EXTENSION}`,
+          `${storagePath}${MARKDOWN_FILE_EXTENSION}`,
           `${storagePath}${TRANSCRIPT_FILE_EXTENSION}`,
           `${storagePath}${TEXT_WRITE_FILE_EXTENSION}`,
         ]);
-        if (error) throw error;
+        if (error) {
+          if (version && (await inspect(target.path, storageSession))?.file)
+            await cancelTrash(storageSession, version.id);
+          throw error;
+        }
         storageSession.logAction({ state: "removed", target });
       },
     );
@@ -67,7 +87,7 @@ async function removeFolder(
     if (storageObject.file) {
       // Sidecars use their original's lock, including orphaned sidecars.
       const suffix = [
-        MDC_FILE_EXTENSION,
+        MARKDOWN_FILE_EXTENSION,
         TRANSCRIPT_FILE_EXTENSION,
         TEXT_WRITE_FILE_EXTENSION,
       ].find((extension) => storageObject.path.endsWith(extension));

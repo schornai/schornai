@@ -16,6 +16,7 @@ import { AgentInfoModel } from "./AgentInfoModel";
 import { AgentInfoRecommendedMessages } from "./AgentInfoRecommendedMessages";
 import { AgentInfoRole } from "./AgentInfoRole";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
+import type { DatabaseCatalog } from "@schornio/aibox-package-database/database/_types";
 import type { DocumentRepository } from "@schornio/aibox-package-database/documentRepositories/_types";
 import { Fragment } from "react/jsx-runtime";
 import { InfoTranscriber } from "../../../_components/InfoTranscriber";
@@ -31,6 +32,7 @@ export function AgentInfo({
   showResourceActions = false,
   preview = false,
   agent,
+  databases,
   documentRepositoryMap,
   editAgentPathname,
   editDefaultAgent,
@@ -43,6 +45,7 @@ export function AgentInfo({
   showResourceActions?: boolean;
   preview?: boolean;
   agent?: Partial<Agent>;
+  databases?: DatabaseCatalog;
   documentRepositoryMap: Map<string | symbol, DocumentRepository>;
   editAgentPathname?: string;
   editDefaultAgent?: Partial<Agent>;
@@ -124,6 +127,7 @@ export function AgentInfo({
               </p>
             ) : undefined}
             <AgentInfoRole
+              databases={databases}
               className={cn({
                 "ml-2 border-l pl-2": (agent?.roles?.length ?? 0) > 1,
               })}

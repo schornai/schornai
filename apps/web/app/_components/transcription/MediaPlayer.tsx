@@ -25,7 +25,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { useId, useState } from "react";
+import { type ReactElement, useId, useState } from "react";
 import { useT } from "next-i18next/client";
 import { useMediaPlayerContext } from "./MediaPlayerContext";
 import { formatTime } from "./formatTime";
@@ -34,10 +34,12 @@ export function MediaPlayer({
   filePath,
   embedded = false,
   mediaLabel,
+  audioPreview,
 }: {
   filePath?: string;
   embedded?: boolean;
   mediaLabel?: string;
+  audioPreview?: ReactElement;
 }) {
   const { t, i18n } = useT("common", {
     keyPrefix: "_components.Transcription",
@@ -63,24 +65,38 @@ export function MediaPlayer({
   const volumeLabelId = useId();
   const [videoVisible, setVideoVisible] = useState(true);
   const [previousVolume, setPreviousVolume] = useState(1);
+  const media = (
+    <video
+      aria-label={mediaLabel}
+      ref={videoRef}
+      src={filePath}
+      preload="metadata"
+      playsInline
+      className={cn(
+        audioPreview
+          ? "absolute inset-0 size-full object-contain"
+          : "bg-muted aspect-video max-h-72 w-full rounded-lg object-contain",
+        { hidden: !hasVideo || !videoVisible },
+      )}
+    />
+  );
   return (
     <section
       aria-label={t("labelPlayer")}
       className={cn("flex min-w-0 flex-col gap-3", {
-        "bg-background rounded-xl border p-4 shadow-sm": !embedded,
+        "bg-background rounded-xl border p-4 shadow-sm":
+          !embedded && !audioPreview,
+        "h-full min-h-0 w-full flex-1": !!audioPreview,
       })}
     >
-      <video
-        aria-label={mediaLabel}
-        ref={videoRef}
-        src={filePath}
-        preload="metadata"
-        playsInline
-        className={cn(
-          "bg-muted aspect-video max-h-72 w-full rounded-lg object-contain",
-          { hidden: !hasVideo || !videoVisible },
-        )}
-      />
+      {audioPreview ? (
+        <div className="bg-muted/50 relative min-h-0 flex-1 overflow-hidden">
+          {media}
+          {audioPreview}
+        </div>
+      ) : (
+        media
+      )}
       {loading && !error && (
         <div
           role="status"
@@ -99,7 +115,7 @@ export function MediaPlayer({
           )}
         </div>
       )}
-      <div className="flex items-center gap-3">
+      <div className={cn("flex items-center gap-3", audioPreview && "px-4")}>
         <TranscriptionControlButton
           size="icon"
           disabled={!filePath}
@@ -133,7 +149,12 @@ export function MediaPlayer({
           </div>
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-2",
+          audioPreview && "px-4 pb-3",
+        )}
+      >
         <div className="flex items-center gap-1">
           <TranscriptionControlButton
             size="icon"
@@ -208,7 +229,7 @@ export function MediaPlayer({
               }
             />
           </div>
-          {hasVideo && (
+          {hasVideo && !audioPreview && (
             <TranscriptionControlButton
               size="icon"
               variant="ghost"

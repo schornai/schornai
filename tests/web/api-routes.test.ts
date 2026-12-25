@@ -57,6 +57,20 @@ beforeEach(() => {
   vi.stubEnv("SUPABASE_AUTH_HOOK_SECRET", `v1,${hookSecret}`);
 });
 describe("storage download route", () => {
+  it("does not sign database attachments outside the live-cell download route", async () => {
+    const result = await download(
+      new Request("https://aibox.test/api/storage/database_attachments/file"),
+      {
+        params: Promise.resolve({
+          storage: "database_attachments",
+          path: ["file"],
+        }),
+      },
+    );
+    expect(result.status).toBe(404);
+    expect(state.from).not.toHaveBeenCalled();
+    expect(state.sign).not.toHaveBeenCalled();
+  });
   it.each(["database_files", "realtime_files"])(
     "serves the saved original during recovery in %s",
     async (storage) => {

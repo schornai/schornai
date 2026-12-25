@@ -26,8 +26,7 @@
       "tableColumnName": "Navn",
       "tableColumnPermission": "Rettighed",
       "tableColumnDescription": "Beskrivelse",
-      "infoEmpty": "Ingen rettigheder",
-      "infoEmptyDescription": "Ingen funktioner i schorn.ai box er tilgængelige.",
+      "infoEmpty": "Ingen arbejdsområderettigheder",
       "infoEmptyAdminDescription": "Som administrator kan du oprette det første arbejdsområde.",
       "infoEmptyAdminAction": "Opret første arbejdsområde",
       "infoUser": "Kan se organisationens indhold, for eksempel chatbots, transskriberingsværktøjer, dokumenter og arkiver, men ikke redigere det.",
@@ -37,8 +36,6 @@
   },
   "page": {
     "title": "Profil",
-    "infoPersonalize": "Tilpas",
-    "infoPersonalizeDescription": "Du kan uploade dit profilbillede og tilpasse dit navn her.",
     "cardFavoritesLabel": "Favoritter",
     "cardFavoritesDescription": "Sortér, fjern og vis dine favoritter i sidepanelet.",
     "cardPermissionsLabel": "Rettigheder",
@@ -48,7 +45,7 @@
   },
   "resetPasswordSuccess.page": {
     "title": "Ny adgangskode angivet",
-    "description": "Den nye adgangskode er angivet. Du er nu logget ind med den nye adgangskode.",
+    "description": "Du er logget ind med din nye adgangskode.",
     "buttonBackToDashboard": "Til oversigten"
   },
   "connections": {
@@ -72,7 +69,7 @@
       "labelExpired": "Udløbet",
       "labelRevoke": "Annuler adgang",
       "labelRevokeNamed": "Annuler adgang for {{name}}",
-      "descriptionRevoke": "Tilbagekald adgangen for »{{name}}«? Alle adgangstokens og fornyelsestokens, der hører til denne godkendelse, bliver ugyldige. Igangværende anmodninger kan stadig blive gennemført. En ny forbindelse kræver din godkendelse.",
+      "descriptionRevoke": "»{{name}}« mister adgangen via denne godkendelse. Igangværende anmodninger kan stadig blive fuldført. En ny forbindelse kræver din godkendelse.",
       "labelCancel": "Annuller",
       "errorRevoke": "Adgangen kunne ikke tilbagekaldes. Prøv igen.",
       "labelApplication": "Applikation",
@@ -96,10 +93,10 @@
     },
     "labelConnectTitle": "Dine værktøjer. Dine tilladelser.",
     "descriptionConnect": "Forbind en AI-applikation til schorn.ai og vælg, hvilke tilladelser den skal have.",
-    "descriptionPermissions": "Dine nuværende rettigheder gælder stadig. Godkendelse af en app giver dig ikke flere rettigheder.",
-    "descriptionExpiry": "Godkendelse varer op til 30 dage. Applikationer, der understøtter refresh-tokens, fornyer adgangen automatisk i baggrunden.",
+    "descriptionPermissions": "Adgangen er begrænset til dine eksisterende rettigheder.",
+    "descriptionExpiry": "Godkendelsen gælder i op til 30 dage. Nogle apps fornyer automatisk adgangen i denne periode.",
     "labelPlatformAccess": "Platformadgang",
-    "descriptionLevel": "Vælg det højeste adgangsniveau, du vil tillade for dette program. Du kan kun vælge niveauer, som dine nuværende rettigheder omfatter.",
+    "descriptionLevel": "Vælg det højeste adgangsniveau, du vil tillade for denne app.",
     "descriptionNoAccess": "Dit account har i øjeblikket ingen tilladelse til at få adgang til platformen."
   },
   "favorites": {
@@ -114,6 +111,7 @@
     "labelShowInSidebar": "Vis i sidepanel",
     "errorSave": "Kunne ikke gemme favoritlisten. Prøv igen.",
     "types": {
+      "database": "Database",
       "agent": "Agent",
       "workspace": "Arbejdsområde",
       "transcriber": "Transskriberingsværktøj",

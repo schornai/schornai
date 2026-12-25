@@ -29,6 +29,7 @@ const extensions: Record<string, string> = {
   "audio/ogg": "ogg",
   "audio/flac": "flac",
   "video/mp4": "mp4",
+  "audio/webm": "webm",
   "video/webm": "webm",
   "application/zip": "zip",
   "application/octet-stream": "bin",

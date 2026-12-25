@@ -118,7 +118,7 @@ export async function processXRAGExport({
         error instanceof Error &&
         (error.message === "NOT_AUTHORIZED" ||
           error.message === "XRAG_REFERENCE_UNAVAILABLE" ||
-          /XRAG_(CHECKSUM|SOURCE|INVALID|COLLECTION|MODEL|ENTRY|EXTRACTED)/.test(
+          /XRAG_(ARCHIVE_LIMIT|CHECKSUM|SOURCE|INVALID|COLLECTION|MODEL|ENTRY|EXTRACTED)/.test(
             error.message,
           ) ||
           error.name === "ZodError");

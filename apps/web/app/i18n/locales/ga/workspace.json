@@ -2,9 +2,8 @@
   "_components": {
     "WorkspaceEditorDescription": {
       "legend": "Cur síos",
-      "description": "Roghnaigh ainm oiriúnach don spás oibre. Is féidir cur síos gairid a shábháil freisin.",
       "labelName": "Ainm",
-      "labelDescription": "Cur síos",
+      "labelDescription": "Cur síos (roghnach)",
       "buttonSave": "Sábháil",
       "buttonReset": "Athshocraigh"
     },
@@ -30,15 +29,15 @@
     },
     "WorkspaceEditorAutoJoin": {
       "legend": "Úsáideoir uathoibríoch",
-      "description": "Nuair atá \"Úsáideoir uathoibríoch\" cumasaithe, tugtar cead úsáideora san eagraíocht seo go huathoibríoch do gach duine ar féidir leis síniú isteach sa box.",
+      "description": "Nuair atá sé seo cumasaithe, faigheann gach duine atá in ann síniú isteach sa bhosca seo ról an úsáideora sa spás oibre seo.",
       "labelActive": "Úsáideoir uathoibríoch cumasaithe",
       "labelInactive": "Úsáideoir uathoibríoch díchumasaithe"
     },
     "WorkspaceCreator": {
       "labelTitle": "Spás oibre nua",
-      "descriptionWorkspace": "Roghnaigh ainm agus cur síos roghnach. Is féidir leat tuilleadh socruithe a chumrú tar éis an spás oibre a chruthú.",
+      "descriptionWorkspace": "Is féidir leat tuilleadh socruithe a chumrú tar éis duit an spás oibre a chruthú.",
       "labelName": "Ainm",
-      "labelDescription": "Cur síos",
+      "labelDescription": "Cur síos (roghnach)",
       "labelCreate": "Cruthaigh spás oibre",
       "labelCancel": "Cealaigh",
       "errorCreate": "Níorbh fhéidir an spás oibre a chruthú. Bain triail eile as."
@@ -91,7 +90,7 @@
   "page": {
     "labelYourRole": "Do ról",
     "labelEmpty": "Níl aon ábhar ann fós",
-    "descriptionEmpty": "Níl aon ghníomhaire, stór doiciméad ná tras-scríobhaí ar fáil sa spás oibre seo fós.",
+    "descriptionEmpty": "Níl aon ghníomhairí, stórtha doiciméad, bunachair sonraí ná tras-scríobhaithe sa spás oibre seo fós.",
     "labelTitle": "Spásanna oibre"
   }
 }

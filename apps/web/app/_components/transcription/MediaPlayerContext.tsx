@@ -28,16 +28,18 @@ export function useMediaPlayerContext() {
 export function MediaPlayerContext({
   filePath,
   durationHint = 0,
+  videoHint = false,
   children,
 }: {
   filePath?: string;
   durationHint?: number;
+  videoHint?: boolean;
   children: React.ReactNode;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const stopAt = useRef<number | null>(null);
   const generation = useRef(0);
-  const [hasVideo, setHasVideo] = useState(false);
+  const [hasVideo, setHasVideo] = useState(videoHint);
   const [isPlaying, setIsPlaying] = useState(false);
   const [loading, setLoading] = useState<
     "loading" | "buffering" | "seeking" | null
@@ -113,7 +115,7 @@ export function MediaPlayerContext({
     stopAt.current = null;
     setCurrentTimeState(0);
     setDuration(fallbackDuration);
-    setHasVideo(false);
+    setHasVideo(videoHint);
     setIsPlaying(false);
     setError(false);
     setLoading(filePath && video.readyState < 2 ? "loading" : null);
@@ -124,6 +126,7 @@ export function MediaPlayerContext({
           ? video.duration
           : fallbackDuration,
       );
+      // WebM recordings can contain audio alone, regardless of the stored MIME.
       setHasVideo(video.videoWidth > 0 && video.videoHeight > 0);
     };
     const time = () => {
@@ -179,6 +182,7 @@ export function MediaPlayerContext({
           setLoading(video.seeking ? "seeking" : "buffering");
       },
       loadedmetadata: metadata,
+      resize: metadata,
       durationchange: metadata,
       play: playing,
       pause: paused,
@@ -209,7 +213,7 @@ export function MediaPlayerContext({
         video.removeEventListener(name, handler);
       video.pause();
     };
-  }, [filePath, fallbackDuration]);
+  }, [filePath, fallbackDuration, videoHint]);
 
   return (
     <mediaPlayerContext.Provider

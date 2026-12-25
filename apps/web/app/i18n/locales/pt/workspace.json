@@ -2,9 +2,8 @@
   "_components": {
     "WorkspaceEditorDescription": {
       "legend": "Descrição",
-      "description": "Escolha um nome adequado para o espaço de trabalho. Também pode guardar uma breve descrição.",
       "labelName": "Nome",
-      "labelDescription": "Descrição",
+      "labelDescription": "Descrição (opcional)",
       "buttonSave": "Guardar",
       "buttonReset": "Repor"
     },
@@ -30,15 +29,15 @@
     },
     "WorkspaceEditorAutoJoin": {
       "legend": "Utilizador automático",
-      "description": "Quando «Utilizador automático» está ativado, qualquer pessoa que possa iniciar sessão no sistema recebe automaticamente autorização de utilizador nesta organização.",
+      "description": "Se ativar esta opção, quem puder iniciar sessão nesta Box recebe a função de utilizador neste espaço de trabalho.",
       "labelActive": "Utilizador automático ativado",
       "labelInactive": "Utilizador automático desativado"
     },
     "WorkspaceCreator": {
       "labelTitle": "Novo espaço de trabalho",
-      "descriptionWorkspace": "Escolha um nome e uma descrição opcional. Pode configurar outras definições após criar o espaço de trabalho.",
+      "descriptionWorkspace": "Pode configurar mais opções depois de criar o espaço de trabalho.",
       "labelName": "Nome",
-      "labelDescription": "Descrição",
+      "labelDescription": "Descrição (opcional)",
       "labelCreate": "Criar espaço de trabalho",
       "labelCancel": "Cancelar",
       "errorCreate": "Não foi possível criar o espaço de trabalho. Tente novamente."
@@ -91,7 +90,7 @@
   "page": {
     "labelYourRole": "A sua função",
     "labelEmpty": "Ainda sem conteúdo",
-    "descriptionEmpty": "Ainda não existem agentes, repositórios de documentos ou transcritores disponíveis neste espaço de trabalho.",
+    "descriptionEmpty": "Este espaço de trabalho ainda não tem agentes, repositórios de documentos, bases de dados nem transcritores.",
     "labelTitle": "Espaços de trabalho"
   }
 }

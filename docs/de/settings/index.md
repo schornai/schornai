@@ -30,7 +30,7 @@ Die Kachelübersicht enthält auch **Verbindungen** für die zentralen OAuth-App
 | [Verbindungen](connections.md)      | OAuth-Apps und Staan-/Brave-Suchzugänge zentral verwalten             |
 | [SSO Anbieter](sso.md)              | Einen SAML-2.0-Anbieter und Attributzuordnungen einrichten            |
 | [XRAG hochladen](xrag.md)           | Bereitgestellte Pakete zur Installation oder Aktualisierung übergeben |
-| [Darstellung](theme.md)             | Vorhandene Farbwerte ansehen und lokal ausprobieren                   |
+| [Darstellung](theme.md)             | Logo, Texte, Farbpalette und Design der Web-App verwalten             |
 
 ## Einen neuen Bereich für ein Team vorbereiten
 

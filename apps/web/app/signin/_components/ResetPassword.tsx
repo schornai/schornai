@@ -71,7 +71,9 @@ export function ResetPassword() {
     >
       <FieldSet disabled={isPending}>
         <FieldLegend>{t("labelTitle")}</FieldLegend>
-        <FieldDescription>{t("descriptionKey")}</FieldDescription>
+        {!result.data?.success && (
+          <FieldDescription>{t("descriptionKey")}</FieldDescription>
+        )}
         <FieldGroup>
           {result.data?.success ? (
             <Alert>

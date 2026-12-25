@@ -75,6 +75,18 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+export const HtmlPreview: Story = {
+  args: {
+    documentRepository: {
+      ...meta.args.documentRepository,
+      htmlPreview: {
+        autoOpen: true,
+        startFiles: ["dashboard.html", "index.html"],
+      },
+    },
+    editable: true,
+  },
+};
 export const Editable_false: Story = { args: {} };
 export const Editable_true: Story = { args: { editable: true } };
 export const EditDocumentRepositoryPathname_missing: Story = {

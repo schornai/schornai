@@ -4,7 +4,7 @@ import { StorageSession } from "../packages/database/src/storage/_utils/StorageS
 import { agentToStoragePath } from "../packages/database/src/storage/_utils/agentToStoragePath";
 import {
   toStorageObjectArray,
-  MDC_FILE_EXTENSION,
+  MARKDOWN_FILE_EXTENSION,
   TRANSCRIPT_FILE_EXTENSION,
   EMPTY_FOLDER_PLACEHOLDER,
   TEXT_WRITE_FILE_EXTENSION,
@@ -205,7 +205,7 @@ describe("storage listing and inspection", () => {
   it("hides sidecars and placeholders, exposes readable content and supports showAll", () => {
     const rows = [
       row("file.txt"),
-      row("file.txt" + MDC_FILE_EXTENSION),
+      row("file.txt" + MARKDOWN_FILE_EXTENSION),
       row("audio.mp3"),
       row("audio.mp3" + TRANSCRIPT_FILE_EXTENSION),
       row(EMPTY_FOLDER_PLACEHOLDER),
@@ -343,30 +343,83 @@ describe("storage reads", () => {
     });
     expect(JSON.stringify(result)).not.toContain("probability");
   });
+  it.each([
+    "start.html",
+    "page.xhtml",
+    "table.csv",
+    "drawing.svg",
+    "photo.png",
+    "document.pdf",
+  ])("only exposes the Markdown extract of %s", async (path) => {
+    const extract = path + MARKDOWN_FILE_EXTENSION;
+    const rows = [row(path)];
+    const blobs: Record<string, Blob> = { [path]: new Blob(["original"]) };
+    const { storageSession } = session({ "": rows }, blobs);
+    expect(await getDocumentContent(path, storageSession)).toBeUndefined();
+    rows.push(row(extract));
+    blobs[extract] = new Blob(["# Extract\n"]);
+    expect(await getDocumentContent(path, storageSession)).toEqual({
+      type: "markdown",
+      current: "# Extract\n",
+    });
+  });
+  it.each([
+    ["converted\n# CHANGELOG\n\n", "text/plain", "converted"],
+    [
+      "converted\n# CHANGELOG\n\n## Version 1\n\n2026-04-04T00:00:00.000Z\n\n| action | row | change |\n",
+      "",
+      "converted",
+    ],
+    [
+      "converted\n# CHANGELOG\n\nA real heading",
+      "text/plain",
+      "converted\n# CHANGELOG\n\nA real heading",
+    ],
+    [
+      "literal\n# CHANGELOG\n\n",
+      "text/markdown;charset=utf-8",
+      "literal\n# CHANGELOG\n\n",
+    ],
+  ])(
+    "recognizes legacy generated trailers while preserving literal Markdown %j",
+    async (text, type, current) => {
+      const extract = "report.pdf" + MARKDOWN_FILE_EXTENSION;
+      const { storageSession } = session(
+        { "": [row(extract)] },
+        { [extract]: new Blob([text], { type }) },
+      );
+      expect(await getDocumentContent("report.pdf", storageSession)).toEqual({
+        type: "markdown",
+        current,
+      });
+    },
+  );
   it("reads text sidecars, direct text/code, transcripts and unsupported files", async () => {
     const rows = {
       folder: [
         row("file.txt"),
         row("code.ts"),
         row("empty.txt"),
-        row("pdf.pdf" + MDC_FILE_EXTENSION),
-        row("file.txt" + MDC_FILE_EXTENSION),
+        row("pdf.pdf" + MARKDOWN_FILE_EXTENSION),
+        row("file.txt" + MARKDOWN_FILE_EXTENSION),
         row("audio.mp3" + TRANSCRIPT_FILE_EXTENSION),
       ],
     };
     const blobs = {
       "folder/file.txt": new Blob(["direct"]),
-      ["folder/file.txt" + MDC_FILE_EXTENSION]: new Blob(["sidecar"]),
+      ["folder/file.txt" + MARKDOWN_FILE_EXTENSION]: new Blob([
+        "sidecar\n# CHANGELOG\n\n",
+      ]),
       "folder/code.ts": new Blob(["const a = 1;"]),
       "folder/empty.txt": new Blob([""]),
-      ["folder/pdf.pdf" + MDC_FILE_EXTENSION]: new Blob(["converted"]),
+      ["folder/pdf.pdf" + MARKDOWN_FILE_EXTENSION]: new Blob(["converted"]),
       ["folder/audio.mp3" + TRANSCRIPT_FILE_EXTENSION]: new Blob([
         '{"segments":[]}',
       ]),
     };
     const { storageSession } = session(rows, blobs);
     expect(await getDocumentContent("folder/file.txt", storageSession)).toEqual(
-      { type: "mdc", current: "sidecar", versions: [] },
+      { type: "markdown", current: "direct" },
     );
     expect(
       await getDocumentContent("folder/code.ts", storageSession),
@@ -379,7 +432,7 @@ describe("storage reads", () => {
     ).toBeUndefined();
     expect(
       await getDocumentContent("folder/empty.txt", storageSession),
-    ).toEqual({ current: "", type: "mdc", versions: [] });
+    ).toEqual({ current: "", type: "markdown" });
     expect(
       await getDocumentContent("folder/audio.mp3", storageSession),
     ).toEqual({ type: "transcript", segments: [] });
@@ -397,7 +450,7 @@ describe("storage writes and logging", () => {
     const { storageSession, api } = session();
     await clearDocumentContent("web/example.com/index.html", storageSession);
     expect(api.remove).toHaveBeenCalledExactlyOnceWith([
-      `web/example.com/index.html${MDC_FILE_EXTENSION}`,
+      `web/example.com/index.html${MARKDOWN_FILE_EXTENSION}`,
       `web/example.com/index.html${TRANSCRIPT_FILE_EXTENSION}`,
     ]);
     api.remove.mockResolvedValue({ error: new Error("denied") });
@@ -467,21 +520,27 @@ describe("storage writes and logging", () => {
       content: { type: "transcript", segments: [] },
     });
   });
-  it("versions text edits, skips unchanged writes and logs write failures", async () => {
-    const { storageSession, api, logAction } = session(
-      { folder: [row("file.txt")] },
-      { [file.path]: new Blob(["old"]) },
+  it("stores verbatim Markdown with its MIME type and logs write failures", async () => {
+    const { storageSession, api, logAction } = session();
+    const file = {
+      file: true as const,
+      name: "page.html",
+      path: "page.html",
+      size: 5,
+      type: "text/html",
+      createdAtISO: "",
+      updatedAtISO: "",
+    };
+    const content = {
+      type: "markdown" as const,
+      current: "# New\n\nExtracted text.\n",
+    };
+    expect(await saveDocumentContent(file, content, storageSession)).toBe(true);
+    expect(api.upload).toHaveBeenCalledExactlyOnceWith(
+      file.path + MARKDOWN_FILE_EXTENSION,
+      content.current,
+      { upsert: true, contentType: "text/markdown;charset=utf-8" },
     );
-    const content = { type: "mdc" as const, current: "new", versions: [] };
-    await saveDocumentContent(file, content, storageSession);
-    expect(api.upload.mock.calls[0]![1]).toContain("## Version 1");
-    api.upload.mockClear();
-    await saveDocumentContent(
-      file,
-      { ...content, current: "old" },
-      storageSession,
-    );
-    expect(api.upload).not.toHaveBeenCalled();
     api.upload.mockResolvedValue({ error: new Error("failed") });
     await saveDocumentContent(file, content, storageSession);
     expect(logAction).toHaveBeenLastCalledWith({
@@ -517,7 +576,7 @@ describe("recursive removal", () => {
     async (readableContent) => {
       const sidecar =
         readableContent === "text"
-          ? MDC_FILE_EXTENSION
+          ? MARKDOWN_FILE_EXTENSION
           : TRANSCRIPT_FILE_EXTENSION;
       const { storageSession, api, logAction } = session({
         folder: [
@@ -528,7 +587,7 @@ describe("recursive removal", () => {
       await remove(file.path, storageSession, options);
       expect(api.remove).toHaveBeenCalledWith([
         file.path,
-        file.path + MDC_FILE_EXTENSION,
+        file.path + MARKDOWN_FILE_EXTENSION,
         file.path + TRANSCRIPT_FILE_EXTENSION,
         file.path + TEXT_WRITE_FILE_EXTENSION,
       ]);

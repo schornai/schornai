@@ -368,6 +368,72 @@ describe.each(editors)(
     });
   },
 );
+it("edits ordered HTML start files and restores the original unset configuration", () => {
+  client.params = new URLSearchParams("view=settings");
+  render(
+    <DocumentRepositoryEditor
+      mode="update"
+      documentRepository={repository}
+      relations={relations}
+    />,
+    { wrapper: SidebarProvider },
+  );
+  const toggle = screen.getByRole("switch", { name: /labelAutoOpen/ });
+  const files = screen.getByLabelText("labelStartFiles") as HTMLTextAreaElement;
+  const save = screen.getByRole("button", {
+    name: "btnSave",
+  }) as HTMLButtonElement;
+  expect(files.value).toBe("index.html\nindex.htm");
+  expect(toggle.getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(toggle);
+  fireEvent.change(files, { target: { value: "home.html\nhome.html" } });
+  expect(screen.getByText("errorStartFiles")).toBeTruthy();
+  expect(save.disabled).toBe(true);
+  fireEvent.change(files, { target: { value: "home.html\nindex.htm" } });
+  fireEvent.click(save);
+  expect(
+    client.execute.mock.lastCall![0].documentRepository.htmlPreview,
+  ).toEqual({
+    autoOpen: true,
+    startFiles: ["home.html", "index.htm"],
+  });
+  discard(files);
+  expect(files.value).toBe("index.html\nindex.htm");
+  expect(save.disabled).toBe(false);
+  discard(toggle);
+  expect(save.disabled).toBe(true);
+});
+
+it("shows the ordered start files without an edit link in tool previews", () => {
+  const htmlPreview = {
+    autoOpen: true,
+    startFiles: ["home.html", "index.htm"],
+  };
+  const view = render(
+    <DocumentRepositoryInfo
+      preview
+      documentRepository={{ ...repository, htmlPreview }}
+    />,
+  );
+  expect(screen.getByText("home.html → index.htm")).toBeTruthy();
+  expect(screen.queryByLabelText("labelEditHtmlPreview")).toBeNull();
+  view.rerender(
+    <DocumentRepositoryInfo
+      editable
+      workspace={workspace as any}
+      editDocumentRepositoryPathname="/edit"
+      documentRepository={{
+        ...repository,
+        htmlPreview: { ...htmlPreview, autoOpen: false },
+      }}
+    />,
+  );
+  expect(
+    screen.getByLabelText("labelEditHtmlPreview").getAttribute("href"),
+  ).toBe("/edit?view=settings#html-preview");
+  expect(screen.getByText("labelInactive")).toBeTruthy();
+});
+
 it("keeps the embedding model and dimensions when restoring activation and model choices", async () => {
   client.params = new URLSearchParams("view=features");
   render(

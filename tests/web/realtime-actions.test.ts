@@ -41,6 +41,8 @@ const mocks = vi.hoisted(() => ({
   dispose: vi.fn(),
   redirect: vi.fn(),
   workspace: vi.fn(),
+  install: vi.fn(),
+  lock: vi.fn(),
   claims: [{ organization_id: "workspace", role: "user" }] as any,
 }));
 vi.mock("@/lib/authorizeStorageMutation", () => ({
@@ -58,7 +60,19 @@ vi.mock("@/lib/serverActionClient", () => ({
   },
 }));
 vi.mock("@/lib/supabase/createSupabaseServerClient", () => ({
-  createSupabaseServerClient: async () => ({ auth: {} }),
+  createSupabaseServerClient: async () => ({
+    auth: {},
+    storage: { from: () => ({}) },
+  }),
+}));
+vi.mock(
+  "@schornio/aibox-package-database/storage/installRepositoryFile",
+  () => ({
+    installRepositoryFile: mocks.install,
+  }),
+);
+vi.mock("@schornio/aibox-package-database/storage/withStorageFileLock", () => ({
+  withStorageFileLock: mocks.lock,
 }));
 vi.mock("@/lib/supabase/createSupabaseServiceRoleClient", () => ({
   createSupabaseServiceRoleClient: () => ({}),
@@ -339,6 +353,82 @@ describe("realtime server actions", () => {
       expect(getTaskQueue(queue).tasks.length).toBe(0);
     },
   );
+  it("keeps installing and queuing staged files after busy paths, conflicts and individual failures", async () => {
+    const storage = {
+      type: "documentRepository",
+      workspaceId: "workspace",
+      documentRepositoryId: "repo",
+    } as const;
+    const queue = new Doc();
+    mocks.docs = [queue];
+    const { tasks } = getTaskQueue(queue);
+    tasks.push([
+      {
+        id: "busy",
+        type: "process-file",
+        state: "pending",
+        requiredCapabilities: [],
+        parameters: {
+          storage,
+          path: "busy.txt",
+          userId: "user",
+          userClaims: [],
+        },
+      },
+    ]);
+    mocks.lock.mockImplementation(
+      async (_storage, path, _supabase, signal, operation) => {
+        if (path === "locked.txt")
+          throw new Error("FILE_PROCESSING_IN_PROGRESS");
+        return operation(signal);
+      },
+    );
+    mocks.install.mockImplementation(async (session, { path }) => {
+      if (path === "failed.txt") throw new Error("FILE_INSTALL_FAILED");
+      if (path === "conflict.txt") return undefined;
+      return { file: true, path };
+    });
+    mocks.repository = { transcriberIdentifier: "missing" };
+    const failedPaths = [
+      "busy.txt",
+      "locked.txt",
+      "../invalid.txt",
+      "conflict.txt",
+      "failed.txt",
+      "audio.mp3",
+    ];
+    const filePaths = ["first.txt", ...failedPaths, "archive.zip", "last.txt"];
+    const uploads = filePaths.map((path) => ({
+      path,
+      uploadId: crypto.randomUUID(),
+    }));
+    const result = await storageQueueProcessFiles({
+      storage,
+      filePaths,
+      uploads,
+    });
+    expect(result).toEqual({
+      failedPaths,
+      skippedPaths: ["archive.zip"],
+      alreadyQueuedPaths: [],
+    });
+    expect(mocks.install.mock.calls.map(([, input]) => input)).toEqual(
+      uploads.filter(
+        ({ path }) =>
+          !["busy.txt", "locked.txt", "../invalid.txt"].includes(path),
+      ),
+    );
+    expect(mocks.install.mock.calls[0][0].history.userId).toBe("user");
+    expect(tasks.toArray()).toMatchObject([
+      { id: "busy" },
+      { parameters: { path: "first.txt" } },
+      { parameters: { path: "last.txt" } },
+    ]);
+    expect(revalidatePath).toHaveBeenCalledWith(
+      "/app/documents/[documentRepositoryId]/files/[[...path]]",
+      "page",
+    );
+  });
   it("skips audio without a configured model and handles empty uploads", async () => {
     mocks.transcriber = {};
     const queue = new Doc();

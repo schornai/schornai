@@ -318,6 +318,7 @@ it("carries preview candidates and explicit model choices through the shared UI/
       : original(name, args),
   );
   opts.supabaseServiceRole.from = backend.client.from;
+  opts.supabaseServiceRole.auth = backend.client.auth;
   const input = {
     source: {
       path: "11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/agent.tar",

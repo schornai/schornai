@@ -2,9 +2,8 @@
   "_components": {
     "WorkspaceEditorDescription": {
       "legend": "Apraksts",
-      "description": "Izvēlieties darbvietai piemērotu nosaukumu. Varat saglabāt arī īsu aprakstu.",
       "labelName": "Nosaukums",
-      "labelDescription": "Apraksts",
+      "labelDescription": "Apraksts (neobligāts)",
       "buttonSave": "Saglabāt",
       "buttonReset": "Atiestatīt"
     },
@@ -30,15 +29,15 @@
     },
     "WorkspaceEditorAutoJoin": {
       "legend": "Automātisks lietotājs",
-      "description": "Ja ir ieslēgta opcija “Automātisks lietotājs”, ikviens, kurš var pierakstīties box, automātiski saņem lietotāja atļaujas šajā organizācijā.",
+      "description": "Ja opcija ir ieslēgta, ikviens, kurš var pierakstīties šajā Box, saņem lietotāja lomu šajā darbvietā.",
       "labelActive": "Automātisks lietotājs ieslēgts",
       "labelInactive": "Automātisks lietotājs izslēgts"
     },
     "WorkspaceCreator": {
       "labelTitle": "Jauna darbvieta",
-      "descriptionWorkspace": "Izvēlieties nosaukumu un neobligātu aprakstu. Papildu iestatījumus varēsiet konfigurēt pēc darbvietas izveides.",
+      "descriptionWorkspace": "Pēc darbvietas izveides varēsiet konfigurēt papildu iestatījumus.",
       "labelName": "Nosaukums",
-      "labelDescription": "Apraksts",
+      "labelDescription": "Apraksts (neobligāts)",
       "labelCreate": "Izveidot darbvietu",
       "labelCancel": "Atcelt",
       "errorCreate": "Neizdevās izveidot darbvietu. Mēģiniet vēlreiz."
@@ -91,7 +90,7 @@
   "page": {
     "labelYourRole": "Jūsu loma",
     "labelEmpty": "Vēl nav satura",
-    "descriptionEmpty": "Šajā darbvietā vēl nav pieejamu aģentu, dokumentu krātuvju vai transkribētāju.",
+    "descriptionEmpty": "Šajā darbvietā vēl nav aģentu, dokumentu krātuvju, datubāzu vai transkribētāju.",
     "labelTitle": "Darbvietas"
   }
 }

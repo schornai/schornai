@@ -113,8 +113,16 @@ describe("platform MCP bearer authentication", () => {
       await authenticatePlatformMcp(request(`Bearer ${token}`), resource),
     ).toMatchObject({
       claims: [{ organization_id: "workspace", role: "user" }],
+      databaseEditorWorkspaces: ["workspace"],
     });
     expect(io.workspaces).not.toHaveBeenCalled();
+    expect(io.client).toHaveBeenLastCalledWith(
+      "user",
+      [{ organization_id: "workspace", role: "user" }],
+      expect.objectContaining({
+        currentClaims: [{ organization_id: "workspace", role: "editor" }],
+      }),
+    );
     io.claims.mockResolvedValue([]);
     await expect(
       authenticatePlatformMcp(request(`Bearer ${token}`), resource),

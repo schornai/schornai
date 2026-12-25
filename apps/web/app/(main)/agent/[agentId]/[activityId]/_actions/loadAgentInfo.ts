@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod/mini";
+import { getAgentDatabases } from "@schornio/aibox-package-database/agent/getAgentDatabases";
 import { getAgentById } from "@schornio/aibox-package-database/agent/getAgentById";
 import { getDocumentRepositorityByIdentifiers } from "@schornio/aibox-package-database/documentRepositories/getDocumentRepositorityByIdentifiers";
 import { getAgentInfoTranscriber } from "../../../../../_models/getAgentInfoTranscriber";
@@ -35,17 +36,19 @@ export const loadAgentInfo = serverActionClient
       agent.modelIdentifier,
       ...agent.roles.map((role) => role.modelIdentifierOverride),
     ]);
-    const [repositories, models, transcriber] = await Promise.all([
+    const [repositories, models, transcriber, databases] = await Promise.all([
       mounts.length
         ? getDocumentRepositorityByIdentifiers(mounts, { supabase })
         : [],
       getAIModels(),
       getAgentInfoTranscriber(agent.transcriberIdentifier, supabase),
+      getAgentDatabases(agent, { supabase }),
     ]);
     return {
       agent,
       workspace,
       transcriber,
+      databases,
       editable: hasPermission({
         claim: workspace.claim,
         permission: "workspace-admin",

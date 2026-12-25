@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "E-pošta",
-      "headerSub": "Prijava z e-pošto in geslom",
       "inputEmailLabel": "E-pošta",
       "inputPasswordLabel": "Geslo",
       "buttonSignIn": "Prijava z e-pošto",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Prijava prek ponudnika SSO",
       "buttonSignIn": "Prijava prek {{name}}"
     },
     "ResetPassword": {
       "labelTitle": "Ponastavi geslo",
-      "descriptionKey": "Vnesite svoj e-poštni naslov in ključ za ponastavitev, ki vam ga je dal skrbnik. Ključ lahko uporabite enkrat in velja 7 dni.",
+      "descriptionKey": "Ključ za ponastavitev vam priskrbi skrbnik. Uporabite ga lahko enkrat in velja 7 dni.",
       "labelEmail": "E-pošta",
       "labelKey": "Ključ za ponastavitev gesla",
       "labelPassword": "Novo geslo",

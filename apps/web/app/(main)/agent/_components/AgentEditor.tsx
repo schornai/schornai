@@ -61,6 +61,7 @@ import type { Transcriber_new } from "@schornio/aibox-package-database/transcrib
 import type { ValidationErrors } from "next-safe-action";
 import type { WorkspaceClaims } from "../../../_models/getWorkspaceClaims";
 import { globalIdentifierSchema, identifierFromTitle } from "xrag/identifier";
+import type { DatabaseCatalog } from "@schornio/aibox-package-database/database/_types";
 import { agentSchema } from "@schornio/aibox-package-database/agent/_schemas";
 import { cn } from "@schornio/aibox-package-ui/lib/utils";
 import { composite } from "@schornio/aibox-package-utils/composite";
@@ -75,6 +76,7 @@ import { useT } from "next-i18next/client";
 
 type AgentEditorRelations = {
   connections: ConnectionMetadata[];
+  databases?: DatabaseCatalog;
   documentRepositories: DocumentRepository[];
   models: AIModel[];
   theme: Theme;
@@ -308,7 +310,7 @@ export function AgentEditor({
             >
               <Ellipsis />
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-auto">
+            <DropdownMenuContent>
               <DropdownMenuGroup>
                 <DropdownMenuLabel>{t("labelAgent")}</DropdownMenuLabel>
                 <EditorActions display="menu" actions={actions} />

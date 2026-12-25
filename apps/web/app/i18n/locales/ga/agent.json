@@ -48,13 +48,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "Cur síos",
-      "description": "Roghnaigh ainm oiriúnach don ghníomhaire. Is féidir cur síos gairid a shábháil freisin.",
       "labelName": "Ainm",
-      "labelDescription": "Cur síos"
+      "labelDescription": "Cur síos (roghnach)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "Spás oibre",
-      "description": "Roghnaigh an spás oibre ina gcruthófar an gníomhaire.",
       "labelName": "Spás oibre",
       "errorNoPermissions": "Níl cead agat gníomhairí a chruthú",
       "errorNoWorkspaceSelected": "Níl spás oibre roghnaithe agat",
@@ -62,7 +60,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "Feidhmeanna breise",
-      "description": "Cuir feidhmeanna úsáideacha leis an ngníomhaire chun an obair a dhéanamh níos éasca fós.",
       "labelFileUpload": "Uaslódáil comhaid",
       "descriptionFileUpload": "Is féidir le húsáideoirí comhaid a uaslódáil a mbeidh a n-ábhar ar fáil don ghníomhaire mar théacs.",
       "labelBatch": "Próiseáil bhaisc",
@@ -148,7 +145,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "Cuma",
-      "description": "Roghnaigh dath agus deilbhín a léiríonn an gníomhaire is fearr.",
       "labelIcon": "Deilbhín",
       "labelColor": "Dath"
     },
@@ -163,7 +159,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Spás oibre anaithnid",
-      "labelModelUnknown": "Samhail anaithnid"
+      "labelModelUnknown": "Samhail anaithnid",
+      "labelDatabases": "Bunachair sonraí"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Rochtain ar an ngréasán",
@@ -264,7 +261,8 @@
       "labelToolChatExtensions": "Uirlis: Eisínteachtaí comhrá",
       "labelToolCalculator": "Uirlis: Áireamhán",
       "labelSystem": "Córas",
-      "labelToolPlatformAccess": "Uirlis: Rochtain ar ardán schorn.ai"
+      "labelToolPlatformAccess": "Uirlis: Rochtain ar ardán schorn.ai",
+      "labelConnectDatabase": "Ceangail bunachar sonraí"
     },
     "AgentEditorOverview": {
       "emptyTitle": "Gníomhaire nua",
@@ -284,15 +282,14 @@
       "descriptionRecommendedMessages": "Cabhraigh le húsáideoirí trí theachtaireachtaí a mholadh maidir leis an úsáid is fearr a bhaint as an ngníomhaire.",
       "labelAddMessage": "Cuir teachtaireacht leis ",
       "labelDocumentation": "Doiciméadú",
-      "descriptionDocumentation": "Roinn eolas breise faoin ngníomhaire seo le d’úsáideoirí anseo",
+      "descriptionDocumentation": "Taispeántar an doiciméadacht nuair a thosaíonn an t-úsáideoir comhrá nua.",
       "labelShowPreview": "Taispeáin réamhamharc",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "Cabhraíonn an doiciméadú le húsáideoirí an gníomhaire a úsáid. Taispeántar an doiciméadú nuair a thosaíonn an t-úsáideoir comhrá nua.",
       "descriptionMarkdownHelp": "Is teanga mharcála éadrom é Markdown chun téacs a fhormáidiú go tapa agus go héasca.\n\n* **Struchtúr:** Ceannteidil (`#`), liostaí (ordaithe `1.` agus neamhordaithe `-`), línte cothrománacha.\n* **Stíl téacs:** **Trom** `**Trom**`, *Cló iodálach* `*Cló iodálach*`, ~~Líne tríd~~ `~~Líne tríd~~`.\n* **Cód:** Cód inlíne (`code`) agus bloic chóid le haibhsiú comhréire.\n* **Eagrú:** Sleachta (`>`), seicliostaí (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "Níl aon ról ann",
-      "descriptionNoRoles": "Níl aon ról sainithe don ghníomhaire. Ní oibreoidh an gníomhaire gan ról.",
+      "descriptionNoRoles": "Ní oibreoidh an gníomhaire gan ról.",
       "labelAddRole": "Cuir ról leis ",
       "infoMultipleRoles": "Is féidir le gníomhairí roinnt ról a ghlacadh. Is féidir le ról díriú níos fearr ar chuid den tasc.",
       "infoTools": "Is féidir le gníomhairí uirlisí a úsáid chun freagraí níos fearr a thabhairt ar iarratais úsáideoirí (doiciméid a chuardach, doiciméid a chruthú, srl.)."
@@ -335,7 +332,8 @@
       "labelPrompt": "Leid",
       "tabPlatform": "Rochtain ar an ardán",
       "tabCalculator": "Áireamhán",
-      "tabChatSupport": "Tacaíocht comhrá"
+      "tabChatSupport": "Tacaíocht comhrá",
+      "tabDatabases": "Bunachair sonraí"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "Caith na hathruithe i leataobh",
@@ -451,6 +449,30 @@
       "labelTitle": "Cuardaigh an gréasán",
       "descriptionSearch": "An gceadófar don ghníomhaire an t-iarratas seo a sheoladh chuig an soláthraí cuardaigh cumraithe?"
     },
+    "ChatToolCallStorage": {
+      "labelList": "Liostaigh inneachar an fhillteáin",
+      "labelSearch": "Cuardaigh doiciméid",
+      "labelRead": "Léigh doiciméad",
+      "labelWrite": "Scríobh doiciméad",
+      "labelWritePending": "Scríobh ar siúl",
+      "labelWriteApproval": "Ag fanacht le cead scríofa",
+      "labelWriteDenied": "Diúltaíodh don scríobh",
+      "labelWritten": "Scríobhadh an doiciméad",
+      "errorWrite": "Earráid agus an doiciméad á scríobh",
+      "labelOpenDocument": "Oscail an doiciméad",
+      "labelClose": "Dún"
+    },
+    "ChatMessagePartReasoning": {
+      "labelThinking": "Réasúnaíocht",
+      "labelClose": "Dún"
+    },
+    "ChatMessageStep": {
+      "labelSteps_one": "{{count}} chéim",
+      "labelSteps_other": "{{count}} céim",
+      "labelSteps_few": "{{count}} chéim",
+      "labelSteps_many": "{{count}} gcéim",
+      "labelSteps_two": "{{count}} chéim"
+    },
     "ChatMessagePartToolWebLayout": {
       "labelClose": "Dún",
       "labelPending": "Ag rith",
@@ -539,7 +561,7 @@
         "ask": "Éiligh ceadú",
         "off": "Múchta"
       },
-      "descriptionModes": "Tá riail ar leith ag gach leibhéal, fiú do ghníomhartha léite. Níl gníomhartha díchumasaithe ar fáil. De réir réamhshocraithe, tá gníomhartha úsáideoirí agus eagarthóirí uathoibríoch, teastaíonn ceadú do ghníomhartha riarthóirí spáis oibre agus tá gníomhartha riarthóirí domhanda múchta. Ní mór ceadú uirlise i gcomhrá eile a dheimhniú i gcónaí."
+      "descriptionModes": "Tá riail ar leith ag gach leibhéal, lena n-áirítear gníomhartha léitheoireachta. De réir réamhshocraithe, déantar gníomhartha úsáideoirí agus eagarthóirí go huathoibríoch, teastaíonn cead do ghníomhartha riarthóirí spáis oibre agus tá gníomhartha riarthóirí domhanda múchta. Ní mór cead úsáide uirlise i gcomhrá eile a dheimhniú i gcónaí."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Rochtain ar an ardán",
@@ -611,6 +633,7 @@
         "mimeType": "Cineál comhaid",
         "folder": "Fillteán",
         "url": "URL",
+        "appUrl": "Nasc leis an aip",
         "language": "Teanga",
         "timeZone": "Crios ama",
         "applicationUrl": "URL an fheidhmchláir",
@@ -628,7 +651,47 @@
         "text": "Ábhar",
         "expectedText": "Ábhar roimhe seo",
         "createIfMissing": "Ceadaigh comhad a chruthú",
-        "apiKey": "Eochair API"
+        "apiKey": "Eochair API",
+        "databaseId": "Aitheantas an bhunachair sonraí",
+        "tableId": "Aitheantas an tábla",
+        "ownRowsOnly": "Sraitheanna an duine féin amháin",
+        "editorsReadOnly": "Léamh amháin d’eagarthóirí",
+        "rowId": "Aitheantas na sraithe",
+        "columnId": "Aitheantas an cholúin",
+        "cells": "Cealla",
+        "column": "Colún",
+        "expectedColumn": "Bunsainmhíniú an cholúin",
+        "columns": "Colúin",
+        "tables": "Táblaí",
+        "rows": "Sraitheanna",
+        "value": "Luach",
+        "values": "Luachanna",
+        "locked": "Faoi ghlas",
+        "targetTableId": "Sprioc-thábla",
+        "timeColumnId": "Colún ama nasctha",
+        "newTimeColumnName": "Ainm an cholúin ama nua",
+        "separateTime": "Taispeáin an t-am ar leithligh",
+        "useGrouping": "Taispeáin deighilteoirí mílte",
+        "fixedDecimals": "Líon seasta ionad deachúlach",
+        "scale": "Scála",
+        "currency": "Airgeadra",
+        "min": "Íosluach",
+        "max": "Uasluach",
+        "defaultValue": "Luach réamhshocraithe",
+        "options": "Roghanna",
+        "multiple": "Ilroghnú",
+        "halfStars": "Leathréaltaí",
+        "imagesOnly": "Íomhánna amháin",
+        "search": "Cuardaigh",
+        "offset": "Fritháireamh",
+        "fromId": "Bunleagan",
+        "toId": "Leagan comparáide",
+        "currentCreatedAtISO": "Stampa ama an leagain reatha",
+        "before": "Roimhe",
+        "after": "Ina dhiaidh",
+        "kind": "Cineál inneachair",
+        "limit": "Teorainn",
+        "nextOffset": "An chéad fhritháireamh eile"
       },
       "tools": {
         "platform_workspaces_list": "Liostaigh spásanna oibre",
@@ -654,6 +717,9 @@
         "platform_files_list": "Liostaigh comhaid",
         "platform_file_read": "Léigh comhad",
         "platform_documents_search": "Cuardaigh doiciméid",
+        "platform_file_history": "Liostaigh leaganacha comhad agus inneachar an bhruscair",
+        "platform_file_compare": "Cuir leaganacha comhaid i gcomparáid",
+        "platform_file_restore": "Aischuir comhad",
         "platform_file_write": "Scríobh comhad",
         "platform_activity_file_write": "Scríobh comhad (comhaid chomhrá nó tras-scríofa)",
         "platform_file_transfer": "Cóipeáil nó bog comhad",
@@ -762,7 +828,29 @@
         "platform_xrag_export_delete": "Scrios easpórtáil XRAG",
         "platform_xrag_export_cancel": "Cealaigh easpórtáil XRAG",
         "platform_xrag_export_download": "Íoslódáil easpórtáil XRAG",
-        "platform_chat_voice_send": "Seol glórtheachtaireacht"
+        "platform_chat_voice_send": "Seol glórtheachtaireacht",
+        "platform_databases_list": "Liostaigh bunachair sonraí",
+        "platform_database_read": "Léigh scéim an bhunachair sonraí",
+        "platform_database_rows": "Léigh sraitheanna an bhunachair sonraí",
+        "platform_database_changes": "Léigh stair an tábla",
+        "platform_database_row_undo": "Cealaigh athrú ar shraith",
+        "platform_database_column_undo": "Cealaigh athrú ar cholún",
+        "platform_database_save": "Sábháil an bunachar sonraí",
+        "platform_database_delete": "Scrios an bunachar sonraí",
+        "platform_database_table_add": "Cruthaigh tábla",
+        "platform_database_table_row_access": "Athraigh rochtain ar shraitheanna an tábla",
+        "platform_database_column_save": "Sábháil an colún",
+        "platform_database_column_delete": "Scrios an colún",
+        "platform_database_row_add": "Cuir sraith leis",
+        "platform_database_row_update": "Nuashonraigh an tsraith",
+        "platform_database_row_delete": "Scrios an tsraith",
+        "platform_database_attachment_upload": "Uaslódáil ceangaltán",
+        "platform_database_attachment_download": "Íoslódáil ceangaltán",
+        "database-list": "Liostaigh na bunachair sonraí nasctha",
+        "database-read": "Léigh sraitheanna an tábla",
+        "database-add-row": "Cuir sraith leis",
+        "database-update-row": "Nuashonraigh an tsraith",
+        "database-delete-row": "Scrios an tsraith"
       },
       "labelClose": "Dún",
       "labelOpenFile": "Oscail an doiciméad",
@@ -798,7 +886,7 @@
       "errorFileTimeout": "Tá próiseáil an cheangaltáin ag glacadh níos faide ná mar a bhíothas ag súil leis. Nuair a bheidh sé réidh, féadfaidh tú iarracht eile a dhéanamh ar an bhfreagra.",
       "errorFileProcessing": "Níorbh fhéidir ceangaltán a phróiseáil. Seiceáil an comhad agus atosaigh an phróiseáil más gá.",
       "errorVoiceTranscription": "Níorbh fhéidir an taifeadadh a thras-scríobh. Seiceáil an tras-scríobhaí agus bain triail eile as.",
-      "errorVoiceTimeout": "Níor sheol an tseirbhís tras-scríofa toradh ar ais laistigh de dheich nóiméad. Seiceáil go bhfuil oibrí leis an tsamhail Whisper roghnaithe ar siúl agus bain triail eile as.",
+      "errorVoiceTimeout": "Níor thug an tseirbhís tras-scríofa toradh laistigh de dheich nóiméad. Seiceáil an féidir leis an bpróiseas tras-scríofa teacht ar an tsamhail roghnaithe agus bain triail eile as.",
       "errorVoiceEmpty": "Níor aimsíodh aon chaint sa taifeadadh."
     },
     "AgentEditorRoleSupport": {
@@ -855,16 +943,39 @@
       "labelAwaitingTranscript": "Níl tras-scríbhinn ann fós",
       "errorTranscriberRequired": "Níl an ghlórtheachtaireacht ar fáil.",
       "errorTranscriberNotFound": "Tá an tras-scríobhaí sannta ar iarraidh nó níl rochtain agat air. Iarr ar riarthóir an spáis oibre tras-scríobhaí atá ar fáil a roghnú faoi Fheidhmeanna breise i socruithe an ghníomhaire.",
-      "errorTranscriberModel": "Níl samhail aitheanta cainte ar fáil don tras-scríobhaí. Iarr ar riarthóir an spáis oibre samhail Whisper a roghnú i socruithe an tras-scríobhaí.",
+      "errorTranscriberModel": "Níl aon samhail aitheanta cainte ar fáil don tras-scríobhaí. Iarr ar riarthóir spáis oibre samhail tras-scríofa a roghnú i socruithe an tras-scríobhaí.",
       "errorTranscriberCheck": "Níorbh fhéidir an tras-scríobhaí a sheiceáil. Athlódáil an comhrá chun triail eile a bhaint as.",
       "errorPlayback": "Níorbh fhéidir an taifeadadh a sheinm.",
       "errorSend": "Níorbh fhéidir an teachtaireacht a chur sa scuaine. Seiceáil do nasc agus bain triail eile as nuair a bheidh an comhrá ar fáil."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Bunachair sonraí",
+      "labelDatabase": "Bunachar sonraí",
+      "labelTable": "Tábla",
+      "labelChoose": "Roghnaigh bunachar sonraí",
+      "labelUnavailable": "Níl sé ar fáil",
+      "labelAll": "Gach tábla atá ann anois nó a bheidh ann amach anseo",
+      "labelPermission": "Cead",
+      "labelAdd": "Cuir nasc leis",
+      "labelRemove": "Bain an nasc",
+      "labelEdit": "Cuir rochtain ar an mbunachar sonraí in eagar",
+      "labelToggleDetails": "Taispeáin nó folaigh sonraí rochtana an bhunachair sonraí",
+      "labelCancel": "Cealaigh",
+      "description": "Ceangail gach tábla ar leithligh chun ceadanna éagsúla a shocrú. Ní féidir leis an ngníomhaire teacht ach ar na sonraí a bhfuil cead ag an duine sa chomhrá iad a úsáid.",
+      "descriptionEmpty": "Níl rochtain agat ar aon bhunachar sonraí fós. Bain an nasc seo chun sábháil gan bunachar sonraí.",
+      "descriptionPlatform": "Fad atá an nasc ann, úsáideann an ról seo na ceadanna seo in ionad uirlisí bunachair sonraí an ardáin.",
+      "descriptionRemove": "Caillfidh an gníomhaire rochtain tríd an nasc seo. Coinneofar na sonraí.",
+      "descriptionRemoveLast": "Má bhaineann tú an nasc deireanach, cuirfear ceadanna an ardáin i bhfeidhm arís. D’fhéadfadh sé sin rochtain a thabhairt don ghníomhaire ar bhunachair sonraí eile.",
+      "permission": {
+        "read-only": "Léamh amháin",
+        "confirm-write": "Iarr cead sula ndéantar athruithe",
+        "write": "Léamh agus scríobh"
+      }
     }
   },
   "page": {
     "labelTitle": "Gníomhairí",
     "emptyTitle": "Níl aon ghníomhaire ann",
-    "emptyDescription": "Níor cruthaíodh aon ghníomhaire fós.",
     "labelNewAgent": "Gníomhaire nua",
     "helpSearchTitle": "Cuardaigh",
     "helpSearchDescription": "Is féidir leat gníomhairí a chuardach. Áirítear sa chuardach, i measc rudaí eile, ainm agus cur síos an ghníomhaire, chomh maith lena shamhail.",

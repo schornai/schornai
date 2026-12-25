@@ -27,7 +27,7 @@
   "descriptionAttachment": "Odniesienia wymagają posiadania folderu zamontowanego w Agent. Pliki do przetworzenia muszą zostać przetworzone przed usunięciem. Usunięte pliki są wymieniane tylko po ścieżce.",
   "labelSave": "Zapisz",
   "errorInvalid": "Popraw pola oznaczone w wyróżnionych zakładkach.",
-  "errorSave": "Automatyka nie mogła zostać zapisana. Twoje dane zostały zachowane. Spróbuj ponownie.",
+  "errorSave": "Nie udało się zapisać automatyzacji. Spróbuj ponownie.",
   "labelDelete": "Usuń automatyzację",
   "descriptionDelete": "Automatyka oraz historia jej wykonania zostaną usunięte. Rozpoczęte czaty zostaną zachowane.",
   "labelCancel": "Anuluj",
@@ -37,7 +37,7 @@
   "labelRuns": "Wykonania",
   "labelEmpty": "Brak ustawionych automatyzacji",
   "labelChat": "Otwórz czat",
-  "descriptionApp": "Rozpocznij osobiste czaty w harmonogramie lub po zmianie plików.",
+  "descriptionApp": "Uruchamiaj prywatne czaty zgodnie z harmonogramem, przy zdarzeniach dotyczących plików lub po zmianach wierszy tabeli.",
   "options": {
     "time": "Okresowe",
     "storage": "Oparte na plikach",
@@ -58,7 +58,8 @@
     "paused": "Wstrzymano",
     "interval": "Godzinowe",
     "favorite": "Ulubione",
-    "other": "Inne automatyzacje"
+    "other": "Inne automatyzacje",
+    "database": "Baza danych"
   },
   "states": {
     "pending": "W oczekiwaniu",
@@ -77,11 +78,11 @@
   "labelSaveView": "Zapisz widok",
   "labelStartChat": "Rozpocznij czat",
   "descriptionEnabled": "Po zapisaniu, ta automatyzacja rozpoczyna nowy czat dla każdego pasującego wyzwalacza.",
-  "descriptionPaused": "Ta automatyzacja pozostaje zapisana i nie rozpoczyna nowych czatów.",
+  "descriptionPaused": "Ta automatyzacja nie uruchamia nowych czatów.",
   "labelRunNow": "Uruchom teraz",
   "labelTestFile": "Wybierz plik do testu",
   "descriptionTestFile": "Wybierz istniejący plik z folderu {{folder}} w skonfigurowanym repozytorium. Test korzysta z zapisanych ustawień i nie zmienia harmonogramu.",
-  "errorRun": "Nie udało się uruchomić testu. Sprawdź plik i uprawnienia i spróbuj ponownie.",
+  "errorRun": "Nie udało się uruchomić testu. Sprawdź wyzwalacz i swoje uprawnienia, a następnie spróbuj ponownie.",
   "labelView": "Wyświetl",
   "labelCards": "Karty",
   "labelTable": "Tabela",
@@ -101,14 +102,13 @@
   "labelIntervalDays": "Interwał w dniach",
   "descriptionSearch": "Wyszukaj po nazwie lub wiadomości automatyzacji.",
   "descriptionOptions": "Użyj Opcji, aby przełączać się między kartami i tabelami, sortować i grupować swoje automatyzacje, lub zapisuj swoje ulubione ustawienia.",
-  "descriptionEditorOverview": "Określ wyzwalacz i czat, a następnie nazwij automatyzację w Ustawieniach. Włącz lub wyłącz ją tutaj i sprawdź aktualny projekt.",
-  "descriptionTrigger": "Najpierw wybierz, czy czat ma się uruchomić według harmonogramu, czy w określony dzień.",
-  "descriptionStartChat": "Wybierz agenta i wiadomość dla nowego czatu.",
+  "descriptionTrigger": "Aby uruchomić czat, wybierz harmonogram, zdarzenie dotyczące pliku lub zdarzenie w wierszu.",
   "descriptionSchedule": "Wybierz częstotliwość, a następnie dostosuj interwał lub datę poniżej.",
   "descriptionFolderScope": "Wybierz repozytorium i folder jednocześnie w dialogu. Główny folder obejmuje cały wybrany repozytorium.",
   "descriptions": {
     "time": "Uruchamia się według harmonogramu lub w konkretną datę.",
-    "storage": "Reaguje na pliki w repozytorium lub folderze."
+    "storage": "Reaguje na pliki w repozytorium lub folderze.",
+    "database": "Reaguje na utworzenie, aktualizację lub usunięcie wiersza w tabeli."
   },
   "summary": {
     "hours_one": "Co godzinę",
@@ -123,7 +123,6 @@
     "days_many": "Co {{count}} dni"
   },
   "labelAppearance": "Wygląd",
-  "descriptionAppearance": "Wybierz ikonę i kolor dla karty aplikacji.",
   "labelIcon": "Ikona",
   "labelDefaultIcon": "Ikona automatyzacji",
   "labelColor": "Kolor",
@@ -143,7 +142,7 @@
   "labelDefineName": "Nadaj nazwe automatyzacji",
   "descriptionDefineName": "Podaj nazwę, opis i wygląd w ustawieniach.",
   "labelDefineTrigger": "Określ wyzwalacz",
-  "descriptionDefineTrigger": "Wybierz harmonogram lub zdarzenia plików i folderów.",
+  "descriptionDefineTrigger": "Wybierz harmonogram, zdarzenia dotyczące plików lub zdarzenia w wierszach.",
   "labelDefineChat": "Przygotuj czat",
   "descriptionDefineChat": "Wybierz agenta i napisz wiadomość.",
   "labelInformation": "Informacje",
@@ -160,7 +159,6 @@
   "labelOldestFirst": "Najstarsze najpierw",
   "labelNoMatchingRuns": "Brak znalezionych wyników",
   "descriptionNoMatchingRuns": "Dostosuj wyszukiwanie.",
-  "descriptionNoRuns": "Wyniki wyświetlają się tutaj po uruchomieniu automatyzacji.",
   "descriptionRuns": "50 najnowszych wyników. Czas i data używają strefy czasowej Twojego urządzenia: {{timezone}}.",
   "labelStorageOptions": "Więcej opcji",
   "labelScopeRecursive": "W tym podfoldery",
@@ -170,7 +168,7 @@
   "labelNoNextRun": "Brak nadchodzących zadań",
   "labelAfterSave": "po zapisaniu",
   "labelOnFileEvent": "Po wystąpieniu zdarzenia dotyczącego pliku",
-  "descriptionNextRun": "Użyj ustawień języka i zegara urządzenia do dat i godzin. Nie zapisane zmiany są wyświetlane jako przewodnik po zapisaniu.",
+  "descriptionNextRun": "Godziny są wyświetlane w strefie czasowej urządzenia.",
   "errorName": "Podaj nazwę zawierającą 1 do 200 znaków.",
   "errorDescription": "Opis nie może przekroczyć 10 000 znaków.",
   "errorAgent": "Wybierz agenta dla nowej czaty.",
@@ -184,5 +182,19 @@
   "errorTimezone": "Podaj prawidłową strefę czasową, na przykład Europe/Vienna.",
   "errorWeekdays": "Wybierz co najmniej jeden dzień tygodnia.",
   "errorOnce": "Podaj prawidłową datę i czas.",
-  "descriptionRunsConnecting": "Połączenie z aktualizacjami w czasie rzeczywistym. Dane będą automatycznie odświeżane po połączeniu."
+  "descriptionRunsConnecting": "Łączenie z aktualizacjami na żywo.",
+  "labelDatabaseTable": "Baza danych i tabela",
+  "labelChooseDatabaseTable": "Wybierz tabelę",
+  "labelNoDatabaseTables": "Brak dostępnych tabel",
+  "labelDatabaseEvents": "Zdarzenia w wierszach",
+  "labelOnDatabaseEvent": "Po zdarzeniu w wierszu",
+  "descriptionDatabaseEvents": "Do czatu trafiają typ zdarzenia, znacznik czasu oraz identyfikatory bazy danych, tabeli, wiersza i zmiany. Agent potrzebuje własnych uprawnień do odczytu wartości komórek. Zmiany z czatów uruchomionych przez zdarzenie w wierszu oraz importy XRAG nie uruchamiają kolejnych czatów.",
+  "errorDatabaseTable": "Wybierz tabelę bazy danych.",
+  "errorDatabaseUnavailable": "Wybrana tabela nie jest już dostępna.",
+  "errorDatabaseEvents": "Wybierz co najmniej jedno zdarzenie w wierszu.",
+  "rowEvents": {
+    "created": "Utworzono wiersz",
+    "updated": "Zaktualizowano wiersz",
+    "deleted": "Usunięto wiersz"
+  }
 }

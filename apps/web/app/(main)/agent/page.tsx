@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import {
   Empty,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -87,7 +86,6 @@ export default async function Page() {
                 <BotMessageSquare />
               </EmptyMedia>
               <EmptyTitle>{t("emptyTitle")}</EmptyTitle>
-              <EmptyDescription>{t("emptyDescription")}</EmptyDescription>
             </EmptyHeader>
           </Empty>
         </ContainerMain>

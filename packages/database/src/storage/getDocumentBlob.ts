@@ -5,6 +5,7 @@ import { getFileTextBackup } from "./getFileTextBackup.ts";
 export async function getDocumentBlob(
   path: string,
   storageSession: StorageSession,
+  maxBytes?: number,
 ) {
   const { storagePath } = storageSession.getStoragePath(path);
   const backup = await getFileTextBackup(storagePath, {
@@ -15,6 +16,7 @@ export async function getDocumentBlob(
   const target = await inspect(path, storageSession, { showAll: true });
 
   if (target?.file) {
+    if (maxBytes !== undefined && target.size > maxBytes) return undefined;
     const { storagePath } = storageSession.getStoragePath(target.path);
 
     const { data, error } = await storageSession.supabaseStorage.download(

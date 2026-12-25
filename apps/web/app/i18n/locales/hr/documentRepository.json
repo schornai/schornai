@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Mogućnosti",
       "tableColumnNameActions": "Radnje",
       "emptyTitle": "Nema spremišta dokumenata",
-      "emptyDescription": "Još nije stvoreno nijedno spremište dokumenata.",
       "labelOtherDocumentRepositories": "Ostala spremišta dokumenata",
       "labelFavorites": "Favoriti",
       "labelNoGroup": "Bez grupiranja",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "Novo spremište dokumenata",
-      "emptyDescription": "Odredite ponašanje i izgled spremišta dokumenata.",
       "checklistSemanticSearchTitle": "Uključi semantičko pretraživanje",
-      "checklistSemanticSearchDescription": "Uključite semantičko pretraživanje. To može poboljšati kvalitetu rezultata pretraživanja.",
+      "checklistSemanticSearchDescription": "Pronađite relevantne dokumente čak i kad su izrazi drukčiji.",
       "checklistTranscriberTitle": "Odaberi transkriptor",
-      "checklistTranscriberDescription": "Odaberite transkriptor koji automatski transkribira sve prenesene video i audiodatoteke.",
+      "checklistTranscriberDescription": "Prenesene audiodatoteke i videodatoteke automatski se transkribiraju.",
       "helpTitle": "Pomoć",
       "helpKeywordSearch": "Klasično pretraživanje po ključnim riječima. Najprikladnije za traženje robnih marki, osobnih imena i drugih naziva.",
-      "helpEmbeddingDescription": "Dodajte model vektorskih ugradnji za uključivanje semantičkog pretraživanja. Pronalazi slične dokumente prema njihovu značenju.",
+      "helpEmbeddingDescription": "Za semantičko pretraživanje odaberite model vektorskih ugradnji.",
       "helpTranscriberDescription": "Dodajte transkriptor u spremište dokumenata i sve video i audiodatoteke automatski će se transkribirati nakon prijenosa."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "Indeks pretraživanja",
-      "description": "Ovisno o indeksu pretraživanja koriste se različite metode za pružanje najboljih rezultata prema upitu.",
       "labelKeyword": "Pretraživanje po ključnim riječima",
       "descriptionKeyword": "Za traženje točnih izraza i rečenica. (Imena, nazivi itd.)",
       "labelSemantic": "Semantičko pretraživanje",
-      "descriptionSemantic": "Kada je važnije značenje podataka od točnog teksta. (Potreban je model vektorskih ugradnji)",
-      "labelEmbeddingModel": "Model vektorskih ugradnji",
-      "descriptionEmbeddingModel": "Model vektorskih ugradnji temelj je semantičkog pretraživanja."
+      "descriptionSemantic": "Pronalazi relevantan sadržaj čak i kad su izrazi drukčiji. Zahtijeva model vektorskih ugradnji.",
+      "labelEmbeddingModel": "Model vektorskih ugradnji"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "Bez transkriptora",
@@ -111,23 +107,35 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "Opis",
-      "description": "Odaberite prikladan naziv spremišta dokumenata. Možete spremiti i kratak opis.",
       "labelName": "Naziv",
-      "labelDescription": "Opis"
+      "labelDescription": "Opis (neobavezno)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "Izgled",
-      "description": "Odaberite boju i ikonu koje najbolje predstavljaju spremište dokumenata.",
       "labelIcon": "Ikona",
       "labelColor": "Boja"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "HTML pretpregled",
+      "labelAutoOpen": "Prikaži početnu datoteku pri otvaranju mape",
+      "descriptionAutoOpen": "U korijenskoj mapi i svakoj podmapi svi s dozvolom za čitanje vide prvu odgovarajuću datoteku. Ako nijedna ne odgovara, otvara se popis datoteka. JavaScript stranice izvršava se u pretpregledu.",
+      "labelStartFiles": "Početne datoteke",
+      "descriptionStartFiles": "Unesite jedan naziv datoteke po retku prema redoslijedu prioriteta. Upotrijebite velika i mala slova kao u spremištu.",
+      "errorStartFiles": "Unesite barem jedan valjan naziv datoteke .html ili .htm. Uklonite putanje, duplicirane nazive i prazne retke."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "HTML pretpregled",
+      "labelActive": "Automatski otvori početnu datoteku",
+      "labelInactive": "Ručno otvori početnu datoteku",
+      "labelEditHtmlPreview": "Postavi HTML pretpregled"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Radni prostor",
-      "description": "Odaberite radni prostor u kojem želite stvoriti spremište dokumenata.",
       "labelName": "Radni prostor",
       "labelSelectWorkspace": "Odaberite radni prostor."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "Pretpregled",
       "tabFiles": "Datoteke",
       "tabSearch": "Pretraživanje punog teksta",
       "tabInfo": "Informacije"
@@ -144,11 +152,10 @@
   "page": {
     "labelTitle": "Spremišta dokumenata",
     "emptyTitle": "Nema spremišta dokumenata",
-    "emptyDescription": "Još nije stvoreno nijedno spremište dokumenata.",
     "labelNewDocumentRepository": "Novo spremište dokumenata",
     "helpTitle": "Pomoć",
-    "helpSearchDescription": "Možete pretraživati spremišta dokumenata. Pretraživanje obuhvaća, među ostalim, naziv i opis spremišta te njegov transkriptor.",
-    "helpSortDescription": "Spremišta dokumenata mogu se sortirati po nazivu i rasporediti u različite grupe. Mogu se prikazati kao kartice ili tablica.",
-    "helpTranscriberDescription": "Za spremišta dokumenata možete odabrati transkriptor. Kada se audio ili videodatoteke prenesu u spremište, automatski se transkribiraju."
+    "helpSearchDescription": "Pretražujte po nazivu ili opisu.",
+    "helpSortDescription": "U izborniku Mogućnosti možete razvrstati stavke po nazivu, grupirati ih i prelaziti između kartica i tablice.",
+    "helpTranscriberDescription": "Ako odaberete transkriptor, prenesene audiodatoteke i videodatoteke automatski se transkribiraju."
   }
 }

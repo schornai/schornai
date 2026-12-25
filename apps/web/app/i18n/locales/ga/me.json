@@ -26,8 +26,7 @@
       "tableColumnName": "Ainm",
       "tableColumnPermission": "Cead",
       "tableColumnDescription": "Cur síos",
-      "infoEmpty": "Gan ceadanna",
-      "infoEmptyDescription": "Níl aon fheidhm de chuid schorn.ai box ar fáil.",
+      "infoEmpty": "Gan ceadanna spáis oibre",
       "infoEmptyAdminDescription": "Mar riarthóir, is féidir leat an chéad spás oibre a chruthú.",
       "infoEmptyAdminAction": "Cruthaigh an chéad spás oibre",
       "infoUser": "Is féidir leis ábhar na heagraíochta a fheiceáil (botaí comhrá, tras-scríobhaithe, doiciméid, stórais, srl.), ach ní féidir leis é a chur in eagar.",
@@ -37,8 +36,6 @@
   },
   "page": {
     "title": "Próifíl",
-    "infoPersonalize": "Pearsantaigh",
-    "infoPersonalizeDescription": "Is féidir leat do phictiúr próifíle a uaslódáil agus d’ainm a shaincheapadh anseo.",
     "cardFavoritesLabel": "Ceanáin",
     "cardFavoritesDescription": "Sórtáil nó bain ceanáin agus socraigh cé acu a thaispeánfar sa bharra taoibh.",
     "cardPermissionsLabel": "Ceadanna",
@@ -48,7 +45,7 @@
   },
   "resetPasswordSuccess.page": {
     "title": "Pasfhocal nua socraithe",
-    "description": "Socraíodh an pasfhocal nua go rathúil. Tá tú sínithe isteach anois leis an bpasfhocal nua.",
+    "description": "Tá tú sínithe isteach le do phasfhocal nua.",
     "buttonBackToDashboard": "Chuig an deais"
   },
   "connections": {
@@ -72,7 +69,7 @@
       "labelExpired": "Imithe in éag",
       "labelRevoke": "Cealaigh rochtain",
       "labelRevokeNamed": "Cealaigh rochtain {{name}}",
-      "descriptionRevoke": "An bhfuil fonn ort rochtain “{{name}}” a chealú? Beidh gach comhartha rochtana agus athnuachana don údarú seo neamhbhailí. D’fhéadfadh iarratais atá ar siúl cheana críochnú fós. Beidh d’údarú de dhíth le ceangal arís.",
+      "descriptionRevoke": "Caillfidh “{{name}}” an rochtain a thugann an t-údarú seo. Seans go gcríochnóidh iarratais atá ar siúl cheana. Teastaíonn do chead chun athcheangal.",
       "labelCancel": "Cealaigh",
       "errorRevoke": "Níorbh fhéidir an rochtain a chealú. Bain triail eile as.",
       "labelApplication": "Feidhmchlár",
@@ -96,10 +93,10 @@
     },
     "labelConnectTitle": "Do chuid uirlisí. Do chead féin.",
     "descriptionConnect": "Ceangail feidhmchlár IS le schorn.ai agus roghnaigh an rochtain a cheadóidh tú.",
-    "descriptionPermissions": "Fanann na ceadanna atá agat i bhfeidhm. Ní thugann údarú feidhmchláir cearta breise duit.",
-    "descriptionExpiry": "Maireann údarú suas le 30 lá. Déanann feidhmchláir a thacaíonn le comharthaí athnuachana an rochtain a athnuachan go huathoibríoch sa chúlra.",
+    "descriptionPermissions": "Tá an rochtain teoranta do na ceadanna atá agat cheana.",
+    "descriptionExpiry": "Maireann an t-údarú suas le 30 lá. Athnuaíonn roinnt aipeanna an rochtain go huathoibríoch lena linn.",
     "labelPlatformAccess": "Rochtain ar an ardán",
-    "descriptionLevel": "Roghnaigh an leibhéal rochtana is airde is mian leat a cheadú don fheidhmchlár seo. Níl ar fáil ach leibhéil laistigh de do cheadanna reatha.",
+    "descriptionLevel": "Roghnaigh an leibhéal rochtana is airde a cheadóidh tú don aip seo.",
     "descriptionNoAccess": "Níl cead ag do chuntas an t-ardán a úsáid faoi láthair."
   },
   "favorites": {
@@ -114,6 +111,7 @@
     "labelShowInSidebar": "Taispeáin sa bharra taoibh",
     "errorSave": "Níorbh fhéidir na ceanáin a shábháil. Bain triail eile as.",
     "types": {
+      "database": "Bunachar sonraí",
       "agent": "Gníomhaire",
       "workspace": "Spás oibre",
       "transcriber": "Tras-scríobhaí",

@@ -6,6 +6,7 @@ import { homedir, hostname } from "node:os";
 import { join } from "node:path";
 import { watchOllamaModels } from "./src/_utils/watchOllamaModels.ts";
 import { Server } from "@hocuspocus/server";
+import { createDatabaseExtension } from "@schornio/aibox-realtime/server/createDatabaseExtension";
 import { createTaskCoordinatorExtension } from "@schornio/aibox-realtime/server/createTaskCoordinatorExtension";
 import { createServiceStatusExtension } from "@schornio/aibox-realtime/server/createServiceStatusExtension";
 import { chatWorker } from "./src/chat/worker.ts";
@@ -37,6 +38,13 @@ const supabaseServiceRole = createSupabaseClient({
 
 const schedulerAbort = new AbortController();
 
+function createUserClient(token: string) {
+  return createClient<Database>(supabaseUrl, supabaseAnonKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+}
+
 const realtimeServer = new Server({
   extensions: [
     {
@@ -48,13 +56,12 @@ const realtimeServer = new Server({
       secret,
       serviceSecret: process.env.SERVICE_API_TOKEN,
       authorizeUser(token, documentName) {
-        const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
-          auth: { persistSession: false, autoRefreshToken: false },
-          global: { headers: { Authorization: `Bearer ${token}` } },
+        return authorizeRealtimeUser(token, documentName, {
+          supabase: createUserClient(token),
         });
-        return authorizeRealtimeUser(token, documentName, { supabase });
       },
     }),
+    createDatabaseExtension({ createUserClient, supabaseServiceRole }),
     createChatExpirationExtension({ supabase: supabaseServiceRole }),
     createSupabaseExtension({ supabase: supabaseServiceRole }),
     createServiceStatusExtension(),

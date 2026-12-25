@@ -48,13 +48,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "Opis",
-      "description": "Izberite primerno ime za agenta. Shranite lahko tudi kratek opis.",
       "labelName": "Ime",
-      "labelDescription": "Opis"
+      "labelDescription": "Opis (neobvezno)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "Delovni prostor",
-      "description": "Izberite delovni prostor, v katerem želite ustvariti agenta.",
       "labelName": "Delovni prostor",
       "errorNoPermissions": "Nimate dovoljenja za ustvarjanje agentov",
       "errorNoWorkspaceSelected": "Niste izbrali delovnega prostora",
@@ -62,7 +60,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "Dodatne funkcije",
-      "description": "Razširite agenta z uporabnimi funkcijami za še lažje delo.",
       "labelFileUpload": "Nalaganje datotek",
       "descriptionFileUpload": "Uporabniki lahko naložijo datoteke, katerih vsebina je agentu na voljo kot besedilo.",
       "labelBatch": "Paketna obdelava",
@@ -147,7 +144,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "Videz",
-      "description": "Izberite barvo in ikono, ki najbolje predstavljata agenta.",
       "labelIcon": "Ikona",
       "labelColor": "Barva"
     },
@@ -162,7 +158,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Neznan delovni prostor",
-      "labelModelUnknown": "Neznan model"
+      "labelModelUnknown": "Neznan model",
+      "labelDatabases": "Podatkovne zbirke"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Dostop do spleta",
@@ -263,7 +260,8 @@
       "labelToolChatExtensions": "Orodje: Razširitve pogovora",
       "labelToolCalculator": "Orodje: Kalkulator",
       "labelSystem": "Sistem",
-      "labelToolPlatformAccess": "Orodje: Dostop do platforme schorn.ai"
+      "labelToolPlatformAccess": "Orodje: Dostop do platforme schorn.ai",
+      "labelConnectDatabase": "Poveži podatkovno zbirko"
     },
     "AgentEditorOverview": {
       "emptyTitle": "Nov agent",
@@ -283,15 +281,14 @@
       "descriptionRecommendedMessages": "Pomagajte uporabnikom s predlogi sporočil, ki pokažejo, kako najbolje uporabljati agenta.",
       "labelAddMessage": "Dodaj sporočilo ",
       "labelDocumentation": "Dokumentacija",
-      "descriptionDocumentation": "Tukaj z uporabniki delite dodatne informacije o tem agentu",
+      "descriptionDocumentation": "Dokumentacija se prikaže, ko uporabnik začne nov pogovor.",
       "labelShowPreview": "Prikaži predogled",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "Dokumentacija pomaga uporabnikom uporabljati agenta. Prikaže se, ko uporabnik začne nov pogovor.",
       "descriptionMarkdownHelp": "Markdown je preprost označevalni jezik za hitro in enostavno oblikovanje besedila.\n\n* **Struktura:** Naslovi (`#`), seznami (oštevilčeni `1.` in neoštevilčeni `-`), vodoravne črte.\n* **Slog besedila:** **Krepko** `**Krepko**`, *Ležeče* `*Ležeče*`, ~~Prečrtano~~ `~~Prečrtano~~`.\n* **Koda:** Koda v besedilu (`code`) in bloki kode s poudarjanjem skladnje.\n* **Organizacija:** Citati (`>`), kontrolni seznami (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "Ni vlog",
-      "descriptionNoRoles": "Za agenta ni določena nobena vloga. Brez vloge agent ne bo deloval.",
+      "descriptionNoRoles": "Agent brez vloge ne bo deloval.",
       "labelAddRole": "Dodaj vlogo ",
       "infoMultipleRoles": "Agenti lahko prevzamejo več vlog. Vsaka vloga se lahko bolje osredotoči na del naloge.",
       "infoTools": "Agenti lahko uporabljajo orodja za boljše odgovarjanje na zahteve uporabnikov (iskanje dokumentov, ustvarjanje dokumentov itd.)."
@@ -334,7 +331,8 @@
       "labelPrompt": "Poziv",
       "tabPlatform": "Dostop do platforme",
       "tabCalculator": "Kalkulator",
-      "tabChatSupport": "Podpora pogovora"
+      "tabChatSupport": "Podpora pogovora",
+      "tabDatabases": "Podatkovne zbirke"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "Zavrzi spremembe",
@@ -450,6 +448,29 @@
       "labelTitle": "Išči po spletu",
       "descriptionSearch": "Dovolim agentu poslati to poizvedbo nastavljenemu ponudniku iskanja?"
     },
+    "ChatToolCallStorage": {
+      "labelList": "Prikaži vsebino mape",
+      "labelSearch": "Išči po dokumentih",
+      "labelRead": "Preberi dokument",
+      "labelWrite": "Zapiši dokument",
+      "labelWritePending": "Zapisovanje poteka",
+      "labelWriteApproval": "Čakanje na odobritev zapisovanja",
+      "labelWriteDenied": "Zapisovanje zavrnjeno",
+      "labelWritten": "Dokument zapisan",
+      "errorWrite": "Napaka pri zapisovanju dokumenta",
+      "labelOpenDocument": "Odpri dokument",
+      "labelClose": "Zapri"
+    },
+    "ChatMessagePartReasoning": {
+      "labelThinking": "Razmišljanje",
+      "labelClose": "Zapri"
+    },
+    "ChatMessageStep": {
+      "labelSteps_one": "{{count}} korak",
+      "labelSteps_other": "{{count}} korakov",
+      "labelSteps_few": "{{count}} koraki",
+      "labelSteps_two": "{{count}} koraka"
+    },
     "ChatMessagePartToolWebLayout": {
       "labelClose": "Zapri",
       "labelPending": "V teku",
@@ -538,7 +559,7 @@
         "ask": "Zahtevaj odobritev",
         "off": "Izklopljeno"
       },
-      "descriptionModes": "Vsaka raven ima lastno pravilo, tudi za branje. Onemogočena dejanja niso na voljo. Privzeto se dejanja uporabnikov in urednikov izvajajo samodejno, dejanja skrbnikov delovnega prostora zahtevajo odobritev, dejanja globalnih skrbnikov pa so izklopljena. Odobritev uporabe orodja v drugem klepetu vedno zahteva potrditev."
+      "descriptionModes": "Vsaka raven ima svoje pravilo, ki velja tudi za branje. Privzeto se dejanja uporabnikov in urednikov izvajajo samodejno, dejanja skrbnikov delovnega prostora zahtevajo odobritev, dejanja globalnih skrbnikov pa so izklopljena. Odobritev orodja v drugem pogovoru vedno zahteva potrditev."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Dostop do platforme",
@@ -610,6 +631,7 @@
         "mimeType": "Vrsta datoteke",
         "folder": "Mapa",
         "url": "URL",
+        "appUrl": "Povezava do aplikacije",
         "language": "Jezik",
         "timeZone": "Časovni pas",
         "applicationUrl": "URL aplikacije",
@@ -627,7 +649,47 @@
         "text": "Vsebina",
         "expectedText": "Prejšnji vsebina",
         "createIfMissing": "Dovoli ustvarjanje datoteke",
-        "apiKey": "Ključ API"
+        "apiKey": "Ključ API",
+        "databaseId": "ID podatkovne zbirke",
+        "tableId": "ID tabele",
+        "ownRowsOnly": "Samo lastne vrstice",
+        "editorsReadOnly": "Uredniki lahko samo berejo",
+        "rowId": "ID vrstice",
+        "columnId": "ID stolpca",
+        "cells": "Celice",
+        "column": "Stolpec",
+        "expectedColumn": "Prvotna opredelitev stolpca",
+        "columns": "Stolpci",
+        "tables": "Tabele",
+        "rows": "Vrstice",
+        "value": "Vrednost",
+        "values": "Vrednosti",
+        "locked": "Zaklenjeno",
+        "targetTableId": "Ciljna tabela",
+        "timeColumnId": "Povezani stolpec z uro",
+        "newTimeColumnName": "Ime novega stolpca z uro",
+        "separateTime": "Prikaži uro ločeno",
+        "useGrouping": "Prikaži ločila tisočic",
+        "fixedDecimals": "Stalno število decimalnih mest",
+        "scale": "Merilo",
+        "currency": "Valuta",
+        "min": "Najmanj",
+        "max": "Največ",
+        "defaultValue": "Privzeta vrednost",
+        "options": "Možnosti",
+        "multiple": "Večkratna izbira",
+        "halfStars": "Polovične zvezdice",
+        "imagesOnly": "Samo slike",
+        "search": "Išči",
+        "offset": "Odmik",
+        "fromId": "Izvirna različica",
+        "toId": "Primerjana različica",
+        "currentCreatedAtISO": "Časovni žig trenutne različice",
+        "before": "Prej",
+        "after": "Potem",
+        "kind": "Vrsta vsebine",
+        "limit": "Omejitev",
+        "nextOffset": "Naslednji odmik"
       },
       "tools": {
         "platform_workspaces_list": "Seznam delovnih prostorov",
@@ -653,6 +715,9 @@
         "platform_files_list": "Prikaži seznam datotek",
         "platform_file_read": "Preberi datoteko",
         "platform_documents_search": "Išči po dokumentih",
+        "platform_file_history": "Prikaži različice datotek in koš",
+        "platform_file_compare": "Primerjaj različice datoteke",
+        "platform_file_restore": "Obnovi datoteko",
         "platform_file_write": "Zapiši v datoteko",
         "platform_activity_file_write": "Zapiši v datoteko (datoteke klepeta ali prepisa)",
         "platform_file_transfer": "Kopiraj ali premakni datoteko",
@@ -761,7 +826,29 @@
         "platform_xrag_export_delete": "Izbrisati izpovedano XRAG objekte",
         "platform_xrag_export_cancel": "Preklicati izpovedavo XRAG",
         "platform_xrag_export_download": "Prenos XRAG izpisa",
-        "platform_chat_voice_send": "Pošlji glasno sporočilo"
+        "platform_chat_voice_send": "Pošlji glasno sporočilo",
+        "platform_databases_list": "Prikaži podatkovne zbirke",
+        "platform_database_read": "Preberi shemo podatkovne zbirke",
+        "platform_database_rows": "Preberi vrstice podatkovne zbirke",
+        "platform_database_changes": "Preberi zgodovino tabele",
+        "platform_database_row_undo": "Razveljavi spremembo vrstice",
+        "platform_database_column_undo": "Razveljavi spremembo stolpca",
+        "platform_database_save": "Shrani podatkovno zbirko",
+        "platform_database_delete": "Izbriši podatkovno zbirko",
+        "platform_database_table_add": "Ustvari tabelo",
+        "platform_database_table_row_access": "Spremeni dostop do vrstic tabele",
+        "platform_database_column_save": "Shrani stolpec",
+        "platform_database_column_delete": "Izbriši stolpec",
+        "platform_database_row_add": "Dodaj vrstico",
+        "platform_database_row_update": "Posodobi vrstico",
+        "platform_database_row_delete": "Izbriši vrstico",
+        "platform_database_attachment_upload": "Naloži prilogo",
+        "platform_database_attachment_download": "Prenesi prilogo",
+        "database-list": "Prikaži povezane podatkovne zbirke",
+        "database-read": "Preberi vrstice tabele",
+        "database-add-row": "Dodaj vrstico",
+        "database-update-row": "Posodobi vrstico",
+        "database-delete-row": "Izbriši vrstico"
       },
       "labelClose": "Zapri",
       "labelOpenFile": "Odpri datoteko",
@@ -797,7 +884,7 @@
       "errorFileTimeout": "Obdelava priloge traja dlje od pričakovanega. Ko bo pripravljena, lahko znova zahtevate odgovor.",
       "errorFileProcessing": "Priloge ni bilo mogoče obdelati. Preverite datoteko in po potrebi znova zaženite njeno obdelavo.",
       "errorVoiceTranscription": "Ni bilo mogoče prepihvati posnetka. Preverite prepisovalnika in poskusite znova.",
-      "errorVoiceTimeout": "Storitev za prepis v desetih minutah ni vrnila rezultata. Preverite, ali se izvaja proces za prepis z izbranim modelom Whisper, in poskusite znova.",
+      "errorVoiceTimeout": "Storitev za prepis v desetih minutah ni vrnila rezultata. Preverite, ali ima proces za prepis dostop do izbranega modela, in poskusite znova.",
       "errorVoiceEmpty": "Na posnetku ni bilo mogoče zaznati govora."
     },
     "AgentEditorRoleSupport": {
@@ -854,16 +941,39 @@
       "labelAwaitingTranscript": "Prepis še ni na voljo",
       "errorTranscriberRequired": "Glasovno sporočilo ni na voljo.",
       "errorTranscriberNotFound": "Dodeljeno orodje za prepis manjka ali do njega nimate dostopa. Prosite skrbnika delovnega prostora, naj v razdelku Dodatne funkcije v nastavitvah agenta izbere razpoložljivo orodje za prepis.",
-      "errorTranscriberModel": "Za orodje za prepis ni na voljo modela za prepoznavanje govora. Prosite skrbnika delovnega prostora, naj v nastavitvah orodja izbere model Whisper.",
+      "errorTranscriberModel": "Prepisovalnik nima na voljo modela za prepoznavanje govora. Prosite skrbnika delovnega prostora, naj v nastavitvah prepisovalnika izbere model za prepis.",
       "errorTranscriberCheck": "Orodja za prepis ni bilo mogoče preveriti. Znova naložite klepet in poskusite še enkrat.",
       "errorPlayback": "Posnetka ni bilo mogoče predvajati.",
       "errorSend": "Sporočila ni bilo mogoče dodati v čakalno vrsto za pošiljanje. Preverite povezavo in poskusite znova, ko bo klepet na voljo."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Podatkovne zbirke",
+      "labelDatabase": "Podatkovna zbirka",
+      "labelTable": "Tabela",
+      "labelChoose": "Izberite podatkovno zbirko",
+      "labelUnavailable": "Ni na voljo",
+      "labelAll": "Vse sedanje in prihodnje tabele",
+      "labelPermission": "Dovoljenje",
+      "labelAdd": "Dodaj povezavo",
+      "labelRemove": "Odstrani povezavo",
+      "labelEdit": "Uredi dostop do podatkovne zbirke",
+      "labelToggleDetails": "Prikaži ali skrij podrobnosti o dostopu do podatkovne zbirke",
+      "labelCancel": "Prekliči",
+      "description": "Za različna dovoljenja povežite vsako tabelo posebej. Agent lahko dostopa le do podatkov, ki jih sme uporabljati oseba v pogovoru.",
+      "descriptionEmpty": "Dostopa do podatkovnih zbirk še nimate. Če želite shraniti brez podatkovne zbirke, odstranite to povezavo.",
+      "descriptionPlatform": "Dokler je povezava vzpostavljena, vloga namesto orodij platforme za podatkovne zbirke uporablja ta dovoljenja.",
+      "descriptionRemove": "Agent bo izgubil dostop prek te povezave. Podatki se bodo ohranili.",
+      "descriptionRemoveLast": "Če odstranite zadnjo povezavo, se obnovijo dovoljenja platforme. Agent lahko tako dobi dostop do dodatnih podatkovnih zbirk.",
+      "permission": {
+        "read-only": "Samo branje",
+        "confirm-write": "Vprašaj pred spremembami",
+        "write": "Branje in pisanje"
+      }
     }
   },
   "page": {
     "labelTitle": "Agenti",
     "emptyTitle": "Ni agentov",
-    "emptyDescription": "Ustvarjen ni še noben agent.",
     "labelNewAgent": "Nov agent",
     "helpSearchTitle": "Išči",
     "helpSearchDescription": "Agente lahko iščete. Iskanje med drugim vključuje ime in opis agenta ter njegov model.",

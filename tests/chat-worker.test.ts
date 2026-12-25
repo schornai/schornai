@@ -1,4 +1,5 @@
 import { TranscriberConfigurationError } from "../packages/database/src/transcriber/requireTranscriber";
+import type { UserClaims } from "../packages/database/src/auth/_types";
 import { Doc } from "yjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { chatWorker } from "../apps/realtime/src/chat/worker";
@@ -29,6 +30,11 @@ const mocks = vi.hoisted(() => ({
   sync: vi.fn(),
   repositories: vi.fn(),
   storageAccess: vi.fn(),
+  getUserById: vi.fn(),
+  allowedUsers: vi.fn(),
+  claims: vi.fn(),
+  client: vi.fn(),
+  session: vi.fn(),
   roles: [] as any[],
 }));
 vi.mock(
@@ -78,11 +84,17 @@ vi.mock("@schornio/aibox-realtime/server/ServerRealtimeProvider", () => ({
   },
 }));
 vi.mock("@schornio/aibox-database/auth/createClientWithClaims", () => ({
-  createClientWithClaims: async () => ({ storage: { from: () => ({}) } }),
+  createClientWithClaims: mocks.client,
+}));
+vi.mock("@schornio/aibox-database/user/buildAccessToken", () => ({
+  buildAccessToken: mocks.claims,
+}));
+vi.mock("@schornio/aibox-database/workspace/getWorkspaces", () => ({
+  getWorkspaces: async () => [{ id: "chat" }, { id: "table" }],
 }));
 vi.mock(
   "@schornio/aibox-realtime/_lib/getAllowedUserIdsByDocumentName",
-  () => ({ getAllowedUserIdsByDocumentName: async () => ["user"] }),
+  () => ({ getAllowedUserIdsByDocumentName: mocks.allowedUsers }),
 );
 vi.mock("@schornio/aibox-database/agent/getAgentById", () => ({
   getAgentById: mocks.getAgent,
@@ -108,6 +120,9 @@ vi.mock("@schornio/aibox-realtime/models/getChatModel", () => ({
 }));
 vi.mock("../apps/realtime/src/chat/AgentToolSession", () => ({
   AgentToolSession: class {
+    constructor(...args: unknown[]) {
+      mocks.session(...args);
+    }
     tools = mocks.tools;
     toolApproval = mocks.approval;
     [Symbol.asyncDispose]() {
@@ -150,6 +165,8 @@ vi.mock("ai", async (importOriginal) => {
   };
 });
 let chat: Doc, current: Doc, activities: Doc, taskQueue: Doc;
+const chatRole = { organization_id: "chat", role: "user" } as const;
+const tableRole = { organization_id: "table", role: "editor" } as const;
 const task = {
   id: "generation",
   claimedAtISO: "2026-01-01",
@@ -157,7 +174,7 @@ const task = {
     activityId: "activity",
     agentId: "agent",
     userId: "user",
-    userClaims: [],
+    userClaims: [chatRole, tableRole] as UserClaims,
     retry: false,
   },
 };
@@ -171,7 +188,9 @@ function run(
   parameters = task.parameters,
 ) {
   chatWorker({
-    supabaseServiceRole: {} as any,
+    supabaseServiceRole: {
+      auth: { admin: { getUserById: mocks.getUserById } },
+    } as any,
     token: "token",
     workerIdentifier: "worker",
   });
@@ -206,6 +225,15 @@ beforeEach(() => {
   mocks.realUIStream = false;
   mocks.realProviderStream = false;
   mocks.sync.mockResolvedValue(undefined);
+  mocks.allowedUsers.mockResolvedValue(["user"]);
+  mocks.getUserById.mockResolvedValue({
+    data: { user: { id: "user", app_metadata: {} } },
+    error: null,
+  });
+  mocks.claims.mockResolvedValue("admin");
+  mocks.client.mockImplementation(async () => ({
+    storage: { from: () => ({}) },
+  }));
   mocks.roles = [
     {
       id: "role",
@@ -217,6 +245,7 @@ beforeEach(() => {
   ];
   mocks.getAgent.mockImplementation(async () => ({
     id: "agent",
+    workspaceId: "chat",
     roles: mocks.roles,
     modelIdentifier: "default",
     modelThinking: "optional-on",
@@ -240,6 +269,178 @@ beforeEach(() => {
   });
 });
 describe("chat worker orchestration", () => {
+  it("drops demoted editor workspaces and never adds new memberships to a queued batch", async () => {
+    const readOnly = { ...tableRole, role: "user" };
+    const currentClaims = [
+      { ...chatRole, role: "editor" },
+      readOnly,
+      { organization_id: "new", role: "editor" },
+    ];
+    mocks.claims
+      .mockResolvedValueOnce(currentClaims)
+      .mockResolvedValueOnce([chatRole]);
+    queue({ type: "text", text: "First" });
+    queue({ type: "text", text: "Second" });
+    await run();
+    expect(mocks.client.mock.calls).toEqual([
+      ["user", [chatRole], { currentClaims }],
+      ["user", [chatRole], { currentClaims: [chatRole] }],
+    ]);
+    expect(mocks.session.mock.calls.map((call) => call[3].userClaims)).toEqual([
+      [chatRole],
+      [chatRole],
+    ]);
+  });
+  it("limits the platform client to the configured tool level even for a global administrator", async () => {
+    const calls: unknown[] = [];
+    mocks.tools.mockImplementation(async () => {
+      const { authorizeTools } = mocks.session.mock.lastCall![3];
+      calls.push(await authorizeTools("user"), await authorizeTools("editor"));
+      return {};
+    });
+    queue({ type: "text", text: "First" });
+    await run(undefined, { ...task.parameters, userClaims: "admin" });
+    expect(calls).toMatchObject([
+      { claims: [chatRole, { ...tableRole, role: "user" }], level: "user" },
+      { claims: [{ ...chatRole, role: "editor" }, tableRole], level: "editor" },
+    ]);
+    expect(mocks.client.mock.calls.map((call) => call[1])).toEqual([
+      "admin",
+      [chatRole, { ...tableRole, role: "user" }],
+      [{ ...chatRole, role: "editor" }, tableRole],
+    ]);
+  });
+  it("rechecks active chat membership, account, agent role and delegated permissions between tool calls", async () => {
+    const calls: unknown[] = [];
+    mocks.tools.mockImplementation(async () => {
+      const { authorizeTools } = mocks.session.mock.lastCall![3];
+      calls.push(await authorizeTools("user"));
+      mocks.claims.mockResolvedValue([
+        chatRole,
+        { ...tableRole, role: "user" },
+      ]);
+      calls.push(await authorizeTools());
+      mocks.roles = [{ ...mocks.roles[0], databaseMounts: [] }];
+      await expect(authorizeTools()).rejects.toThrow("NOT_AUTHORIZED");
+      mocks.roles = [{ id: "role", toolPlatformAccess: { active: false } }];
+      await expect(authorizeTools("user")).rejects.toThrow("NOT_AUTHORIZED");
+      mocks.roles = [{ id: "role" }];
+      mocks.claims.mockResolvedValue([tableRole]);
+      await expect(authorizeTools()).rejects.toThrow("NOT_AUTHORIZED");
+      mocks.claims.mockResolvedValue("admin");
+      mocks.allowedUsers.mockResolvedValue([]);
+      await expect(authorizeTools()).rejects.toThrow("NOT_AUTHORIZED");
+      mocks.allowedUsers.mockResolvedValue(["user"]);
+      mocks.getUserById.mockResolvedValue({ data: { user: null } });
+      await expect(authorizeTools()).rejects.toThrow("NOT_AUTHORIZED");
+      return {};
+    });
+    queue({ type: "text", text: "First" });
+    await run();
+    expect(calls).toMatchObject([
+      {
+        claims: [chatRole, { ...tableRole, role: "user" }],
+        databaseEditorWorkspaces: ["table"],
+        level: "user",
+      },
+      { claims: [chatRole] },
+    ]);
+    expect(mocks.client.mock.calls[1]?.[2]).toEqual({
+      currentClaims: "admin",
+      databaseEditorWorkspaces: ["table"],
+    });
+  });
+  it("retains a delegated editor's restriction even after another job has been queued as a user", async () => {
+    const parameters = {
+      ...task.parameters,
+      databaseEditorWorkspaces: ["table"],
+      userClaims: [chatRole, { ...tableRole, role: "user" as const }],
+    };
+    mocks.claims.mockResolvedValue(parameters.userClaims);
+    queue({ type: "text", text: "First" });
+    await run(undefined, parameters);
+    expect(mocks.client.mock.calls[0]?.[1]).toEqual([chatRole]);
+  });
+  it("rechecks the receiving role and the sender's delegation grant during a handoff", async () => {
+    const sender = {
+      ...mocks.roles[0],
+      toolDelegation: { active: true, scope: "user" },
+    };
+    const role = { ...mocks.roles[0], id: "expert-role" };
+    let activeSender = sender;
+    let activeRole = role;
+    mocks.getAgent.mockImplementation(async (id) =>
+      id === "expert"
+        ? { id, workspaceId: "table", roles: [activeRole] }
+        : { id, workspaceId: "chat", roles: [activeSender] },
+    );
+    mocks.select.mockResolvedValue(role);
+    chat.getArray("messages").push([
+      {
+        id: "handoff",
+        role: "assistant",
+        metadata: { roleId: sender.id },
+        parts: [
+          {
+            type: "data-agentHandoff",
+            data: { agentId: "expert", agentName: "Expert", context: "Check" },
+          },
+        ],
+      },
+    ]);
+    task.parameters.retry = true;
+    const checks: unknown[] = [];
+    mocks.tools.mockImplementation(async () => {
+      const { actingAgentId, authorizeTools } = mocks.session.mock.lastCall![3];
+      checks.push(actingAgentId, await authorizeTools("user"));
+      activeRole = { ...role, databaseMounts: [] };
+      await expect(authorizeTools()).rejects.toThrow("NOT_AUTHORIZED");
+      activeRole = role;
+      mocks.claims.mockResolvedValueOnce([chatRole]);
+      await expect(authorizeTools()).rejects.toThrow("NOT_AUTHORIZED");
+      activeSender = {
+        ...sender,
+        toolDelegation: { active: true, scope: "workspace" },
+      };
+      await expect(authorizeTools()).rejects.toThrow(
+        "AGENT_HANDOFF_UNAVAILABLE",
+      );
+      return {};
+    });
+    await run();
+    expect(checks).toMatchObject([
+      "expert",
+      { claims: [chatRole, { ...tableRole, role: "user" }], level: "user" },
+    ]);
+  });
+  it.each([
+    "removed membership",
+    "banned account",
+    "removed participant",
+    "role lookup failed",
+  ])(
+    "rejects a queued request before consuming its draft for %s",
+    async (reason) => {
+      if (reason === "removed membership")
+        mocks.claims.mockResolvedValue([tableRole]);
+      if (reason === "banned account")
+        mocks.getUserById.mockResolvedValue({
+          data: { user: { id: "user", banned_until: "2099-01-01T00:00:00Z" } },
+        });
+      if (reason === "removed participant")
+        mocks.allowedUsers.mockResolvedValue(["other"]);
+      if (reason === "role lookup failed")
+        mocks.claims.mockRejectedValue(new Error("internal auth detail"));
+      chat.getMap("state").set("generationId", task.id);
+      chat.getMap("state").set("type", "queued");
+      queue({ type: "text", text: "Unprocessed" });
+      await expect(run()).rejects.toThrow("NOT_AUTHORIZED");
+      expect(chat.getMap("state").get("error")).toBe("NOT_AUTHORIZED");
+      expect(getChatCurrentMessageBatch(current).length).toBe(1);
+      expect(mocks.session).not.toHaveBeenCalled();
+      expect(mocks.stream).not.toHaveBeenCalled();
+    },
+  );
   it("does not let a stale retry overwrite a newer generation", async () => {
     task.parameters.retry = true;
     chat.getMap("state").set("generationId", "newer-generation");
@@ -971,6 +1172,18 @@ describe("background voice messages", () => {
       segments: [],
     });
   });
+  it("limits the transcription task and rechecks permissions after transcription", async () => {
+    const readOnly = { ...tableRole, role: "user" };
+    mocks.claims
+      .mockResolvedValueOnce([chatRole, tableRole])
+      .mockResolvedValueOnce([chatRole, readOnly]);
+    await send();
+    expect(mocks.processingTask).toHaveBeenCalledWith(
+      expect.objectContaining({ userClaims: [chatRole, tableRole] }),
+      expect.anything(),
+    );
+    expect(mocks.session.mock.calls[0][3].userClaims).toEqual([chatRole]);
+  });
   it("publishes a playable recording before transcription, then sends its text without consuming another draft", async () => {
     const deferred = Promise.withResolvers<void>();
     mocks.runTranscription.mockReturnValue(deferred.promise);
@@ -1081,7 +1294,7 @@ describe("attachments still processing at submission", () => {
     queue({ type: "text", text: "", files });
     taskQueue.getArray("tasks").push(files.map((file) => job(file.path)));
     mocks.content.mockImplementation(async (path) => ({
-      type: "mdc",
+      type: "markdown",
       current: "from " + path,
     }));
   });
@@ -1195,7 +1408,7 @@ it.each([false, true])(
       id: "expert",
       name: "Expert",
       description: "",
-      workspaceId: "work",
+      workspaceId: "chat",
       modelIdentifier: "target-model",
       modelThinking: "optional-off",
       roles: [

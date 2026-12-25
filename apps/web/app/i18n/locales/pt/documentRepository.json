@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Capacidades",
       "tableColumnNameActions": "Ações",
       "emptyTitle": "Sem repositórios de documentos",
-      "emptyDescription": "Ainda não foram criados repositórios de documentos.",
       "labelOtherDocumentRepositories": "Outros repositórios de documentos",
       "labelFavorites": "Favoritos",
       "labelNoGroup": "Sem grupo",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "Novo repositório de documentos",
-      "emptyDescription": "Defina o comportamento e o aspeto do repositório de documentos.",
       "checklistSemanticSearchTitle": "Ativar pesquisa semântica",
-      "checklistSemanticSearchDescription": "Ative a pesquisa semântica. Isto pode melhorar a qualidade dos resultados.",
+      "checklistSemanticSearchDescription": "Encontre documentos relevantes mesmo que usem palavras diferentes.",
       "checklistTranscriberTitle": "Selecionar transcritor",
-      "checklistTranscriberDescription": "Selecione um transcritor que transcreva automaticamente todos os ficheiros de vídeo e áudio carregados.",
+      "checklistTranscriberDescription": "Os ficheiros de áudio e vídeo carregados são transcritos automaticamente.",
       "helpTitle": "Ajuda",
       "helpKeywordSearch": "Pesquisa clássica por palavras-chave. Mais adequada para procurar marcas, nomes de pessoas e outras designações.",
-      "helpEmbeddingDescription": "Adicione um modelo de embeddings para ativar a pesquisa semântica. Esta encontra documentos semelhantes com base no seu significado.",
+      "helpEmbeddingDescription": "Selecione um modelo de embeddings para a pesquisa semântica.",
       "helpTranscriberDescription": "Adicione um transcritor ao repositório de documentos e todos os ficheiros de vídeo e áudio serão transcritos automaticamente após o carregamento."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "Índice de pesquisa",
-      "description": "Consoante o índice de pesquisa, são utilizados métodos diferentes para fornecer os melhores resultados para a consulta.",
       "labelKeyword": "Pesquisa por palavras-chave",
       "descriptionKeyword": "Para pesquisar expressões e frases exatas, como nomes e designações.",
       "labelSemantic": "Pesquisa semântica",
-      "descriptionSemantic": "Quando o significado dos dados é mais importante do que a formulação exata. Requer um modelo de embeddings.",
-      "labelEmbeddingModel": "Modelo de embeddings",
-      "descriptionEmbeddingModel": "O modelo de embeddings é a base da pesquisa semântica."
+      "descriptionSemantic": "Encontra conteúdo relevante mesmo com palavras diferentes. Requer um modelo de embeddings.",
+      "labelEmbeddingModel": "Modelo de embeddings"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "Sem transcritor",
@@ -111,23 +107,35 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "Descrição",
-      "description": "Escolha um nome adequado para o repositório de documentos. Também pode guardar uma breve descrição.",
       "labelName": "Nome",
-      "labelDescription": "Descrição"
+      "labelDescription": "Descrição (opcional)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "Aspeto",
-      "description": "Escolha uma cor e um ícone que melhor representem o repositório de documentos.",
       "labelIcon": "Ícone",
       "labelColor": "Cor"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "Pré-visualização HTML",
+      "labelAutoOpen": "Mostrar o ficheiro inicial ao abrir uma pasta",
+      "descriptionAutoOpen": "Na raiz e em cada subpasta, quem tiver acesso de leitura vê o primeiro ficheiro correspondente. Se nenhum corresponder, abre-se a lista de ficheiros. O JavaScript da página é executado na pré-visualização.",
+      "labelStartFiles": "Ficheiros iniciais",
+      "descriptionStartFiles": "Introduza um nome de ficheiro por linha, por ordem de preferência. Respeite as maiúsculas e minúsculas de cada nome no repositório.",
+      "errorStartFiles": "Introduza pelo menos um nome de ficheiro .html ou .htm válido. Remova caminhos, nomes duplicados e linhas em branco."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "Pré-visualização HTML",
+      "labelActive": "Abrir automaticamente o ficheiro inicial",
+      "labelInactive": "Abrir manualmente o ficheiro inicial",
+      "labelEditHtmlPreview": "Configurar pré-visualização HTML"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Espaço de trabalho",
-      "description": "Selecione o espaço de trabalho onde pretende criar o repositório de documentos.",
       "labelName": "Espaço de trabalho",
       "labelSelectWorkspace": "Selecione um espaço de trabalho."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "Pré-visualização",
       "tabFiles": "Ficheiros",
       "tabSearch": "Pesquisa de texto integral",
       "tabInfo": "Informações"
@@ -144,11 +152,10 @@
   "page": {
     "labelTitle": "Repositórios de documentos",
     "emptyTitle": "Sem repositórios de documentos",
-    "emptyDescription": "Ainda não foram criados repositórios de documentos.",
     "labelNewDocumentRepository": "Novo repositório de documentos",
     "helpTitle": "Ajuda",
-    "helpSearchDescription": "Pode pesquisar repositórios de documentos. A pesquisa inclui, entre outros elementos, o nome, a descrição e o transcritor do repositório.",
-    "helpSortDescription": "Os repositórios de documentos podem ser ordenados por nome e distribuídos por diferentes grupos. Podem ser apresentados em cartões ou numa tabela.",
-    "helpTranscriberDescription": "Pode selecionar um transcritor para os repositórios de documentos. Os ficheiros de áudio ou vídeo carregados para o repositório são transcritos automaticamente."
+    "helpSearchDescription": "Pesquisar por nome ou descrição.",
+    "helpSortDescription": "Use Opções para ordenar por nome, agrupar entradas e alternar entre cartões e tabela.",
+    "helpTranscriberDescription": "Se selecionar um transcritor, os ficheiros de áudio e vídeo carregados serão transcritos automaticamente."
   }
 }

@@ -62,7 +62,7 @@ export function ErrorLogs() {
     <>
       <hr />
       <ContainerMain className="p-3">
-        <h2 className="my-10 text-center text-xl font-bold">{t("heading")}</h2>
+        <h2 className="sa-heading my-10 text-center">{t("heading")}</h2>
 
         <p className="my-10">{t("explainer")}</p>
 

@@ -5,7 +5,14 @@ import { redirect } from "next/navigation";
 const state = vi.hoisted(() => ({
   db: undefined as any,
   service: undefined as any,
+  notify: vi.fn(),
 }));
+vi.mock(
+  "@schornio/aibox-realtime/documents/database/notifyDatabaseChange",
+  () => ({
+    notifyDatabaseChange: state.notify,
+  }),
+);
 // Unit boundary for next-safe-action: retain real Zod validation and action logic.
 vi.mock("@/lib/serverActionClient", () => ({
   serverActionClient: {
@@ -58,7 +65,7 @@ beforeEach(() => {
       error: null,
     }),
     getUser: vi.fn(async () => ({ data: { user: authUser }, error: null })),
-    signOut: vi.fn(),
+    signOut: vi.fn(async () => ({ error: null })),
     signInWithPassword: vi.fn(async () => ({ error: null })),
     signInWithSSO: vi.fn(async () => ({
       data: { url: "https://idp.test/login" },
@@ -72,6 +79,7 @@ beforeEach(() => {
   };
   state.db.storage = { from: vi.fn(() => ({ remove: avatarRemove })) };
   state.service = state.db;
+  state.notify.mockClear();
   vi.mocked(redirect).mockClear();
   vi.mocked(revalidatePath).mockClear();
   avatarRemove.mockClear();
@@ -185,6 +193,7 @@ describe("authentication actions", () => {
     await expect(
       signInWithPassword({ email: "user@example.test", password: "bad" }),
     ).rejects.toThrow("Unauthorized");
+    expect(state.notify).not.toHaveBeenCalled();
   });
   it("redirects SSO to the provider and reports auth failure", async () => {
     vi.stubEnv("SITE_URL", "https://aibox.test");
@@ -203,6 +212,18 @@ describe("authentication actions", () => {
   it("signs out the current session", async () => {
     await (await import("../../apps/web/app/_actions/signOut")).signOut();
     expect(state.db.auth.signOut).toHaveBeenCalledOnce();
+    expect(state.notify).toHaveBeenCalledExactlyOnceWith();
+  });
+  it("does not trigger global rechecks for anonymous or unsuccessful sign-outs", async () => {
+    const { signOut } = await import("../../apps/web/app/_actions/signOut");
+    state.db.auth.getUser.mockResolvedValueOnce({ data: { user: null } });
+    await signOut();
+    state.db.auth.getUser.mockRejectedValueOnce(new Error("user unavailable"));
+    await signOut();
+    state.db.auth.signOut.mockResolvedValueOnce({ error: new Error("failed") });
+    await signOut();
+    expect(state.db.auth.signOut).toHaveBeenCalledTimes(3);
+    expect(state.notify).not.toHaveBeenCalled();
   });
 });
 describe("profile and permissions actions", () => {

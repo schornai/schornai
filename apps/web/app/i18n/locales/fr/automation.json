@@ -8,9 +8,9 @@
   "labelMessage": "Message",
   "labelEnabled": "Actif",
   "labelPaused": "En pause",
-  "labelTrigger": "Déclencher",
+  "labelTrigger": "Déclencheur",
   "labelSchedule": "Planifier",
-  "descriptionInterval": "Fonctionne pour la première fois jusqu'à l'heure complète suivante, puis à toutes les heures indiquées.",
+  "descriptionInterval": "Démarre à la prochaine heure pleine, puis se répète selon l’intervalle en heures indiqué.",
   "labelWeekdays": "Jours de la semaine",
   "labelMonthday": "Jour du mois",
   "descriptionMonthday": "Les mois sans ce jour sont ignorés.",
@@ -27,7 +27,7 @@
   "descriptionAttachment": "Les références nécessitent un dossier monté dans l'agent. Les fichiers à traiter doivent être terminés avant. Les fichiers supprimés sont mentionnés uniquement par leur chemin.",
   "labelSave": "Enregistrer",
   "errorInvalid": "Corriger les champs marqués dans les onglets mis en évidence.",
-  "errorSave": "L'automatisation n'a pas pu être sauvegardée. Vos données ont été conservées. Veuillez réessayer.",
+  "errorSave": "Impossible d’enregistrer l’automatisation. Réessayez.",
   "labelDelete": "Supprimer l'automatisation",
   "descriptionDelete": "L'automatisation et son historique d'exécution seront supprimés. Les conversations en cours seront conservées.",
   "labelCancel": "Annuler",
@@ -37,7 +37,7 @@
   "labelRuns": "Exécutions",
   "labelEmpty": "Aucune automatisation pour le moment.",
   "labelChat": "Ouvrir une conversation",
-  "descriptionApp": "Démarrer des conversations personnelles selon un planning ou lors de modification de fichiers.",
+  "descriptionApp": "Lancez des conversations personnelles selon un planning, lors d’événements sur des fichiers ou de changements de lignes dans une table.",
   "options": {
     "time": "Basé sur le temps",
     "storage": "Basé sur les fichiers",
@@ -58,7 +58,8 @@
     "paused": "En pause",
     "interval": "Par heure",
     "favorite": "Favoris",
-    "other": "Autres automatisations"
+    "other": "Autres automatisations",
+    "database": "Base de données"
   },
   "states": {
     "pending": "En attente",
@@ -77,11 +78,11 @@
   "labelSaveView": "Enregistrer la vue",
   "labelStartChat": "Démarrer une conversation",
   "descriptionEnabled": "Une fois enregistrée, cette automatisation ouvre une nouvelle conversation à chaque déclenchement.",
-  "descriptionPaused": "Cette automatisation est enregistrée et ne lance pas de nouvelles conversations.",
+  "descriptionPaused": "Cette automatisation ne lance pas de nouvelles conversations.",
   "labelRunNow": "Exécuter",
   "labelTestFile": "Sélectionner un fichier pour le test",
   "descriptionTestFile": "Choisissez un fichier existant dans le dépôt configuré, sous {{folder}}. Le test utilise les paramètres enregistrés et ne modifie pas la planification.",
-  "errorRun": "Impossible de démarrer le test. Vérifiez le fichier et les permissions, puis réessayez.",
+  "errorRun": "Impossible de lancer le test. Vérifiez le déclencheur et vos autorisations, puis réessayez.",
   "labelView": "Afficher",
   "labelCards": "Cartes",
   "labelTable": "Tableau",
@@ -101,14 +102,13 @@
   "labelIntervalDays": "Intervalle en jours",
   "descriptionSearch": "Rechercher par le nom ou le message de l'automatisation.",
   "descriptionOptions": "Utilisez les Options pour alterner entre les cartes et les tableaux, trier et regrouper vos automatisations, ou enregistrer votre vue préférée.",
-  "descriptionEditorOverview": "Définissez le déclencheur et la conversation, puis nommez l'automatisation dans Paramètres. Activez ou mettez-la en pause ici et consultez votre version actuelle.",
-  "descriptionTrigger": "Choisissez d'abord si la conversation est déclenchée par un calendrier ou une date unique.",
-  "descriptionStartChat": "Sélectionnez l'agent et le message pour la nouvelle conversation.",
+  "descriptionTrigger": "Choisissez un planning ou un événement sur un fichier ou une ligne pour lancer la conversation.",
   "descriptionSchedule": "Choisissez la périodicité, puis ajustez l'intervalle ou la date ci-dessous.",
   "descriptionFolderScope": "Sélectionnez le dépôt et le dossier ensemble dans la boîte de dialogue. Le dossier racine couvre l'ensemble du dépôt sélectionné.",
   "descriptions": {
     "time": "Démarre selon un calendrier ou à une date unique.",
-    "storage": "Répond aux fichiers dans un dépôt ou un dossier."
+    "storage": "Répond aux fichiers dans un dépôt ou un dossier.",
+    "database": "Réagit à la création, à la mise à jour ou à la suppression de lignes dans une table."
   },
   "summary": {
     "hours_one": "Toutes les heures",
@@ -121,7 +121,6 @@
     "days_many": "Tous les {{count}} jours"
   },
   "labelAppearance": "Apparence",
-  "descriptionAppearance": "Choisir une icône et une couleur pour la carte de l'application.",
   "labelIcon": "Icône",
   "labelDefaultIcon": "Icône d'automatisation",
   "labelColor": "Couleur",
@@ -141,7 +140,7 @@
   "labelDefineName": "Nommer l'automatisation",
   "descriptionDefineName": "Définir le nom, la description et l'apparence dans les Paramètres.",
   "labelDefineTrigger": "Définir le déclencheur",
-  "descriptionDefineTrigger": "Choisir un calendrier ou des événements/dossiers.",
+  "descriptionDefineTrigger": "Choisissez un planning ou des événements sur des fichiers ou des lignes.",
   "labelDefineChat": "Préparer la Conversation",
   "descriptionDefineChat": "Choisir un Agent et rédiger un message.",
   "labelInformation": "Informations",
@@ -158,7 +157,6 @@
   "labelOldestFirst": "Les plus anciens d’abord",
   "labelNoMatchingRuns": "Aucune correspondance trouvée",
   "descriptionNoMatchingRuns": "Ajuster votre recherche.",
-  "descriptionNoRuns": "Les exécutions s'affichent ici une fois l'automatisation terminée.",
   "descriptionRuns": "Les 50 dernières exécutions. Les dates et heures utilisent l'heure de votre appareil : {{timezone}}.",
   "labelStorageOptions": "Plus d'options",
   "labelScopeRecursive": "Inclure les sous-dossiers",
@@ -168,7 +166,7 @@
   "labelNoNextRun": "Aucune exécution à venir",
   "labelAfterSave": "après l’enregistrement",
   "labelOnFileEvent": "Lors d’un événement sur un fichier",
-  "descriptionNextRun": "Les dates et les heures utilisent votre langue et le fuseau horaire de votre appareil. Enregistrez les modifications pour en voir l’aperçu.",
+  "descriptionNextRun": "Les heures s’affichent dans le fuseau horaire de votre appareil.",
   "errorName": "Entrez un nom contenant entre 1 et 200 caractères.",
   "errorDescription": "La description ne doit pas dépasser 10 000 caractères.",
   "errorAgent": "Sélectionner un agent pour la conversation.",
@@ -182,5 +180,19 @@
   "errorTimezone": "Saisissez un fuseau horaire valide, par exemple Europe/Vienna.",
   "errorWeekdays": "Sélectionner au moins un jour de la semaine.",
   "errorOnce": "Entrez une date et une heure valides.",
-  "descriptionRunsConnecting": "Connexion aux mises à jour en temps réel. Les données affichées se rafraîchiront automatiquement une fois la connexion établie."
+  "descriptionRunsConnecting": "Connexion aux mises à jour en temps réel.",
+  "labelDatabaseTable": "Base de données et table",
+  "labelChooseDatabaseTable": "Sélectionner une table",
+  "labelNoDatabaseTables": "Aucune table disponible",
+  "labelDatabaseEvents": "Événements de ligne",
+  "labelOnDatabaseEvent": "Lors d’un événement de ligne",
+  "descriptionDatabaseEvents": "La conversation reçoit le type d’événement, l’horodatage et les identifiants de la base de données, de la table, de la ligne et de la modification. L’agent doit disposer de son propre accès pour lire les cellules. Les modifications issues de conversations lancées par un événement de ligne et les imports XRAG ne déclenchent pas d’autres conversations.",
+  "errorDatabaseTable": "Sélectionnez une table de la base de données.",
+  "errorDatabaseUnavailable": "La table sélectionnée n’est plus disponible.",
+  "errorDatabaseEvents": "Sélectionnez au moins un événement de ligne.",
+  "rowEvents": {
+    "created": "Ligne créée",
+    "updated": "Ligne mise à jour",
+    "deleted": "Ligne supprimée"
+  }
 }

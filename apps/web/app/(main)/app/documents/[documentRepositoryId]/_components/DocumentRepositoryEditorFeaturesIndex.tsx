@@ -52,7 +52,6 @@ export function DocumentRepositoryEditorFeaturesIndex() {
     <ContainerMain id="index" className="scroll-mt-32">
       <FieldSet>
         <FieldLegend>{t("labelLegend")}</FieldLegend>
-        <FieldDescription>{t("description")}</FieldDescription>
         <FieldGroup>
           <Field orientation="horizontal">
             <Switch
@@ -205,9 +204,6 @@ export function DocumentRepositoryEditorFeaturesIndex() {
                 </SelectGroup>
               </SelectContent>
             </Select>
-            <FieldDescription>
-              {t("descriptionEmbeddingModel")}
-            </FieldDescription>
           </Field>
         </FieldGroup>
       </FieldSet>

@@ -16,6 +16,7 @@ export default async function Page({
         automation={data.automation!}
         favorites={data.favorites}
         agents={data.agents}
+        databases={data.databases}
         repositories={data.repositories}
         workspace={data.workspaces.find(
           (workspace) =>

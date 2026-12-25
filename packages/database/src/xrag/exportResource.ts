@@ -10,8 +10,11 @@ export async function exportResource(
   id: string,
   output: string,
   options: XRAGOptions,
+  reserveTableBytes?: (bytes: number) => void,
 ) {
-  const { resource, files } = await getResourceExport(kind, id, options);
+  const snapshot = await getResourceExport(kind, id, options);
+  if ("tableBytes" in snapshot) reserveTableBytes?.(snapshot.tableBytes);
+  const { resource, files } = snapshot;
   const result = await createResourceArchive(resource, files, output, {
     signal: options.signal,
   });

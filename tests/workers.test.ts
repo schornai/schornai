@@ -308,7 +308,7 @@ describe("model workers", () => {
 });
 
 describe("file processing worker", () => {
-  it("saves direct text and indexes repository files using the configured embedding model", async () => {
+  it("stores plain Markdown and indexes direct text", async () => {
     await processFileWorker(config);
     const repositoryTask = {
       parameters: {
@@ -323,9 +323,10 @@ describe("file processing worker", () => {
     );
     expect(mocks.save).toHaveBeenCalledWith(
       file,
-      { type: "mdc", current: "text", versions: [] },
+      { type: "markdown", current: "text" },
       mocks.storage,
     );
+    expect(mocks.index.mock.lastCall![1]).toBe("text");
     expect(mocks.index).toHaveBeenCalled();
     expect(mocks.index.mock.lastCall![4].embeddingModel("embedding")).toEqual({
       modelId: "embedding",
@@ -333,7 +334,7 @@ describe("file processing worker", () => {
     expect(mocks.readFile).not.toHaveBeenCalled();
   });
   it.each([
-    { type: "mdc", current: "edited", versions: [] },
+    { type: "markdown", current: "edited" },
     { type: "transcript", textOverride: "edited", segments: [] },
   ])(
     "indexes saved content without extraction, transcription or rewriting: $type",
@@ -360,7 +361,46 @@ describe("file processing worker", () => {
       expect(mocks.index.mock.lastCall![1]).toBe("edited");
     },
   );
+  it.each([
+    ["index.html", "text/plain", "text/html"],
+    ["PAGE.HTM", "application/octet-stream", "text/html"],
+    ["view.xhtml", "text/plain", "application/xhtml+xml"],
+    ["drawing.svg", "text/plain", "image/svg+xml"],
+    ["table.csv", "text/plain", "text/csv"],
+    ["photo.png", "image/png", "image/png"],
+  ])(
+    "extracts %s through Tika and indexes only its Markdown",
+    async (path, type, expected) => {
+      const original = new Blob(["source"], { type });
+      mocks.blob.mockResolvedValue(original);
+      const target = { ...file, path };
+      mocks.inspect.mockResolvedValue(target);
+      await processFileWorker(config);
+      await mocks.handler(
+        {
+          parameters: {
+            ...task.parameters,
+            path,
+            storage: {
+              type: "documentRepository",
+              documentRepositoryId: "repo",
+            },
+          },
+        },
+        signal,
+      );
+      expect(mocks.readFile.mock.lastCall![0].type).toBe(expected);
+      expect(await mocks.readFile.mock.lastCall![0].text()).toBe("source");
+      expect(mocks.save).toHaveBeenCalledWith(
+        target,
+        { type: "markdown", current: "converted" },
+        mocks.storage,
+      );
+      expect(mocks.index.mock.lastCall![1]).toBe("converted");
+    },
+  );
   it("marks a processing task as failed when extracted content cannot be saved", async () => {
+    mocks.inspect.mockResolvedValue({ ...file, path: "report.pdf" });
     mocks.save.mockResolvedValue(false);
     await processFileWorker(config);
     await expect(mocks.handler(task, signal)).rejects.toThrow(

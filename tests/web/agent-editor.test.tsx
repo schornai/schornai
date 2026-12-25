@@ -19,6 +19,10 @@ import { SidebarProvider } from "../../packages/ui/src/components/sidebar";
 import { AgentInfo } from "../../apps/web/app/(main)/agent/_components/AgentInfo";
 import { AgentInfoAdditionalFunctions } from "../../apps/web/app/(main)/agent/_components/AgentInfoAdditionalFunctions";
 import { agentSchema } from "../../packages/database/src/agent/_schemas";
+import {
+  databaseCatalog,
+  mounts,
+} from "../../apps/web/.storybook/agent-database-fixtures";
 
 vi.mock("../../apps/web/app/(main)/agent/_actions/createAgent", () => ({
   createAgent: vi.fn(),
@@ -393,6 +397,84 @@ function richEditor(view: string) {
   });
 }
 describe("role connections and settings", () => {
+  it("adds a read-only database connection from the tools tab", () => {
+    client.params = new URLSearchParams("view=roles&role-role=tools");
+    editor();
+    fireEvent.click(
+      screen.getByRole("button", { name: "labelConnectDatabase" }),
+    );
+    expect(client.push).toHaveBeenCalledWith(
+      "?view=roles&role-role=databaseMounts#role-role",
+    );
+    expect(saveRole().databaseMounts).toEqual([
+      { id: expect.any(String), databaseId: "", permission: "read-only" },
+    ]);
+  });
+  it("connects individual tables with independent permissions and never overlaps the whole database", async () => {
+    client.params = new URLSearchParams("view=roles&role-role=databaseMounts");
+    const role = {
+      ...agent.roles[0],
+      databaseMounts: [{ ...mounts[0], databaseId: "", tableId: undefined }],
+    };
+    editor(
+      "update",
+      { ...agent, roles: [role] },
+      { ...relations, databases: databaseCatalog },
+    );
+    await selectOption(0, "Filmtagebuch");
+    expect(screen.getAllByRole("combobox")[1]?.textContent).toContain(
+      "labelAll",
+    );
+    const add = screen.getByRole("button", {
+      name: "labelAdd",
+    }) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    await selectOption(1, "Filme");
+    await selectOption(2, "permission.write");
+    fireEvent.click(add);
+    await selectOption(3, "Filmtagebuch");
+    await selectOption(5, "permission.confirm-write");
+    expect(saveRole().databaseMounts).toEqual([
+      { ...mounts[0], permission: "write" },
+      { ...mounts[1], id: expect.any(String) },
+    ]);
+    expect(add.disabled).toBe(true);
+    fireEvent.click(screen.getAllByRole("button", { name: "labelRemove" })[0]!);
+    const dialog = within(await screen.findByRole("alertdialog"));
+    fireEvent.click(dialog.getByRole("button", { name: "labelRemove" }));
+    expect(saveRole().databaseMounts).toHaveLength(1);
+    expect(role.databaseMounts[0].databaseId).toBe("");
+  });
+  it("shows connected database and table permissions on the role overview", () => {
+    const role = { ...agent.roles[0], databaseMounts: mounts };
+    editor(
+      "update",
+      { ...agent, roles: [role] },
+      { ...relations, databases: databaseCatalog },
+    );
+    expect(screen.getAllByText("Filmtagebuch")).toHaveLength(1);
+    expect(screen.queryByText("Filmtagebuch · Kritiken")).toBeNull();
+    const toggle = screen.getByRole("button", { name: "labelToggleDetails" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    const edit = screen.getByRole("button", { name: "labelEdit" });
+    expect(edit.getAttribute("href")).toContain(
+      "role-role=databaseMounts#role-role",
+    );
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Filmtagebuch · Kritiken")).toBeTruthy();
+    expect(screen.getByText("permission.confirm-write")).toBeTruthy();
+    fireEvent.click(
+      within(toggle.closest<HTMLElement>('[role="alert"]')!).getByRole(
+        "button",
+        {
+          name: "labelTitle",
+        },
+      ),
+    );
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByText("Filmtagebuch")).toBeTruthy();
+  });
   it("requires new values after changing an MCP endpoint or header name", () => {
     richEditor("mcps");
     fireEvent.change(screen.getByDisplayValue("Connector"), {

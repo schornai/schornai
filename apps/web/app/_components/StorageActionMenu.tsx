@@ -13,7 +13,7 @@ import {
 } from "@schornio/aibox-package-ui/components/dropdown-menu";
 
 const menuClassName =
-  "w-max max-w-[calc(100vw-2rem)] whitespace-nowrap **:data-[variant=destructive]:text-destructive! **:data-[variant=destructive]:**:text-destructive! **:data-[variant=destructive]:focus:bg-destructive/10!";
+  "**:data-[variant=destructive]:text-destructive! **:data-[variant=destructive]:**:text-destructive! **:data-[variant=destructive]:focus:bg-destructive/10!";
 
 /** Both shadcn menus use Base UI Menu items, so actions and submenus are shared. */
 export function StorageActionMenu({
@@ -41,7 +41,11 @@ export function StorageActionMenu({
         render={children(dropdown)}
         onContextMenu={(event) => event.stopPropagation()}
       />
-      <ContextMenuContent className={menuClassName}>{items}</ContextMenuContent>
+      <ContextMenuContent
+        className={`w-max max-w-[calc(100vw-2rem)] whitespace-nowrap ${menuClassName}`}
+      >
+        {items}
+      </ContextMenuContent>
     </ContextMenu>
   );
 }

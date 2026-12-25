@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
 import { useState } from "react";
 import { DragDropProvider } from "@dnd-kit/react";
+import { workspaceColors } from "@schornio/aibox-package-ui/lib/app-colors";
 import { ThemeColorEditor } from "../../../../../app/(settings)/settings/theme/_components/ThemeColorEditor";
 
 const meta = {
@@ -31,6 +32,16 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const Expanded: Story = { args: { defaultOpen: true } };
+export const Cobalt: Story = {
+  args: {
+    defaultOpen: true,
+    entry: {
+      id: "default-color-cobalt",
+      name: "Kobaltblau",
+      color: workspaceColors.cobalt,
+    },
+  },
+};
 export const RGB: Story = {
   args: {
     entry: {

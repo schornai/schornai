@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { appColorSchema, appIconSchema } from "../_shared/_schema.ts";
+import { databaseTableSchema } from "../database/_schema.ts";
 import { storageSchema } from "../storage/_schemas.ts";
 import { validateStoragePath } from "../storage/validatePath.ts";
 
@@ -38,8 +39,30 @@ export const automationScheduleSchema = z.discriminatedUnion("kind", [
   }),
   z.object({ kind: z.literal("once"), at: z.iso.datetime({ offset: true }) }),
 ]);
+export const databaseEventTypeSchema = z.enum([
+  "created",
+  "updated",
+  "deleted",
+]);
+export const automationDatabaseEventSchema = databaseTableSchema.extend({
+  type: databaseEventTypeSchema,
+  rowId: z.uuid(),
+  changeId: z.uuid(),
+  changedAt: z.iso.datetime({ offset: true }),
+});
 export const automationTriggerSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("time"), schedule: automationScheduleSchema }),
+  databaseTableSchema.extend({
+    type: z.literal("database"),
+    // The event index matches PostgreSQL's canonical lowercase UUID text.
+    databaseId: databaseTableSchema.shape.databaseId.toLowerCase(),
+    tableId: databaseTableSchema.shape.tableId.toLowerCase(),
+    events: z
+      .array(databaseEventTypeSchema)
+      .min(1)
+      .max(3)
+      .refine((events) => new Set(events).size === events.length),
+  }),
   z.object({
     type: z.literal("storage"),
     storage: storageSchema,

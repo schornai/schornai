@@ -2,9 +2,8 @@
   "_components": {
     "WorkspaceEditorDescription": {
       "legend": "Description",
-      "description": "Choose a suitable name for the workspace. Additionally, a short description can also be saved.",
       "labelName": "Name",
-      "labelDescription": "Description",
+      "labelDescription": "Description (optional)",
       "buttonSave": "Save",
       "buttonReset": "Reset"
     },
@@ -30,15 +29,15 @@
     },
     "WorkspaceEditorAutoJoin": {
       "legend": "Automatic user",
-      "description": "When “Automatic user” is enabled, everyone who can sign in to the box is automatically authorized as a user in this organization.",
+      "description": "When enabled, everyone who can sign in to this box gets the user role in this workspace.",
       "labelActive": "Automatic user enabled",
       "labelInactive": "Automatic user disabled"
     },
     "WorkspaceCreator": {
       "labelTitle": "New workspace",
-      "descriptionWorkspace": "Choose a name and an optional description. You can configure further settings after creating the workspace.",
+      "descriptionWorkspace": "You can configure further settings after creating the workspace.",
       "labelName": "Name",
-      "labelDescription": "Description",
+      "labelDescription": "Description (optional)",
       "labelCreate": "Create workspace",
       "labelCancel": "Cancel",
       "errorCreate": "The workspace could not be created. Please try again."
@@ -91,7 +90,7 @@
   "page": {
     "labelYourRole": "Your role",
     "labelEmpty": "No content yet",
-    "descriptionEmpty": "There are no agents, document repositories or transcribers available in this workspace yet.",
+    "descriptionEmpty": "There are no agents, document repositories, databases or transcribers available in this workspace yet.",
     "labelTitle": "Workspaces"
   }
 }

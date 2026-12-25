@@ -9,30 +9,31 @@
     "eslint": "^10.14.0"
   },
   "dependencies": {
-    "@ai-sdk/amazon-bedrock": "5.0.155",
-    "@ai-sdk/anthropic": "4.0.115",
-    "@ai-sdk/azure": "4.0.138",
-    "@ai-sdk/google": "4.0.133",
-    "@ai-sdk/huggingface": "2.0.102",
-    "@ai-sdk/mcp": "2.0.110",
-    "@ai-sdk/mistral": "4.0.95",
-    "@ai-sdk/openai": "4.0.130",
-    "@ai-sdk/openai-compatible": "3.0.100",
-    "@ai-sdk/provider-utils": "5.0.88",
+    "@ai-sdk/amazon-bedrock": "5.0.170",
+    "@ai-sdk/anthropic": "4.0.127",
+    "@ai-sdk/azure": "4.0.151",
+    "@ai-sdk/google": "4.0.148",
+    "@ai-sdk/huggingface": "2.0.113",
+    "@ai-sdk/mcp": "2.0.121",
+    "@ai-sdk/mistral": "4.0.106",
+    "@ai-sdk/openai": "4.0.143",
+    "@ai-sdk/openai-compatible": "3.0.111",
+    "@ai-sdk/provider-utils": "5.0.98",
     "@hocuspocus/extension-database": "^4.7.1",
     "@hocuspocus/provider": "^4.7.1",
     "@hocuspocus/server": "^4.7.1",
     "@schornio/aibox-database": "file:../database",
     "@schornio/aibox-package-database": "*",
     "@schornio/aibox-package-utils": "*",
-    "ai": "7.1.1",
+    "ai": "7.1.17",
     "guarded-fetch": "0.3.0",
     "mathjs": "15.3.0",
     "xrag": "*",
-    "yjs": "^13.6.33"
+    "yjs": "^13.6.33",
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
-    "@supabase/supabase-js": "2.120.0"
+    "@supabase/supabase-js": "2.121.0"
   },
   "license": "AGPL-3.0-only",
   "repository": {
@@ -41,6 +42,7 @@
     "directory": "packages/realtime"
   },
   "scripts": {
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit --incremental false"
   }
 }

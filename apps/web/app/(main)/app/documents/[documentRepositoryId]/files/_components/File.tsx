@@ -6,15 +6,13 @@ import {
   HeaderMainContent,
   HeaderMainAsideContent,
 } from "@schornio/aibox-package-ui/components/header-main";
-import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
 import type { DocumentRepository } from "@schornio/aibox-package-database/documentRepositories/_types";
 import { FolderOpen } from "lucide-react";
-import { StorageBreadcrumbs } from "../../../../../../_components/StorageBreadcrumbs";
 import { StorageFilePreview } from "../../../../../../_components/StorageFilePreview";
 import type { StorageObject } from "@schornio/aibox-package-database/storage/_types";
 import { StorageSession } from "@schornio/aibox-package-database/storage/_utils/StorageSession";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
-import { getDocumentContent } from "@schornio/aibox-package-database/storage/getDocumentContent";
+import { loadStorageFile } from "../../../../../../_models/loadStorageFile";
 import { tryAsync } from "@schornio/aibox-package-utils/tryAsync";
 
 export async function File({
@@ -46,11 +44,10 @@ export async function File({
     supabaseStorage: supabase.storage,
   });
 
-  const { data: content, error } = await tryAsync(() =>
-    getDocumentContent(file.path, storageSession),
+  const { data } = await tryAsync(() =>
+    loadStorageFile(file.path, storageSession),
   );
-
-  if (error) notFound();
+  if (!data) notFound();
 
   return (
     <>
@@ -63,30 +60,25 @@ export async function File({
           {file.file && (
             <StorageFileActions
               file={file}
+              hasTextSource={data.source !== undefined}
               storage={storage}
               canWrite={canWrite}
               navigateAfterChange
               options
-              editable={content !== undefined}
             />
           )}
         </HeaderMainAsideContent>
       </HeaderMain>
 
-      <ContainerMain>
-        <StorageBreadcrumbs
-          basePathApp={`/app/documents/${documentRepository.id}/files`}
-          path={file.path}
-        />
-
-        <StorageFilePreview
-          detailView
-          canWrite={canWrite}
-          fileContent={content}
-          fileObject={file}
-          storage={storage}
-        />
-      </ContainerMain>
+      <StorageFilePreview
+        key={file.path}
+        detailView
+        canWrite={canWrite}
+        filesOnly={documentRepository.htmlPreview?.autoOpen}
+        {...data}
+        fileObject={file}
+        storage={storage}
+      />
     </>
   );
 }

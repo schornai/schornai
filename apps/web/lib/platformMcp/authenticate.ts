@@ -1,12 +1,12 @@
 import { getWorkspaces } from "@schornio/aibox-package-database/workspace/getWorkspaces";
 import { createClientWithClaims } from "@schornio/aibox-package-database/auth/createClientWithClaims";
+import { databaseEditorWorkspaces } from "@schornio/aibox-package-database/auth/databaseEditorWorkspaces";
 import { buildAccessToken } from "@schornio/aibox-package-database/user/buildAccessToken";
 import { getGrant } from "@schornio/aibox-package-database/platformMcp/getGrant";
 import {
   platformAccessLevels,
   limitPlatformClaims,
-  availablePlatformAccessLevels,
-  includesPlatformAccess,
+  effectivePlatformLevel,
   type PlatformAccessLevel,
 } from "@schornio/aibox-package-database/mcp/platformAccess";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/createSupabaseServiceRoleClient";
@@ -41,12 +41,10 @@ export async function authenticatePlatformMcp(
     { user_id: data.user.id, claims: { app_metadata: data.user.app_metadata } },
     { supabaseServiceRole },
   );
-  const level = availablePlatformAccessLevels(currentClaims)
-    .filter((level) =>
-      includesPlatformAccess(grant.access_level as PlatformAccessLevel, level),
-    )
-    .at(-1);
-  if (!level) throw new Error("NOT_AUTHORIZED");
+  const level = effectivePlatformLevel(
+    currentClaims,
+    grant.access_level as PlatformAccessLevel,
+  );
   const workspaceIds =
     currentClaims === "admin" && level !== "admin"
       ? (await getWorkspaces({ supabase: supabaseServiceRole })).map(
@@ -55,6 +53,7 @@ export async function authenticatePlatformMcp(
       : [];
   const claims = limitPlatformClaims(currentClaims, level, workspaceIds);
   const supabase = await createClientWithClaims(data.user.id, claims, {
+    currentClaims,
     environmentKeys: {
       supabaseJWTSecret: "SUPABASE_JWT_SECRET",
       supabaseKey: "SUPABASE_PUBLIC_ANON_KEY",
@@ -64,6 +63,7 @@ export async function authenticatePlatformMcp(
   return {
     userId: data.user.id,
     claims,
+    databaseEditorWorkspaces: databaseEditorWorkspaces(claims, currentClaims),
     level,
     supabase,
     supabaseServiceRole,

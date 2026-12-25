@@ -18,6 +18,7 @@ import {
 } from "@schornio/aibox-package-ui/components/header-main";
 import { AgentCard } from "../../agent/_components/AgentCard";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
+import { DatabaseCard } from "../../app/databases/_components/DatabaseCard";
 import { DocumentRepositoryCard } from "../../app/documents/_components/DocumentRepositoryCard";
 import { Library } from "lucide-react";
 import { MarkdownProse } from "@schornio/aibox-package-ui/components/markdown-prose";
@@ -27,9 +28,11 @@ import { UserRoleIcon } from "../../../_components/UserRoleIcon";
 import { UserRoleText } from "../../../_components/UserRoleText";
 import { WorkspaceIconGroupActions } from "../_components/WorkspaceIconGroupActions";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
+import { fallbackAppColor } from "@schornio/aibox-package-ui/lib/app-colors";
 import { getAIModels } from "../../../_models/getAIModels";
 import { getAgents } from "@schornio/aibox-package-database/agent/getAgents";
 import { getCurrentUserConfigFavorites } from "../../../_models/currentUserConfigFavorites";
+import { getDatabases } from "@schornio/aibox-package-database/database/getDatabases";
 import { getDocumentRepositories } from "../../../_models/getDocumentRepositories";
 import { getT } from "next-i18next/server";
 import { getTranscribers } from "@schornio/aibox-package-database/transcriber/getTranscribers";
@@ -55,15 +58,26 @@ export default async function Page({
   }
 
   const supabase = await createSupabaseServerClient();
-  const [agents, documentRepositories, transcribers, models, favorites, { t }] =
-    await Promise.all([
-      getAgents({ supabase }),
-      getDocumentRepositories(),
-      getTranscribers({ supabase }),
-      getAIModels(),
-      getCurrentUserConfigFavorites(),
-      getT("workspace", { keyPrefix: "page" }),
-    ]);
+  const [
+    agents,
+    documentRepositories,
+    transcribers,
+    models,
+    favorites,
+    databases,
+    { t },
+  ] = await Promise.all([
+    getAgents({ supabase }),
+    getDocumentRepositories(),
+    getTranscribers({ supabase }),
+    getAIModels(),
+    getCurrentUserConfigFavorites(),
+    getDatabases({ supabase }),
+    getT("workspace", { keyPrefix: "page" }),
+  ]);
+  const workspaceDatabases = databases.filter(
+    (item) => item.workspaceId === workspaceId,
+  );
   const workspaceAgents = agents.filter(
     (item) => item.workspaceId === workspaceId,
   );
@@ -85,13 +99,14 @@ export default async function Page({
     ...transcribers.map<[string, Transcriber_new]>((item) => [item.id, item]),
   ]);
   const isEmpty =
+    workspaceDatabases.length === 0 &&
     workspaceAgents.length === 0 &&
     workspaceRepositories.length === 0 &&
     workspaceTranscribers.length === 0;
 
   return (
     <>
-      <HeaderMain>
+      <HeaderMain appColor={fallbackAppColor}>
         <HeaderMainContent>
           <Library /> {workspace.name}
         </HeaderMainContent>
@@ -145,6 +160,14 @@ export default async function Page({
                   documentRepository.transcriberIdentifier ?? "",
                 )}
                 workspace={workspace}
+              />
+            ))}
+            {workspaceDatabases.map((database) => (
+              <DatabaseCard
+                database={database}
+                key={database.id}
+                workspace={workspace}
+                favorites={favorites}
               />
             ))}
             {workspaceTranscribers.map((transcriber) => (

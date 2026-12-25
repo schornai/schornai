@@ -27,7 +27,7 @@
   "descriptionAttachment": "Ir-referenzi jeħtieġu fowlder immuntat fl-aġent. Fajls li jeħtieġu pproċessar iridu jitlestew l-ewwel. Għall-fajls imħassra tissemma biss il-mogħdija.",
   "labelSave": "Issejvja",
   "errorInvalid": "Ikkoreġi l-oqsma mmarkati fit-tabs enfasizzati.",
-  "errorSave": "L-awtomazzjoni ma setgħetx tiġi ssejvjata. L-entrati tiegħek inżammu. Erġa’ pprova.",
+  "errorSave": "Ma setgħetx tiġi ssejvjata l-awtomazzjoni. Erġa’ pprova.",
   "labelDelete": "Ħassar l-awtomazzjoni",
   "descriptionDelete": "L-awtomazzjoni u l-istorja tal-eżekuzzjonijiet tagħha jitħassru. Il-konversazzjonijiet li diġà bdew jinżammu.",
   "labelCancel": "Ikkanċella",
@@ -37,7 +37,7 @@
   "labelRuns": "Eżekuzzjonijiet",
   "labelEmpty": "Għad m’hemmx awtomazzjonijiet",
   "labelChat": "Iftaħ il-konversazzjoni",
-  "descriptionApp": "Ibda konversazzjonijiet personali skont skeda jew meta jinbidlu l-fajls.",
+  "descriptionApp": "Ibda konversazzjonijiet personali skont skeda, meta jseħħu avvenimenti tal-fajls jew meta jinbidlu r-ringieli tat-tabella.",
   "options": {
     "time": "Ibbażata fuq il-ħin",
     "storage": "Ibbażata fuq il-fajls",
@@ -58,7 +58,8 @@
     "paused": "Imwaqqaf temporanjament",
     "interval": "Kull siegħa",
     "favorite": "Favoriti",
-    "other": "Awtomazzjonijiet oħra"
+    "other": "Awtomazzjonijiet oħra",
+    "database": "Bażi tad-data"
   },
   "states": {
     "pending": "Pendenti",
@@ -77,11 +78,11 @@
   "labelSaveView": "Issejvja d-dehra",
   "labelStartChat": "Ibda konversazzjoni",
   "descriptionEnabled": "Wara li tiġi ssejvjata, din l-awtomazzjoni tibda konversazzjoni ġdida kull darba li jseħħ avveniment li jaqbel mal-attivatur.",
-  "descriptionPaused": "Din l-awtomazzjoni tibqa’ ssejvjata u ma tibdiex konversazzjonijiet ġodda.",
+  "descriptionPaused": "Din l-awtomazzjoni ma tibdiex konversazzjonijiet ġodda.",
   "labelRunNow": "Ħaddem issa",
   "labelTestFile": "Agħżel fajl għat-test",
   "descriptionTestFile": "Agħżel fajl eżistenti mir-repożitorju kkonfigurat fi {{folder}}. It-test juża s-settings issejvjati u ma jibdilx l-iskeda.",
-  "errorRun": "It-test ma setax jinbeda. Iċċekkja l-fajl u l-permessi u erġa’ pprova.",
+  "errorRun": "It-test ma setax jinbeda. Iċċekkja l-attivatur u l-permessi tiegħek u erġa’ pprova.",
   "labelView": "Wiri",
   "labelCards": "Kards",
   "labelTable": "Tabella",
@@ -101,14 +102,13 @@
   "labelIntervalDays": "Intervall fi ġranet",
   "descriptionSearch": "Fittex skont l-isem jew il-messaġġ tal-awtomazzjoni.",
   "descriptionOptions": "Uża l-Għażliet biex taqleb bejn il-karti u t-tabella, issortja l-awtomazzjonijiet u iġborhom fi gruppi, jew issejvja l-mod ta’ wiri li tippreferi.",
-  "descriptionEditorOverview": "Iddefinixxi l-attivatur u l-konversazzjoni, imbagħad semmi l-awtomazzjoni fis-Settings. Minn hawn tista’ tattivaha jew twaqqafha temporanjament u tirrevedi l-abbozz kurrenti.",
-  "descriptionTrigger": "L-ewwel agħżel jekk il-konversazzjoni għandhiex tibda skont skeda jew wara avveniment ta’ fajl.",
-  "descriptionStartChat": "Agħżel l-aġent u l-messaġġ għall-konversazzjoni l-ġdida.",
+  "descriptionTrigger": "Agħżel skeda, avveniment ta’ fajl jew avveniment ta’ ringiela biex tibda l-konversazzjoni.",
   "descriptionSchedule": "Agħżel kif tirrepeti ruħha, imbagħad aġġusta l-intervall jew id-data hawn taħt.",
   "descriptionFolderScope": "Agħżel ir-repożitorju u l-fowlder flimkien fid-djalogu. Il-fowlder tal-għerq ikopri r-repożitorju magħżul kollu.",
   "descriptions": {
     "time": "Tibda skont skeda jew f’data għal darba waħda.",
-    "storage": "Tirreaġixxi għal bidliet fil-fajls f’repożitorju jew fowlder."
+    "storage": "Tirreaġixxi għal bidliet fil-fajls f’repożitorju jew fowlder.",
+    "database": "Tirreaġixxi meta tinħoloq, tiġi aġġornata jew titħassar ringiela f’tabella."
   },
   "summary": {
     "hours_one": "Kull siegħa",
@@ -125,7 +125,6 @@
     "days_many": "Kull {{count}}-il jum"
   },
   "labelAppearance": "Dehra",
-  "descriptionAppearance": "Agħżel ikona u kulur għall-karta tal-app.",
   "labelIcon": "Ikona",
   "labelDefaultIcon": "Ikona tal-awtomazzjoni",
   "labelColor": "Kulur",
@@ -145,7 +144,7 @@
   "labelDefineName": "Agħti isem lill-awtomazzjoni",
   "descriptionDefineName": "Issettja l-isem, id-deskrizzjoni u d-dehra fis-settings.",
   "labelDefineTrigger": "Iddefinixxi l-attivatur",
-  "descriptionDefineTrigger": "Agħżel skeda jew agħżel l-avvenimenti tal-fajls u fowlder.",
+  "descriptionDefineTrigger": "Agħżel skeda, avvenimenti tal-fajls jew avvenimenti tar-ringieli.",
   "labelDefineChat": "Ipprepara l-konversazzjoni",
   "descriptionDefineChat": "Agħżel aġent u ikteb messaġġ.",
   "labelInformation": "Informazzjoni",
@@ -162,7 +161,6 @@
   "labelOldestFirst": "L-eqdem l-ewwel",
   "labelNoMatchingRuns": "Ebda eżekuzzjoni li taqbel",
   "descriptionNoMatchingRuns": "Ibdel it-tfittxija.",
-  "descriptionNoRuns": "L-eżekuzzjonijiet jidhru hawn ladarba titħaddem l-awtomazzjoni.",
   "descriptionRuns": "L-aħħar 50 eżekuzzjoni. Id-dati u l-ħinijiet jużaw iż-żona tal-ħin tal-apparat tiegħek: {{timezone}}.",
   "labelStorageOptions": "Aktar għażliet",
   "labelScopeRecursive": "Inklużi s-sottofowlders",
@@ -172,7 +170,7 @@
   "labelNoNextRun": "Ebda eżekuzzjoni li jmiss",
   "labelAfterSave": "wara l-issejvjar",
   "labelOnFileEvent": "Meta jseħħ avveniment ta’ fajl",
-  "descriptionNextRun": "Id-dati u l-ħinijiet jużaw il-lingwa tiegħek u ż-żona tal-ħin tal-apparat. Biex tara previżjoni tal-bidliet li għadhom ma ġewx issejvjati, issejvjahom.",
+  "descriptionNextRun": "Il-ħinijiet jintwerew fiż-żona tal-ħin tal-apparat tiegħek.",
   "errorName": "Daħħal isem ta’ bejn 1 u 200 karattru.",
   "errorDescription": "Id-deskrizzjoni ma tistax taqbeż l-10,000 karattru.",
   "errorAgent": "Agħżel aġent għall-konversazzjoni l-ġdida.",
@@ -186,5 +184,19 @@
   "errorTimezone": "Daħħal żona tal-ħin valida, pereżempju Europe/Vienna.",
   "errorWeekdays": "Agħżel mill-inqas jum wieħed tal-ġimgħa.",
   "errorOnce": "Daħħal data u ħin validi.",
-  "descriptionRunsConnecting": "Qed nikkonnettjaw mal-aġġornamenti diretti. Id-data murija tiġġedded awtomatikament malli ssir il-konnessjoni."
+  "descriptionRunsConnecting": "Qed issir konnessjoni għall-aġġornamenti f’ħin reali.",
+  "labelDatabaseTable": "Bażi tad-data u tabella",
+  "labelChooseDatabaseTable": "Agħżel tabella",
+  "labelNoDatabaseTables": "M’hemmx tabelli disponibbli",
+  "labelDatabaseEvents": "Avvenimenti tar-ringieli",
+  "labelOnDatabaseEvent": "Meta jseħħ avveniment ta’ ringiela",
+  "descriptionDatabaseEvents": "Il-konversazzjoni tirċievi t-tip ta’ avveniment, it-timbru tal-ħin u l-IDs tal-bażi tad-data, tat-tabella, tar-ringiela u tal-bidla. L-aġent jeħtieġ aċċess għalih biex jaqra l-valuri taċ-ċelloli. Bidliet minn konversazzjonijiet li bdew b’avveniment ta’ ringiela u importazzjonijiet XRAG ma jibdewx konversazzjonijiet oħra.",
+  "errorDatabaseTable": "Agħżel tabella minn bażi tad-data.",
+  "errorDatabaseUnavailable": "It-tabella magħżula m’għadhiex disponibbli.",
+  "errorDatabaseEvents": "Agħżel mill-inqas avveniment wieħed ta’ ringiela.",
+  "rowEvents": {
+    "created": "Inħolqot ringiela",
+    "updated": "Ġiet aġġornata ringiela",
+    "deleted": "Tħassret ringiela"
+  }
 }

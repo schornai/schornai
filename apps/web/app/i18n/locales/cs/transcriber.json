@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Schopnosti",
       "tableColumnNameActions": "Akce",
       "emptyTitle": "Žádné přepisovače",
-      "emptyDescription": "Zatím nebyly vytvořeny žádné přepisovače.",
       "labelOtherTranscribers": "Další přepisovače",
       "labelFavorites": "Oblíbené",
       "labelNoGroup": "Bez seskupení",
@@ -89,37 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "Nový přepisovač",
-      "emptyDescription": "Nastavte chování a vzhled přepisovače.",
       "labelDefinePrompt": "Napište prompt",
-      "descriptionDefinePrompt": "Krátký prompt pomáhá přepisovači porozumět jménům, odborným výrazům a názvům produktů a zapsat je správně podle vašich očekávání.",
-      "helpTitle": "Nápověda",
-      "helpPromptDescription": "Díky promptu potřebuje přepis méně následných oprav a u delších nebo tematicky zaměřených nahrávek získáte konzistentnější výsledek."
+      "descriptionDefinePrompt": "Pokyn pomáhá přepisovači správně zapisovat jména a odborné výrazy."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Prompt",
-      "descriptionWhisperPrompt": "Prompt se předá modelu pro přepis (Whisper), aby lépe porozuměl odborným výrazům."
+      "descriptionExternalPrompt": "Externí poskytovatel obdrží tento pokyn spolu se zvukem jako nápovědu pro rozpoznávání nebo slovní zásobu.",
+      "descriptionWhisperPrompt": "Zadejte jména a odborné výrazy v požadovaném pravopisu."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Vzhled",
-      "description": "Vyberte barvu a ikonu, které přepisovač nejlépe vystihují.",
       "labelIcon": "Ikona",
       "labelColor": "Barva"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Popis",
-      "description": "Zvolte vhodný název přepisovače. Můžete také uložit krátký popis.",
       "labelName": "Název",
-      "labelDescription": "Popis"
+      "labelDescription": "Popis (volitelné)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Model",
-      "description": "Model pro přepis, který přepisovač používá.",
       "labelName": "Model",
       "labelSelectModel": "Vyberte model"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Pracovní prostor",
-      "description": "Vyberte pracovní prostor, ve kterém má být přepisovač vytvořen.",
       "labelName": "Pracovní prostor",
       "labelSelectWorkspace": "Vyberte pracovní prostor."
     },
@@ -145,7 +138,7 @@
       "labelDiscard": "Zahodit nahrávku",
       "labelPreview": "Náhled nahrávky",
       "descriptionSaved": "Nahrávka byla uložena. Přepis se spustí automaticky.",
-      "errorUnsupported": "Nahrávání zvuku vyžaduje podporovaný prohlížeč a zabezpečené připojení (HTTPS nebo localhost).",
+      "errorUnsupported": "Nahrávání zvuku vyžaduje podporovaný prohlížeč a zabezpečené připojení (HTTPS).",
       "errorPermission": "Přístup k mikrofonu byl zamítnut. Povolte jej v prohlížeči a zkuste to znovu.",
       "errorRecording": "Mikrofon nemohl zaznamenat zvuk. Zkontrolujte zařízení a zkuste to znovu.",
       "errorEmpty": "Nahrávka neobsahuje žádný zvuk. Nahrajte ji znovu.",
@@ -162,7 +155,7 @@
       "labelFast": "Rychle",
       "labelBalanced": "Vyváženě",
       "labelThorough": "Důkladně",
-      "descriptionFast": "Jeden pokus na zvukový úsek, bez automatického opakování.",
+      "descriptionFast": "Jeden pokus na každý úsek zvuku.",
       "descriptionBalanced": "Až 3 pokusy na zvukový úsek.",
       "descriptionThorough": "Až 6 pokusů na zvukový úsek.",
       "errorLevel": "Vyberte jednu ze tří úrovní."
@@ -171,10 +164,9 @@
   "page": {
     "labelTitle": "Přepis",
     "emptyTitle": "Žádné přepisovače",
-    "emptyDescription": "Zatím nebyly vytvořeny žádné přepisovače.",
     "labelNewTranscriber": "Nový přepisovač",
     "helpTitle": "Nápověda",
-    "helpSearchDescription": "Přepisovače můžete vyhledávat. Vyhledávání zahrnuje mimo jiné název a popis přepisovače i jeho model.",
-    "helpSortDescription": "Přepisovače lze řadit podle názvu a rozdělit do různých skupin. Lze je zobrazit jako karty nebo v tabulce."
+    "helpSearchDescription": "Hledejte podle názvu, popisu nebo ID modelu.",
+    "helpSortDescription": "V nabídce Možnosti můžete řadit podle názvu, seskupovat položky a přepínat mezi kartami a tabulkou."
   }
 }

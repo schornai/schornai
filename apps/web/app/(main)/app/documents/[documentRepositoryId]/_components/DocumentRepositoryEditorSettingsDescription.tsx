@@ -2,7 +2,6 @@
 
 import {
   Field,
-  FieldDescription,
   FieldGroup,
   FieldLabel,
   FieldLegend,
@@ -34,7 +33,6 @@ export function DocumentRepositoryEditorSettingsDescription() {
     <ContainerMain>
       <FieldSet>
         <FieldLegend>{t("labelLegend")}</FieldLegend>
-        <FieldDescription>{t("description")}</FieldDescription>
         <FieldGroup>
           <Field>
             <FieldLabel htmlFor={nameInputId}>

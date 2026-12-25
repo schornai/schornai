@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Iespējas",
       "tableColumnNameActions": "Darbības",
       "emptyTitle": "Nav dokumentu krātuvju",
-      "emptyDescription": "Vēl nav izveidota neviena dokumentu krātuve.",
       "labelOtherDocumentRepositories": "Citas dokumentu krātuves",
       "labelFavorites": "Izlase",
       "labelNoGroup": "Bez grupēšanas",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "Jauna dokumentu krātuve",
-      "emptyDescription": "Nosakiet dokumentu krātuves darbību un izskatu.",
       "checklistSemanticSearchTitle": "Ieslēgt semantisko meklēšanu",
-      "checklistSemanticSearchDescription": "Ieslēdziet semantisko meklēšanu. Tā var uzlabot meklēšanas rezultātu kvalitāti.",
+      "checklistSemanticSearchDescription": "Atrodiet atbilstošus dokumentus arī tad, ja atšķiras formulējums.",
       "checklistTranscriberTitle": "Izvēlēties transkribētāju",
-      "checklistTranscriberDescription": "Izvēlieties transkribētāju, kas automātiski transkribē visus augšupielādētos video un audio failus.",
+      "checklistTranscriberDescription": "Augšupielādētie audio un video faili tiek automātiski transkribēti.",
       "helpTitle": "Palīdzība",
       "helpKeywordSearch": "Parastā meklēšana pēc atslēgvārdiem. Vispiemērotākā zīmolu, personu vārdu un citu nosaukumu meklēšanai.",
-      "helpEmbeddingDescription": "Pievienojiet iegulumu modeli, lai ieslēgtu semantisko meklēšanu. Tas atrod līdzīgus dokumentus pēc to nozīmes.",
+      "helpEmbeddingDescription": "Izvēlieties iegulumu modeli semantiskajai meklēšanai.",
       "helpTranscriberDescription": "Pievienojiet dokumentu krātuvei transkribētāju, un visi video un audio faili pēc augšupielādes tiks automātiski transkribēti."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "Meklēšanas indekss",
-      "description": "Atkarībā no meklēšanas indeksa tiek izmantotas dažādas metodes, lai sniegtu vislabākos rezultātus atbilstoši vaicājumam.",
       "labelKeyword": "Meklēšana pēc atslēgvārdiem",
       "descriptionKeyword": "Precīzu izteicienu un teikumu meklēšanai. (Vārdi, nosaukumi utt.)",
       "labelSemantic": "Semantiskā meklēšana",
-      "descriptionSemantic": "Kad svarīga ir datu nozīme, nevis precīzs formulējums. (Nepieciešams iegulumu modelis)",
-      "labelEmbeddingModel": "Iegulumu modelis",
-      "descriptionEmbeddingModel": "Iegulumu modelis ir semantiskās meklēšanas pamats."
+      "descriptionSemantic": "Atrod atbilstošu saturu arī tad, ja atšķiras formulējums. Nepieciešams iegulumu modelis.",
+      "labelEmbeddingModel": "Iegulumu modelis"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "Nav transkribētāja",
@@ -111,23 +107,35 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "Apraksts",
-      "description": "Izvēlieties dokumentu krātuvei piemērotu nosaukumu. Varat saglabāt arī īsu aprakstu.",
       "labelName": "Nosaukums",
-      "labelDescription": "Apraksts"
+      "labelDescription": "Apraksts (neobligāts)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "Izskats",
-      "description": "Izvēlieties krāsu un ikonu, kas vislabāk raksturo dokumentu krātuvi.",
       "labelIcon": "Ikona",
       "labelColor": "Krāsa"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "HTML priekšskatījums",
+      "labelAutoOpen": "Atverot mapi, rādīt sākuma failu",
+      "descriptionAutoOpen": "Saknes mapē un katrā apakšmapē ikviens ar lasīšanas tiesībām redz pirmo atbilstošo failu. Ja tāda nav, tiek atvērts failu saraksts. Priekšskatījumā tiek izpildīts lapas JavaScript kods.",
+      "labelStartFiles": "Sākuma faili",
+      "descriptionStartFiles": "Ievadiet pa vienam faila nosaukumam rindā prioritārā secībā. Lietojiet lielos un mazos burtus tāpat kā failu nosaukumos krātuvē.",
+      "errorStartFiles": "Ievadiet vismaz vienu derīgu .html vai .htm faila nosaukumu. Noņemiet ceļus, nosaukumu dublikātus un tukšās rindas."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "HTML priekšskatījums",
+      "labelActive": "Atvērt sākuma failu automātiski",
+      "labelInactive": "Atvērt sākuma failu manuāli",
+      "labelEditHtmlPreview": "Konfigurēt HTML priekšskatījumu"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Darbvieta",
-      "description": "Izvēlieties darbvietu, kurā izveidot dokumentu krātuvi.",
       "labelName": "Darbvieta",
       "labelSelectWorkspace": "Izvēlieties darbvietu."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "Priekšskatījums",
       "tabFiles": "Faili",
       "tabSearch": "Pilnteksta meklēšana",
       "tabInfo": "Informācija"
@@ -144,11 +152,10 @@
   "page": {
     "labelTitle": "Dokumentu krātuves",
     "emptyTitle": "Nav dokumentu krātuvju",
-    "emptyDescription": "Vēl nav izveidota neviena dokumentu krātuve.",
     "labelNewDocumentRepository": "Jauna dokumentu krātuve",
     "helpTitle": "Palīdzība",
-    "helpSearchDescription": "Varat meklēt dokumentu krātuves. Meklēšana cita starpā ietver krātuves nosaukumu, aprakstu un transkribētāju.",
-    "helpSortDescription": "Dokumentu krātuves var kārtot pēc nosaukuma un sadalīt dažādās grupās. Tās var attēlot kā kartītes vai tabulu.",
-    "helpTranscriberDescription": "Dokumentu krātuvēm varat izvēlēties transkribētāju. Augšupielādējot krātuvē audio vai video failus, tie tiek automātiski transkribēti."
+    "helpSearchDescription": "Meklējiet pēc nosaukuma vai apraksta.",
+    "helpSortDescription": "Izvēlnē “Opcijas” var kārtot pēc nosaukuma, grupēt ierakstus un pārslēgties starp kartītēm un tabulu.",
+    "helpTranscriberDescription": "Ja ir izvēlēts transkribētājs, augšupielādētie audio un video faili tiek automātiski transkribēti."
   }
 }

@@ -1,3 +1,4 @@
+import { workspaceColors } from "@schornio/aibox-package-ui/lib/app-colors";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor, within } from "storybook/test";
 import { AudioRecorder } from "../../app/_components/AudioRecorder";
@@ -88,7 +89,10 @@ export const LoudRecording: Story = {
   parameters: { audioAmplitude: 0.2 },
   play: start,
 };
-export const Preview: Story = { play: record };
+export const Preview: Story = {
+  args: { appColor: workspaceColors.cobalt },
+  play: record,
+};
 export const Saved: Story = {
   play: async (context) => {
     await record(context);

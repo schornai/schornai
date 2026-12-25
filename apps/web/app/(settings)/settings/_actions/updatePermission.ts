@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { roleNameSchema } from "@schornio/aibox-package-database/auth/_schemas";
 import { saveCreateSupabaseServiceRoleClient } from "@/lib/supabase/saveCreateSupabaseServiceRoleClient";
 import { serverActionClient } from "@/lib/serverActionClient";
-import { updateUserPermission } from "@schornio/aibox-package-database/user/updateUserPermission";
+import { updateUserPermission } from "@schornio/aibox-realtime/documents/database/accessChanges";
 import { z } from "zod/mini";
 
 export const updatePermission = serverActionClient

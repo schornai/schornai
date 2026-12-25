@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useT } from "next-i18next/client";
 import { Zap, Settings2, MessageSquare } from "lucide-react";
 import type { Agent } from "@schornio/aibox-package-database/agent/_types";
+import type { DatabaseCatalog } from "@schornio/aibox-package-database/database/_types";
 import type { DocumentRepository } from "@schornio/aibox-package-database/documentRepositories/_types";
 import type { AutomationInput } from "@schornio/aibox-package-database/automation/_schemas";
 import type { AutomationDisplay } from "./AutomationNextRun";
@@ -18,7 +19,6 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-  EmptyDescription,
 } from "@schornio/aibox-package-ui/components/empty";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
 import { automationTriggerSchema } from "@schornio/aibox-package-database/automation/_schemas";
@@ -32,12 +32,14 @@ export function AutomationEditorOverview({
   creating,
   automation,
   agents,
+  databases,
   repositories,
   editDefaultAutomation,
 }: {
   creating: boolean;
   automation: AutomationDisplay;
   agents?: Agent[];
+  databases?: DatabaseCatalog;
   repositories?: DocumentRepository[];
   editDefaultAutomation?: AutomationInput;
 }) {
@@ -80,9 +82,6 @@ export function AutomationEditorOverview({
                 <CircleChevronsRight />
               </EmptyMedia>
               <EmptyTitle>{t("labelNew")}</EmptyTitle>
-              <EmptyDescription>
-                {t("descriptionEditorOverview")}
-              </EmptyDescription>
             </EmptyHeader>
           </Empty>
           <ContainerMain size="narrow">
@@ -118,6 +117,7 @@ export function AutomationEditorOverview({
           <AutomationInfoTrigger
             automation={automation}
             original={editDefaultAutomation}
+            databases={databases}
             repositories={repositories}
             editHref="?view=trigger"
           />
@@ -126,7 +126,6 @@ export function AutomationEditorOverview({
           view="chat"
           icon={MessageSquare}
           title={t("labelStartChat")}
-          description={t("descriptionStartChat")}
         >
           <AutomationInfoChat
             automation={automation}

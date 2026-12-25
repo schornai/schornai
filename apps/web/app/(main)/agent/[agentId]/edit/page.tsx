@@ -3,6 +3,7 @@ import { AgentEditor } from "../../_components/AgentEditor";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
 import { getAIModels } from "../../../../_models/getAIModels";
 import { getAgentById } from "@schornio/aibox-package-database/agent/getAgentById";
+import { getDatabaseCatalog } from "@schornio/aibox-package-database/database/getDatabaseCatalog";
 import { getDocumentRepositories } from "../../../../_models/getDocumentRepositories";
 import { getSystemConfigTheme } from "../../../../_models/systemConfigTheme";
 import { getWorkspaceClaims } from "../../../../_models/getWorkspaceClaims";
@@ -18,6 +19,7 @@ export default async function Page(params: PageProps<"/agent/[agentId]/edit">) {
   const [
     { data: agent },
     connections,
+    databases,
     documentRepositories,
     models,
     transcribers,
@@ -26,6 +28,7 @@ export default async function Page(params: PageProps<"/agent/[agentId]/edit">) {
   ] = await Promise.all([
     tryAsync(() => getAgentById(agentId, { supabase })),
     getAgentConnections(),
+    getDatabaseCatalog({ supabase }),
     getDocumentRepositories(),
     getAIModels(),
     getTranscribers({ supabase }),
@@ -43,6 +46,7 @@ export default async function Page(params: PageProps<"/agent/[agentId]/edit">) {
       mode="update"
       relations={{
         connections,
+        databases,
         documentRepositories,
         models,
         transcribers,

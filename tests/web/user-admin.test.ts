@@ -5,7 +5,14 @@ import { mapUser } from "../../packages/database/src/user/_mapper";
 const state = vi.hoisted(() => ({
   service: undefined as any,
   claims: "admin" as unknown,
+  notify: vi.fn(),
 }));
+vi.mock(
+  "@schornio/aibox-realtime/documents/database/notifyDatabaseChange",
+  () => ({
+    notifyDatabaseChange: state.notify,
+  }),
+);
 vi.mock("@/lib/serverActionClient", () => ({
   serverActionClient: {
     inputSchema: (schema: any) => ({
@@ -107,6 +114,7 @@ describe("administrator role changes", () => {
     const write = query();
     state.service = service([read, write]);
     await toggleAdmin({ userId, toggle: "promoteToAdmin" });
+    expect(state.notify).toHaveBeenCalledExactlyOnceWith();
     expect(state.service.auth.admin.getUserById).toHaveBeenCalledWith(userId);
     expect(state.service.from.mock.calls).toEqual([
       ["user_roles"],
@@ -128,12 +136,14 @@ describe("administrator role changes", () => {
     await toggleAdmin({ userId, toggle: "promoteToAdmin" });
     expect(state.service.from).toHaveBeenCalledTimes(1);
     expect(read.insert).not.toHaveBeenCalled();
+    expect(state.notify).not.toHaveBeenCalled();
   });
 
   it("revokes only the selected user's admin roles, preserving workspace permissions", async () => {
     const write = query();
     state.service = service([write]);
     await toggleAdmin({ userId, toggle: "demoteFromAdmin" });
+    expect(state.notify).toHaveBeenCalledExactlyOnceWith();
     expect(state.service.from).toHaveBeenCalledWith("user_roles");
     expect(write.delete).toHaveBeenCalled();
     expect(write.eq.mock.calls).toEqual([
@@ -171,6 +181,7 @@ describe("administrator role changes", () => {
       await expect(toggleAdmin({ userId, toggle })).rejects.toThrow(
         "write failed",
       );
+      expect(state.notify).not.toHaveBeenCalled();
       expect(revalidatePath).not.toHaveBeenCalled();
     },
   );

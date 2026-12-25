@@ -5,7 +5,7 @@
 # IMPORTANT: Node.js Version Maintenance
 # This Dockerfile uses Node.js 26.12.1-slim, which was the latest LTS version at the time of writing.
 # To ensure security and compatibility, regularly update the NODE_VERSION ARG to the latest LTS version.
-ARG NODE_VERSION=26.14.0-slim
+ARG NODE_VERSION=26.15.1-slim
 
 FROM node:${NODE_VERSION} AS dependencies
 
@@ -17,7 +17,6 @@ COPY package.json package-lock.json ./
 COPY apps/web/package.json ./apps/web/
 COPY packages/database/package.json ./packages/database/
 COPY packages/eslint-config/package.json ./packages/eslint-config/
-COPY packages/markdown-changelog/package.json ./packages/markdown-changelog/
 COPY packages/realtime/package.json ./packages/realtime/
 COPY packages/ui/package.json ./packages/ui/
 COPY packages/utils/package.json ./packages/utils/

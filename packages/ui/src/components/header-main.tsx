@@ -20,9 +20,9 @@ export function HeaderMain({
       <ContainerStyled
         className={cn(
           className,
-          "grid h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 overflow-hidden @min-[640px]:grid-cols-3",
+          "grid h-16 grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-1 items-center gap-3 overflow-hidden py-0 @min-[640px]:grid-cols-3",
         )}
-        variant="card"
+        variant="navigation"
         {...otherProps}
       >
         <SidebarTrigger />
@@ -34,7 +34,7 @@ export function HeaderMain({
 
 export function HeaderMainContent({ children }: { children?: ReactNode }) {
   return (
-    <h1 className="mx-auto flex items-center gap-2 text-lg font-bold @max-[640px]:block @max-[640px]:max-w-full @max-[640px]:min-w-0 @max-[640px]:truncate @max-[640px]:[&>svg]:mr-2 @max-[640px]:[&>svg]:inline-block @max-[640px]:[&>svg]:align-middle">
+    <h1 className="sa-heading mx-auto max-w-full min-w-0 truncate [&>svg]:me-2 [&>svg]:inline-block [&>svg]:align-middle">
       {children}
     </h1>
   );

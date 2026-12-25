@@ -1,4 +1,9 @@
 "use server";
+import { revalidatePath } from "next/cache";
+import { createSupabaseServiceRoleClient } from "@/lib/supabase/createSupabaseServiceRoleClient";
+import { installRepositoryFile } from "@schornio/aibox-package-database/storage/installRepositoryFile";
+import { withStorageFileLock } from "@schornio/aibox-package-database/storage/withStorageFileLock";
+import { StorageRealtimeSession } from "@schornio/aibox-realtime/documents/storage/StorageRealtimeSession";
 
 import { getRealtimeServerToken } from "@schornio/aibox-realtime/server/getRealtimeServerToken";
 
@@ -20,19 +25,26 @@ export const storageQueueProcessFiles = serverActionClient
   .inputSchema(
     z.object({
       filePaths: z.array(z.string()),
+      uploads: z.optional(
+        z.array(z.object({ path: z.string(), uploadId: z.uuid() })),
+      ),
       storage: storageSchema,
     }),
   )
-  .action(async ({ parsedInput: { filePaths, storage } }) => {
+  .action(async ({ parsedInput: { filePaths, storage, uploads } }) => {
     const supabase = await createSupabaseServerClient();
     const { user, userClaims } = await authorizeStorageMutation(
       storage,
       supabase,
     );
     await requireStorageAccess(storage, "write", { supabase });
-    const paths = [
-      ...new Set(filePaths.map((path) => validateStoragePath(path))),
-    ];
+    const staged =
+      storage.type === "documentRepository" && uploads
+        ? new Map(uploads.map(({ path, uploadId }) => [path, uploadId]))
+        : undefined;
+    const paths = new Set(
+      staged ? filePaths : filePaths.map((path) => validateStoragePath(path)),
+    );
 
     const serverToken = getRealtimeServerToken();
     const websocketProvider = new ServerRealtimeWebsocketProvider();
@@ -46,18 +58,61 @@ export const storageQueueProcessFiles = serverActionClient
 
     const skippedPaths: string[] = [];
     const alreadyQueuedPaths: string[] = [];
-    for (const path of paths) {
-      if (findActiveFileTask(taskQueue.document, storage, path)) {
-        alreadyQueuedPaths.push(path);
-        continue;
+    const failedPaths: string[] = [];
+    let installed = false;
+    for (const inputPath of paths) {
+      try {
+        const path = staged ? validateStoragePath(inputPath) : inputPath;
+        if (findActiveFileTask(taskQueue.document, storage, path)) {
+          if (staged) failedPaths.push(inputPath);
+          else alreadyQueuedPaths.push(path);
+          continue;
+        }
+        if (staged) {
+          const uploadId = staged.get(inputPath);
+          if (!uploadId) throw new Error("UPLOAD_NOT_FOUND");
+          await withStorageFileLock(
+            storage,
+            path,
+            supabase,
+            AbortSignal.timeout(300000),
+            async (abortSignal) => {
+              if (findActiveFileTask(taskQueue.document, storage, path))
+                throw new Error("FILE_PROCESSING_IN_PROGRESS");
+              await using session = new StorageRealtimeSession({
+                storage,
+                supabaseStorage: supabase.storage,
+                serverToken,
+                websocketProvider,
+                abortSignal,
+                history: {
+                  supabase,
+                  userId: user.id,
+                  createServiceClient: createSupabaseServiceRoleClient,
+                },
+              });
+              if (!(await installRepositoryFile(session, { path, uploadId })))
+                throw new Error("FILE_ALREADY_EXISTS");
+              installed = true;
+            },
+          );
+        }
+        const task = await createStorageProcessingTask(
+          { path, storage, userClaims, userId: user.id },
+          { supabase },
+        );
+        if (task) addTask(taskQueue.document, task);
+        else skippedPaths.push(path);
+      } catch (error) {
+        if (!staged) throw error;
+        failedPaths.push(inputPath);
       }
-      const task = await createStorageProcessingTask(
-        { path, storage, userClaims, userId: user.id },
-        { supabase },
-      );
-      if (task) addTask(taskQueue.document, task);
-      else skippedPaths.push(path);
     }
+    if (installed)
+      revalidatePath(
+        "/app/documents/[documentRepositoryId]/files/[[...path]]",
+        "page",
+      );
     await taskQueue.waitForSynced();
-    return { skippedPaths, alreadyQueuedPaths };
+    return { skippedPaths, alreadyQueuedPaths, failedPaths };
   });

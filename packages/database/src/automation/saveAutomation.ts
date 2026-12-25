@@ -2,6 +2,7 @@ import { automationInputSchema, type AutomationInput } from "./_schemas.ts";
 import type { AutomationOptions } from "./_types.ts";
 import { requirePlatformAccess } from "../mcp/platformAccess.ts";
 import { getAgentById } from "../agent/getAgentById.ts";
+import { getDatabaseColumns } from "../database/getDatabaseColumns.ts";
 import { requireStorageAccess } from "../storage/requireStorageAccess.ts";
 import { StorageSession } from "../storage/_utils/StorageSession.ts";
 import { nextAutomationTime } from "./nextAutomationTime.ts";
@@ -21,7 +22,9 @@ export async function saveAutomation(
   );
   let bucket: string | null = null;
   let prefix: string | null = null;
-  if (value.trigger.type === "storage") {
+  if (value.trigger.type === "database") {
+    await getDatabaseColumns(value.trigger, { supabase });
+  } else if (value.trigger.type === "storage") {
     await requireStorageAccess(value.trigger.storage, "read", { supabase });
     bucket = StorageSession.getStorageName(value.trigger.storage.type);
     prefix =

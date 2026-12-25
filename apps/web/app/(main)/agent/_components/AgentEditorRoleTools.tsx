@@ -3,6 +3,7 @@ import { defaultPlatformAgentAccess } from "@schornio/aibox-package-database/mcp
 
 import {
   Calculator,
+  Database,
   DraftingCompass,
   UsersRound,
   File,
@@ -50,6 +51,29 @@ export function AgentEditorRoleTools({ roleId }: { roleId: string }) {
         variant="ghost"
       >
         <File /> {t("labelConnectRepository")}
+      </Button>
+
+      <Button
+        onClick={() => {
+          setAgentRole(roleId, (role) => ({
+            ...role,
+            databaseMounts: role.databaseMounts?.length
+              ? role.databaseMounts
+              : [
+                  {
+                    databaseId: "",
+                    id: crypto.randomUUID(),
+                    permission: "read-only",
+                  },
+                ],
+          }));
+          router.push(
+            `?view=roles&role-${roleId}=databaseMounts#role-${roleId}`,
+          );
+        }}
+        variant="ghost"
+      >
+        <Database /> {t("labelConnectDatabase")}
       </Button>
 
       <Button

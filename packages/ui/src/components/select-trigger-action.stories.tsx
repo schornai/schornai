@@ -12,6 +12,9 @@ const meta = {
         <Story />
         <SelectContent>
           <SelectItem value="example">Beispiel</SelectItem>
+          <SelectItem value="long">
+            Alle aktuellen und künftigen Tabellen
+          </SelectItem>
         </SelectContent>
       </Select>
     ),
@@ -39,11 +42,16 @@ export const PendingSuccess: Story = {
 
 export const Opened: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
-    canvas.getByRole("combobox").focus();
+    const trigger = canvas.getByRole("combobox");
+    await canvasElement.ownerDocument.fonts.ready;
+    trigger.focus();
     await userEvent.keyboard("{ArrowDown}");
-    await expect(
-      await within(canvasElement.ownerDocument.body).findByRole("listbox"),
-    ).toBeVisible();
+    const list = await within(canvasElement.ownerDocument.body).findByRole(
+      "listbox",
+    );
+    await expect(list).toBeVisible();
+    await expect(list.clientWidth).toBeGreaterThan(trigger.clientWidth);
+    await expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth);
   },
 };
 export const Focus: Story = {

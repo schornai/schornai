@@ -30,8 +30,8 @@ vi.mock("../../apps/web/app/_components/StorageFilePreview", () => ({
     return <div>Stored file preview</div>;
   },
 }));
-vi.mock("../../apps/web/app/_components/StorageFilePreviewMDC", () => ({
-  StorageFilePreviewMDC: (p: any) => {
+vi.mock("../../apps/web/app/_components/StorageFilePreviewMarkdown", () => ({
+  StorageFilePreviewMarkdown: (p: any) => {
     views.draft(p);
     return <div>Draft preview</div>;
   },
@@ -167,7 +167,7 @@ describe("platform result snapshots", () => {
       );
       expect(views.draft).toHaveBeenCalledWith(
         expect.objectContaining({
-          fileContent: { type: "mdc", current: "Draft", versions: [] },
+          fileContent: { type: "markdown", current: "Draft" },
         }),
       );
       expect(views.file).not.toHaveBeenCalled();
@@ -198,16 +198,21 @@ describe("platform result snapshots", () => {
     expect(screen.getByText("descriptionIndexNotQueued")).toBeTruthy();
   });
   it("creates a read-only text snapshot when original file metadata is absent", () => {
-    show({ type: "mdc", current: "Read" }, "platform_file_read", {
+    show({ type: "markdown", current: "Read" }, "platform_file_read", {
       result: true,
-      input: { repositoryId: "repo", path: "read.md" },
+      input: { repositoryId: "repo", path: "team #1/read #2.md" },
     });
     expect(views.file).toHaveBeenCalledWith(
       expect.objectContaining({
-        fileContent: { type: "mdc", current: "Read", versions: [] },
-        fileObject: expect.objectContaining({ name: "read.md", size: 4 }),
+        fileContent: { type: "markdown", current: "Read" },
+        fileObject: expect.objectContaining({ name: "read #2.md", size: 4 }),
       }),
     );
+    expect(
+      screen
+        .getByRole("button", { name: "labelOpenFile" })
+        .getAttribute("href"),
+    ).toBe("/app/documents/repo/files/team%20%231/read%20%232.md");
   });
   it("renders transcript snapshots with native transcript controls", () => {
     show({ type: "transcript", segments: [] }, "platform_file_read", {
@@ -228,7 +233,7 @@ describe("platform result snapshots", () => {
     );
   });
   it("uses safe fallback previews when the storage reference is absent", () => {
-    show({ type: "mdc", current: "Read" }, "platform_file_read", {
+    show({ type: "markdown", current: "Read" }, "platform_file_read", {
       result: true,
       input: { path: "read.md" },
     });
@@ -358,7 +363,7 @@ describe("platform chat steps", () => {
             toolCallId: "call",
             state: "output-available",
             input: { path: "file.md", text: "Saved" },
-            output: { type: "mdc", current: "Read" },
+            output: { type: "markdown", current: "Read" },
           } as any
         }
       />,

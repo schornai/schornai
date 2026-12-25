@@ -1,14 +1,7 @@
 import { useT } from "next-i18next/client";
 import { ChatStepDetails, getToolCallStatus } from "./ChatStepDetails";
 import { CollapsibleTrigger } from "@schornio/aibox-package-ui/components/collapsible";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@schornio/aibox-package-ui/components/empty";
-import { File, FilePenLine, FileX } from "lucide-react";
+import { File, FilePenLine } from "lucide-react";
 import type { AppColor } from "@schornio/aibox-package-database/_shared/_types";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import type { ChatMessage } from "@schornio/aibox-package-database/chat/_types";
@@ -16,7 +9,15 @@ import { CodeInline } from "@schornio/aibox-package-ui/components/code-inline";
 import { ContainerChatMessagePart } from "./ContainerChatMessagePart";
 import Link from "next/link";
 import { StorageFilePreview } from "../../../../../_components/StorageFilePreview";
-import { storageToAppBasePath } from "@/lib/storageToAppBasePath";
+import { storageAppPath } from "@/lib/storageToAppBasePath";
+
+const writeLabels = {
+  labelPending: "labelWritePending",
+  labelApproval: "labelWriteApproval",
+  labelDenied: "labelWriteDenied",
+  labelDone: "labelWritten",
+  errorRequest: "errorWrite",
+} as const;
 
 export function ChatMessagePartToolStorageWriteFileIcon() {
   return <FilePenLine />;
@@ -33,7 +34,12 @@ export function ChatMessagePartToolStorageWriteFile({
   >;
 }) {
   const { t } = useT("agent", { keyPrefix: "_components.ChatToolCallStorage" });
-  const partOutput = part.output?.ok ? part.output : undefined;
+  const status = getToolCallStatus(
+    part,
+    part.state === "output-available" && !part.preliminary && !part.output?.ok,
+  );
+  const partOutput =
+    status === "labelDone" && part.output?.ok ? part.output : undefined;
 
   return (
     <ChatStepDetails
@@ -44,31 +50,42 @@ export function ChatMessagePartToolStorageWriteFile({
           {t("labelWrite")} {part.input?.path}
         </>
       }
-      status={getToolCallStatus(part, part.output?.ok === false)}
+      status={status}
     >
       <ContainerChatMessagePart agentColor={agentColor}>
-        <div className="p-3">
-          <p>
-            Dokument geschrieben: <CodeInline>{part.input?.path}</CodeInline>
+        <div className="p-3 wrap-anywhere">
+          <p
+            role={status === "errorRequest" ? "alert" : "status"}
+            className={
+              status === "errorRequest" ? "text-destructive" : undefined
+            }
+          >
+            {t(writeLabels[status])}
+            {part.input?.path && (
+              <>
+                : <CodeInline>{part.input.path}</CodeInline>
+              </>
+            )}
           </p>
 
-          {partOutput ? (
-            <>
-              <Button
-                nativeButton={false}
-                render={
-                  <Link
-                    href={`${storageToAppBasePath(partOutput.storage)}/${partOutput.storagePath}`}
-                  />
-                }
-                size="xs"
-                variant="outline"
-              >
-                <File />
-                Zum Dokument
-              </Button>
-            </>
-          ) : undefined}
+          {partOutput && (
+            <Button
+              nativeButton={false}
+              render={
+                <Link
+                  href={storageAppPath(
+                    partOutput.storage,
+                    partOutput.storagePath,
+                  )}
+                />
+              }
+              size="xs"
+              variant="outline"
+            >
+              <File />
+              {t("labelOpenDocument")}
+            </Button>
+          )}
         </div>
         <hr />
 
@@ -77,8 +94,7 @@ export function ChatMessagePartToolStorageWriteFile({
             <StorageFilePreview
               fileContent={{
                 current: part.input?.content ?? "",
-                type: "mdc",
-                versions: [],
+                type: "markdown",
               }}
               fileObject={{
                 ...partOutput.file,
@@ -89,23 +105,6 @@ export function ChatMessagePartToolStorageWriteFile({
           </div>
         ) : undefined}
 
-        {part.output?.ok === false ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia
-                className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive"
-                variant="icon"
-              >
-                <FileX />
-              </EmptyMedia>
-              <EmptyTitle className="text-destructive">Fehler</EmptyTitle>
-              <EmptyDescription>
-                Die Datei "{part.input?.path}" konnte nicht geschrieben werden.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : undefined}
-
         <CollapsibleTrigger
           render={
             <Button
@@ -113,7 +112,7 @@ export function ChatMessagePartToolStorageWriteFile({
               size="xs"
               variant="ghost"
             >
-              Schließen
+              {t("labelClose")}
             </Button>
           }
         />

@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Iespējas",
       "tableColumnNameActions": "Darbības",
       "emptyTitle": "Nav transkribētāju",
-      "emptyDescription": "Vēl nav izveidots neviens transkribētājs.",
       "labelOtherTranscribers": "Citi transkribētāji",
       "labelFavorites": "Izlase",
       "labelNoGroup": "Bez grupēšanas",
@@ -89,37 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "Jauns transkribētājs",
-      "emptyDescription": "Nosakiet transkribētāja darbību un izskatu.",
       "labelDefinePrompt": "Uzrakstiet uzvedni",
-      "descriptionDefinePrompt": "Īsa uzvedne palīdz transkribētājam izprast un pareizi pierakstīt vārdus, tehniskos terminus un produktu nosaukumus tā, kā jūs sagaidāt.",
-      "helpTitle": "Palīdzība",
-      "helpPromptDescription": "Ar uzvedni transkripcijai pēc tam nepieciešams mazāk labojumu, un garākiem vai tematiskajiem ierakstiem iegūstat konsekventāku rezultātu."
+      "descriptionDefinePrompt": "Uzvedne palīdz transkribētājam pareizi rakstīt vārdus un tehniskos terminus."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Uzvedne",
-      "descriptionWhisperPrompt": "Uzvedne tiek nodota transkribēšanas modelim (Whisper), lai palīdzētu tam saprast nozares terminus."
+      "descriptionExternalPrompt": "Ārējais pakalpojumu sniedzējs kopā ar audio saņem šo uzvedni kā atpazīšanas norādes vai vārdnīcu.",
+      "descriptionWhisperPrompt": "Ievadiet vārdus un tehniskos terminus vēlamajā rakstībā."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Izskats",
-      "description": "Izvēlieties krāsu un ikonu, kas vislabāk raksturo transkribētāju.",
       "labelIcon": "Ikona",
       "labelColor": "Krāsa"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Apraksts",
-      "description": "Izvēlieties transkribētājam piemērotu nosaukumu. Varat saglabāt arī īsu aprakstu.",
       "labelName": "Nosaukums",
-      "labelDescription": "Apraksts"
+      "labelDescription": "Apraksts (neobligāts)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Modelis",
-      "description": "Transkribētāja izmantotais transkribēšanas modelis.",
       "labelName": "Modelis",
       "labelSelectModel": "Izvēlieties modeli"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Darbvieta",
-      "description": "Izvēlieties darbvietu, kurā izveidot transkribētāju.",
       "labelName": "Darbvieta",
       "labelSelectWorkspace": "Izvēlieties darbvietu."
     },
@@ -145,7 +138,7 @@
       "labelDiscard": "Atmest ierakstu",
       "labelPreview": "Ieraksta priekšskatījums",
       "descriptionSaved": "Ieraksts saglabāts. Transkribēšana sāksies automātiski.",
-      "errorUnsupported": "Audio ierakstīšanai nepieciešama atbalstīta pārlūkprogramma un drošs savienojums (HTTPS vai localhost).",
+      "errorUnsupported": "Audio ierakstīšanai vajag atbalstītu pārlūku un drošu savienojumu (HTTPS).",
       "errorPermission": "Piekļuve mikrofonam ir liegta. Atļaujiet mikrofonu savā pārlūkprogrammā un mēģiniet vēlreiz.",
       "errorRecording": "Mikrofons nevarēja ierakstīt audio. Pārbaudiet ierīci un mēģiniet vēlreiz.",
       "errorEmpty": "Ierakstā nav audio. Ierakstiet vēlreiz.",
@@ -162,7 +155,7 @@
       "labelFast": "Ātri",
       "labelBalanced": "Līdzsvaroti",
       "labelThorough": "Rūpīgi",
-      "descriptionFast": "Viens mēģinājums katram audio fragmentam, bez automātiskas atkārtošanas.",
+      "descriptionFast": "Viens mēģinājums katram audio fragmentam.",
       "descriptionBalanced": "Līdz 3 mēģinājumiem katram audio fragmentam.",
       "descriptionThorough": "Līdz 6 mēģinājumiem katram audio fragmentam.",
       "errorLevel": "Izvēlieties vienu no trim līmeņiem."
@@ -171,10 +164,9 @@
   "page": {
     "labelTitle": "Transkripcija",
     "emptyTitle": "Nav transkribētāju",
-    "emptyDescription": "Vēl nav izveidots neviens transkribētājs.",
     "labelNewTranscriber": "Jauns transkribētājs",
     "helpTitle": "Palīdzība",
-    "helpSearchDescription": "Varat meklēt transkribētājus. Meklēšana cita starpā ietver transkribētāja nosaukumu, aprakstu un modeli.",
-    "helpSortDescription": "Transkribētājus var kārtot pēc nosaukuma un sadalīt dažādās grupās. Tos var attēlot kā kartītes vai tabulu."
+    "helpSearchDescription": "Meklējiet pēc nosaukuma, apraksta vai modeļa ID.",
+    "helpSortDescription": "Izvēlnē “Opcijas” var kārtot pēc nosaukuma, grupēt ierakstus un pārslēgties starp kartītēm un tabulu."
   }
 }

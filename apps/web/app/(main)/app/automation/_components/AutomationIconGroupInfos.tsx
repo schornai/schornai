@@ -1,5 +1,5 @@
 "use client";
-import { Clock, Files, Power, Pause } from "lucide-react";
+import { Clock, Database, Files, Power, Pause } from "lucide-react";
 import { useT } from "next-i18next/client";
 import {
   IconGroup,
@@ -12,6 +12,9 @@ export function AutomationIconGroupInfos({
   automation: AutomationDisplay;
 }) {
   const { t } = useT("automation");
+  const TriggerIcon = { time: Clock, storage: Files, database: Database }[
+    automation.trigger.type
+  ];
   return (
     <IconGroup>
       <IconGroupInfo
@@ -25,11 +28,11 @@ export function AutomationIconGroupInfos({
           automation.trigger.type === "time" ? (
             <AutomationNextRun automation={automation} showLabel />
           ) : (
-            t("options.storage")
+            t(`options.${automation.trigger.type}`)
           )
         }
       >
-        {automation.trigger.type === "time" ? <Clock /> : <Files />}
+        <TriggerIcon />
       </IconGroupInfo>
     </IconGroup>
   );

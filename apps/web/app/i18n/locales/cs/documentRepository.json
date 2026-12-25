@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Schopnosti",
       "tableColumnNameActions": "Akce",
       "emptyTitle": "Žádná úložiště dokumentů",
-      "emptyDescription": "Zatím nebyla vytvořena žádná úložiště dokumentů.",
       "labelOtherDocumentRepositories": "Další úložiště dokumentů",
       "labelFavorites": "Oblíbené",
       "labelNoGroup": "Bez seskupení",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "Nové úložiště dokumentů",
-      "emptyDescription": "Nastavte chování a vzhled úložiště dokumentů.",
       "checklistSemanticSearchTitle": "Zapnout sémantické vyhledávání",
-      "checklistSemanticSearchDescription": "Zapněte sémantické vyhledávání. Může zlepšit kvalitu výsledků vyhledávání.",
+      "checklistSemanticSearchDescription": "Najděte relevantní dokumenty i při odlišné formulaci.",
       "checklistTranscriberTitle": "Vybrat přepisovač",
-      "checklistTranscriberDescription": "Vyberte přepisovač, který automaticky přepíše všechny nahrané video a zvukové soubory.",
+      "checklistTranscriberDescription": "Nahrané zvukové soubory a videa se přepisují automaticky.",
       "helpTitle": "Nápověda",
       "helpKeywordSearch": "Klasické vyhledávání podle klíčových slov. Nejvhodnější pro vyhledávání značek, jmen osob a dalších názvů.",
-      "helpEmbeddingDescription": "Přidejte embeddingový model pro zapnutí sémantického vyhledávání. Vyhledává podobné dokumenty podle jejich významu.",
+      "helpEmbeddingDescription": "Pro sémantické vyhledávání vyberte embeddingový model.",
       "helpTranscriberDescription": "Přidejte přepisovač do úložiště dokumentů a všechny video a zvukové soubory se po nahrání automaticky přepíší."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "Vyhledávací index",
-      "description": "Podle vyhledávacího indexu se používají různé metody, které pro daný dotaz poskytují nejlepší výsledky.",
       "labelKeyword": "Vyhledávání podle klíčových slov",
       "descriptionKeyword": "Pro vyhledávání přesných výrazů a vět. (Jména, označení atd.)",
       "labelSemantic": "Sémantické vyhledávání",
-      "descriptionSemantic": "Když je důležitý význam dat, nikoli jejich přesné znění. (Vyžaduje embeddingový model)",
-      "labelEmbeddingModel": "Embeddingový model",
-      "descriptionEmbeddingModel": "Embeddingový model je základem sémantického vyhledávání."
+      "descriptionSemantic": "Najde relevantní obsah i při odlišné formulaci. Vyžaduje embeddingový model.",
+      "labelEmbeddingModel": "Embeddingový model"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "Bez přepisovače",
@@ -111,23 +107,35 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "Popis",
-      "description": "Zvolte vhodný název úložiště dokumentů. Můžete také uložit krátký popis.",
       "labelName": "Název",
-      "labelDescription": "Popis"
+      "labelDescription": "Popis (volitelné)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "Vzhled",
-      "description": "Vyberte barvu a ikonu, které úložiště dokumentů nejlépe vystihují.",
       "labelIcon": "Ikona",
       "labelColor": "Barva"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "Náhled HTML",
+      "labelAutoOpen": "Při otevření složky zobrazit úvodní soubor",
+      "descriptionAutoOpen": "V kořenové složce i každé podsložce se všem s oprávněním ke čtení zobrazí první odpovídající soubor. Pokud žádný neodpovídá, otevře se seznam souborů. V náhledu se spouští JavaScript stránky.",
+      "labelStartFiles": "Úvodní soubory",
+      "descriptionStartFiles": "Zadejte jeden název souboru na řádek v pořadí podle priority. Dodržte velikost písmen jako v úložišti.",
+      "errorStartFiles": "Zadejte alespoň jeden platný název souboru .html nebo .htm. Odstraňte cesty, duplicitní názvy a prázdné řádky."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "Náhled HTML",
+      "labelActive": "Otevřít úvodní soubor automaticky",
+      "labelInactive": "Otevřít úvodní soubor ručně",
+      "labelEditHtmlPreview": "Nastavit náhled HTML"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Pracovní prostor",
-      "description": "Vyberte pracovní prostor, ve kterém má být úložiště dokumentů vytvořeno.",
       "labelName": "Pracovní prostor",
       "labelSelectWorkspace": "Vyberte pracovní prostor."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "Náhled",
       "tabFiles": "Soubory",
       "tabSearch": "Fulltextové vyhledávání",
       "tabInfo": "Informace"
@@ -144,11 +152,10 @@
   "page": {
     "labelTitle": "Úložiště dokumentů",
     "emptyTitle": "Žádná úložiště dokumentů",
-    "emptyDescription": "Zatím nebyla vytvořena žádná úložiště dokumentů.",
     "labelNewDocumentRepository": "Nové úložiště dokumentů",
     "helpTitle": "Nápověda",
-    "helpSearchDescription": "Úložiště dokumentů můžete vyhledávat. Vyhledávání zahrnuje mimo jiné název a popis úložiště i jeho přepisovač.",
-    "helpSortDescription": "Úložiště dokumentů lze řadit podle názvu a rozdělit do různých skupin. Lze je zobrazit jako karty nebo v tabulce.",
-    "helpTranscriberDescription": "Pro úložiště dokumentů můžete vybrat přepisovač. Zvukové a video soubory nahrané do úložiště se pak automaticky přepíší."
+    "helpSearchDescription": "Hledejte podle názvu nebo popisu.",
+    "helpSortDescription": "V nabídce Možnosti můžete řadit podle názvu, seskupovat položky a přepínat mezi kartami a tabulkou.",
+    "helpTranscriberDescription": "Pokud vyberete přepisovač, budou se nahrané zvukové soubory a videa přepisovat automaticky."
   }
 }

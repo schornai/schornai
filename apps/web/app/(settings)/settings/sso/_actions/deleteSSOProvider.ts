@@ -1,6 +1,6 @@
 "use server";
 
-import { deleteSSOProvider as deleteSSOProviderDatabase } from "@schornio/aibox-package-database/sso/deleteSSOProvider";
+import { deleteSSOProvider as deleteSSOProviderDatabase } from "@schornio/aibox-realtime/documents/database/accessChanges";
 import { revalidatePath } from "next/cache";
 import { saveGetSupabaseServiceRoleConfig } from "@/lib/supabase/saveGetSupabaseServiceRoleConfig";
 import { serverActionClient } from "@/lib/serverActionClient";

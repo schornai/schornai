@@ -111,9 +111,8 @@ beforeEach(() => {
   state.list.mockResolvedValue([file]);
   state.inspect.mockResolvedValue(file);
   state.content.mockResolvedValue({
-    type: "mdc",
+    type: "markdown",
     current: "hello",
-    versions: [],
   });
   state.create.mockResolvedValue(file);
   state.save.mockResolvedValue(true);
@@ -128,17 +127,34 @@ beforeEach(() => {
 describe("agent filesystem tools", () => {
   it("lists virtual root folders and rejects unmounted paths", async () => {
     const tool = storageListTool("activity", "agent", [mount], [repo], context);
-    expect(await execute(tool, { path: "/" })).toMatchObject({
+    const root = await execute(tool, { path: "/" });
+    expect(root).toMatchObject({
       ok: true,
       content: [
-        { folder: true, name: "docs", path: "docs" },
+        {
+          folder: true,
+          name: "docs",
+          path: "docs",
+          appUrl: "/app/documents/repo-id/files/base",
+        },
         { name: "this_conversation", folder: true },
       ],
     });
+    expect(root).not.toHaveProperty("appUrl");
+    expect(root.content[1]).not.toHaveProperty("appUrl");
+    expect(await execute(tool, { path: "/doc" })).toMatchObject({ ok: false });
     expect(await execute(tool, { path: "/unknown" })).toMatchObject({
       ok: false,
     });
     expect(state.list).not.toHaveBeenCalled();
+  });
+  it("omits repository URLs for unresolved mounts and conversation files", async () => {
+    const tool = storageListTool("activity", "agent", [mount], [], context);
+    const root = await execute(tool, { path: "/" });
+    expect(root.content[0]).not.toHaveProperty("appUrl");
+    const conversation = await execute(tool, { path: "/this_conversation" });
+    expect(conversation).not.toHaveProperty("appUrl");
+    expect(conversation.content[0]).not.toHaveProperty("appUrl");
   });
   it("maps mounted directories and handles failed or nested listing", async () => {
     const tool = storageListTool(
@@ -148,10 +164,24 @@ describe("agent filesystem tools", () => {
       [repo],
       context,
     );
+    state.list.mockResolvedValueOnce([
+      file,
+      { folder: true, name: "Report #1", path: "base/Report #1" },
+    ]);
     const result = await execute(tool, { path: "/docs" });
     expect(result).toMatchObject({
       ok: true,
-      content: [{ path: "docs/file.txt" }],
+      appUrl: "/app/documents/repo-id/files/base",
+      content: [
+        {
+          path: "docs/file.txt",
+          appUrl: "/app/documents/repo-id/files/base/file.txt",
+        },
+        {
+          path: "docs/Report #1",
+          appUrl: "/app/documents/repo-id/files/base/Report%20%231",
+        },
+      ],
       storage: { documentRepositoryId: "repo-id" },
       storageParent: { path: "base" },
     });
@@ -162,12 +192,12 @@ describe("agent filesystem tools", () => {
     });
     expect(await execute(tool, { path: "/nested" })).toMatchObject({
       ok: true,
-      content: [{ name: "deep" }],
+      content: [{ name: "deep", appUrl: "/app/documents/repo-id/files/base" }],
     });
   });
   it("paginates file content and returns original mount paths with storage metadata", async () => {
     state.content.mockResolvedValue({
-      type: "mdc",
+      type: "markdown",
       current: "x".repeat(20001),
     });
     const tool = storageReadFiletTool(
@@ -185,6 +215,7 @@ describe("agent filesystem tools", () => {
       totalLength: 20001,
       contentOffset: 1,
       storagePath: "base/file.txt",
+      appUrl: "/app/documents/repo-id/files/base/file.txt",
     });
     expect(state.inspect).toHaveBeenCalledWith(
       "base/file.txt",
@@ -208,6 +239,42 @@ describe("agent filesystem tools", () => {
       ok: false,
     });
   });
+  it("approves calendar text in the current conversation independently of repository permissions", async () => {
+    const mounts = [{ ...mount, permission: "read-only" }];
+    const name = "SKV-Spieltermine-Fruehjahr-2027.ics";
+    const content = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n";
+    const input = { path: `/this_conversation/${name}`, content };
+    const approval = storageWriteFileToolApproval("activity", "agent", mounts, [
+      repo,
+    ]);
+    expect(approval(input)).toBe("approved");
+    expect(approval({ path: "/this_conversation/README", content })).toBe(
+      "approved",
+    );
+    expect(approval({ path: "/this_conversation/export.ZIP", content })).toBe(
+      "denied",
+    );
+    expect(approval({ path: "/this_conversation", content })).toBe("denied");
+    const tool = storageWriteFileTool(
+      "activity",
+      "agent",
+      mounts,
+      [repo],
+      context,
+    );
+    const storage = {
+      type: "activity",
+      agentId: "agent",
+      activityId: "activity",
+    };
+    const result = await execute(tool, input);
+    expect(result).toMatchObject({ ok: true, storage, storagePath: name });
+    expect(result).not.toHaveProperty("appUrl");
+    expect(state.write).toHaveBeenCalledWith(
+      { storage, path: name, text: content, createIfMissing: true },
+      expect.objectContaining({ abortSignal: options.abortSignal }),
+    );
+  });
   it("uses the shared authorized write flow for mounted files", async () => {
     const authenticatedUser = {
       userId: "worker-user",
@@ -219,7 +286,11 @@ describe("agent filesystem tools", () => {
     });
     expect(
       await execute(tool, { path: "/docs/file.txt", content: "changed" }),
-    ).toMatchObject({ ok: true, storagePath: "base/file.txt" });
+    ).toMatchObject({
+      ok: true,
+      storagePath: "base/file.txt",
+      appUrl: "/app/documents/repo-id/files/base/file.txt",
+    });
     expect(state.write).toHaveBeenCalledWith(
       {
         storage: {
@@ -250,6 +321,25 @@ describe("agent filesystem tools", () => {
       await execute(tool, { path: "/docs/file.txt", content: "changed" }),
     ).toEqual({ ok: false, error: "The file content could not be saved." });
   });
+  it.each(["FILE_NOT_EDITABLE", "INVALID_TEXT_CONTENT"])(
+    "explains the UTF-8 requirement to the agent on %s",
+    async (code) => {
+      state.write.mockRejectedValue(new Error(code));
+      const tool = storageWriteFileTool(
+        "activity",
+        "agent",
+        [mount],
+        [repo],
+        context,
+      );
+      expect(
+        await execute(tool, {
+          path: "/this_conversation/export.custom",
+          content: "calendar",
+        }),
+      ).toEqual({ ok: false, error: expect.stringContaining("UTF-8") });
+    },
+  );
   it.each([
     [{ status: "saved", file, indexQueued: false }, "file was saved"],
     [{ status: "recoveryRequired" }, "retry writing the same content"],
@@ -284,6 +374,8 @@ describe("agent filesystem tools", () => {
     state.write.mockClear();
     for (const path of [
       "/docs-other",
+      "/docs/",
+      "/this_conversation",
       "/docs/../this_conversation/file.txt",
       "/docs/a.txt.__xrag_text_write.json",
     ]) {
@@ -326,7 +418,16 @@ describe("agent filesystem tools", () => {
       [{ ...mount, permission }],
       [repo],
     );
-    expect(approval({ path: "/docs/a", content: "" })).toBe(expected);
+    expect(approval({ path: "/docs/a.txt", content: "" })).toBe(expected);
+    expect(approval({ path: "/docs", content: "" })).toBe("denied");
+    expect(approval({ path: "/docs/chart.svg", content: "" })).toBe(expected);
+    expect(approval({ path: "/docs/notes.custom", content: "" })).toBe(
+      expected,
+    );
+    expect(approval({ path: "/docs/README", content: "" })).toBe(expected);
+    expect(approval({ path: "/docs/archive.zip", content: "" })).toBe("denied");
+    expect(approval({ path: "/docs/report.pdf", content: "" })).toBe("denied");
+    expect(approval({ path: "/docs/audio.webm", content: "" })).toBe("denied");
     expect(approval({ path: "/unknown", content: "" })).toBe("not-applicable");
   });
 });
@@ -363,6 +464,7 @@ describe("agent search", () => {
       file: { path: "docs/inside.txt" },
       storage: { workspaceId: "workspace", documentRepositoryId: "repo-id" },
       storagePath: "base/inside.txt",
+      appUrl: "/app/documents/repo-id/files/base/inside.txt",
     });
     expect(state.search).toHaveBeenCalledWith(
       repo,
@@ -454,7 +556,7 @@ describe("agent tool sessions", () => {
       ]),
     );
     const approval: any = await session.toolApproval();
-    expect(approval["storage-write-file"]({ path: "/docs/a" })).toBe(
+    expect(approval["storage-write-file"]({ path: "/docs/a.txt" })).toBe(
       "user-approval",
     );
     await session[Symbol.asyncDispose]();

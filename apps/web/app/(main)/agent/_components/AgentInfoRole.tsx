@@ -10,13 +10,16 @@ import { AgentInfoToolWebAccess } from "./AgentInfoToolWebAccess";
 import { AgentInfoMCPs } from "./AgentInfoMCPs";
 import { AgentInfoModel } from "./AgentInfoModel";
 import { AgentInfoPrompt } from "./AgentInfoPrompt";
+import { AgentInfoRoleDatabases } from "./AgentInfoRoleDatabases";
 import { AgentInfoRoleDocumentRepository } from "./AgentInfoRoleDocumentRepository";
 import { AgentInfoRoleSelectionHint } from "./AgentInfoRoleSelectionHint";
+import type { DatabaseCatalog } from "@schornio/aibox-package-database/database/_types";
 import type { DocumentRepository } from "@schornio/aibox-package-database/documentRepositories/_types";
 import { cn } from "@schornio/aibox-package-ui/lib/utils";
 
 export function AgentInfoRole({
   className,
+  databases,
   documentRepositoryMap,
   editAgentPathname,
   editDefaultRole,
@@ -25,6 +28,7 @@ export function AgentInfoRole({
   role,
 }: {
   className?: string;
+  databases?: DatabaseCatalog;
   documentRepositoryMap: Map<string | symbol, DocumentRepository>;
   editable?: boolean;
   editAgentPathname?: string;
@@ -48,6 +52,14 @@ export function AgentInfoRole({
           documentRepositoryMap={documentRepositoryMap}
           editAgentPathname={editAgentPathname}
           editDefaultRole={editDefaultRole}
+          editRoleId={editable ? role.id : undefined}
+        />
+      ) : undefined}
+      {role.databaseMounts?.length ? (
+        <AgentInfoRoleDatabases
+          mounts={role.databaseMounts}
+          databases={databases}
+          editAgentPathname={editAgentPathname}
           editRoleId={editable ? role.id : undefined}
         />
       ) : undefined}

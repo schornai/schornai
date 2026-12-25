@@ -57,7 +57,9 @@ export function StorageViewEmpty() {
           <FolderOpen />
         </EmptyMedia>
         <EmptyTitle>{t("labelTitle")}</EmptyTitle>
-        <EmptyDescription>{t("labelDescription")}</EmptyDescription>
+        {canWrite && (
+          <EmptyDescription>{t("labelDescription")}</EmptyDescription>
+        )}
         {canWrite && (
           <EmptyContent className="flex-row flex-wrap justify-center gap-2">
             <input

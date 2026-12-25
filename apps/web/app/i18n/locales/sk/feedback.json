@@ -3,7 +3,7 @@
     "Actions": {
       "copyFeedbackToClipboard": "Skopírovať text spätnej väzby do schránky",
       "feedbackText": "Text spätnej väzby",
-      "feedbackTextRecommendation": "Ďakujeme, pošlite nám tento text na ",
+      "feedbackTextRecommendation": "Pošlite tento text na adresu ",
       "sendFeedback": "Odoslať spätnú väzbu e-mailom",
       "showFeedbackText": "Zobraziť text spätnej väzby",
       "thankYou": "Ďakujeme, že ste si našli čas na spätnú väzbu"
@@ -15,8 +15,8 @@
       "actionDeleteAllShort": "Vymazať chybové hlásenia",
       "actionDeselectAll": "Zrušiť výber všetkých chybových hlásení",
       "actionSelectAll": "Vybrať všetky chybové hlásenia",
-      "explainer": "Súčasťou spätnej väzby sú aj chybové hlásenia. Niektoré problémy systém vyrieši automaticky a vaše operácie pokračujú bez prerušenia. Je však užitočné, keď sa o týchto chybách dozvieme aj my, aby sme ich mohli odstrániť.",
-      "explainerSecrecy": "Uistite sa, že chybové hlásenia neobsahujú dôverné ani osobné údaje. Systém je zásadne navrhnutý tak, aby chybové hlásenia tieto údaje neobsahovali. Chyby sa však zo svojej podstaty týkajú nepredvídaných okolností. Z bezpečnostných dôvodov preto spätnú väzbu osobne skontrolujte.",
+      "explainer": "Vaša spätná väzba zahŕňa vybrané chybové hlásenia.",
+      "explainerSecrecy": "Pred odoslaním skontrolujte chybové hlásenia. Zrušte výber hlásení, ktoré obsahujú dôverné alebo osobné údaje.",
       "explainerSecrecyHeading": "Žiadne dôverné údaje",
       "heading": "Chyby",
       "tableColumnPartOfFeedback": "Súčasť spätnej väzby",

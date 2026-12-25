@@ -96,6 +96,7 @@ export const collectionSchema = z
 
 export const resourceKindSchema = z.enum([
   "agent",
+  "database",
   "transcriber",
   "documentRepository",
   "automation",
@@ -111,7 +112,13 @@ export const resourceSchema = z.object({
   references: z
     .array(
       z.object({
-        kind: z.enum(["model", "agent", "transcriber", "documentRepository"]),
+        kind: z.enum([
+          "model",
+          "agent",
+          "transcriber",
+          "documentRepository",
+          "database",
+        ]),
         id: globalIdentifierSchema,
         identifier: z.string().min(1),
         externalModel: z

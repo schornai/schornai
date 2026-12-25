@@ -1,6 +1,5 @@
 "use client";
 
-import { AlertDescription } from "@schornio/aibox-package-ui/components/alert";
 import { BotMessageSquare, Zap, Settings2 } from "lucide-react";
 import {
   Checklist,
@@ -16,6 +15,7 @@ import {
   EmptyTitle,
 } from "@schornio/aibox-package-ui/components/empty";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
+import { DocumentRepositoryInfoHtmlPreview } from "./DocumentRepositoryInfoHtmlPreview";
 import { DocumentRepositoryInfoIndexKeyword } from "./DocumentRepositoryInfoIndexKeyword";
 import { DocumentRepositoryInfoIndexEmbedding } from "./DocumentRepositoryInfoIndexEmbedding";
 import { InfoTranscriber } from "../../../../../_components/InfoTranscriber";
@@ -63,7 +63,6 @@ export function DocumentRepositoryEditorOverview({
                 <BotMessageSquare />
               </EmptyMedia>
               <EmptyTitle>{t("emptyTitle")}</EmptyTitle>
-              <AlertDescription>{t("emptyDescription")}</AlertDescription>
             </EmptyHeader>
           </Empty>
 
@@ -127,7 +126,7 @@ export function DocumentRepositoryEditorOverview({
             <>
               <p>{t("helpKeywordSearch")}</p>
               <p>{t("helpEmbeddingDescription")}</p>
-              <p>{t("helpTranscriberDescription")}</p>
+              {mode === "update" && <p>{t("helpTranscriberDescription")}</p>}
             </>
           }
         >
@@ -166,6 +165,12 @@ export function DocumentRepositoryEditorOverview({
           icon={Settings2}
           title={tab("tabSettings")}
         >
+          {documentRepository?.htmlPreview && (
+            <DocumentRepositoryInfoHtmlPreview
+              htmlPreview={documentRepository.htmlPreview}
+              editHref="?view=settings#html-preview"
+            />
+          )}
           <InfoWorkspace
             workspace={workspace}
             editDefaultWorkspaceId={defaultDocumentRepository?.workspaceId}

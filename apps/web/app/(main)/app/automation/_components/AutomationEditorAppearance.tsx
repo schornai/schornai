@@ -1,16 +1,14 @@
 "use client";
-import { Check } from "lucide-react";
+import { AppColorPicker } from "../../../../_components/AppColorPicker";
 import { DynamicIcon } from "lucide-react/dynamic";
 import type { IconName } from "lucide-react/dynamic";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonDiscardChanges } from "@schornio/aibox-package-ui/components/button-discard-changes";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
-import { ContainerStyled } from "@schornio/aibox-package-ui/components/container-styled";
 import {
   Field,
   FieldSet,
   FieldLegend,
-  FieldDescription,
   FieldGroup,
   FieldLabel,
 } from "@schornio/aibox-package-ui/components/field";
@@ -18,7 +16,6 @@ import { useT } from "next-i18next/client";
 import type { AutomationInput } from "@schornio/aibox-package-database/automation/_schemas";
 import type { Theme } from "../../../../_models/systemConfigTheme";
 import { DialogPickerIcons } from "../../../../_components/DialogPickerIcons";
-import { defaultColors } from "@/lib/defaultColors";
 import { CircleChevronsRight } from "@/lib/icons/circle-chevrons-right";
 const icons: IconName[] = [
   "timer",
@@ -47,7 +44,6 @@ export function AutomationEditorAppearance({
     <ContainerMain>
       <FieldSet disabled={disabled}>
         <FieldLegend>{t("labelAppearance")}</FieldLegend>
-        <FieldDescription>{t("descriptionAppearance")}</FieldDescription>
         <FieldGroup>
           <FieldLabel>
             {t("labelIcon")}{" "}
@@ -114,29 +110,11 @@ export function AutomationEditorAppearance({
                 onClick={() => onChange({ ...value, color: initial?.color })}
               />
             </FieldLabel>
-            <ul className="flex flex-wrap justify-center gap-2">
-              {(theme?.colors ?? defaultColors).map(({ color, name }) => (
-                <li key={name}>
-                  <ContainerStyled
-                    appColor={color}
-                    className="relative aspect-video h-auto w-36"
-                    interactive
-                    render={
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => onChange({ ...value, color })}
-                      />
-                    }
-                  >
-                    {name}
-                    {JSON.stringify(color) === JSON.stringify(value.color) && (
-                      <Check className="absolute right-1 bottom-1 size-8" />
-                    )}
-                  </ContainerStyled>
-                </li>
-              ))}
-            </ul>
+            <AppColorPicker
+              colors={theme?.colors}
+              value={value.color}
+              onValueChange={(color) => onChange({ ...value, color })}
+            />
           </Field>
         </FieldGroup>
       </FieldSet>

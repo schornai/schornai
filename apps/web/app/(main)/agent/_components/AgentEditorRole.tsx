@@ -5,6 +5,7 @@ import { AgentEditorRolePlatformAccess } from "./AgentEditorRolePlatformAccess";
 
 import {
   Bot,
+  Database,
   File,
   Globe,
   Plug,
@@ -24,6 +25,7 @@ import {
 } from "@schornio/aibox-package-ui/components/tabs";
 import { TabsSub, TabsSubList } from "../../../_components/Tabs";
 import type { Agent } from "@schornio/aibox-package-database/agent/_types";
+import { AgentEditorRoleDatabaseMounts } from "./AgentEditorRoleDatabaseMounts";
 import { AgentEditorRoleDocumentRepositoryMounts } from "./AgentEditorRoleDocumentRepositoryMounts";
 import { AgentEditorRoleMCPs } from "./AgentEditorRoleMCPs";
 import { AgentEditorRoleSettings } from "./AgentEditorRoleSettings";
@@ -49,6 +51,7 @@ export function AgentEditorRole({
   const inputPromtId = useId();
   const selectedTab = useSearchParams().get(`role-${role.id}`);
   const unavailableTab =
+    (selectedTab === "databaseMounts" && !role.databaseMounts?.length) ||
     (selectedTab === "tool-calculator" && !role.toolCalculator?.active) ||
     (selectedTab === "tool-chat-extensions" &&
       !role.toolChatAwareness?.active) ||
@@ -99,6 +102,21 @@ export function AgentEditorRole({
               <File /> {t("tabDocumentRepositoryMounts")}
             </TabsTrigger>
           ) : undefined}
+
+          {Boolean(role.databaseMounts?.length) && (
+            <TabsTrigger
+              className={cn({
+                "text-destructive": hasValidationError(
+                  "roles",
+                  roleIndex,
+                  "databaseMounts",
+                ),
+              })}
+              value="databaseMounts"
+            >
+              <Database /> {t("tabDatabases")}
+            </TabsTrigger>
+          )}
 
           {(role.mcps?.length ?? 0) > 0 ? (
             <TabsTrigger
@@ -162,6 +180,7 @@ export function AgentEditorRole({
         <TabsContent value="default">
           <ContainerMain className="flex flex-col gap-1">
             <AgentInfoRole
+              databases={relations.databases}
               documentRepositoryMap={
                 new Map(
                   relations.documentRepositories.map((repo) => [
@@ -220,6 +239,10 @@ export function AgentEditorRole({
             documentRepositoryMounts={role.documentRepositoryMounts}
             roleId={role.id}
           />
+        </TabsContent>
+
+        <TabsContent value="databaseMounts">
+          <AgentEditorRoleDatabaseMounts role={role} />
         </TabsContent>
 
         <TabsContent value="mcps">

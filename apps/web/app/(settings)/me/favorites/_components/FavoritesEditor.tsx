@@ -73,6 +73,7 @@ function FavoriteRow({
               iconName: {
                 agent: "bot-message-square",
                 automation: "timer",
+                database: "database",
                 workspace: "library",
                 transcriber: "audio-lines",
                 documentRepository: "folder-open",

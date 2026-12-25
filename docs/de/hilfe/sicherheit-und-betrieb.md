@@ -8,11 +8,24 @@ meta:
   role_scope: "Gesamte Instanz und Box-Host"
   prerequisites: "Zugriff auf die private Betriebskonfiguration und eine gesicherte Wartungssitzung."
   status: "verfügbar"
-  last_verified: "2026-10-24"
+  last_verified: "2026-12-21"
   source_files:
     [
       "apps/web/app/api/auth/access-token/route.ts",
       "apps/web/lib/storageDownloadResponse.ts",
+      "apps/web/lib/htmlPreview.ts",
+      "apps/web/lib/htmlSdk/audit.ts",
+      "apps/web/lib/htmlSdk/dispatch.ts",
+      "apps/web/lib/htmlSdk/log.ts",
+      "apps/web/lib/htmlSdk/renewal.ts",
+      "apps/web/lib/htmlSdk/useHtmlSdk.ts",
+      "apps/web/app/_components/StorageHtmlFrame.tsx",
+      "apps/web/app/_components/StorageHtmlSdkLog.tsx",
+      "apps/web/app/_components/StorageHtmlSdkRow.tsx",
+      "apps/web/app/_components/StorageFilePreview.tsx",
+      "apps/proxy/nginx.conf.template",
+      "packages/realtime/src/platform/tools.ts",
+      "packages/realtime/src/platform/storageTools.ts",
       "packages/realtime/src/server/createRealtimeAuthentication.ts",
       "packages/database/src/user/buildAccessToken.ts",
       "packages/xrag/update/scripts/securitySecrets.ts",
@@ -93,10 +106,22 @@ Administration betroffene Sitzungen widerrufen und Zugangsschlüssel erneuern.
 
 ## Dateien und Netzwerk
 
-HTML- und SVG-Originale werden heruntergeladen. Zum Lesen ihres Textinhalts in
-der App verwende die verarbeitete Vorschau. Öffne heruntergeladene Originale
-nur, wenn du ihrer Quelle vertraust; lokale Programme können enthaltene Skripte
-ausführen.
+Unter **Quelltext** kannst du das Original von HTML- und SVG-Dateien prüfen.
+**Text für KI** zeigt den extrahierten Text. Öffne heruntergeladene Originale
+nur aus vertrauenswürdigen Quellen. Lokale Programme können enthaltene
+Skripte ausführen.
+
+Die [HTML-Vorschau](../app/documents/files.md#html-seiten-und-startdateien)
+führt JavaScript in einem isolierten Rahmen aus. Prüfe vor dem Aktivieren
+einer Startdatei, wer die Seite und ihre Skripte ändern darf. Halte
+Vorschauadressen aus Zugriffsprotokollen heraus. Das [SDK-Protokoll](../app/documents/sdk.md#sdk-protokoll-öffnen)
+kann bisherige und neue Zellwerte enthalten. Prüfe vor dem Teilen eines
+Bildschirmfotos, welche Daten sichtbar sind.
+
+Leite die Erstellung der Vorschau, alle zugehörigen Abrufe und die
+[Erneuerung der SDK-Sitzung](../app/documents/sdk.md#automatische-sitzungserneuerung)
+an denselben Webprozess. Nach einem Neustart öffnest du die Vorschau
+mit **Neu laden** erneut.
 
 Für schreibende Agentenwerkzeuge braucht die Person mindestens die Bearbeiterrolle
 im Arbeitsplatz der Ablage und die Agentenverbindung einen Schreibmodus. Prüfe
@@ -143,7 +168,7 @@ Weiter: [Rollen](../me/permissions.md) · [Daten und Freigaben](daten-und-freiga
 Web-App, Realtime-Dienst und alle Service, die ihren Dateikatalog beziehen, verwenden
 denselben privaten `SERVICE_API_TOKEN` mit mindestens 32 Zeichen. Dieser
 Schlüssel ist von `REALTIME_SERVER_SECRET` und `SUPABASE_AUTH_HOOK_SECRET`
-unabhängig. Der neue Installer ergänzt fehlende Schlüssel; bei mehreren
+unabhängig. Der Installer ergänzt fehlende Schlüssel. Bei mehreren
 Maschinen muss die Betriebsadministration die gemeinsamen Werte gezielt
 verteilen. Der Freigabetoken erlaubt Lesezugriff auf veröffentlichte XRAG-Dateien
 und die beiden Yjs-Dokumente für Artefaktänderungen und Maschinenstatus. Service
@@ -152,8 +177,15 @@ Maschinen-ID. Sie dürfen weder Artefakte veröffentlichen oder löschen noch
 beliebige Yjs-Dokumente bearbeiten. Der gemeinsame Schlüssel bildet eine
 Vertrauensgruppe; er ist keine getrennte Identitätsprüfung pro Maschine.
 
-Der neue Service-Updater verwendet weder `sudo` noch einen automatischen
+Der Service-Updater verwendet weder `sudo` noch einen automatischen
 Rechner-Neustart. Er ersetzt nur Dateien des Betriebskontos und pausiert die
 ausgewählten Dienste. Bereits installierte Mac-Apps werden unter
 `~/Applications` aktualisiert. Alte Setup-Pakete sind mit diesem Ablauf nicht
 kompatibel. Siehe [Service und Mac-App](../box-admin/index.md).
+
+## Zugehörige MCP-Werkzeuge
+
+- Ab **Benutzer:in** mit Leserechten listet `platform_repositories_list` die verfügbaren Ablagen samt Einstellungen auf. `platform_file_download` liefert für zugängliche Dateien einen 60 Sekunden gültigen Link zum Original.
+- `platform_repository_update` ersetzt die gesamte Konfiguration einer Ablage. Das erfordert mindestens die Stufe **Arbeitsplatzadministrator:in** und Administrationsrechte in den betroffenen Arbeitsplätzen.
+
+Die [HTML-Vorschau und ihre SDK-Sitzung](../app/documents/sdk.md#zugehörige-mcp-werkzeuge) sind an den persönlichen Browser gebunden. Weitere Grenzen stehen unter [Plattformzugriff](../agent/edit/plattformzugriff.md#voraussetzungen-und-grenzen).

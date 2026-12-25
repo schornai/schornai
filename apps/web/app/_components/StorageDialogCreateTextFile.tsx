@@ -20,7 +20,7 @@ import {
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
 import { Input } from "@schornio/aibox-package-ui/components/input";
-import { getFileCategory } from "@schornio/aibox-package-utils/getFileTypeLabel";
+import { canStoreText } from "@schornio/aibox-package-utils/getFileTypeLabel";
 import { storageToAppBasePath } from "@/lib/storageToAppBasePath";
 import { storageCreateTextFile } from "../_actions/storageCreateTextFile";
 
@@ -42,6 +42,7 @@ export function StorageDialogCreateTextFile({
   const router = useRouter();
   const [name, setName] = useState("");
   const [error, setError] = useState(false);
+  const binary = name !== "" && !canStoreText(name);
   const { executeAsync, isPending } = useAction(storageCreateTextFile);
   const close = () => {
     if (!isPending) {
@@ -62,7 +63,7 @@ export function StorageDialogCreateTextFile({
           className="contents"
           onSubmit={async (event) => {
             event.preventDefault();
-            if (isPending) return;
+            if (isPending || binary) return;
             setError(false);
             try {
               const result = await executeAsync({
@@ -74,10 +75,9 @@ export function StorageDialogCreateTextFile({
               router.refresh();
               const file = result.data.file;
               close();
-              if (["plain-text", "code"].includes(getFileCategory(file.path)))
-                router.push(
-                  `${storageToAppBasePath(storage)}/${file.path.split("/").map(encodeURIComponent).join("/")}?view=edit`,
-                );
+              router.push(
+                `${storageToAppBasePath(storage)}/${file.path.split("/").map(encodeURIComponent).join("/")}?view=source`,
+              );
             } catch {
               setError(true);
             }
@@ -101,9 +101,9 @@ export function StorageDialogCreateTextFile({
                 placeholder="Notizen.txt"
               />
             </Field>
-            {error && (
+            {(binary || error) && (
               <FieldDescription role="alert">
-                {t("errorCreate")}
+                {t(binary ? "errorBinary" : "errorCreate")}
               </FieldDescription>
             )}
           </FieldGroup>
@@ -117,7 +117,11 @@ export function StorageDialogCreateTextFile({
               {t("labelCancel")}
             </Button>
 
-            <ButtonAction type="submit" isPending={isPending}>
+            <ButtonAction
+              type="submit"
+              isPending={isPending}
+              disabled={binary || isPending}
+            >
               {t("labelCreate")}
             </ButtonAction>
           </DialogFooter>

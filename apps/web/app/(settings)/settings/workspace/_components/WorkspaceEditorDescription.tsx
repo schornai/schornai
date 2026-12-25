@@ -2,7 +2,6 @@
 
 import {
   Field,
-  FieldDescription,
   FieldGroup,
   FieldLabel,
   FieldLegend,
@@ -55,7 +54,6 @@ export function WorkspaceEditorDescription({
       >
         <FieldSet>
           <FieldLegend>{t("legend")}</FieldLegend>
-          <FieldDescription>{t("description")}</FieldDescription>
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor={nameInputId}>

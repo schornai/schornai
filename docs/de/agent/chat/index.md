@@ -8,7 +8,7 @@ meta:
   role_scope: "Arbeitsplatz des Agenten und zugängliches Gespräch"
   prerequisites: "Ein verfügbares Sprachmodell in der Agentenkonfiguration."
   status: "verfügbar"
-  last_verified: "2026-12-14"
+  last_verified: "2026-12-25"
   source_files:
     [
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessage.tsx",
@@ -17,6 +17,8 @@ meta:
       "apps/web/app/(main)/agent/_components/AgentInfo.tsx",
       "apps/web/app/_models/getChatAgents.ts",
       "apps/realtime/src/chat/agentDelegation.ts",
+      "packages/database/src/auth/getWorkerAuthorization.ts",
+      "packages/database/src/agent/getAgentDatabases.ts",
       "packages/realtime/src/documents/chat/resolveChatAgent.ts",
       "packages/realtime/src/platform/profileTools.ts",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/page.tsx",
@@ -56,7 +58,7 @@ meta:
 
 Starte einen Chat über **Neuer Chat** am Agenten. Vorhandene Gespräche öffnest du über den [Verlauf](../../activity/index.md).
 
-In der mobilen Chatansicht ist die Fußzeile mit Feedback, Sprach- und Designauswahl ausgeblendet, damit unter dem Chat kein zusätzlicher Scrollbereich entsteht. Auf anderen Seiten und in der Desktopansicht bleibt sie verfügbar.
+In der mobilen Chatansicht ist die Fußzeile ausgeblendet, damit unter dem Chat kein zusätzlicher Scrollbereich entsteht. Auf anderen Seiten und in der Desktopansicht findest du dort **Feedback**, **Dokumentation** sowie die Sprach- und Designauswahl.
 
 ![Nachrichteneingabe mit Nachdenken, Nachrichtenstapel, Dateiupload und Senden](../../assets/chat-eingabe.png)
 
@@ -151,9 +153,9 @@ Wenn die aktive [Agentenrolle](../edit/rollen.md#agenten-einbinden) weitere Agen
 
 Ein Klick auf den Namen zeigt bei verfügbarem Agenten die Karte und die aktuellen Details direkt unter der Linie. Über die Symbole auf der Karte kannst du den Agenten als Favoriten markieren, seine Infos öffnen oder ausdrücklich einen **Neuen Chat** beginnen. Für die Bearbeitung brauchst du Administratorrechte im betreffenden Arbeitsplatz. **Schließen** klappt die Ansicht wieder ein.
 
-Der andere Agent erhält als Einstieg die Frage oder den vom Hauptagenten ausgewählten Kontext. Die Rollen können verschiedene Modelle und Arbeitsplätze verwenden. Für eine Rückfrage stehen je nach Konfiguration der Taschenrechner, die Uhrzeit, lesende Dateizugriffe und die automatische Websuche zur Verfügung. Schreibzugriffe, externe MCP-Dienste, Plattformwerkzeuge, weitere Agentenaufrufe und Freigabeanfragen sind im Hintergrund ausgeschlossen.
+Der andere Agent erhält als Einstieg die Frage oder den vom Hauptagenten ausgewählten Kontext. Die Rollen können verschiedene Modelle und Arbeitsplätze verwenden. Für eine Rückfrage stehen je nach Konfiguration der Taschenrechner, die Uhrzeit, lesende Dateizugriffe und die automatische Websuche zur Verfügung. Schreibzugriffe, Datenbankwerkzeuge, externe MCP-Dienste, Plattformwerkzeuge, weitere Agentenaufrufe und Freigabeanfragen sind im Hintergrund ausgeschlossen.
 
-Bei einer Übergabe gelten die Werkzeuge und [Freigaben](freigaben.md) der übernehmenden Rolle. Sie kann diese Antwort nicht erneut übergeben. Freigaben und erneute Versuche gehören zur laufenden Antwort. **Deine nächste Nachricht geht wieder an den Hauptagenten**, auch in einem Nachrichtenstapel. Er kann auf den sichtbaren Antworttext Bezug nehmen.
+Bei einer Übergabe gelten die Werkzeuge und [Freigaben](freigaben.md) der übernehmenden Rolle. Vor einem Datenbank- oder Plattformaufruf prüft schorn.ai deine Zugriffsrechte, die Übergabe und die Berechtigungen der übernehmenden Rolle erneut. Diese Rolle kann die Antwort nicht erneut übergeben. Freigaben und erneute Versuche gehören zur laufenden Antwort. **Deine nächste Nachricht geht wieder an den Hauptagenten**, auch in einem Nachrichtenstapel. Er kann auf den sichtbaren Antworttext Bezug nehmen.
 
 ## Nachdenken und Abbrechen
 
@@ -231,7 +233,7 @@ Wiederherstellung erhalten.
 
 Bei `platform_chat_send` und `platform_chat_read` bleiben `agentId` und `activityId` die des ursprünglichen Gesprächs. Beide Werkzeuge benötigen mindestens **Benutzer:in** und Zugriff auf Agent und Gespräch. Eine Rückfrage erscheint als `tool-agent-ask`. Der Eintrag `data-agentHandoff` enthält Zielagent und übergebenen Kontext im gespeicherten Verlauf. Wer den Verlauf lesen darf, kann auch diesen Kontext lesen. Die Aufrufe `agent-ask` und `agent-handoff` sind an den Antwortdurchlauf der gewählten Rolle gebunden und daher keine eigenständigen externen MCP-Werkzeuge.
 
-`platform_agent_get` liefert die Details eines zugänglichen Agenten. `platform_favorites_get` und `platform_favorites_update` lesen beziehungsweise ersetzen die Favoriten und die Seitenleisteneinstellung des eigenen Kontos. Dafür genügt Stufe **Benutzer:in**. Ein Favorit verleiht keine Zugriffsrechte. Das Aufklappen der Karte ist eine Browserfunktion.
+`platform_agent_get` liefert die Details eines zugänglichen Agenten. Die Namen verbundener Datenbanken und Tabellen erhältst du über `platform_databases_list` ab **Benutzer:in** mit Lesezugriff im jeweiligen Arbeitsplatz. `platform_favorites_get` und `platform_favorites_update` lesen beziehungsweise ersetzen die Favoriten und die Seitenleisteneinstellung des eigenen Kontos. Dafür genügt Stufe **Benutzer:in**. Ein Favorit verleiht keine Zugriffsrechte. Das Aufklappen der Karte ist eine Browserfunktion.
 
 **Mindeststufe:** Benutzer:in. `platform_chat_send` startet einen Chat oder sendet eine Nachricht in einen vorhandenen, zugänglichen Chat. Bei direkt angehängten Dateien kann die Verarbeitung beim Absenden noch laufen. Der Agent wartet auf die Anhänge der Nachricht, bevor er antwortet. `platform_chat_read` liefert Nachrichten und Zustand einschließlich Fehlerdetails. `platform_chat_retry` setzt einen fehlgeschlagenen Chat aus dem vorhandenen Verlauf fort. Es benötigt mindestens Benutzerzugriff im Arbeitsplatz und Zugriff auf das Gespräch; es setzt einen Fehlerzustand ohne offene Werkzeugfreigabe voraus, weist beschäftigte Chats ab und sendet keine wartenden Entwürfe. `platform_agent_get` liest die aktuelle Agentenkonfiguration einschließlich der Dokumentation; dafür ist Zugriff auf den Agenten erforderlich. `platform_chat_abort` beendet die laufende Generierung eines Chats mit entsprechender Schreibberechtigung. Die Verarbeitung erfolgt asynchron; beschäftigte Chats werden abgewiesen.
 

@@ -15,14 +15,16 @@ export const AllLanguagesAdded: Story = {
   args: { languages: [...supportedLanguages] },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole("button", { name: "Sprache hinzufügen" }),
+      canvas.getByRole("button", { name: "Sprachvariante hinzufügen" }),
     ).toBeDisabled();
   },
 };
 export const PrimaryLanguagesAdded: Story = {
   args: { languages: ["de", "en"] },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    const add = canvas.getByRole("button", { name: "Sprache hinzufügen" });
+    const add = canvas.getByRole("button", {
+      name: "Sprachvariante hinzufügen",
+    });
     await expect(add).toBeEnabled();
     await userEvent.click(add);
     const body = within(canvasElement.ownerDocument.body);

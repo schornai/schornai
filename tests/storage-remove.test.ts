@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { remove } from "../packages/database/src/storage/remove";
 import { StorageSession } from "../packages/database/src/storage/_utils/StorageSession";
 import {
-  MDC_FILE_EXTENSION,
+  MARKDOWN_FILE_EXTENSION,
   TRANSCRIPT_FILE_EXTENSION,
   TEXT_WRITE_FILE_EXTENSION,
 } from "../packages/database/src/storage/_utils/toStorageObjectArray";
@@ -21,6 +21,8 @@ let storageError: boolean;
 const locks = new Map<string, string>();
 const beforeRemove = vi.fn();
 const logAction = vi.fn();
+const copy = vi.fn().mockResolvedValue({ error: null });
+const save = vi.fn().mockResolvedValue({ error: null });
 const api = {
   list: vi.fn(async (path: string, { search }: { search?: string }) => {
     path = path.replace(/\/$/, "");
@@ -84,7 +86,19 @@ const supabase = {
   }),
 } as any;
 const session = Object.assign(
-  new StorageSession({ storage, supabaseStorage: { from: () => api } as any }),
+  new StorageSession({
+    history: {
+      userId: "user",
+      supabase: {} as any,
+      createServiceClient: () =>
+        ({
+          rpc: save,
+          storage: { from: () => ({ copy }) },
+        }) as any,
+    },
+    storage,
+    supabaseStorage: { from: () => api } as any,
+  }),
   { logAction },
 ) as any;
 const options = { supabase, beforeRemove };
@@ -92,8 +106,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   files = new Set([
     prefix + "folder/a.txt",
-    prefix + "folder/a.txt" + MDC_FILE_EXTENSION,
-    prefix + "folder/a.txt" + TEXT_WRITE_FILE_EXTENSION,
+    prefix + "folder/a.txt" + MARKDOWN_FILE_EXTENSION,
     prefix + "folder/nested/b.wav",
     prefix + "folder/nested/b.wav" + TRANSCRIPT_FILE_EXTENSION,
     prefix + "folder2/keep.txt",
@@ -136,6 +149,41 @@ it("clears each nested file's index before its objects, once per canonical path"
   ]);
   expect(locks.size).toBe(0);
   expect(beforeRemove).toHaveBeenCalledTimes(2);
+  expect(copy.mock.calls.map(([path]) => path)).toEqual([
+    prefix + "folder/a.txt",
+    prefix + "folder/a.txt" + MARKDOWN_FILE_EXTENSION,
+    prefix + "folder/nested/b.wav",
+    prefix + "folder/nested/b.wav" + TRANSCRIPT_FILE_EXTENSION,
+  ]);
+  expect(save).toHaveBeenNthCalledWith(
+    2,
+    "publish_repository_change",
+    expect.objectContaining({
+      p_trash: save.mock.calls[0]![1].p_id,
+      p_user: "user",
+      p_path: "folder/a.txt",
+    }),
+  );
+  expect(save.mock.invocationCallOrder[1]).toBeLessThan(
+    api.remove.mock.invocationCallOrder[0]!,
+  );
+});
+
+it("keeps live content and the index until the backup is safe", async () => {
+  const pending = prefix + "folder/a.txt" + TEXT_WRITE_FILE_EXTENSION;
+  files.add(pending);
+  await expect(remove("folder/a.txt", session, options)).rejects.toThrow(
+    "RECOVERY_REQUIRED",
+  );
+  expect(copy).not.toHaveBeenCalled();
+  files.delete(pending);
+  copy.mockResolvedValueOnce({ error: new Error() });
+  await expect(remove("folder/a.txt", session, options)).rejects.toThrow(
+    "COPY_FAILED",
+  );
+  expect(save).not.toHaveBeenCalled();
+  expect(events).toEqual([]);
+  expect(locks.size).toBe(0);
 });
 
 it("stops before touching objects when index cleanup fails", async () => {
@@ -157,6 +205,9 @@ it("allows retrying object deletion after the index was already removed", async 
     "storage unavailable",
   );
   expect(files.has(prefix + "folder/a.txt")).toBe(true);
+  expect(save).toHaveBeenLastCalledWith("cancel_repository_trash", {
+    p_id: save.mock.calls[0]![1].p_id,
+  });
   expect(
     indexes.some(
       (row) => row.database_id === "repo" && row.url.endsWith("folder/a.txt"),
@@ -183,7 +234,7 @@ it("stops at queued work and at a live processing lease", async () => {
 
 it("cleans orphaned sidecars using the original path and removes empty folder placeholders", async () => {
   files = new Set([
-    prefix + "folder/a.txt" + MDC_FILE_EXTENSION,
+    prefix + "folder/a.txt" + MARKDOWN_FILE_EXTENSION,
     prefix + "folder/a.txt" + TEXT_WRITE_FILE_EXTENSION,
     prefix + "folder/a.txt" + TRANSCRIPT_FILE_EXTENSION,
     prefix + "folder/empty/.empty-folder-placeholder",

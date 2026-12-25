@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildAccessToken } from "./buildAccessToken";
-import { database } from "../../../../tests/helpers/supabase";
-import type { AccessTokenWebhookBody } from "./_types";
-import type { SupabaseClient } from "../_shared/_types";
+import type { AccessTokenWebhookBody } from "./_types.ts";
+import type { SupabaseClient } from "../_shared/_types.ts";
+import { buildAccessToken } from "./buildAccessToken.ts";
+import { database, query } from "../../../../tests/helpers/supabase.ts";
 
 const provider = "sso:11111111-1111-4111-8111-111111111111";
 function setup({
@@ -19,17 +19,15 @@ function setup({
   sso?: boolean;
 } = {}) {
   const { supabase, builders } = database({
-    organizations: { data: organizations },
-    user_roles: { data: roles },
+    organizations: { data: organizations, count: organizations.length },
+    user_roles: {
+      data: roles.map((role, i) => ({ id: String(i), ...role })),
+      count: roles.length,
+    },
   });
-  builders.organizations!.eq.mockImplementation(
-    (field: string, value: unknown) => ({
-      then: (resolve: (result: unknown) => unknown) =>
-        Promise.resolve({
-          data: organizations.filter((org) => org[field] === value),
-        }).then(resolve),
-    }),
-  );
+  const joined = organizations.filter((org) => org.auto_join);
+  const autoJoin = query({ data: joined, count: joined.length });
+  builders.organizations!.eq.mockReturnValue(autoJoin);
   const user = {
     id: "u1",
     is_sso_user: sso,
@@ -48,13 +46,15 @@ function setup({
     },
   };
   return {
+    autoJoin,
+    builders,
+    event,
+    getUserById,
     run: () =>
       buildAccessToken(event, {
         supabaseServiceRole: client as unknown as SupabaseClient,
       }),
-    event,
     user,
-    getUserById,
   };
 }
 
@@ -98,6 +98,104 @@ describe("access-token role aggregation", () => {
       error: { message: "private backend error" },
     } as never);
     await expect(test.run()).rejects.toThrow("Unable to verify SSO identity");
+  });
+
+  it.each(["mapping", "role", "auto-join"])(
+    "never signs partial permissions after a failed %s lookup",
+    async (source) => {
+      const { autoJoin, builders, run } = setup({
+        organizations: [
+          { auto_join: true, id: "shared", saml_mapping_editor: "writers" },
+        ],
+        roles: [{ organization_id: "shared", role: "user" }],
+        trusted: { groups: ["writers"] },
+      });
+      const failed = {
+        data: null,
+        error: { message: "private backend error" },
+      };
+      if (source === "mapping")
+        builders.organizations!.range.mockResolvedValueOnce(failed);
+      if (source === "role")
+        builders.user_roles!.range.mockResolvedValueOnce(failed);
+      if (source === "auto-join") autoJoin.range.mockResolvedValueOnce(failed);
+      await expect(run()).rejects.toThrow(
+        "Unable to verify workspace permissions",
+      );
+    },
+  );
+
+  it("uses every page of mappings, roles and auto-joins even below the requested page size", async () => {
+    const { builders, autoJoin, run } = setup({
+      trusted: { groups: ["writers"] },
+    });
+    const shared = {
+      id: "shared",
+      saml_mapping_editor: "writers",
+      auto_join: true,
+    };
+    const sources = [
+      [
+        builders.organizations!,
+        { id: "other" },
+        shared,
+        { id: "third", auto_join: true },
+      ],
+      [
+        builders.user_roles!,
+        { id: "r1", organization_id: "shared", role: "user" },
+        { id: "r2", organization_id: "other", role: "editor" },
+      ],
+      [autoJoin, shared, { id: "third" }],
+    ] as const;
+    for (const [builder, ...rows] of sources)
+      for (const row of rows)
+        builder.range.mockResolvedValueOnce({
+          data: [row],
+          count: rows.length,
+        });
+    expect(await run()).toEqual([
+      { organization_id: "shared", role: "editor" },
+      { organization_id: "other", role: "editor" },
+      { organization_id: "third", role: "user" },
+    ]);
+    for (const [builder] of sources) {
+      expect(builder.order).toHaveBeenCalledWith("id");
+      expect(builder.range).toHaveBeenNthCalledWith(2, 1, 500);
+    }
+    expect(builders.organizations!.select).toHaveBeenCalledWith("*", {
+      count: "exact",
+    });
+    expect(builders.organizations!.eq).toHaveBeenCalledWith("auto_join", true);
+    expect(builders.user_roles!.eq).toHaveBeenCalledWith("user_id", "u1");
+  });
+
+  it("fails closed when the total cannot be parsed", async () => {
+    const { builders, run } = setup();
+    builders.user_roles!.range.mockResolvedValueOnce({ data: [], count: NaN });
+    await expect(run()).rejects.toThrow(
+      "Unable to verify workspace permissions",
+    );
+  });
+
+  it.each([
+    { data: [{ id: "other" }], count: null },
+    { data: [{ id: "other" }], count: 3 },
+    { data: [{ id: "first" }], count: 2 },
+    { data: [], count: 2 },
+    { data: [{ id: "other" }, { id: "extra" }], count: 2 },
+    { data: null, error: { message: "private backend error" } },
+  ])("rejects an incomplete or inconsistent later page %j", async (page) => {
+    const { builders, run } = setup({ trusted: { groups: ["writers"] } });
+    builders
+      .organizations!.range.mockResolvedValueOnce({
+        data: [{ id: "first" }],
+        count: 2,
+      })
+      .mockResolvedValueOnce(page);
+    await expect(run()).rejects.toThrow(
+      "Unable to verify workspace permissions",
+    );
   });
 
   it("honors a database administrator independently of SAML groups", async () => {

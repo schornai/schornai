@@ -1,0 +1,4 @@
+@import "./globals.css";
+
+@source "../../../../apps/admin-mac/src/**/*.{ts,tsx}";
+@source "../../../desktop-app/src/renderer/**/*.{ts,tsx}";

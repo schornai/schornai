@@ -7,7 +7,6 @@ import { CirclePlus, Info, UserRound } from "lucide-react";
 import {
   Empty,
   EmptyContent,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -67,9 +66,6 @@ export default async function Page() {
                           <UserRound />
                         </EmptyMedia>
                         <EmptyTitle>{t("infoEmpty")}</EmptyTitle>
-                        <EmptyDescription>
-                          {t("infoEmptyDescription")}
-                        </EmptyDescription>
                         {isAdmin ? (
                           <EmptyContent>
                             <p>{t("infoEmptyAdminDescription")}</p>

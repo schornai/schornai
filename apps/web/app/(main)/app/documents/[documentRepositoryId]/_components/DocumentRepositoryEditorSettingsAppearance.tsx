@@ -2,23 +2,18 @@
 
 import {
   Field,
-  FieldDescription,
   FieldGroup,
   FieldLabel,
   FieldLegend,
   FieldSet,
 } from "@schornio/aibox-package-ui/components/field";
+import { AppColorPicker } from "../../../../../_components/AppColorPicker";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonDiscardChanges } from "@schornio/aibox-package-ui/components/button-discard-changes";
-import { Check } from "lucide-react";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
-import { ContainerStyled } from "@schornio/aibox-package-ui/components/container-styled";
 import { DialogPickerIcons } from "../../../../../_components/DialogPickerIcons";
 import { DynamicIcon } from "lucide-react/dynamic";
 import type { IconName } from "lucide-react/dynamic";
-import { cn } from "@schornio/aibox-package-ui/lib/utils";
-import { composite } from "@schornio/aibox-package-utils/composite";
-import { defaultColors } from "@/lib/defaultColors";
 import { defaultDocumentRepositoryIcons } from "@/lib/defaultDocumentRepositoryIcons";
 import { useDocumentRepositoryEditor } from "./DocumentRepositoryEditor";
 import { useT } from "next-i18next/client";
@@ -34,8 +29,6 @@ export function DocumentRepositoryEditorSettingsAppearance() {
     setDocumentRepository,
   } = useDocumentRepositoryEditor();
 
-  const colors = relations.theme.colors ?? defaultColors;
-
   const isAdditionalIcon =
     documentRepository?.icon?.iconName &&
     !defaultDocumentRepositoryIcons.some(
@@ -46,7 +39,6 @@ export function DocumentRepositoryEditorSettingsAppearance() {
     <ContainerMain>
       <FieldSet>
         <FieldLegend>{t("labelLegend")}</FieldLegend>
-        <FieldDescription>{t("description")}</FieldDescription>
         <FieldGroup>
           <FieldLabel>
             {t("labelIcon")}{" "}
@@ -126,31 +118,13 @@ export function DocumentRepositoryEditorSettingsAppearance() {
                 variant="inline"
               />
             </FieldLabel>
-            <ul className="flex flex-wrap justify-center gap-2">
-              {colors.map(({ color, name }) => (
-                <li key={name}>
-                  <ContainerStyled
-                    appColor={color}
-                    className={cn("relative aspect-video h-auto w-36")}
-                    interactive
-                    render={
-                      <Button
-                        onClick={() => {
-                          setDocumentRepository((prev) => ({ ...prev, color }));
-                        }}
-                        variant="outline"
-                      />
-                    }
-                  >
-                    {name}
-                    {composite(color) ===
-                    composite(documentRepository?.color) ? (
-                      <Check className="absolute right-1 bottom-1 size-8" />
-                    ) : undefined}
-                  </ContainerStyled>
-                </li>
-              ))}
-            </ul>
+            <AppColorPicker
+              colors={relations.theme.colors}
+              value={documentRepository?.color}
+              onValueChange={(color) =>
+                setDocumentRepository((prev) => ({ ...prev, color }))
+              }
+            />
           </Field>
         </FieldGroup>
       </FieldSet>

@@ -65,13 +65,16 @@ const storage = {
   type: "documentRepository",
   documentRepositoryId: "repo",
   workspaceId: "workspace",
-};
+} as const;
 const file = {
+  createdAtISO: "2026-01-15T12:00:00.000Z",
   file: true,
   name: "File.txt",
   path: "file.txt",
+  size: 7,
   type: "text/plain",
-};
+  updatedAtISO: "2026-01-15T12:00:00.000Z",
+} as const;
 function expand() {
   fireEvent.click(screen.getAllByRole("button")[0]);
 }
@@ -399,8 +402,11 @@ describe("chat message rendering", () => {
   it.each(["tool-storage-read-file", "tool-storage-write-file"])(
     "renders successful and failed %s responses",
     (type) => {
+      const writing = type === "tool-storage-write-file";
       const part = {
         type,
+        state: "output-available",
+        toolCallId: "tool",
         input: { path: "file.txt", content: "Updated" },
         output: {
           ok: true,
@@ -414,18 +420,79 @@ describe("chat message rendering", () => {
       };
       const view = render(<ChatMessagePart part={part as any} />);
       expand();
+      if (writing) expect(screen.getByText(/labelWritten/)).toBeTruthy();
       expect(
         screen
-          .getByRole("button", { name: "Zum Dokument" })
+          .getByRole("button", {
+            name: writing ? "labelOpenDocument" : "Zum Dokument",
+          })
           .getAttribute("href"),
       ).toContain("file.txt");
       expect(mocks.preview.mock.lastCall![0].fileContent.current).toBe(
-        type.includes("read") ? "Read content" : "Updated",
+        writing ? "Updated" : "Read content",
       );
       view.rerender(
         <ChatMessagePart part={{ ...part, output: { ok: false } } as any} />,
       );
-      expect(screen.getByText("Fehler")).toBeTruthy();
+      expect(screen.getByText(writing ? /errorWrite/ : "Fehler")).toBeTruthy();
+      expect(screen.queryByText(/labelWritten/)).toBeNull();
+      expect(screen.queryByText("Updated")).toBeNull();
+    },
+  );
+  it.each([
+    [{ state: "input-streaming" }, "labelWritePending"],
+    [{ state: "input-available" }, "labelWritePending"],
+    [
+      { state: "approval-requested", approval: { id: "request" } },
+      "labelWriteApproval",
+    ],
+    [
+      {
+        state: "approval-responded",
+        approval: { id: "request", approved: true },
+      },
+      "labelWritePending",
+    ],
+    [
+      {
+        state: "approval-responded",
+        approval: { id: "request", approved: false },
+      },
+      "labelWriteDenied",
+    ],
+    [
+      { state: "output-denied", approval: { id: "request", approved: false } },
+      "labelWriteDenied",
+    ],
+    [{ state: "output-error", errorText: "Failed" }, "errorWrite"],
+    [
+      {
+        state: "output-available",
+        preliminary: true,
+        output: { ok: true, file, storage, storagePath: "file.txt" },
+      },
+      "labelWritePending",
+    ],
+  ] as const)(
+    "shows the actual write status for %j without suggesting a saved file",
+    (result, label) => {
+      const path = "/this_conversation/file.txt";
+      const part = {
+        type: "tool-storage-write-file",
+        toolCallId: "write",
+        input: { path, content: "Draft" },
+        ...result,
+      } as const;
+      render(<ChatMessagePart part={part} />);
+      expand();
+      const details = screen.getByRole(
+        label === "errorWrite" ? "alert" : "status",
+      );
+      expect(details.textContent).toContain(label);
+      expect(details.textContent).toContain(path);
+      expect(screen.queryByText(/labelWritten/)).toBeNull();
+      expect(screen.queryByText("labelOpenDocument")).toBeNull();
+      expect(mocks.preview).not.toHaveBeenCalled();
     },
   );
   it("hides empty footers and copies all text parts in order", async () => {

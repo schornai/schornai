@@ -52,7 +52,7 @@ export const Delete: Story = {
       await within(context.canvasElement.ownerDocument.body).findByRole(
         "menuitem",
         {
-          name: /Datei l|Delete file/,
+          name: /In den Papierkorb|Move to trash/,
         },
       ),
     );

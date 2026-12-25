@@ -30,6 +30,18 @@ export function includesPlatformAccess(
   );
 }
 
+/** A configured ceiling must also respect the caller's current maximum role. */
+export function effectivePlatformLevel(
+  claims: UserClaims,
+  ceiling: PlatformAccessLevel,
+) {
+  const level = availablePlatformAccessLevels(claims)
+    .filter((level) => includesPlatformAccess(ceiling, level))
+    .at(-1);
+  if (!level) throw new Error("NOT_AUTHORIZED");
+  return level;
+}
+
 /** Consent and agent ceilings never replace authorization of the target workspace. */
 export function requirePlatformAccess(
   claims: UserClaims,

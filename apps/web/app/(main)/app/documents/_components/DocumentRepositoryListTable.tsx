@@ -2,7 +2,6 @@
 
 import {
   Empty,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -79,9 +78,6 @@ export function DocumentRepositoryListTable({
                         <BotMessageSquare />
                       </EmptyMedia>
                       <EmptyTitle>{t("emptyTitle")}</EmptyTitle>
-                      <EmptyDescription>
-                        {t("emptyDescription")}
-                      </EmptyDescription>
                     </EmptyHeader>
                   </Empty>
                 </TableCell>

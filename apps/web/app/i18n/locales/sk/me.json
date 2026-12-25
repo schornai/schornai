@@ -26,8 +26,7 @@
       "tableColumnName": "Názov",
       "tableColumnPermission": "Oprávnenie",
       "tableColumnDescription": "Popis",
-      "infoEmpty": "Žiadne oprávnenia",
-      "infoEmptyDescription": "Nie sú dostupné žiadne funkcie schorn.ai box.",
+      "infoEmpty": "Žiadne oprávnenia v pracovných priestoroch",
       "infoEmptyAdminDescription": "Ako správca môžete vytvoriť prvý pracovný priestor.",
       "infoEmptyAdminAction": "Vytvoriť prvý pracovný priestor",
       "infoUser": "Môže zobrazovať obsah organizácie (chatboty, prepisovače, dokumenty, úložiská atď.), ale nemôže ho upravovať.",
@@ -37,8 +36,6 @@
   },
   "page": {
     "title": "Profil",
-    "infoPersonalize": "Prispôsobenie",
-    "infoPersonalizeDescription": "Tu môžete nahrať svoj profilový obrázok a upraviť svoje meno.",
     "cardFavoritesLabel": "Obľúbené",
     "cardFavoritesDescription": "Filtrovať, odstrániť a zobraziť obľúbené položky v bočnej lište.",
     "cardPermissionsLabel": "Oprávnenia",
@@ -48,7 +45,7 @@
   },
   "resetPasswordSuccess.page": {
     "title": "Nové heslo nastavené",
-    "description": "Nové heslo bolo úspešne nastavené. Teraz ste prihlásení s novým heslom.",
+    "description": "Ste prihlásení novým heslom.",
     "buttonBackToDashboard": "Prejsť na prehľad"
   },
   "connections": {
@@ -72,7 +69,7 @@
       "labelExpired": "Znehodnotené",
       "labelRevoke": "Odopraviť prístup",
       "labelRevokeNamed": "Odopraviť prístup pre {{name}}",
-      "descriptionRevoke": "Odobrať prístup aplikácii „{{name}}“? Všetky prístupové a obnovovacie tokeny tejto autorizácie stratia platnosť. Už spustené požiadavky sa môžu dokončiť. Opätovné pripojenie si vyžiada váš súhlas.",
+      "descriptionRevoke": "„{{name}}“ stratí prístup udelený týmto oprávnením. Prebiehajúce požiadavky sa ešte môžu dokončiť. Opätovné pripojenie vyžaduje váš súhlas.",
       "labelCancel": "Zrušiť",
       "errorRevoke": "Prístup sa nepodarilo zrušiť. skúste znova.",
       "labelApplication": "Aplikácia",
@@ -96,10 +93,10 @@
     },
     "labelConnectTitle": "Vaše nástroje. Vaša kontrola.",
     "descriptionConnect": "Spojte AI aplikáciu s schorn.ai a určte, ktoré práva umožniť.",
-    "descriptionPermissions": "Vaše doterajšie oprávnenia zostávajú v platnosti. Autorizácia aplikácie ich nerozširuje.",
-    "descriptionExpiry": "Autoritizácia platí až 30 dní. Aplikácie, ktoré používajú tokeny na obnovu, automaticky obnovujú prístup na pozadí.",
+    "descriptionPermissions": "Prístup je obmedzený na vaše existujúce oprávnenia.",
+    "descriptionExpiry": "Autorizácia platí až 30 dní. Niektoré aplikácie počas tohto obdobia obnovujú prístup automaticky.",
     "labelPlatformAccess": "Prístup na platformu",
-    "descriptionLevel": "Vyberte najvyššiu úroveň prístupu, ktorú chcete aplikácii povoliť. Dostupné sú len úrovne v rozsahu vašich aktuálnych oprávnení.",
+    "descriptionLevel": "Vyberte najvyššiu úroveň prístupu, ktorú chcete aplikácii povoliť.",
     "descriptionNoAccess": "Vaše účty aktuálne nemajú práva na prístup k platforme."
   },
   "favorites": {
@@ -114,6 +111,7 @@
     "labelShowInSidebar": "Zobraziť na bočnom paneli",
     "errorSave": "Nepodarilo sa uložiť obľúbené. Skúste znova.",
     "types": {
+      "database": "Databáza",
       "agent": "Agent",
       "workspace": "Pracovný priestor",
       "transcriber": "Prepisovač",

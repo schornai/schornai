@@ -192,6 +192,7 @@ it("loads only the selected agent's authorized details without secret headers or
       roles: [{ mcps: [{ headers: { Authorization: null } }] }],
     },
     editable: true,
+    databases: [],
     modelMap: new Map([["model", { identifier: "model" }]]),
   });
   state.claims = [{ organization_id: saved.organization_id, role: "user" }];

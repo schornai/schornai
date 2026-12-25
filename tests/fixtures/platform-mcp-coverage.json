@@ -1,4 +1,37 @@
 {
+  "apps/web/app/(main)/app/databases/_actions/saveDatabase.ts": {
+    "tools": ["platform_database_save"]
+  },
+  "apps/web/app/(main)/app/databases/_actions/deleteDatabase.ts": {
+    "tools": ["platform_database_delete"]
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/addTable.ts": {
+    "tools": ["platform_database_table_add"]
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/setTableRowAccess.ts": {
+    "tools": ["platform_database_table_row_access"]
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/saveColumn.ts": {
+    "tools": ["platform_database_column_save"]
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteColumn.ts": {
+    "tools": ["platform_database_column_delete"]
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/addRow.ts": {
+    "tools": ["platform_database_row_add"]
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/updateRow.ts": {
+    "tools": ["platform_database_row_update"]
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteRow.ts": {
+    "tools": ["platform_database_row_delete"]
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/lockRow.ts": {
+    "protocol": "Die interaktive Zeilensperre gehört zur Bearbeitung im Browser. Werkzeuge ändern Zeilen atomar und können eine aktive Sperre weder übernehmen noch freigeben."
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/releaseRow.ts": {
+    "protocol": "Die interaktive Zeilensperre gehört zur Bearbeitung im Browser. Werkzeuge ändern Zeilen atomar und können eine aktive Sperre weder übernehmen noch freigeben."
+  },
   "apps/web/app/(main)/_actions/deleteActivity.ts": {
     "tools": ["platform_activity_delete"]
   },
@@ -14,6 +47,7 @@
   "apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadAgentInfo.ts": {
     "tools": [
       "platform_agent_get",
+      "platform_databases_list",
       "platform_models_list",
       "platform_repositories_list",
       "platform_transcribers_list",
@@ -151,7 +185,7 @@
     "tools": ["platform_artifact_publish"]
   },
   "apps/web/app/_actions/signOut.ts": {
-    "protocol": "Die MCP-Verbindung wird \u00fcber den OAuth-Widerrufsendpunkt beendet. Browser-Cookies geh\u00f6ren zur unabh\u00e4ngigen Browsersitzung."
+    "protocol": "Die MCP-Verbindung wird über den OAuth-Widerrufsendpunkt beendet. Browser-Cookies gehören zur unabhängigen Browsersitzung."
   },
   "apps/web/app/_actions/storageBrowse.ts": {
     "tools": ["platform_files_list", "platform_repositories_list"]
@@ -168,6 +202,12 @@
       "platform_file_delete",
       "platform_file_process"
     ]
+  },
+  "apps/web/app/_actions/storageHtmlPreview.ts": {
+    "protocol": "Die isolierte Browsersitzung rendert HTML und führt JavaScript im iframe aus. MCP liest Originale über platform_file_download und verwaltet Startdateien über platform_repository_update."
+  },
+  "apps/web/app/_actions/storageHtmlSdk.ts": {
+    "protocol": "Sitzung und Einwilligung im isolierten Browserrahmen sind an die Vorschau gebunden. MCP verwendet die eigenen autorisierten Datei-, Transkriptions- und Datenbankwerkzeuge."
   },
   "apps/web/app/_actions/storageQueueProcessFiles.ts": {
     "tools": ["platform_file_process", "platform_activity_file_process"]
@@ -197,10 +237,10 @@
     "tools": ["platform_profile_password_reset"]
   },
   "apps/web/app/signin/_actions/signInWithPassword.ts": {
-    "protocol": "Anmeldung ist Voraussetzung f\u00fcr MCP und erfolgt \u00fcber den OAuth-Login. Zugangsdaten werden nicht zur Erlangung einer fremden MCP-Identit\u00e4t entgegengenommen."
+    "protocol": "Anmeldung ist Voraussetzung für MCP und erfolgt über den OAuth-Login. Zugangsdaten werden nicht zur Erlangung einer fremden MCP-Identität entgegengenommen."
   },
   "apps/web/app/signin/_actions/signInWithSSO.ts": {
-    "protocol": "Anmeldung erfolgt vor Werkzeugzugriff \u00fcber OAuth und den Identit\u00e4tsanbieter. Die KI darf dessen interaktive Anmeldung nicht ersetzen."
+    "protocol": "Anmeldung erfolgt vor Werkzeugzugriff über OAuth und den Identitätsanbieter. Die KI darf dessen interaktive Anmeldung nicht ersetzen."
   },
   "apps/web/lib/groupSortView/action.ts": {
     "tools": ["platform_view_preferences_update"]
@@ -270,5 +310,20 @@
   },
   "apps/web/app/(main)/app/xrag/_actions/getXRAGExportDownload.ts": {
     "tools": ["platform_xrag_export_download"]
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/getDatabaseChanges.ts": {
+    "tools": ["platform_database_changes"]
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/undoDatabaseChange.ts": {
+    "tools": ["platform_database_row_undo", "platform_database_column_undo"]
+  },
+  "apps/web/app/_actions/storageHistory.ts": {
+    "tools": ["platform_file_history"]
+  },
+  "apps/web/app/_actions/storageCompareVersions.ts": {
+    "tools": ["platform_file_compare"]
+  },
+  "apps/web/app/_actions/storageRestore.ts": {
+    "tools": ["platform_file_restore"]
   }
 }

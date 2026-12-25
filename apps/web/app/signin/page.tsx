@@ -62,7 +62,7 @@ export default async function Page(params: PageProps<"/signin">) {
       <div className="grid flex-1 grid-cols-1 lg:grid-cols-2">
         <div className="bg-primary text-primary-foreground flex items-center justify-center">
           <div className="max-w-lg p-3">
-            <MarkdownProse className="prose-invert">
+            <MarkdownProse className="prose-headings:text-primary-foreground prose-strong:text-primary-foreground prose-a:text-primary-foreground prose-blockquote:text-primary-foreground text-primary-foreground">
               {getThemeLocalized(welcomeMessage, lng) ?? t("_welcomeMessage")}
             </MarkdownProse>
           </div>

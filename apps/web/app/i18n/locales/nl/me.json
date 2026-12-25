@@ -26,8 +26,7 @@
       "tableColumnName": "Naam",
       "tableColumnPermission": "Recht",
       "tableColumnDescription": "Beschrijving",
-      "infoEmpty": "Geen rechten",
-      "infoEmptyDescription": "Er zijn geen functies van schorn.ai box beschikbaar.",
+      "infoEmpty": "Geen werkruimterechten",
       "infoEmptyAdminDescription": "Als beheerder kun je de eerste werkruimte aanmaken.",
       "infoEmptyAdminAction": "Eerste werkruimte aanmaken",
       "infoUser": "Kan inhoud van de organisatie bekijken, zoals chatbots, transcriptoren, documenten en opslagplaatsen, maar niet bewerken.",
@@ -37,8 +36,6 @@
   },
   "page": {
     "title": "Profiel",
-    "infoPersonalize": "Personaliseren",
-    "infoPersonalizeDescription": "Hier kun je je profielfoto uploaden en je naam aanpassen.",
     "cardFavoritesLabel": "Favorieten",
     "cardFavoritesDescription": "Sorteer, verwijder en bekijk favorieten in de zijbalk.",
     "cardPermissionsLabel": "Rechten",
@@ -48,7 +45,7 @@
   },
   "resetPasswordSuccess.page": {
     "title": "Nieuw wachtwoord ingesteld",
-    "description": "Het nieuwe wachtwoord is ingesteld. Je bent nu aangemeld met je nieuwe wachtwoord.",
+    "description": "Je bent aangemeld met je nieuwe wachtwoord.",
     "buttonBackToDashboard": "Naar dashboard"
   },
   "connections": {
@@ -72,7 +69,7 @@
       "labelExpired": "Verstreken",
       "labelRevoke": "Toegang intrekken",
       "labelRevokeNamed": "Toegang intrekken voor {{name}}",
-      "descriptionRevoke": "De toegang voor ‘{{name}}’ intrekken? Alle toegangs- en vernieuwingstokens voor deze machtiging worden ongeldig. Lopende verzoeken kunnen nog worden afgerond. Voor een nieuwe verbinding moet je opnieuw toestemming geven.",
+      "descriptionRevoke": "‘{{name}}’ verliest de toegang die met deze machtiging is verleend. Lopende verzoeken kunnen nog worden afgerond. Opnieuw verbinden vereist je toestemming.",
       "labelCancel": "Annuleren",
       "errorRevoke": "Toegang kon niet worden ingetrokken. Probeer het opnieuw.",
       "labelApplication": "Toepassing",
@@ -96,10 +93,10 @@
     },
     "labelConnectTitle": "Jouw tools. Jouw toestemming.",
     "descriptionConnect": "Verbind een AI-applicatie met schorn.ai en bepaal welke toegang je wilt verlenen.",
-    "descriptionPermissions": "Je bestaande rechten blijven gelden. Een toepassing machtigen geeft je geen extra rechten.",
-    "descriptionExpiry": "Autorisatie is geldig voor maximaal 30 dagen. Applicaties die refresh tokens ondersteunen, vernieuwen de toegang automatisch in de achtergrond.",
+    "descriptionPermissions": "De toegang is beperkt tot je bestaande rechten.",
+    "descriptionExpiry": "De machtiging is maximaal 30 dagen geldig. Sommige apps vernieuwen in die periode automatisch de toegang.",
     "labelPlatformAccess": "Toegang tot platform",
-    "descriptionLevel": "Kies het hoogste toegangsniveau dat je deze toepassing wilt toestaan. Je kunt alleen niveaus kiezen die binnen je huidige rechten vallen.",
+    "descriptionLevel": "Kies het hoogste toegangsniveau dat je deze app wilt geven.",
     "descriptionNoAccess": "Je account heeft momenteel geen toestemming om toegang te krijgen tot de platform."
   },
   "favorites": {
@@ -114,6 +111,7 @@
     "labelShowInSidebar": "In zijbalk tonen",
     "errorSave": "Favorieten konden niet worden opgeslagen. Probeer het opnieuw.",
     "types": {
+      "database": "Database",
       "agent": "Agent",
       "workspace": "Werkruimte",
       "transcriber": "Transcriptor",

@@ -3,6 +3,16 @@ import type { XRAGResource } from "./schema.ts";
 
 type Kind = XRAGResource["resourceType"] | "model";
 
+/** Child identities are scoped to one destination database, even if a package
+ * is imported more than once or into several workspaces on the same host. */
+export function importedDatabaseId(
+  databaseId: string,
+  kind: "table" | "row",
+  originId: string,
+) {
+  return identity(["database", databaseId, kind, originId]);
+}
+
 /** UUIDv8 with 122 bits from SHA-256. Structured names prevent ambiguous joins.
  * IDs identify logical objects; archive checksums identify particular contents. */
 function identity(parts: string[]) {

@@ -5,14 +5,13 @@ import type {
   StorageObject,
 } from "../storage/_types.ts";
 import type {
+  chatContextCompressionSchema,
   chatFeatures,
   chatFileDataSchema,
-  chatContextCompressionSchema,
   chatMessagesSchema,
 } from "./_schema.ts";
 import type { Database } from "../_shared/_supabase.ts";
 import type { DocumentRepositorySearchResult } from "../documentRepositories/_types.ts";
-import type { list } from "../storage/list.ts";
 import type z from "zod/v4";
 
 export type ToolMCP = {
@@ -40,48 +39,45 @@ type ToolHelper<TInput, TOutput> = {
 export type ToolStorageList = ToolHelper<
   { path: string },
   {
-    content: Awaited<ReturnType<typeof list>>;
+    appUrl?: string;
+    content: (StorageObject & { appUrl?: string })[];
     storage?: Storage;
     storageParent?: StorageObject;
   }
 >;
 
+type ToolStorageLocation = {
+  storage: Storage;
+  storagePath: string;
+  appUrl?: string;
+};
+
 export type ToolStorageReadFile = ToolHelper<
   { offset?: number; path: string },
-  {
+  ToolStorageLocation & {
     content: string;
     contentOffset?: number;
     contentLength: number;
     totalLength: number;
     file: StorageFileObject;
-    storage: Storage;
-    storagePath: string;
   }
 >;
 
 export type ToolStorageWriteFile = ToolHelper<
   { content: string; path: string },
-  {
-    file: StorageFileObject;
-    storage: Storage;
-    storagePath: string;
-  }
+  ToolStorageLocation & { file: StorageFileObject }
 >;
 
 export type ToolStorageTransferFile = ToolHelper<
   { fromPath: string; toPath: string },
-  {
+  ToolStorageLocation & {
     file: StorageFileObject;
-    storage: Storage;
-    storagePath: string;
     processing: "ready" | "queued" | "unsupported" | "error";
   }
 >;
 
-export type ToolStorageSearchResult = {
-  storage: Storage;
-  storagePath: string;
-} & DocumentRepositorySearchResult;
+export type ToolStorageSearchResult = ToolStorageLocation &
+  DocumentRepositorySearchResult;
 
 export type ToolStorageSearch = ToolHelper<
   { keywords?: string[] },
@@ -122,11 +118,9 @@ export type ChatFeatures = z.infer<typeof chatFeatures>;
 
 export type ToolWebFetch = ToolHelper<
   { url: string; path?: string; offset?: number },
-  | {
+  | (ToolStorageLocation & {
       url: string;
       file: StorageFileObject;
-      storage: Storage;
-      storagePath: string;
       path: string;
       processing: "ready" | "unavailable" | "failed";
       // Optional for persisted results from before text was returned inline.
@@ -134,7 +128,7 @@ export type ToolWebFetch = ToolHelper<
       // Present when storage-read-file can continue the preview.
       totalLength?: number;
       nextOffset?: number;
-    }
+    })
   | {
       // Persisted results from before downloads were stored as files.
       url: string;

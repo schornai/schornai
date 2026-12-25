@@ -1,5 +1,25 @@
 [
   [
+    "packages/database/src/database/getDatabases.ts",
+    "apps/web/.storybook/server-mocks/data/getDatabases.ts"
+  ],
+  [
+    "packages/database/src/database/getDatabase.ts",
+    "apps/web/.storybook/server-mocks/data/getDatabase.ts"
+  ],
+  [
+    "packages/database/src/database/getDatabaseCatalog.ts",
+    "apps/web/.storybook/server-mocks/data/getDatabaseCatalog.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/_actions/saveDatabase.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/_actions/saveDatabase.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/_actions/deleteDatabase.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/_actions/deleteDatabase.ts"
+  ],
+  [
     "apps/web/lib/supabase/_shared.ts",
     "apps/web/.storybook/server-mocks/lib/supabase/_shared.ts"
   ],
@@ -214,6 +234,10 @@
   [
     "packages/database/src/storage/getDocumentContent.ts",
     "apps/web/.storybook/server-mocks/data/getDocumentContent.ts"
+  ],
+  [
+    "packages/database/src/storage/getDocumentBlob.ts",
+    "apps/web/.storybook/server-mocks/data/getDocumentBlob.ts"
   ],
   [
     "packages/database/src/agent/getAgentById.ts",
@@ -446,5 +470,69 @@
   [
     "apps/web/app/(main)/app/xrag/_actions/getXRAGExportDownload.ts",
     "apps/web/.storybook/server-mocks/app/(main)/app/xrag/_actions/getXRAGExportDownload.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/addTable.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/addTable.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/setTableRowAccess.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/setTableRowAccess.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/saveColumn.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/saveColumn.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteColumn.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/deleteColumn.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/addRow.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/addRow.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/updateRow.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/updateRow.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteRow.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/deleteRow.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/lockRow.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/lockRow.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/releaseRow.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/releaseRow.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/getDatabaseChanges.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/getDatabaseChanges.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/undoDatabaseChange.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/undoDatabaseChange.ts"
+  ],
+  [
+    "apps/web/app/_actions/storageCompareVersions.ts",
+    "apps/web/.storybook/server-mocks/app/_actions/storageCompareVersions.ts"
+  ],
+  [
+    "apps/web/app/_actions/storageHistory.ts",
+    "apps/web/.storybook/server-mocks/app/_actions/storageHistory.ts"
+  ],
+  [
+    "apps/web/app/_actions/storageRestore.ts",
+    "apps/web/.storybook/server-mocks/app/_actions/storageRestore.ts"
+  ],
+  [
+    "apps/web/app/_actions/storageHtmlPreview.ts",
+    "apps/web/.storybook/server-mocks/app/_actions/storageHtmlPreview.ts"
+  ],
+  [
+    "apps/web/app/_actions/storageHtmlSdk.ts",
+    "apps/web/.storybook/server-mocks/app/_actions/storageHtmlSdk.ts"
   ]
 ]

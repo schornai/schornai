@@ -56,7 +56,7 @@ export function AudioRecorder({
       ? `oklch(70% 0.15 ${appColor.oklchHue})`
       : appColor?.type === "color-rgb"
         ? `rgb(${appColor.red} ${appColor.green} ${appColor.blue})`
-        : "var(--primary)";
+        : "var(--sa-color-gray)";
   const status = {
     idle: "labelReady",
     ready: "labelRecorded",
@@ -114,7 +114,7 @@ export function AudioRecorder({
           <div
             role={phase === "recording" ? "timer" : undefined}
             aria-label={t("labelDuration")}
-            className="relative font-mono text-4xl font-light tracking-tight tabular-nums"
+            className="relative font-sans text-4xl font-light tracking-tight tabular-nums"
           >
             {duration}
           </div>

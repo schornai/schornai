@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Capacidades",
       "tableColumnNameActions": "Ações",
       "emptyTitle": "Sem transcritores",
-      "emptyDescription": "Ainda não foram criados transcritores.",
       "labelOtherTranscribers": "Outros transcritores",
       "labelFavorites": "Favoritos",
       "labelNoGroup": "Sem grupo",
@@ -89,37 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "Novo transcritor",
-      "emptyDescription": "Defina o comportamento e o aspeto do transcritor.",
       "labelDefinePrompt": "Definir instruções",
-      "descriptionDefinePrompt": "Um conjunto curto de instruções ajuda o transcritor a compreender e escrever corretamente nomes, termos técnicos e nomes de produtos da forma esperada.",
-      "helpTitle": "Ajuda",
-      "helpPromptDescription": "Com instruções, a transcrição exige menos correções posteriores e produz resultados mais consistentes em gravações longas ou especializadas."
+      "descriptionDefinePrompt": "As instruções ajudam o transcritor a escrever corretamente nomes e termos técnicos."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Instruções",
-      "descriptionWhisperPrompt": "As instruções são transmitidas ao modelo de transcrição Whisper para o ajudar a compreender termos específicos da área."
+      "descriptionExternalPrompt": "O fornecedor externo recebe estas instruções juntamente com o áudio como sugestões de reconhecimento ou vocabulário.",
+      "descriptionWhisperPrompt": "Introduza os nomes e termos técnicos com a grafia pretendida."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Aspeto",
-      "description": "Escolha uma cor e um ícone que melhor representem o transcritor.",
       "labelIcon": "Ícone",
       "labelColor": "Cor"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Descrição",
-      "description": "Escolha um nome adequado para o transcritor. Também pode guardar uma breve descrição.",
       "labelName": "Nome",
-      "labelDescription": "Descrição"
+      "labelDescription": "Descrição (opcional)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Modelo",
-      "description": "O modelo de transcrição utilizado pelo transcritor.",
       "labelName": "Modelo",
       "labelSelectModel": "Selecione um modelo"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Espaço de trabalho",
-      "description": "Selecione o espaço de trabalho onde pretende criar o transcritor.",
       "labelName": "Espaço de trabalho",
       "labelSelectWorkspace": "Selecione um espaço de trabalho."
     },
@@ -145,7 +138,7 @@
       "labelDiscard": "Descartar gravação",
       "labelPreview": "Pré-visualização da gravação",
       "descriptionSaved": "Gravação guardada. A transcrição começa automaticamente.",
-      "errorUnsupported": "A gravação de áudio exige um navegador compatível e uma ligação segura (HTTPS ou localhost).",
+      "errorUnsupported": "A gravação de áudio exige um navegador compatível e uma ligação segura (HTTPS).",
       "errorPermission": "O acesso ao microfone foi recusado. Permita o acesso no navegador e tente novamente.",
       "errorRecording": "O microfone não conseguiu gravar áudio. Verifique o dispositivo e tente novamente.",
       "errorEmpty": "A gravação não contém áudio. Grave novamente.",
@@ -162,7 +155,7 @@
       "labelFast": "Rápido",
       "labelBalanced": "Equilibrado",
       "labelThorough": "Minucioso",
-      "descriptionFast": "Uma tentativa por segmento de áudio, sem repetição automática.",
+      "descriptionFast": "Uma tentativa por segmento de áudio.",
       "descriptionBalanced": "Até 3 tentativas por segmento de áudio.",
       "descriptionThorough": "Até 6 tentativas por segmento de áudio.",
       "errorLevel": "Selecione um dos três níveis."
@@ -171,10 +164,9 @@
   "page": {
     "labelTitle": "Transcrição",
     "emptyTitle": "Sem transcritores",
-    "emptyDescription": "Ainda não foram criados transcritores.",
     "labelNewTranscriber": "Novo transcritor",
     "helpTitle": "Ajuda",
-    "helpSearchDescription": "Pode pesquisar transcritores. A pesquisa inclui, entre outros elementos, o nome, a descrição e o modelo do transcritor.",
-    "helpSortDescription": "Os transcritores podem ser ordenados por nome e distribuídos por diferentes grupos. Podem ser apresentados em cartões ou numa tabela."
+    "helpSearchDescription": "Pesquisar por nome, descrição ou ID do modelo.",
+    "helpSortDescription": "Use Opções para ordenar por nome, agrupar entradas e alternar entre cartões e tabela."
   }
 }

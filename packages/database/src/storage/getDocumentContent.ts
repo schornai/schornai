@@ -1,78 +1,45 @@
 import {
-  MDC_FILE_EXTENSION,
+  MARKDOWN_FILE_EXTENSION,
   TRANSCRIPT_FILE_EXTENSION,
 } from "./_utils/toStorageObjectArray.ts";
 import {
+  canStoreText,
   fileNeedsProcessing,
-  getFileCategory,
+  isTextFile,
 } from "@schornio/aibox-package-utils/getFileTypeLabel";
-import type { MDC } from "@schornio/aibox-package-markdown-changelog/types";
 import { getDocumentBlob } from "./getDocumentBlob.ts";
-import { parseMDC } from "@schornio/aibox-package-markdown-changelog/parse";
-import { transcriptionSchema } from "./_schemas.ts";
-import { trySync } from "@schornio/aibox-package-utils/trySync";
+import { readDocumentSidecar } from "./_utils/readDocumentSidecar.ts";
+import { decodeTextSource, MAX_TEXT_BYTES } from "./_utils/textSource.ts";
+import type { StorageSession } from "./_utils/StorageSession.ts";
 
 export async function getDocumentContent(
-  ...[path, ...params]: Parameters<typeof getDocumentBlob>
+  path: string,
+  session: StorageSession,
 ) {
   const fileContentLocation = fileNeedsProcessing(path);
 
-  if (fileContentLocation === "text") {
-    const blob = await getDocumentBlob(
-      `${path}${MDC_FILE_EXTENSION}`,
-      ...params,
-    );
-    const mdcString = await blob?.text();
-    return mdcString
-      ? { ...parseMDC(mdcString), type: "mdc" as const }
-      : ["plain-text", "code"].includes(getFileCategory(path))
-        ? {
-            current:
-              (await (await getDocumentBlob(path, ...params))?.text()) ?? "",
-            type: "mdc" as const,
-            versions: [],
-          }
-        : undefined;
+  if (fileContentLocation) {
+    const suffix =
+      fileContentLocation === "text"
+        ? MARKDOWN_FILE_EXTENSION
+        : TRANSCRIPT_FILE_EXTENSION;
+    const blob = await getDocumentBlob(path + suffix, session);
+    // Missing extracts must never silently expose the source of HTML, SVG or CSV.
+    return blob ? readDocumentSidecar(blob, fileContentLocation) : undefined;
   }
 
-  if (fileContentLocation === "transcript") {
-    const blob = await getDocumentBlob(
-      `${path}${TRANSCRIPT_FILE_EXTENSION}`,
-      ...params,
-    );
-    const transcriptString = await blob?.text();
-    const transcript = transcriptionSchema.safeParse(
-      trySync(() => JSON.parse(transcriptString ?? "")).data,
-    ).data;
-    return transcript
-      ? { ...transcript, type: "transcript" as const }
-      : undefined;
-  }
-
-  const fileCategory = getFileCategory(path);
-
-  if (fileCategory === "plain-text" || fileCategory === "code") {
-    const blobMDC = await getDocumentBlob(
-      `${path}${MDC_FILE_EXTENSION}`,
-      ...params,
-    );
-
-    if (blobMDC) {
-      const mdcString = await blobMDC.text();
-      return { ...parseMDC(mdcString), type: "mdc" as const };
-    } else {
-      const blob = await getDocumentBlob(path, ...params);
-      const text = await blob?.text();
-
-      return text !== undefined
-        ? ({
-            current: text,
-            type: "mdc",
-            versions: [],
-          } satisfies MDC & { type: "mdc" })
-        : undefined;
-    }
-  }
-
-  return undefined;
+  // Direct text is already model-readable. Its original takes precedence over
+  // any stale sidecar, including those from older versions of the app.
+  if (!canStoreText(path)) return undefined;
+  const known = isTextFile(path);
+  const source = await getDocumentBlob(
+    path,
+    session,
+    known ? undefined : MAX_TEXT_BYTES,
+  );
+  if (!source) return undefined;
+  const current = known ? await source.text() : await decodeTextSource(source);
+  return current === undefined
+    ? undefined
+    : { type: "markdown" as const, current };
 }

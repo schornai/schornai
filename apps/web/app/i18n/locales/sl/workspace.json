@@ -2,9 +2,8 @@
   "_components": {
     "WorkspaceEditorDescription": {
       "legend": "Opis",
-      "description": "Izberite primerno ime delovnega prostora. Shranite lahko tudi kratek opis.",
       "labelName": "Ime",
-      "labelDescription": "Opis",
+      "labelDescription": "Opis (neobvezno)",
       "buttonSave": "Shrani",
       "buttonReset": "Ponastavi"
     },
@@ -30,15 +29,15 @@
     },
     "WorkspaceEditorAutoJoin": {
       "legend": "Samodejni uporabnik",
-      "description": "Ko je omogočen »Samodejni uporabnik«, vsakdo, ki se lahko prijavi v box, samodejno dobi uporabniška dovoljenja v tej organizaciji.",
+      "description": "Če je omogočeno, dobi vsak, ki se lahko prijavi v ta Box, vlogo uporabnika v tem delovnem prostoru.",
       "labelActive": "Samodejni uporabnik omogočen",
       "labelInactive": "Samodejni uporabnik onemogočen"
     },
     "WorkspaceCreator": {
       "labelTitle": "Nov delovni prostor",
-      "descriptionWorkspace": "Izberite ime in neobvezen opis. Dodatne nastavitve lahko uredite po ustvarjanju delovnega prostora.",
+      "descriptionWorkspace": "Dodatne nastavitve lahko prilagodite po ustvarjanju delovnega prostora.",
       "labelName": "Ime",
-      "labelDescription": "Opis",
+      "labelDescription": "Opis (neobvezno)",
       "labelCreate": "Ustvari delovni prostor",
       "labelCancel": "Prekliči",
       "errorCreate": "Delovnega prostora ni bilo mogoče ustvariti. Poskusite znova."
@@ -91,7 +90,7 @@
   "page": {
     "labelYourRole": "Vaša vloga",
     "labelEmpty": "Še ni vsebine",
-    "descriptionEmpty": "V tem delovnem prostoru še ni agentov, shramb dokumentov ali prepisovalnikov.",
+    "descriptionEmpty": "V tem delovnem prostoru še ni agentov, shramb dokumentov, podatkovnih zbirk ali prepisovalnikov.",
     "labelTitle": "Delovni prostori"
   }
 }

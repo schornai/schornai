@@ -48,13 +48,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "Description",
-      "description": "Choisissez un nom adapté à l’agent. Vous pouvez également enregistrer une courte description.",
       "labelName": "Nom",
-      "labelDescription": "Description"
+      "labelDescription": "Description (facultative)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "Espace de travail",
-      "description": "Sélectionnez l’espace de travail dans lequel créer l’agent.",
       "labelName": "Espace de travail",
       "errorNoPermissions": "Vous n’avez pas l’autorisation de créer des agents",
       "errorNoWorkspaceSelected": "Vous n’avez pas sélectionné d’espace de travail",
@@ -62,7 +60,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "Fonctions supplémentaires",
-      "description": "Ajoutez des fonctions utiles à l’agent pour faciliter votre travail.",
       "labelFileUpload": "Importer des fichiers",
       "descriptionFileUpload": "Les utilisateurs peuvent importer des fichiers dont le contenu sera accessible à l’agent sous forme de texte.",
       "labelBatch": "Traitement par lots",
@@ -146,7 +143,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "Apparence",
-      "description": "Choisissez une couleur et une icône qui représentent au mieux l’agent.",
       "labelIcon": "Icône",
       "labelColor": "Couleur"
     },
@@ -161,7 +157,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Espace de travail inconnu",
-      "labelModelUnknown": "Modèle inconnu"
+      "labelModelUnknown": "Modèle inconnu",
+      "labelDatabases": "Bases de données"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Accès au Web",
@@ -262,7 +259,8 @@
       "labelToolChatExtensions": "Outil : extensions de conversation",
       "labelToolCalculator": "Outil : calculatrice",
       "labelSystem": "Système",
-      "labelToolPlatformAccess": "Outil : accès à la plateforme schorn.ai"
+      "labelToolPlatformAccess": "Outil : accès à la plateforme schorn.ai",
+      "labelConnectDatabase": "Connecter une base de données"
     },
     "AgentEditorOverview": {
       "emptyTitle": "Nouvel agent",
@@ -282,15 +280,14 @@
       "descriptionRecommendedMessages": "Aidez les utilisateurs en suggérant des messages pour utiliser l’agent efficacement.",
       "labelAddMessage": "Ajouter un message ",
       "labelDocumentation": "Documentation",
-      "descriptionDocumentation": "Partagez ici des informations supplémentaires sur cet agent avec vos utilisateurs",
+      "descriptionDocumentation": "La documentation s’affiche au début de chaque nouvelle conversation.",
       "labelShowPreview": "Afficher l’aperçu",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "La documentation aide les utilisateurs à utiliser l’agent. Elle s’affiche lorsqu’un utilisateur démarre une nouvelle conversation.",
       "descriptionMarkdownHelp": "Markdown est un langage de balisage léger qui permet de mettre en forme du texte rapidement et facilement.\n\n* **Structure :** titres (`#`), listes ordonnées (`1.`) et non ordonnées (`-`), lignes horizontales.\n* **Style du texte :** **gras** `**gras**`, *italique* `*italique*`, ~~barré~~ `~~barré~~`.\n* **Code :** code en ligne (`code`) et blocs de code avec coloration syntaxique.\n* **Organisation :** citations (`>`), listes de tâches (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "Aucun rôle",
-      "descriptionNoRoles": "Aucun rôle n’a été défini pour l’agent. Sans rôle, l’agent ne peut pas fonctionner.",
+      "descriptionNoRoles": "L’agent ne peut pas fonctionner sans rôle.",
       "labelAddRole": "Ajouter un rôle ",
       "infoMultipleRoles": "Les agents peuvent assumer plusieurs rôles. Chaque rôle peut se concentrer sur une partie de la tâche.",
       "infoTools": "Les agents peuvent utiliser des outils pour mieux répondre aux demandes des utilisateurs (rechercher ou créer des documents, etc.)."
@@ -333,7 +330,8 @@
       "labelPrompt": "Consigne",
       "tabPlatform": "Accès à la plateforme",
       "tabCalculator": "Calculatrice",
-      "tabChatSupport": "Support de la conversation"
+      "tabChatSupport": "Support de la conversation",
+      "tabDatabases": "Bases de données"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "Abandonner les modifications",
@@ -449,6 +447,28 @@
       "labelTitle": "Rechercher sur le Web",
       "descriptionSearch": "Autoriser l’agent à envoyer cette requête au fournisseur de recherche configuré ?"
     },
+    "ChatToolCallStorage": {
+      "labelList": "Lister le contenu du dossier",
+      "labelSearch": "Rechercher des documents",
+      "labelRead": "Lire le document",
+      "labelWrite": "Écrire le document",
+      "labelWritePending": "Écriture en cours",
+      "labelWriteApproval": "En attente d’autorisation d’écriture",
+      "labelWriteDenied": "Écriture refusée",
+      "labelWritten": "Document écrit",
+      "errorWrite": "Erreur d’écriture du document",
+      "labelOpenDocument": "Ouvrir le document",
+      "labelClose": "Fermer"
+    },
+    "ChatMessagePartReasoning": {
+      "labelThinking": "Raisonnement",
+      "labelClose": "Fermer"
+    },
+    "ChatMessageStep": {
+      "labelSteps_one": "{{count}} étape",
+      "labelSteps_other": "{{count}} étapes",
+      "labelSteps_many": "{{count}} étapes"
+    },
     "ChatMessagePartToolWebLayout": {
       "labelClose": "Fermer",
       "labelPending": "En cours",
@@ -537,7 +557,7 @@
         "ask": "Exiger une approbation",
         "off": "Désactivé"
       },
-      "descriptionModes": "Chaque niveau dispose de sa propre règle, y compris pour les actions de lecture. Les actions désactivées sont indisponibles. Par défaut, les actions des utilisateurs et des éditeurs sont automatiques, celles des administrateurs d’espace de travail nécessitent une approbation et celles des administrateurs globaux sont désactivées. Autoriser un outil dans une autre conversation exige toujours une confirmation."
+      "descriptionModes": "Chaque niveau a sa propre règle, y compris pour la lecture. Par défaut, les actions sont automatiques pour les utilisateurs et les éditeurs, soumises à approbation pour les administrateurs de l’espace de travail et désactivées pour les administrateurs globaux. Autoriser un outil dans une autre conversation nécessite toujours une confirmation."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Accès à la plateforme",
@@ -609,6 +629,7 @@
         "mimeType": "Type de fichier",
         "folder": "Dossier",
         "url": "URL",
+        "appUrl": "Lien vers l’application",
         "language": "Langue",
         "timeZone": "Fuseau horaire",
         "applicationUrl": "URL de l'agent",
@@ -626,7 +647,47 @@
         "text": "Contenu",
         "expectedText": "Contenu précédent",
         "createIfMissing": "Créer un fichier",
-        "apiKey": "Clé API"
+        "apiKey": "Clé API",
+        "databaseId": "ID de la base de données",
+        "tableId": "ID de la table",
+        "ownRowsOnly": "Uniquement ses propres lignes",
+        "editorsReadOnly": "Lecture seule pour les éditeurs",
+        "rowId": "ID de la ligne",
+        "columnId": "ID de la colonne",
+        "cells": "Cellules",
+        "column": "Colonne",
+        "expectedColumn": "Définition initiale de la colonne",
+        "columns": "Colonnes",
+        "tables": "Tables",
+        "rows": "Lignes",
+        "value": "Valeur",
+        "values": "Valeurs",
+        "locked": "Verrouillé",
+        "targetTableId": "Table cible",
+        "timeColumnId": "Colonne d’heure associée",
+        "newTimeColumnName": "Nom de la nouvelle colonne d’heure",
+        "separateTime": "Afficher l’heure séparément",
+        "useGrouping": "Afficher les séparateurs de milliers",
+        "fixedDecimals": "Nombre fixe de décimales",
+        "scale": "Échelle",
+        "currency": "Devise",
+        "min": "Minimum",
+        "max": "Maximum",
+        "defaultValue": "Valeur par défaut",
+        "options": "Options",
+        "multiple": "Sélection multiple",
+        "halfStars": "Demi-étoiles",
+        "imagesOnly": "Images uniquement",
+        "search": "Rechercher",
+        "offset": "Position de départ",
+        "fromId": "Version d’origine",
+        "toId": "Version comparée",
+        "currentCreatedAtISO": "Horodatage de la version actuelle",
+        "before": "Avant",
+        "after": "Après",
+        "kind": "Type de contenu",
+        "limit": "Limite",
+        "nextOffset": "Prochaine position de départ"
       },
       "tools": {
         "platform_workspaces_list": "Espaces de travail",
@@ -652,6 +713,9 @@
         "platform_files_list": "Afficher les fichiers",
         "platform_file_read": "Ouvrir fichier",
         "platform_documents_search": "Rechercher des documents",
+        "platform_file_history": "Afficher les versions des fichiers et la corbeille",
+        "platform_file_compare": "Comparer les versions de fichiers",
+        "platform_file_restore": "Restaurer le fichier",
         "platform_file_write": "Écrire dans un fichier",
         "platform_activity_file_write": "Écrire dans un fichier (fichiers de conversation ou de transcription)",
         "platform_file_transfer": "Copier ou déplacer un fichier",
@@ -760,7 +824,29 @@
         "platform_xrag_export_delete": "Supprimer l'export XRAG",
         "platform_xrag_export_cancel": "Annuler l'export XRAG",
         "platform_xrag_export_download": "Télécharger l'export XRAG",
-        "platform_chat_voice_send": "Envoyer un message vocal"
+        "platform_chat_voice_send": "Envoyer un message vocal",
+        "platform_databases_list": "Lister les bases de données",
+        "platform_database_read": "Lire le schéma de la base de données",
+        "platform_database_rows": "Lire les lignes de la base de données",
+        "platform_database_changes": "Lire l’historique de la table",
+        "platform_database_row_undo": "Annuler la modification de la ligne",
+        "platform_database_column_undo": "Annuler la modification de la colonne",
+        "platform_database_save": "Enregistrer la base de données",
+        "platform_database_delete": "Supprimer la base de données",
+        "platform_database_table_add": "Créer une table",
+        "platform_database_table_row_access": "Modifier l’accès aux lignes de la table",
+        "platform_database_column_save": "Enregistrer la colonne",
+        "platform_database_column_delete": "Supprimer la colonne",
+        "platform_database_row_add": "Ajouter une ligne",
+        "platform_database_row_update": "Mettre à jour la ligne",
+        "platform_database_row_delete": "Supprimer la ligne",
+        "platform_database_attachment_upload": "Importer une pièce jointe",
+        "platform_database_attachment_download": "Télécharger la pièce jointe",
+        "database-list": "Lister les bases de données connectées",
+        "database-read": "Lire les lignes de la table",
+        "database-add-row": "Ajouter une ligne",
+        "database-update-row": "Mettre à jour la ligne",
+        "database-delete-row": "Supprimer la ligne"
       },
       "labelClose": "Fermer",
       "labelOpenFile": "Ouvrir le document",
@@ -796,7 +882,7 @@
       "errorFileTimeout": "Le traitement de la pièce jointe prend plus de temps que prévu. Lorsqu’elle sera prête, vous pourrez relancer la génération de la réponse.",
       "errorFileProcessing": "Impossible de traiter une pièce jointe. Vérifiez le fichier et relancez son traitement si nécessaire.",
       "errorVoiceTranscription": "Impossible de transcrire l'enregistrement. Vérifiez le transcripteur et réessayez.",
-      "errorVoiceTimeout": "Le service de transcription n’a pas renvoyé de résultat dans les dix minutes. Vérifiez qu’un processus de transcription utilisant le modèle Whisper sélectionné est en cours d’exécution, puis réessayez.",
+      "errorVoiceTimeout": "Le service de transcription n’a renvoyé aucun résultat en dix minutes. Vérifiez qu’il peut accéder au modèle sélectionné et réessayez.",
       "errorVoiceEmpty": "Aucune parole n’a été détectée dans l’enregistrement."
     },
     "AgentEditorRoleSupport": {
@@ -853,16 +939,39 @@
       "labelAwaitingTranscript": "Aucune transcription disponible.",
       "errorTranscriberRequired": "Message vocal indisponible.",
       "errorTranscriberNotFound": "Le transcripteur assigné est absent ou vous n'avez pas accès à celui-ci. Demandez à un administrateur de l'espace de travail de sélectionner un transcripteur disponible dans les paramètres de l'agent, sous \"Fonctions supplémentaires\".",
-      "errorTranscriberModel": "Le transcripteur n'a pas de modèle de reconnaissance vocale disponible. Demandez à un administrateur de l'espace de travail de sélectionner un modèle Whisper dans les paramètres du transcripteur.",
+      "errorTranscriberModel": "Le transcripteur ne dispose d’aucun modèle de reconnaissance vocale. Demandez à un administrateur de l’espace de travail de sélectionner un modèle de transcription dans les paramètres du transcripteur.",
       "errorTranscriberCheck": "Impossible de vérifier le transcripteur. Recharger la conversation pour réessayer.",
       "errorPlayback": "Le fichier audio n'a pas pu être lu.",
       "errorSend": "Impossible d’ajouter le message à la file d’attente. Vérifiez votre connexion et réessayez lorsque la conversation sera disponible."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Bases de données",
+      "labelDatabase": "Base de données",
+      "labelTable": "Table",
+      "labelChoose": "Choisir une base de données",
+      "labelUnavailable": "Indisponible",
+      "labelAll": "Toutes les tables actuelles et futures",
+      "labelPermission": "Autorisation",
+      "labelAdd": "Ajouter une connexion",
+      "labelRemove": "Retirer la connexion",
+      "labelEdit": "Modifier l’accès à la base de données",
+      "labelToggleDetails": "Afficher ou masquer les détails de l’accès à la base de données",
+      "labelCancel": "Annuler",
+      "description": "Pour définir des autorisations différentes, connectez chaque table séparément. L’agent accède uniquement aux données que la personne qui discute avec lui est autorisée à utiliser.",
+      "descriptionEmpty": "Vous n’avez encore accès à aucune base de données. Retirez cette connexion pour enregistrer sans base de données.",
+      "descriptionPlatform": "Tant que la connexion est active, ce rôle utilise ces autorisations à la place des outils de base de données de la plateforme.",
+      "descriptionRemove": "L’agent perdra l’accès via cette connexion. Les données seront conservées.",
+      "descriptionRemoveLast": "Retirer la dernière connexion rétablit les autorisations de la plateforme. L’agent pourra ainsi avoir accès à d’autres bases de données.",
+      "permission": {
+        "read-only": "Lecture seule",
+        "confirm-write": "Demander avant toute modification",
+        "write": "Lecture et écriture"
+      }
     }
   },
   "page": {
     "labelTitle": "Agents",
     "emptyTitle": "Aucun agent",
-    "emptyDescription": "Aucun agent n’a encore été créé.",
     "labelNewAgent": "Nouvel agent",
     "helpSearchTitle": "Rechercher",
     "helpSearchDescription": "Vous pouvez rechercher des agents. La recherche porte notamment sur leur nom, leur description et leur modèle.",

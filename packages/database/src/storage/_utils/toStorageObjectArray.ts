@@ -3,17 +3,18 @@ import type { SupabaseFileObject } from "../../_shared/_types.ts";
 import { omitNullish } from "@schornio/aibox-package-utils/omitNullish";
 
 export const EMPTY_FOLDER_PLACEHOLDER = ".empty-folder-placeholder";
-export const MDC_FILE_EXTENSION = ".__xrag_content.mdc";
+// Keep existing storage paths and XRAG archives readable. New extracts are plain Markdown.
+export const MARKDOWN_FILE_EXTENSION = ".__xrag_content.mdc";
 export const TRANSCRIPT_FILE_EXTENSION = ".__xrag_transcript.json";
 export const TEXT_WRITE_FILE_EXTENSION = ".__xrag_text_write.json";
 
 function getReadableContent(
   fileName: string,
 ): [string, StorageObjectReadableContent] | undefined {
-  if (fileName.endsWith(MDC_FILE_EXTENSION)) {
+  if (fileName.endsWith(MARKDOWN_FILE_EXTENSION)) {
     const baseFileName = fileName.substring(
       0,
-      fileName.length - MDC_FILE_EXTENSION.length,
+      fileName.length - MARKDOWN_FILE_EXTENSION.length,
     );
     return [baseFileName, "text"];
   }
@@ -44,7 +45,7 @@ export function toStorageObjectArray(
     ? data
     : data
         .filter((item) => item.name !== EMPTY_FOLDER_PLACEHOLDER)
-        .filter((file) => !file.name.endsWith(MDC_FILE_EXTENSION))
+        .filter((file) => !file.name.endsWith(MARKDOWN_FILE_EXTENSION))
         .filter((file) => !file.name.endsWith(TEXT_WRITE_FILE_EXTENSION))
         .filter((file) => !file.name.endsWith(TRANSCRIPT_FILE_EXTENSION));
 

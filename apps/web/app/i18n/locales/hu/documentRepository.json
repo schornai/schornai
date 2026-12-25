@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Képességek",
       "tableColumnNameActions": "Műveletek",
       "emptyTitle": "Nincsenek dokumentumtárak",
-      "emptyDescription": "Még nem hoztak létre dokumentumtárakat.",
       "labelOtherDocumentRepositories": "További dokumentumtárak",
       "labelFavorites": "Kedvencek",
       "labelNoGroup": "Nincs csoportosítás",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "Új dokumentumtár",
-      "emptyDescription": "Határozza meg a dokumentumtár működését és megjelenését.",
       "checklistSemanticSearchTitle": "Szemantikus keresés engedélyezése",
-      "checklistSemanticSearchDescription": "Engedélyezze a szemantikus keresést. Ez javíthatja a keresési eredmények minőségét.",
+      "checklistSemanticSearchDescription": "Eltérő megfogalmazás esetén is megtalálhatja a releváns dokumentumokat.",
       "checklistTranscriberTitle": "Átíró kiválasztása",
-      "checklistTranscriberDescription": "Válasszon egy átírót, amely automatikusan átírja az összes feltöltött videó- és hangfájlt.",
+      "checklistTranscriberDescription": "A feltöltött hang- és videófájlokról automatikusan átirat készül.",
       "helpTitle": "Súgó",
       "helpKeywordSearch": "Hagyományos kulcsszavas keresés. Leginkább márka-, személy- és egyéb nevek keresésére alkalmas.",
-      "helpEmbeddingDescription": "Adjon hozzá egy beágyazási modellt a szemantikus keresés engedélyezéséhez. A dokumentumok jelentése alapján talál hasonló dokumentumokat.",
+      "helpEmbeddingDescription": "Válasszon beágyazási modellt a szemantikus kereséshez.",
       "helpTranscriberDescription": "Adjon átírót a dokumentumtárhoz, és a feltöltés után minden videó- és hangfájl automatikusan átírásra kerül."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "Keresési index",
-      "description": "A keresési indextől függően különböző módszerek biztosítják a keresőkifejezéshez leginkább megfelelő eredményeket.",
       "labelKeyword": "Kulcsszavas keresés",
       "descriptionKeyword": "Pontos kifejezések és mondatok kereséséhez. (Nevek, megnevezések stb.)",
       "labelSemantic": "Szemantikus keresés",
-      "descriptionSemantic": "Amikor az adatok jelentése a fontos, nem a pontos megfogalmazás. (Beágyazási modellt igényel)",
-      "labelEmbeddingModel": "Beágyazási modell",
-      "descriptionEmbeddingModel": "A beágyazási modell a szemantikus keresés alapja."
+      "descriptionSemantic": "Eltérő megfogalmazás esetén is megtalálja a releváns tartalmakat. Beágyazási modell szükséges hozzá.",
+      "labelEmbeddingModel": "Beágyazási modell"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "Nincs átíró",
@@ -111,23 +107,35 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "Leírás",
-      "description": "Válasszon megfelelő nevet a dokumentumtárnak. Emellett rövid leírást is menthet.",
       "labelName": "Név",
-      "labelDescription": "Leírás"
+      "labelDescription": "Leírás (nem kötelező)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "Megjelenés",
-      "description": "Válasszon olyan színt és ikont, amely a legjobban jellemzi a dokumentumtárat.",
       "labelIcon": "Ikon",
       "labelColor": "Szín"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "HTML-előnézet",
+      "labelAutoOpen": "Kezdőfájl megjelenítése a mappa megnyitásakor",
+      "descriptionAutoOpen": "A gyökérmappában és minden almappában az első egyező fájlt látja mindenki, akinek olvasási jogosultsága van. Ha nincs egyezés, a fájllista nyílik meg. Az oldal JavaScript-kódja lefut az előnézetben.",
+      "labelStartFiles": "Kezdőfájlok",
+      "descriptionStartFiles": "Adjon meg soronként egy fájlnevet, fontossági sorrendben. A kis- és nagybetűk egyezzenek a tárban szereplő fájlnevekkel.",
+      "errorStartFiles": "Adjon meg legalább egy érvényes .html vagy .htm kiterjesztésű fájlnevet. Távolítsa el az elérési utakat, az ismétlődő neveket és az üres sorokat."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "HTML-előnézet",
+      "labelActive": "Kezdőfájl automatikus megnyitása",
+      "labelInactive": "Kezdőfájl kézi megnyitása",
+      "labelEditHtmlPreview": "HTML-előnézet beállítása"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Munkaterület",
-      "description": "Válassza ki a munkaterületet, amelyen a dokumentumtárat létre szeretné hozni.",
       "labelName": "Munkaterület",
       "labelSelectWorkspace": "Válasszon munkaterületet."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "Előnézet",
       "tabFiles": "Fájlok",
       "tabSearch": "Teljes szöveges keresés",
       "tabInfo": "Információ"
@@ -144,11 +152,10 @@
   "page": {
     "labelTitle": "Dokumentumtárak",
     "emptyTitle": "Nincsenek dokumentumtárak",
-    "emptyDescription": "Még nem hoztak létre dokumentumtárakat.",
     "labelNewDocumentRepository": "Új dokumentumtár",
     "helpTitle": "Súgó",
-    "helpSearchDescription": "Kereshet dokumentumtárak között. A keresés többek között a dokumentumtár nevére és leírására, valamint az átírójára terjed ki.",
-    "helpSortDescription": "A dokumentumtárak név szerint rendezhetők, és különböző csoportokba sorolhatók. Kártyákként vagy táblázatként jeleníthetők meg.",
-    "helpTranscriberDescription": "A dokumentumtárakhoz átírót választhat. A dokumentumtárba feltöltött hang- vagy videófájlok automatikusan átírásra kerülnek."
+    "helpSearchDescription": "Keresés név vagy leírás alapján.",
+    "helpSortDescription": "A Beállítások menüben név szerint rendezheti és csoportosíthatja a bejegyzéseket, illetve válthat a kártyás és táblázatos nézet között.",
+    "helpTranscriberDescription": "Ha kiválasztott egy átírót, a feltöltött hang- és videófájlokról automatikusan átirat készül."
   }
 }

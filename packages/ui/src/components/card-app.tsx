@@ -17,11 +17,13 @@ export function CardAppGrid({ className, ...props }: ComponentProps<"div">) {
 }
 
 export function CardApp({
+  appColor,
   className,
   ...props
 }: ComponentProps<typeof ContainerStyled>) {
   return (
     <ContainerStyled
+      appColor={appColor}
       className={cn(
         "flex aspect-video w-80 max-w-full flex-col rounded-xl p-1",
         className,
@@ -76,7 +78,7 @@ export function CardAppAvatar({
 export function CardAppName({ className, ...props }: ComponentProps<"h2">) {
   return (
     <h2
-      className={cn("text-md truncate font-semibold", className)}
+      className={cn("font-heading truncate text-base font-[540]", className)}
       {...props}
     />
   );

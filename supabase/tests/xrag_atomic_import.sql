@@ -1,4 +1,6 @@
 BEGIN;
+INSERT INTO auth.users(id) VALUES ('fc7a0000-0000-4000-8000-000000000001');
+INSERT INTO public.user_roles(user_id,role) VALUES ('fc7a0000-0000-4000-8000-000000000001','admin');
 INSERT INTO public.organizations(id,name,description) VALUES ('xrag-atomic-test','XRAG atomic test','');
 SET LOCAL ROLE service_role;
 SELECT set_config('request.jwt.claims','{"role":"service_role"}',true);
@@ -10,7 +12,7 @@ BEGIN
     'entries','[{"kind":"documentRepository","localId":"xrag-atomic-repo","originId":"test/atomic-repo","name":"Imported","config":{"type":"database-v2","identifier":"test/atomic-repo"}}]'::jsonb,
     'files',jsonb_build_array(jsonb_build_object('path','xrag-atomic-test/xrag-atomic-repo/file.txt','basePath','xrag-atomic-test/xrag-atomic-repo/file.txt','stage',id || '/new/0','backup',id || '/old/0','remove',false)),
     'artifacts','[]'::jsonb,'processing','[{"id":"00000000-0000-4000-8000-000000000001","path":"file.txt","useSavedContent":false,"storage":{"type":"documentRepository","workspaceId":"xrag-atomic-test","documentRepositoryId":"xrag-atomic-repo"}}]'::jsonb);
-  plan := public.begin_xrag_import(id,token,gen_random_uuid(),plan);
+  plan := public.begin_xrag_import(id,token,'fc7a0000-0000-4000-8000-000000000001',plan);
   IF EXISTS(SELECT 1 FROM public.databases WHERE databases.id='xrag-atomic-repo') THEN RAISE EXCEPTION 'Preparation published metadata'; END IF;
   IF (plan->'files'->0->>'hadOriginal')::boolean THEN RAISE EXCEPTION 'Incorrect undo plan'; END IF;
   rejected := false;

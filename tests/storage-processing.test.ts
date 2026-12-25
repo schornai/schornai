@@ -8,9 +8,12 @@ import {
 import { fileNeedsProcessing } from "../packages/utils/src/getFileTypeLabel";
 const mocks = vi.hoisted(() => ({
   agent: vi.fn(),
+  content: vi.fn(),
   repository: vi.fn(),
-
   transcriber: vi.fn(),
+}));
+vi.mock("@schornio/aibox-database/storage/getDocumentContent", () => ({
+  getDocumentContent: mocks.content,
 }));
 vi.mock("@schornio/aibox-database/agent/getAgentById", () => ({
   getAgentById: mocks.agent,
@@ -33,8 +36,10 @@ const row = {
   },
 };
 const lookup = vi.fn();
+const bucket = {};
 const context = {
   supabase: {
+    storage: { from: () => bucket },
     from: (table: string) => {
       let column: string, value: string;
       const query = {
@@ -66,6 +71,7 @@ beforeEach(() => {
     .mockReset()
     .mockResolvedValue({ data: { identifier: "whisper-model" } });
   mocks.agent.mockReset().mockResolvedValue({});
+  mocks.content.mockReset();
   mocks.repository.mockReset().mockResolvedValue({});
   lookup.mockReset().mockImplementation((column, value) => ({
     data:
@@ -94,6 +100,42 @@ describe("shared storage processing", () => {
       state: "pending",
       parameters: { ...parameters, path },
     });
+  });
+  it.each([
+    ["calendar.ics", "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n"],
+    ["README", ""],
+  ])(
+    "queues verified text from %s using the caller's storage session",
+    async (path, current) => {
+      mocks.content.mockResolvedValue({ type: "markdown", current });
+      const task = await createStorageProcessingTask(
+        { ...parameters, path, userClaims: [] },
+        context,
+      );
+      expect(mocks.content).toHaveBeenCalledWith(
+        path,
+        expect.objectContaining({
+          storage: parameters.storage,
+          supabaseStorage: bucket,
+        }),
+      );
+      expect(task).toMatchObject({
+        type: "process-file",
+        state: "pending",
+        parameters: { ...parameters, path, useSavedContent: true },
+      });
+    },
+  );
+  it("skips an unknown upload when its original could not be verified as text", async () => {
+    const path = "upload.custom";
+    mocks.content.mockResolvedValue(undefined);
+    expect(
+      await createStorageProcessingTask(
+        { ...parameters, path, userClaims: [] },
+        context,
+      ),
+    ).toBeUndefined();
+    expect(mocks.content).toHaveBeenCalledWith(path, expect.anything());
   });
   it("extracts HTML through Tika instead of reading markup", () => {
     expect(fileNeedsProcessing("index.html")).toBe("text");
@@ -201,6 +243,7 @@ describe("shared storage processing", () => {
           context,
         ),
       ).toBeUndefined();
+    expect(mocks.content).not.toHaveBeenCalled();
     mocks.agent.mockResolvedValue({ transcriberIdentifier: "missing" });
     await expect(
       getStorageTranscriber(parameters.storage, context),

@@ -9,6 +9,8 @@ const io = vi.hoisted(() => ({
   workspaces: vi.fn(),
   list: vi.fn(),
   read: vi.fn(),
+  compare: vi.fn(),
+  restore: vi.fn(),
   search: vi.fn(),
   embedding: vi.fn(),
   write: vi.fn(),
@@ -45,6 +47,15 @@ vi.mock("@schornio/aibox-database/storage/list", () => ({ list: io.list }));
 vi.mock("@schornio/aibox-database/storage/getDocumentContent", () => ({
   getDocumentContent: io.read,
 }));
+vi.mock("@schornio/aibox-database/storage/compareStorageVersions", () => ({
+  compareStorageVersions: io.compare,
+}));
+vi.mock(
+  "../packages/realtime/src/documents/storage/restoreStorageHistory.ts",
+  () => ({
+    restoreStorageHistory: io.restore,
+  }),
+);
 vi.mock(
   "@schornio/aibox-database/documentRepositories/searchDocuments",
   () => ({ searchDocuments: io.search }),
@@ -177,7 +188,13 @@ beforeEach(() => {
     state: "pending",
     parameters: {},
   });
-  io.read.mockResolvedValue({ type: "mdc", current: "Read" });
+  io.read.mockResolvedValue({ type: "markdown", current: "Read" });
+  io.list.mockResolvedValue([]);
+  io.write.mockResolvedValue({ status: "saved", file: { path: "file.md" } });
+  io.transfer.mockResolvedValue({
+    file: { path: "target/new.md" },
+    processing: "ready",
+  });
   io.lock.mockImplementation(async (_s, _p, _db, _signal, run) => run());
   io.remove.mockImplementation(async (path, _session, options) =>
     options.beforeRemove(path),
@@ -191,6 +208,155 @@ beforeEach(() => {
     error: null,
   });
 });
+describe("repository version comparison", () => {
+  const tool = "platform_file_compare";
+  const currentCreatedAtISO = "2026-12-19T13:20:30.123456+00:00";
+  const input = {
+    repositoryId: "repo",
+    path: "dashboard/index.html",
+    fromId: "89c64877-594d-40c8-90f7-c3f048e7bf51",
+    toId: "5cd8a99a-15ea-41ea-b53b-58981804ce98",
+  };
+  it("offers a read-only editor tool without an activity variant", () => {
+    for (const level of ["user", "editor"] as const) {
+      const current = context({ level });
+      const registry = platformRegistry(current);
+      addStorageTools(current, registry);
+      const comparisons = registry.tools.filter(({ name }) =>
+        name.endsWith("_file_compare"),
+      );
+      if (level === "user") expect(comparisons).toHaveLength(0);
+      else
+        expect(comparisons).toMatchObject([
+          { name: tool, level: "editor", readOnly: true },
+        ]);
+    }
+  });
+  it("uses the authorized repository, history IDs and exact current version timestamp", async () => {
+    const caller = context({
+      level: "editor",
+      claims: [{ organization_id: "workspace", role: "editor" }],
+    });
+    const result = { kind: "source", before: "<p>1</p>", after: "<p>2</p>" };
+    io.compare.mockResolvedValueOnce(result);
+    expect(
+      await execute(tool, { ...input, currentCreatedAtISO }, caller),
+    ).toEqual(result);
+    expect(io.access).toHaveBeenCalledWith(repository, "write", {
+      supabase,
+      authenticatedClaims: caller.claims,
+    });
+    expect(io.compare).toHaveBeenCalledWith(repository, {
+      path: input.path,
+      fromId: input.fromId,
+      toId: input.toId,
+      currentCreatedAtISO,
+      supabase,
+      createServiceClient: expect.any(Function),
+      authenticatedClaims: caller.claims,
+    });
+    expect(io.compare.mock.lastCall?.[1].createServiceClient()).toBe(
+      caller.supabaseServiceRole,
+    );
+    expect(io.write).not.toHaveBeenCalled();
+    expect(io.processing).not.toHaveBeenCalled();
+  });
+  const full = "A".repeat(9_999) + "🎬";
+  it("passes the exact current timestamp on every page and returns stale without it", async () => {
+    const selection = { ...input, currentCreatedAtISO };
+    const result = { kind: "source", before: "", after: full + "!" };
+    io.compare
+      .mockResolvedValueOnce(result)
+      .mockResolvedValueOnce(result)
+      .mockResolvedValueOnce({ kind: "stale" });
+    const first = (await execute(tool, selection)) as { nextOffset: number };
+    expect(first.nextOffset).toBe(10_000);
+    expect(
+      await execute(tool, { ...selection, offset: first.nextOffset }),
+    ).toEqual({
+      kind: "source",
+      before: "",
+      after: "!",
+    });
+    for (const [, options] of io.compare.mock.calls)
+      expect(options.currentCreatedAtISO).toBe(currentCreatedAtISO);
+    expect(await execute(tool, { ...input, offset: first.nextOffset })).toEqual(
+      { kind: "stale" },
+    );
+    expect(io.compare.mock.lastCall?.[1]).not.toHaveProperty(
+      "currentCreatedAtISO",
+    );
+  });
+  it.each([
+    { kind: "markdown", before: full + "!", after: full },
+    { kind: "transcript", before: "", after: full + "!" },
+  ])(
+    "pages two archived $kind versions without a current timestamp or split Unicode characters",
+    async (result) => {
+      io.compare.mockResolvedValueOnce(result).mockResolvedValueOnce(result);
+      type Page = typeof result & { nextOffset?: number };
+      const first = (await execute(tool, input)) as Page;
+      expect(first.nextOffset).toBe(10_000);
+      expect(first.after).toBe(full);
+      const second = (await execute(tool, {
+        ...input,
+        offset: first.nextOffset,
+      })) as Page;
+      expect(second.nextOffset).toBeUndefined();
+      expect(first.before + second.before).toBe(result.before);
+      expect(first.after + second.after).toBe(result.after);
+      expect(io.access).toHaveBeenCalledTimes(2);
+      for (const [, options] of io.compare.mock.calls)
+        expect(options).not.toHaveProperty("currentCreatedAtISO");
+    },
+  );
+  it.each(["../index.html", "image.png.__xrag_content.mdc"])(
+    "rejects a non-public path %s before reading version content",
+    async (path) => {
+      await expect(execute(tool, { ...input, path })).rejects.toThrow(
+        "INVALID_FILE_PATH",
+      );
+      expect(io.compare).not.toHaveBeenCalled();
+    },
+  );
+  it.each(["unavailable", "tooLarge", "stale"])(
+    "returns no text for %s selections",
+    async (kind) => {
+      io.compare.mockResolvedValueOnce({ kind });
+      expect(await execute(tool, input)).toEqual({ kind });
+    },
+  );
+  it("checks workspace and repository access before comparing", async () => {
+    await expect(
+      execute(
+        tool,
+        input,
+        context({
+          claims: [{ organization_id: "elsewhere", role: "editor" }],
+        }),
+      ),
+    ).rejects.toThrow("NOT_AUTHORIZED");
+    expect(io.access).not.toHaveBeenCalled();
+    io.access.mockRejectedValueOnce(new Error("STORAGE_NOT_AUTHORIZED"));
+    await expect(execute(tool, input)).rejects.toThrow(
+      "STORAGE_NOT_AUTHORIZED",
+    );
+    expect(io.compare).not.toHaveBeenCalled();
+  });
+  it.each([
+    { storage: activity, repositoryId: undefined },
+    { fromId: "invalid" },
+    { toId: "invalid" },
+    { path: "" },
+    { currentCreatedAtISO: "yesterday" },
+    { offset: -1 },
+    { offset: 1.5 },
+  ])("rejects malformed comparison parameters %j", async (invalid) => {
+    await expect(execute(tool, { ...input, ...invalid })).rejects.toThrow();
+    expect(io.repository).not.toHaveBeenCalled();
+    expect(io.compare).not.toHaveBeenCalled();
+  });
+});
 describe("platform storage workflows", () => {
   it.each([
     { repositoryId: "repo" },
@@ -198,13 +364,18 @@ describe("platform storage workflows", () => {
     { storage: activity },
     { storage: transcript },
   ])("reads only authorized storage with %j", async (location) => {
-    io.list.mockResolvedValue([{ name: "file.md" }]);
+    const item = { name: "file.md", path: "file.md", file: true };
+    const link =
+      location.storage && location.storage.type !== "documentRepository"
+        ? {}
+        : { appUrl: "/app/documents/repo/files/file.md" };
+    io.list.mockResolvedValue([item]);
     expect(
       await execute("platform_files_list", { ...location, path: "" }),
-    ).toEqual([{ name: "file.md" }]);
+    ).toEqual([{ ...item, ...link }]);
     expect(
       await execute("platform_file_read", { ...location, path: "file.md" }),
-    ).toEqual({ type: "mdc", current: "Read" });
+    ).toEqual({ type: "markdown", current: "Read", ...link });
     expect(io.access).toHaveBeenCalledWith(
       expect.objectContaining({
         type: location.storage?.type ?? "documentRepository",
@@ -218,10 +389,16 @@ describe("platform storage workflows", () => {
     );
   });
   it("lists nested folders and reports missing extraction without pretending the file is empty", async () => {
-    await execute("platform_files_list", {
-      repositoryId: "repo",
-      path: "folder",
-    });
+    const folder = { name: "Sub #1", path: "folder/Sub #1", folder: true };
+    io.list.mockResolvedValue([folder]);
+    expect(
+      await execute("platform_files_list", {
+        repositoryId: "repo",
+        path: "folder",
+      }),
+    ).toEqual([
+      { ...folder, appUrl: "/app/documents/repo/files/folder/Sub%20%231" },
+    ]);
     expect(io.list).toHaveBeenCalledWith("folder", expect.anything());
     io.read.mockResolvedValue(undefined);
     expect(
@@ -230,6 +407,45 @@ describe("platform storage workflows", () => {
         path: "file.pdf",
       }),
     ).toEqual({ status: "content_unavailable" });
+  });
+  it("uses the stored path when reading and saving, even if indexing fails", async () => {
+    const input = { repositoryId: "repo", path: "/Büro//Plan #2.md" };
+    const appUrl = "/app/documents/repo/files/Buro/Plan%20%232.md";
+    expect(await execute("platform_file_read", input)).toEqual({
+      type: "markdown",
+      current: "Read",
+      appUrl,
+    });
+    const saved = {
+      status: "saved",
+      file: { path: "Buro/Plan #2.md" },
+      indexQueued: false,
+    };
+    io.write.mockResolvedValue(saved);
+    expect(
+      await execute("platform_file_write", { ...input, text: "Updated" }),
+    ).toEqual({
+      ...saved,
+      appUrl,
+    });
+  });
+  it("links only successfully restored repository files", async () => {
+    const input = {
+      repositoryId: "repo",
+      path: "Report #1.md",
+      id: "89c64877-594d-40c8-90f7-c3f048e7bf51",
+    };
+    io.restore.mockResolvedValueOnce({ path: input.path, conflict: true });
+    expect(await execute("platform_file_restore", input)).toEqual({
+      path: input.path,
+      conflict: true,
+    });
+    io.restore.mockResolvedValueOnce({ path: input.path, indexQueued: true });
+    expect(await execute("platform_file_restore", input)).toEqual({
+      path: input.path,
+      indexQueued: true,
+      appUrl: "/app/documents/repo/files/Report%20%231.md",
+    });
   });
   it.each([
     [{}, "STORAGE_REQUIRED"],
@@ -272,11 +488,13 @@ describe("platform storage workflows", () => {
   it.each([false, true])(
     "requires source write access only for a move (%s)",
     async (move) => {
-      await execute("platform_file_transfer", {
-        from: { repositoryId: "repo", path: "old.md" },
-        to: { storage: activity, folder: "target", name: "new.md" },
-        move,
-      });
+      expect(
+        await execute("platform_file_transfer", {
+          from: { repositoryId: "repo", path: "old.md" },
+          to: { storage: activity, folder: "target", name: "new.md" },
+          move,
+        }),
+      ).not.toHaveProperty("appUrl");
       expect(io.access).toHaveBeenNthCalledWith(
         1,
         repository,
@@ -299,13 +517,34 @@ describe("platform storage workflows", () => {
       );
     },
   );
+  it("links the destination after transferring an activity file to a repository", async () => {
+    expect(
+      await execute("platform_file_transfer", {
+        from: { storage: activity, path: "old.md" },
+        to: { repositoryId: "repo", folder: "target", name: "new.md" },
+      }),
+    ).toEqual({
+      file: { path: "target/new.md" },
+      processing: "ready",
+      appUrl: "/app/documents/repo/files/target/new.md",
+    });
+  });
   it("uses the shared search engine, pagination and model connection", async () => {
     io.embedding.mockReturnValue("embedding");
+    const keyword = { digest: "keyword", file: { path: "folder/a #1.md" } };
+    const semantic = {
+      digest: "semantic",
+      file: { path: "b.txt" },
+      embeddingDistance: 0.3,
+    };
     io.search.mockImplementation(async (_r, _q, options) => {
       expect(options.limit).toBe(3);
       expect(options.skip).toBe(2);
       expect(options.embeddingModel("model")).toBe("embedding");
-      return ["hit"];
+      return {
+        documentsByKeywords: [keyword],
+        documentsBySemantic: [semantic],
+      };
     });
     expect(
       await execute("platform_documents_search", {
@@ -315,7 +554,14 @@ describe("platform storage workflows", () => {
         limit: 3,
         skip: 2,
       }),
-    ).toEqual(["hit"]);
+    ).toEqual({
+      documentsByKeywords: [
+        { ...keyword, appUrl: "/app/documents/repo/files/folder/a%20%231.md" },
+      ],
+      documentsBySemantic: [
+        { ...semantic, appUrl: "/app/documents/repo/files/b.txt" },
+      ],
+    });
   });
   it("creates folders and prevents deleting processing files", async () => {
     expect(
@@ -323,7 +569,7 @@ describe("platform storage workflows", () => {
         repositoryId: "repo",
         path: "folder",
       }),
-    ).toEqual({ path: "folder" });
+    ).toEqual({ path: "folder", appUrl: "/app/documents/repo/files/folder" });
     expect(io.folder).toHaveBeenCalledWith("folder", expect.anything());
     expect(
       await execute("platform_file_delete", {
@@ -347,7 +593,11 @@ describe("platform storage workflows", () => {
         { repositoryId: "repo", path: "file.md" },
         c,
       ),
-    ).toEqual({ status: "queued", taskId: "task" });
+    ).toEqual({
+      status: "queued",
+      taskId: "task",
+      appUrl: "/app/documents/repo/files/file.md",
+    });
     expect(io.processing).toHaveBeenCalledWith(
       expect.objectContaining({
         userClaims: [{ organization_id: "workspace", role: "editor" }],
@@ -383,7 +633,10 @@ describe("platform storage workflows", () => {
         repositoryId: "repo",
         path: "file.bin",
       }),
-    ).toEqual({ status: "unsupported" });
+    ).toEqual({
+      status: "unsupported",
+      appUrl: "/app/documents/repo/files/file.bin",
+    });
   });
   it("uploads bytes without overwriting, then queues processing", async () => {
     expect(
@@ -396,6 +649,7 @@ describe("platform storage workflows", () => {
     ).toEqual({
       path: "file.md",
       processing: { status: "queued", taskId: "task" },
+      appUrl: "/app/documents/repo/files/file.md",
     });
     const [blob, path, , options] = io.create.mock.calls[0];
     expect(await blob.text()).toBe("x");
@@ -418,10 +672,15 @@ describe("platform storage workflows", () => {
         repositoryId: "repo",
         path: "file.md",
       }),
-    ).toEqual({ url: "https://download.test", expiresIn: 60 });
+    ).toEqual({
+      url: "https://download.test",
+      expiresIn: 60,
+      appUrl: "/app/documents/repo/files/file.md",
+    });
     expect(io.signed).toHaveBeenCalledWith(
       expect.stringContaining("file.md"),
       60,
+      { download: true },
     );
     expect(
       await execute("platform_file_upload_url", {

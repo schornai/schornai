@@ -45,7 +45,7 @@ export function ActivityListOptionsDropdown() {
         <SlidersHorizontal />
         <span className="sr-only sm:not-sr-only">{t("labelOptions")}</span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-fit">
+      <DropdownMenuContent>
         <DropdownMenuGroup>
           <DropdownMenuLabel>{t("labelView")}</DropdownMenuLabel>
           <DropdownMenuSub>

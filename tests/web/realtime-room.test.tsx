@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "./client-setup";
 import {
   act,
   cleanup,

@@ -3,33 +3,46 @@ import { SignJWT } from "jose";
 import type { SupabaseClient } from "../_shared/_types.ts";
 import type { UserClaims } from "./_types.ts";
 import { createClient as createClientCore } from "@supabase/supabase-js";
+import { databaseEditorWorkspaces } from "./databaseEditorWorkspaces.ts";
 import { getEnvSafe } from "@schornio/aibox-package-utils/getEnvSafe";
+
+const defaultEnvironment = {
+  supabaseJWTSecret: "SUPABASE_JWT_SECRET",
+  supabaseKey: "SUPABASE_ANON_KEY",
+  supabaseUrl: "SUPABASE_URL",
+};
 
 export async function createClientWithClaims(
   userId: string,
   claims: UserClaims,
-  config = {
-    environmentKeys: {
-      supabaseJWTSecret: "SUPABASE_JWT_SECRET",
-      supabaseKey: "SUPABASE_ANON_KEY",
-      supabaseUrl: "SUPABASE_URL",
-    },
-  },
+  {
+    environmentKeys = defaultEnvironment,
+    currentClaims,
+    databaseEditorWorkspaces: inherited,
+  }: {
+    environmentKeys?: typeof defaultEnvironment;
+    currentClaims?: UserClaims;
+    databaseEditorWorkspaces?: string[];
+  } = {},
   refreshToken = false,
 ): Promise<SupabaseClient> {
-  const supabaseJWTSecret = getEnvSafe(
-    config.environmentKeys.supabaseJWTSecret,
-  );
-  const supabaseKey = getEnvSafe(config.environmentKeys.supabaseKey);
-  const supabaseUrl = getEnvSafe(config.environmentKeys.supabaseUrl);
+  const supabaseJWTSecret = getEnvSafe(environmentKeys.supabaseJWTSecret);
+  const supabaseKey = getEnvSafe(environmentKeys.supabaseKey);
+  const supabaseUrl = getEnvSafe(environmentKeys.supabaseUrl);
+  const restricted = databaseEditorWorkspaces(claims, currentClaims, inherited);
 
   const secret = new TextEncoder().encode(supabaseJWTSecret);
+  // Refreshing a worker credential does not revalidate the supplied roles.
+  // Preserve their original issue time across signatures for the RLS checks.
+  const issuedAt = Math.floor(Date.now() / 1000);
   const sign = () =>
     new SignJWT({
       organization_roles: claims,
+      ...(restricted.length > 0 && { database_editor_workspaces: restricted }),
       role: "authenticated",
     })
       .setProtectedHeader({ alg: "HS256" })
+      .setIssuedAt(issuedAt)
       .setExpirationTime("1h")
       .setSubject(userId)
       .sign(secret);

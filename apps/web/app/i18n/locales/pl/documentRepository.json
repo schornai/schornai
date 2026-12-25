@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Możliwości",
       "tableColumnNameActions": "Działania",
       "emptyTitle": "Brak repozytoriów dokumentów",
-      "emptyDescription": "Nie utworzono jeszcze żadnych repozytoriów dokumentów.",
       "labelOtherDocumentRepositories": "Inne repozytoria dokumentów",
       "labelFavorites": "Ulubione",
       "labelNoGroup": "Bez grupowania",
@@ -83,25 +82,22 @@
     },
     "DocumentRepositoryEditorOverview": {
       "emptyTitle": "Nowe repozytorium dokumentów",
-      "emptyDescription": "Określ zachowanie i wygląd repozytorium dokumentów.",
       "checklistSemanticSearchTitle": "Włącz wyszukiwanie semantyczne",
-      "checklistSemanticSearchDescription": "Włącz wyszukiwanie semantyczne. Może to poprawić jakość wyników wyszukiwania.",
+      "checklistSemanticSearchDescription": "Znajdź odpowiednie dokumenty nawet przy innym sformułowaniu.",
       "checklistTranscriberTitle": "Wybierz transkrybenta",
-      "checklistTranscriberDescription": "Wybierz transkrybenta, który automatycznie transkrybuje wszystkie przesłane pliki wideo i audio.",
+      "checklistTranscriberDescription": "Przesłane pliki audio i wideo są transkrybowane automatycznie.",
       "helpTitle": "Pomoc",
       "helpKeywordSearch": "Klasyczne wyszukiwanie według słów kluczowych. Najlepiej sprawdza się przy wyszukiwaniu marek, imion i innych nazw.",
-      "helpEmbeddingDescription": "Dodaj model osadzeń, aby włączyć wyszukiwanie semantyczne. Znajduje on podobne dokumenty na podstawie ich znaczenia.",
+      "helpEmbeddingDescription": "Wybierz model osadzeń do wyszukiwania semantycznego.",
       "helpTranscriberDescription": "Dodaj transkrybenta do repozytorium dokumentów, a wszystkie pliki wideo i audio będą automatycznie transkrybowane po przesłaniu."
     },
     "DocumentRepositoryEditorFeaturesIndex": {
       "labelLegend": "Indeks wyszukiwania",
-      "description": "W zależności od indeksu wyszukiwania używane są różne metody, aby zapewnić najlepsze wyniki dla danego zapytania.",
       "labelKeyword": "Wyszukiwanie według słów kluczowych",
       "descriptionKeyword": "Do wyszukiwania dokładnych wyrażeń i zdań. (Imiona, nazwy itp.)",
       "labelSemantic": "Wyszukiwanie semantyczne",
-      "descriptionSemantic": "Gdy ważne jest znaczenie danych, a nie ich dokładne brzmienie. (Wymaga modelu osadzeń)",
-      "labelEmbeddingModel": "Model osadzeń",
-      "descriptionEmbeddingModel": "Model osadzeń stanowi podstawę wyszukiwania semantycznego."
+      "descriptionSemantic": "Znajduje odpowiednie treści nawet przy innym sformułowaniu. Wymaga modelu osadzeń.",
+      "labelEmbeddingModel": "Model osadzeń"
     },
     "DocumentRepositoryEditorFeaturesTranscriber": {
       "labelNoTranscriber": "Brak transkrybenta",
@@ -111,23 +107,35 @@
     },
     "DocumentRepositoryEditorSettingsDescription": {
       "labelLegend": "Opis",
-      "description": "Wybierz odpowiednią nazwę repozytorium dokumentów. Możesz też zapisać krótki opis.",
       "labelName": "Nazwa",
-      "labelDescription": "Opis"
+      "labelDescription": "Opis (opcjonalnie)"
     },
     "DocumentRepositoryEditorSettingsAppearance": {
       "labelLegend": "Wygląd",
-      "description": "Wybierz kolor i ikonę, które najlepiej reprezentują repozytorium dokumentów.",
       "labelIcon": "Ikona",
       "labelColor": "Kolor"
     },
+    "DocumentRepositoryEditorSettingsHtmlPreview": {
+      "labelLegend": "Podgląd HTML",
+      "labelAutoOpen": "Pokaż plik startowy po otwarciu folderu",
+      "descriptionAutoOpen": "W folderze głównym i każdym podfolderze osoby z dostępem do odczytu widzą pierwszy pasujący plik. Jeśli żaden plik nie pasuje, otwiera się lista plików. W podglądzie wykonywany jest kod JavaScript strony.",
+      "labelStartFiles": "Pliki startowe",
+      "descriptionStartFiles": "Wpisz po jednej nazwie pliku w każdym wierszu w kolejności preferencji. Zachowaj wielkość liter zgodną z nazwami w repozytorium.",
+      "errorStartFiles": "Wpisz co najmniej jedną poprawną nazwę pliku .html lub .htm. Usuń ścieżki, powtarzające się nazwy i puste wiersze."
+    },
+    "DocumentRepositoryInfoHtmlPreview": {
+      "labelTitle": "Podgląd HTML",
+      "labelActive": "Otwieraj plik startowy automatycznie",
+      "labelInactive": "Otwieraj plik startowy ręcznie",
+      "labelEditHtmlPreview": "Skonfiguruj podgląd HTML"
+    },
     "DocumentRepositoryEditorSettingsWorkspace": {
       "labelLegend": "Obszar roboczy",
-      "description": "Wybierz obszar roboczy, w którym ma zostać utworzone repozytorium dokumentów.",
       "labelName": "Obszar roboczy",
       "labelSelectWorkspace": "Wybierz obszar roboczy."
     },
     "TabsDocumentRepository": {
+      "tabPreview": "Podgląd",
       "tabFiles": "Pliki",
       "tabSearch": "Wyszukiwanie pełnotekstowe",
       "tabInfo": "Informacje"
@@ -144,11 +152,10 @@
   "page": {
     "labelTitle": "Repozytoria dokumentów",
     "emptyTitle": "Brak repozytoriów dokumentów",
-    "emptyDescription": "Nie utworzono jeszcze żadnych repozytoriów dokumentów.",
     "labelNewDocumentRepository": "Nowe repozytorium dokumentów",
     "helpTitle": "Pomoc",
-    "helpSearchDescription": "Możesz wyszukiwać repozytoria dokumentów. Wyszukiwanie obejmuje między innymi nazwę i opis repozytorium oraz jego transkrybenta.",
-    "helpSortDescription": "Repozytoria dokumentów można sortować według nazwy i dzielić na różne grupy. Można je wyświetlać jako karty lub w tabeli.",
-    "helpTranscriberDescription": "Dla repozytoriów dokumentów można wybrać transkrybenta. Pliki audio i wideo przesłane do repozytorium są wtedy automatycznie transkrybowane."
+    "helpSearchDescription": "Szukaj według nazwy lub opisu.",
+    "helpSortDescription": "W menu Opcje możesz sortować według nazwy, grupować wpisy i przełączać się między kartami a tabelą.",
+    "helpTranscriberDescription": "Po wybraniu transkrybenta przesłane pliki audio i wideo są transkrybowane automatycznie."
   }
 }

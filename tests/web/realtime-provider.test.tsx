@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { client } from "./client-setup";
 import {
   act,
   cleanup,
@@ -16,6 +17,7 @@ import { useHocuspocusProvider } from "@hocuspocus/provider-react";
 import WebSocket from "ws";
 import { RealtimeProvider } from "../../apps/web/lib/RealtimeProvider";
 import { RealtimeRoom } from "../../apps/web/lib/RealtimeRoom";
+import { useRealtimeRoomConnected } from "../../apps/web/lib/useRealtimeRoomConnected";
 import { waitForProviderSynced } from "../../packages/realtime/src/_lib/waitForProviderSynced";
 
 let server: Server;
@@ -23,6 +25,7 @@ const providers = new Map<string, HocuspocusProvider>();
 const tokens: string[] = [];
 
 beforeEach(async () => {
+  client.refresh.mockReset();
   vi.stubGlobal("WebSocket", WebSocket);
   providers.clear();
   tokens.length = 0;
@@ -228,10 +231,11 @@ it("releases its rooms without destroying a borrowed websocket", async () => {
   }
 });
 
+function setToken(access_token: string, expires_at?: number) {
+  document.cookie = `aibox-auth-token=${encodeURIComponent(JSON.stringify({ access_token, expires_at }))}; path=/`;
+}
+
 it("authenticates rooms with the current Supabase session and renews the credential", async () => {
-  const setToken = (access_token: string) => {
-    document.cookie = `aibox-auth-token=${encodeURIComponent(JSON.stringify({ access_token }))}; path=/`;
-  };
   setToken("session-one");
   try {
     render(
@@ -256,3 +260,105 @@ it("authenticates rooms with the current Supabase session and renews the credent
     document.cookie = "aibox-auth-token=; max-age=0; path=/";
   }
 });
+
+it.each(["focus", "room close", "authentication failure"])(
+  "recovers both rooms on %s after idle expiry with one session renewal",
+  async (wake) => {
+    const cookies = new EventTarget();
+    vi.stubGlobal("cookieStore", cookies);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const now = Date.now();
+    setToken("before", now / 1000 + 3600);
+    function Status() {
+      return <span>{useRealtimeRoomConnected() ? "live" : "waiting"}</span>;
+    }
+    try {
+      render(
+        <StrictMode>
+          <RealtimeProvider url={server.webSocketURL}>
+            <RealtimeRoom name="chat">
+              <Probe id="chat" />
+              <Status />
+            </RealtimeRoom>
+            <RealtimeRoom name="activities">
+              <Probe id="sidebar" />
+              <Status />
+            </RealtimeRoom>
+          </RealtimeProvider>
+        </StrictMode>,
+      );
+      await act(async () => {
+        await Promise.all([sync(), sync("sidebar")]);
+      });
+      expect(screen.getAllByText("live")).toHaveLength(2);
+      const socket = provider().configuration.websocketProvider;
+      const doc = provider().document;
+      fireEvent.change(screen.getByRole("textbox", { name: "chat" }), {
+        target: { value: "draft" },
+      });
+
+      // As with the server's JWT expiry timer, close the document sessions
+      // without closing the multiplexed WebSocket.
+      const later = now + 3 * 3_600_000;
+      if (wake === "room close") vi.setSystemTime(later);
+      await act(async () => {
+        server.hocuspocus.closeConnections();
+        await vi.waitFor(() =>
+          expect(provider().isSynced || provider("sidebar").isSynced).toBe(
+            false,
+          ),
+        );
+      });
+      expect(screen.getAllByText("waiting")).toHaveLength(2);
+      expect(socket.status).toBe("connected");
+      add("edit while disconnected");
+      if (wake !== "room close") {
+        expect(client.refresh).not.toHaveBeenCalled();
+        vi.setSystemTime(later);
+        act(() => {
+          if (wake === "authentication failure") {
+            provider().permissionDeniedHandler("Unauthorized");
+            provider("sidebar").permissionDeniedHandler("Unauthorized");
+            return;
+          }
+          window.dispatchEvent(new Event("focus"));
+          document.dispatchEvent(new Event("visibilitychange"));
+          window.dispatchEvent(new Event("online"));
+        });
+      }
+      expect(client.refresh).toHaveBeenCalledOnce();
+      act(() => {
+        setToken("after", Date.now() / 1000 + 3600);
+        cookies.dispatchEvent(new Event("change"));
+      });
+      await act(async () => {
+        await Promise.all([sync(), sync("sidebar")]);
+      });
+      expect(client.refresh).toHaveBeenCalledOnce();
+      expect(tokens).toEqual([
+        "User before",
+        "User before",
+        "User after",
+        "User after",
+      ]);
+      expect(provider().configuration.websocketProvider).toBe(socket);
+      expect(provider().document).toBe(doc);
+      expect(screen.getAllByText("live")).toHaveLength(2);
+      expect(
+        (screen.getByRole("textbox", { name: "chat" }) as HTMLInputElement)
+          .value,
+      ).toBe("draft");
+      await vi.waitFor(() =>
+        expect(
+          server.hocuspocus.documents
+            .get("chat")!
+            .getArray("messages")
+            .toArray(),
+        ).toEqual(["edit while disconnected"]),
+      );
+    } finally {
+      vi.useRealTimers();
+      document.cookie = "aibox-auth-token=; max-age=0; path=/";
+    }
+  },
+);

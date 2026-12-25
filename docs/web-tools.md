@@ -27,8 +27,12 @@ With a mounted document repository, `path` can select a full destination path;
 read-only and write-approval rules still apply. `storage-list` and
 `storage-read-file` also work without a document repository. Fetch waits up to ten
 minutes for the same `process-file` or configured `transcribe` task used by normal
-uploads. Tika processes HTML, PDF, and Office files. Audio/video processing needs
-a transcriber selected in the agent role or document repository.
+uploads. Tika extracts Markdown from HTML, XHTML, CSV, SVG, other images,
+PDFs and Office files. `storage-read-file` returns the extracted text for
+these formats. A write to HTML, XHTML, CSV or SVG requires the full source.
+Only the [repository file view](de/app/documents/files.md#html-seiten-und-startdateien)
+runs scripts from HTML pages. Audio/video processing needs a transcriber
+selected in the agent role or document repository.
 
 The tool result includes the extracted text or transcript in `content`, the
 mounted filesystem `path`, and `storagePath` relative to the actual storage. If

@@ -194,6 +194,7 @@ export function addChatTools(
           : [],
       );
       await retryChatGeneration(input, {
+        databaseEditorWorkspaces: context.databaseEditorWorkspaces,
         userId: context.userId,
         userClaims,
         supabase,

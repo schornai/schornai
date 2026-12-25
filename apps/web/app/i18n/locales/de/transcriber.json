@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Fähigkeiten",
       "tableColumnNameActions": "Aktionen",
       "emptyTitle": "Keine Transkriptoren",
-      "emptyDescription": "Es wurden noch keine Transkriptoren angelegt.",
       "labelOtherTranscribers": "Andere Transkriptoren",
       "labelFavorites": "Favoriten",
       "labelNoGroup": "Keine Gruppe",
@@ -89,38 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "Neuer Transkriptor",
-      "emptyDescription": "Definieren Sie das Verhalten und das Aussehen des Transkriptors.",
       "labelDefinePrompt": "Einen Prompt definieren",
-      "descriptionDefinePrompt": "Ein kurzer Prompt hilft dem Transkriptor, Namen, Fachbegriffe und Produktbezeichnungen eher korrekt zu verstehen und genau so zu schreiben, wie Sie sie erwarten.",
-      "helpTitle": "Hilfe",
-      "helpPromptDescription": "Durch einen Prompt muss das Transkript danach weniger korrigiert werden und Sie bekommen bei längeren oder themenspezifischen Aufnahmen ein einheitlicheres Ergebnis."
+      "descriptionDefinePrompt": "Ein Prompt hilft bei der richtigen Schreibweise von Namen und Fachbegriffen."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Prompt",
       "descriptionExternalPrompt": "Der externe Anbieter erhält diesen Prompt zusammen mit der Tonspur als Erkennungshinweis oder Fachwortliste.",
-      "descriptionWhisperPrompt": "Der Prompt wird dem Transkriptionsmodell (Whisper) übergeben, damit es fachspezifische Begriffe besser versteht."
+      "descriptionWhisperPrompt": "Geben Sie Namen und Fachbegriffe in der gewünschten Schreibweise an."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Aussehen",
-      "description": "Bestimmen Sie eine Farbe und ein Icon, welches den Transkriptor am besten representiert.",
       "labelIcon": "Icon",
       "labelColor": "Farbe"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Beschreibung",
-      "description": "Wählen Sie einen passenden Namen für den Transkriptor. Darüber hinaus kann auch noch eine kurze Beschreibung dazu gespeichert werden.",
       "labelName": "Name",
-      "labelDescription": "Beschreibung"
+      "labelDescription": "Beschreibung (optional)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Modell",
-      "description": "Das Transkriptionsmodell, welches der Transkriptor verwendet.",
       "labelName": "Modell",
       "labelSelectModel": "Wählen Sie ein Modell"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Arbeitsplatz",
-      "description": "Wählen Sie den Arbeitsplatz aus, in dem der Transkriptor erstellt werden soll.",
       "labelName": "Arbeitsplatz",
       "labelSelectWorkspace": "Wählen Sie einen Arbeitsplatz."
     },
@@ -146,7 +138,7 @@
       "labelDiscard": "Aufnahme verwerfen",
       "labelPreview": "Aufnahme anhören",
       "descriptionSaved": "Aufnahme gespeichert. Die Transkription startet automatisch.",
-      "errorUnsupported": "Audioaufnahmen benötigen einen unterstützten Browser und eine sichere Verbindung (HTTPS oder localhost).",
+      "errorUnsupported": "Audioaufnahmen benötigen einen unterstützten Browser und eine sichere Verbindung (HTTPS).",
       "errorPermission": "Der Mikrofonzugriff wurde verweigert. Erlaube den Zugriff im Browser und versuche es erneut.",
       "errorRecording": "Mit dem Mikrofon konnte kein Audio aufgenommen werden. Prüfe dein Gerät und versuche es erneut.",
       "errorEmpty": "Die Aufnahme enthält kein Audio. Bitte nimm erneut auf.",
@@ -163,7 +155,7 @@
       "labelFast": "Schnell",
       "labelBalanced": "Ausgewogen",
       "labelThorough": "Gründlich",
-      "descriptionFast": "Ein Versuch pro Audioabschnitt, ohne automatische Wiederholung.",
+      "descriptionFast": "Ein Versuch pro Audioabschnitt.",
       "descriptionBalanced": "Bis zu 3 Versuche pro Audioabschnitt.",
       "descriptionThorough": "Bis zu 6 Versuche pro Audioabschnitt.",
       "errorLevel": "Bitte eine der drei Stufen wählen."
@@ -172,10 +164,9 @@
   "page": {
     "labelTitle": "Transkription",
     "emptyTitle": "Keine Transkriptoren",
-    "emptyDescription": "Es wurden noch keine Transkriptoren angelegt.",
     "labelNewTranscriber": "Neuer Transkriptor",
     "helpTitle": "Hilfe",
-    "helpSearchDescription": "Sie können nach Transkriptoren suchen. In die Suche einbezogen werden, unter anderem, Name und Beschreibung des Transkriptors, so wie das Modell des Transkriptors.",
-    "helpSortDescription": "Transkriptoren können nach Namen sortiert werden. Können in verschiedene Gruppen sortiert werden. Transkriptoren können als Kacheln oder als Tabelle angezeigt werden."
+    "helpSearchDescription": "Die Suche berücksichtigt Namen, Beschreibungen und Modellkennungen.",
+    "helpSortDescription": "Unter „Optionen“ können Sie die Liste nach Namen sortieren, gruppieren und zwischen Kacheln und Tabelle wechseln."
   }
 }

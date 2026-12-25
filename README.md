@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="apps/web/public/brand/squared.png" alt="schorn.ai" width="88" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mina-collaboration-dark.gif" />
+    <img src=".github/assets/mina-collaboration.gif" alt="Mina, the smiling schorn.ai owl, thinking about teamwork" width="144" height="144" />
+  </picture>
 </p>
 
 # schorn.ai
@@ -19,8 +22,8 @@ need them, and give your team access through a shared web interface.
 
 - **Build agents for your work.** Configure roles, instructions, models, document
   access, and tools, including approvals before tool execution.
-- **Work with your documents.** Organize files in shared repositories, extract
-  their content, and make it searchable for agents.
+- **Share files and data.** Organize searchable documents in shared repositories
+  and manage structured records in tables. Choose what your agents can access.
 - **Transcribe and edit recordings.** Turn audio and video into editable
   transcripts with local MLX Whisper on Apple Silicon.
 - **Choose your models.** Use Ollama locally or configure external providers such
@@ -65,17 +68,18 @@ Tests and Storybook use fixtures and need no API keys or running AI services.
 To run the complete app, follow the [development guide](docs/development.md)
 for Docker, Supabase, private configuration, certificates, and optional models.
 Once configured, `npm run dev:service` starts the development services.
+The local demo agent can ask another agent in the same workspace for help or hand over the current reply.
 
 ## Find your way around
 
-| I want to…                                  | Start here                                                         |
-| ------------------------------------------- | ------------------------------------------------------------------ |
-| Use agents, documents, and transcription    | [User documentation (Deutsch)](docs/de/index.md)                   |
-| Set up a source checkout or local demo data | [Development](docs/development.md)                                 |
-| Run tests and work with UI stories          | [Testing and Storybook](docs/testing.md)                           |
-| Find the code behind a feature              | [Repository map](docs/architecture.md) and [glossary](GLOSSARY.md) |
-| Install, operate, or update an instance     | [Operator handbook (Deutsch)](docs/de/box-admin/index.md)          |
-| Use or build the command-line tool          | [CLI](apps/cli/README.md)                                          |
+| I want to…                                  | Start here                                                                                    |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Find a feature or check permissions         | [User documentation (Deutsch)](docs/de/index.md)                                              |
+| Set up a source checkout or local demo data | [Development](docs/development.md) and [example data](docs/development.md#local-example-data) |
+| Run tests and work with UI stories          | [Testing and Storybook](docs/testing.md)                                                      |
+| Find the code behind a feature              | [Repository map](docs/architecture.md) and [glossary](GLOSSARY.md)                            |
+| Install, operate, or update an instance     | [Operator handbook (Deutsch)](docs/de/box-admin/index.md)                                     |
+| Use or build the command-line tool          | [CLI](apps/cli/README.md)                                                                     |
 
 The repository is an npm-workspaces monorepo: Next.js/React for the web app,
 Hocuspocus/Yjs for synchronization, Supabase for authentication, data, and storage,
@@ -105,11 +109,3 @@ software is provided without warranty.
 Third-party code and dependencies retain their respective licenses. Model weights
 and external services have their own licenses and terms. See the full [license
 text](LICENSE) for the terms that apply to this project.
-
-The local development seed includes a demo agent with calculator and chat support (automatic titles, reply suggestions and current time), automatic user/editor tools, workspace-admin approval, and global-admin tools disabled
-so the tool tab and read access can be tried without granting administrative tools.
-The demo role can ask another agent in the same workspace a question or hand over the current reply to it. Use a tool-capable model for both agents.
-It also includes a paused weekly automation with a card description, color and icon for the demo account; enable it under `/app/automation` after configuring the local model.
-A personal XRAG package contains the demo agent, document repository and transcriber, without model archives. Download it under `/app/xrag/export` or add objects from their Info views.
-
-See [development setup](docs/development.md) for the local-only seed reset workflow.

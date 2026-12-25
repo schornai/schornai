@@ -100,6 +100,7 @@ export function AgentEditorOverview({ mode }: { mode: "create" | "update" }) {
                     agent?.roles?.some(
                       (role) =>
                         role.documentRepositoryMounts.length > 0 ||
+                        role.databaseMounts?.length ||
                         (role.mcps?.length ?? 0) > 0 ||
                         role.toolWebAccess ||
                         role.toolCalculator?.active ||
@@ -171,6 +172,7 @@ export function AgentEditorOverview({ mode }: { mode: "create" | "update" }) {
               )}
               <AgentInfoRole
                 role={role}
+                databases={relations.databases}
                 documentRepositoryMap={documentRepositoryMap}
                 modelMap={modelMap}
                 editDefaultRole={defaultAgent?.roles?.find(

@@ -48,13 +48,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "Popis",
-      "description": "Vyberte vhodný názov agenta. Môžete uložiť aj krátky popis.",
       "labelName": "Názov",
-      "labelDescription": "Popis"
+      "labelDescription": "Popis (voliteľné)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "Pracovný priestor",
-      "description": "Vyberte pracovný priestor, v ktorom sa má agent vytvoriť.",
       "labelName": "Pracovný priestor",
       "errorNoPermissions": "Nemáte oprávnenie vytvárať agentov",
       "errorNoWorkspaceSelected": "Nevybrali ste pracovný priestor",
@@ -62,7 +60,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "Ďalšie funkcie",
-      "description": "Rozšírte agenta o užitočné funkcie, ktoré vám ešte viac uľahčia prácu.",
       "labelFileUpload": "Nahrávanie súborov",
       "descriptionFileUpload": "Používatelia môžu nahrávať súbory, ktorých obsah je agentovi dostupný ako text.",
       "labelBatch": "Dávkové spracovanie",
@@ -147,7 +144,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "Vzhľad",
-      "description": "Vyberte farbu a ikonu, ktoré agenta najlepšie vystihujú.",
       "labelIcon": "Ikona",
       "labelColor": "Farba"
     },
@@ -162,7 +158,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Neznámy pracovný priestor",
-      "labelModelUnknown": "Neznámy model"
+      "labelModelUnknown": "Neznámy model",
+      "labelDatabases": "Databázy"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Prístup na web",
@@ -263,7 +260,8 @@
       "labelToolChatExtensions": "Nástroj: Rozšírenia chatu",
       "labelToolCalculator": "Nástroj: Kalkulačka",
       "labelSystem": "Systém",
-      "labelToolPlatformAccess": "Nástroj: Prístup k platforme schorn.ai"
+      "labelToolPlatformAccess": "Nástroj: Prístup k platforme schorn.ai",
+      "labelConnectDatabase": "Pripojiť databázu"
     },
     "AgentEditorOverview": {
       "emptyTitle": "Nový agent",
@@ -283,15 +281,14 @@
       "descriptionRecommendedMessages": "Pomôžte používateľom návrhmi správ, ktoré ukážu, ako agenta čo najlepšie používať.",
       "labelAddMessage": "Pridať správu ",
       "labelDocumentation": "Dokumentácia",
-      "descriptionDocumentation": "Tu zdieľajte s používateľmi ďalšie informácie o tomto agentovi",
+      "descriptionDocumentation": "Dokumentácia sa zobrazí pri začatí nového chatu.",
       "labelShowPreview": "Zobraziť náhľad",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "Dokumentácia pomáha používateľom používať agenta. Zobrazí sa pri začatí nového chatu.",
       "descriptionMarkdownHelp": "Markdown je jednoduchý značkovací jazyk na rýchle a ľahké formátovanie textu.\n\n* **Štruktúra:** Nadpisy (`#`), zoznamy (číslované `1.` a nečíslované `-`), vodorovné čiary.\n* **Štýl textu:** **Tučné** `**Tučné**`, *Kurzíva* `*Kurzíva*`, ~~Prečiarknuté~~ `~~Prečiarknuté~~`.\n* **Kód:** Kód v texte (`code`) a bloky kódu so zvýraznením syntaxe.\n* **Usporiadanie:** Citácie (`>`), zoznamy úloh (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "Žiadne roly",
-      "descriptionNoRoles": "Pre agenta neboli definované žiadne roly. Bez roly agent nebude fungovať.",
+      "descriptionNoRoles": "Bez roly nebude agent fungovať.",
       "labelAddRole": "Pridať rolu ",
       "infoMultipleRoles": "Agenti môžu zastávať viacero rolí. Každá rola sa môže lepšie sústrediť na čiastkovú úlohu.",
       "infoTools": "Agenti môžu používať nástroje, aby lepšie odpovedali na požiadavky používateľov (vyhľadávanie dokumentov, vytváranie dokumentov atď.)."
@@ -334,7 +331,8 @@
       "labelPrompt": "Prompt",
       "tabPlatform": "Prístup na platformu",
       "tabCalculator": "Kalkulačka",
-      "tabChatSupport": "Podpora pre chat"
+      "tabChatSupport": "Podpora pre chat",
+      "tabDatabases": "Databázy"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "Zahodiť zmeny",
@@ -450,6 +448,29 @@
       "labelTitle": "Prehľadať web",
       "descriptionSearch": "Povoliť agentovi odoslať tento dopyt nastavenému poskytovateľovi vyhľadávania?"
     },
+    "ChatToolCallStorage": {
+      "labelList": "Zobraziť obsah priečinka",
+      "labelSearch": "Hľadať dokumenty",
+      "labelRead": "Prečítať dokument",
+      "labelWrite": "Zapísať dokument",
+      "labelWritePending": "Prebieha zápis",
+      "labelWriteApproval": "Čaká sa na schválenie zápisu",
+      "labelWriteDenied": "Zápis zamietnutý",
+      "labelWritten": "Dokument zapísaný",
+      "errorWrite": "Chyba pri zápise dokumentu",
+      "labelOpenDocument": "Otvoriť dokument",
+      "labelClose": "Zavrieť"
+    },
+    "ChatMessagePartReasoning": {
+      "labelThinking": "Premýšľanie",
+      "labelClose": "Zavrieť"
+    },
+    "ChatMessageStep": {
+      "labelSteps_one": "{{count}} krok",
+      "labelSteps_other": "{{count}} krokov",
+      "labelSteps_few": "{{count}} kroky",
+      "labelSteps_many": "{{count}} kroku"
+    },
     "ChatMessagePartToolWebLayout": {
       "labelClose": "Zavrieť",
       "labelPending": "Prebieha",
@@ -538,7 +559,7 @@
         "ask": "Vyžadovať schválenie",
         "off": "Vypnuté"
       },
-      "descriptionModes": "Každá úroveň má vlastné pravidlo vrátane akcií čítania. Vypnuté akcie nie sú dostupné. Predvolene sa akcie používateľov a editorov vykonávajú automaticky, akcie správcov pracovného priestoru vyžadujú schválenie a akcie globálnych správcov sú vypnuté. Schválenie použitia nástroja v inom čete vždy vyžaduje potvrdenie."
+      "descriptionModes": "Každá úroveň má vlastné pravidlo aj pre čítanie. Predvolene sa akcie používateľov a editorov vykonávajú automaticky, akcie správcov pracovného priestoru vyžadujú schválenie a akcie globálnych správcov sú vypnuté. Schválenie nástroja v inom chate vždy vyžaduje potvrdenie."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Prístup na platformu",
@@ -610,6 +631,7 @@
         "mimeType": "Typ súboru",
         "folder": "Priečinok",
         "url": "URL",
+        "appUrl": "Odkaz na aplikáciu",
         "language": "Jazyk",
         "timeZone": "Časové pásmo",
         "applicationUrl": "URL aplikácie",
@@ -627,7 +649,47 @@
         "text": "Obsah",
         "expectedText": "Predchádzajúci obsah",
         "createIfMissing": "Povoliť vytvorenie súboru",
-        "apiKey": "Kľúč API"
+        "apiKey": "Kľúč API",
+        "databaseId": "ID databázy",
+        "tableId": "ID tabuľky",
+        "ownRowsOnly": "Iba vlastné riadky",
+        "editorsReadOnly": "Editori môžu iba čítať",
+        "rowId": "ID riadka",
+        "columnId": "ID stĺpca",
+        "cells": "Bunky",
+        "column": "Stĺpec",
+        "expectedColumn": "Pôvodná definícia stĺpca",
+        "columns": "Stĺpce",
+        "tables": "Tabuľky",
+        "rows": "Riadky",
+        "value": "Hodnota",
+        "values": "Hodnoty",
+        "locked": "Uzamknuté",
+        "targetTableId": "Cieľová tabuľka",
+        "timeColumnId": "Prepojený stĺpec s časom",
+        "newTimeColumnName": "Názov nového stĺpca s časom",
+        "separateTime": "Zobraziť čas samostatne",
+        "useGrouping": "Zobraziť oddeľovače tisícov",
+        "fixedDecimals": "Pevný počet desatinných miest",
+        "scale": "Mierka",
+        "currency": "Mena",
+        "min": "Minimum",
+        "max": "Maximum",
+        "defaultValue": "Predvolená hodnota",
+        "options": "Možnosti",
+        "multiple": "Viacnásobný výber",
+        "halfStars": "Polhviezdičky",
+        "imagesOnly": "Iba obrázky",
+        "search": "Hľadať",
+        "offset": "Posun",
+        "fromId": "Pôvodná verzia",
+        "toId": "Porovnávaná verzia",
+        "currentCreatedAtISO": "Časová pečiatka aktuálnej verzie",
+        "before": "Pred",
+        "after": "Po",
+        "kind": "Typ obsahu",
+        "limit": "Limit",
+        "nextOffset": "Ďalší posun"
       },
       "tools": {
         "platform_workspaces_list": "Zobraziť pracovné priestory",
@@ -653,6 +715,9 @@
         "platform_files_list": "Zobraziť zoznam súborov",
         "platform_file_read": "Čítať súbor",
         "platform_documents_search": "Hľadať v dokumentoch",
+        "platform_file_history": "Zobraziť verzie súborov a obsah koša",
+        "platform_file_compare": "Porovnať verzie súboru",
+        "platform_file_restore": "Obnoviť súbor",
         "platform_file_write": "Zapísať do súboru",
         "platform_activity_file_write": "Zapísať do súboru (súbory chatu alebo prepisu)",
         "platform_file_transfer": "Skopírovať alebo presunúť súbor",
@@ -761,7 +826,29 @@
         "platform_xrag_export_delete": "Odstrániť export XRAG",
         "platform_xrag_export_cancel": "Zrušiť export XRAG",
         "platform_xrag_export_download": "Stiahnuť XRAG export",
-        "platform_chat_voice_send": "Poslať hlasový záznam"
+        "platform_chat_voice_send": "Poslať hlasový záznam",
+        "platform_databases_list": "Zobraziť zoznam databáz",
+        "platform_database_read": "Prečítať schému databázy",
+        "platform_database_rows": "Prečítať riadky databázy",
+        "platform_database_changes": "Prečítať históriu tabuľky",
+        "platform_database_row_undo": "Vrátiť zmenu riadka",
+        "platform_database_column_undo": "Vrátiť zmenu stĺpca",
+        "platform_database_save": "Uložiť databázu",
+        "platform_database_delete": "Odstrániť databázu",
+        "platform_database_table_add": "Vytvoriť tabuľku",
+        "platform_database_table_row_access": "Zmeniť prístup k riadkom tabuľky",
+        "platform_database_column_save": "Uložiť stĺpec",
+        "platform_database_column_delete": "Odstrániť stĺpec",
+        "platform_database_row_add": "Pridať riadok",
+        "platform_database_row_update": "Aktualizovať riadok",
+        "platform_database_row_delete": "Odstrániť riadok",
+        "platform_database_attachment_upload": "Nahrať prílohu",
+        "platform_database_attachment_download": "Stiahnuť prílohu",
+        "database-list": "Zobraziť pripojené databázy",
+        "database-read": "Prečítať riadky tabuľky",
+        "database-add-row": "Pridať riadok",
+        "database-update-row": "Aktualizovať riadok",
+        "database-delete-row": "Odstrániť riadok"
       },
       "labelClose": "Zavrieť",
       "labelOpenFile": "Otvoriť dokument",
@@ -797,7 +884,7 @@
       "errorFileTimeout": "Spracovanie prílohy trvá dlhšie, než sa očakávalo. Po dokončení môžete skúsiť odpoveď vygenerovať znova.",
       "errorFileProcessing": "Prílohu sa nepodarilo spracovať. Skontrolujte súbor a v prípade potreby znovu spustite jeho spracovanie.",
       "errorVoiceTranscription": "Nepodarilo sa prepočítať záznam. Skontrolujte prepisovateľa a skúste to znova.",
-      "errorVoiceTimeout": "Služba prepisu nevrátila výsledok do desiatich minút. Skontrolujte, či beží proces s vybraným modelom Whisper, a skúste to znova.",
+      "errorVoiceTimeout": "Služba prepisu nevrátila výsledok do desiatich minút. Overte, či má proces prepisu prístup k vybranému modelu, a skúste to znova.",
       "errorVoiceEmpty": "V nahrávke sa nezistila reč."
     },
     "AgentEditorRoleSupport": {
@@ -854,16 +941,39 @@
       "labelAwaitingTranscript": "Zatiaľ nie je k dispozícii prepis",
       "errorTranscriberRequired": "Hlasová správa nie je dostupná.",
       "errorTranscriberNotFound": "Priradený nástroj na prepis chýba alebo k nemu nemáte prístup. Požiadajte správcu pracovného priestoru, aby v nastaveniach agenta v časti Ďalšie funkcie vybral dostupný nástroj na prepis.",
-      "errorTranscriberModel": "Nástroj na prepis nemá dostupný model rozpoznávania reči. Požiadajte správcu pracovného priestoru, aby v nastaveniach nástroja vybral model Whisper.",
+      "errorTranscriberModel": "Prepisovač nemá k dispozícii model na rozpoznávanie reči. Požiadajte správcu pracovného priestoru, aby v nastaveniach prepisovača vybral model prepisu.",
       "errorTranscriberCheck": "Nástroj na prepis sa nepodarilo skontrolovať. Obnovte chat a skúste to znova.",
       "errorPlayback": "Nahrávku sa nepodarilo prehrať.",
       "errorSend": "Správu sa nepodarilo zaradiť do radu na odoslanie. Skontrolujte pripojenie a skúste to znova, keď bude chat dostupný."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Databázy",
+      "labelDatabase": "Databáza",
+      "labelTable": "Tabuľka",
+      "labelChoose": "Vybrať databázu",
+      "labelUnavailable": "Nedostupné",
+      "labelAll": "Všetky súčasné aj budúce tabuľky",
+      "labelPermission": "Oprávnenie",
+      "labelAdd": "Pridať pripojenie",
+      "labelRemove": "Odobrať pripojenie",
+      "labelEdit": "Upraviť prístup k databáze",
+      "labelToggleDetails": "Zobraziť alebo skryť podrobnosti o prístupe k databáze",
+      "labelCancel": "Zrušiť",
+      "description": "Ak chcete nastaviť rôzne oprávnenia, pripojte každú tabuľku samostatne. Agent má prístup len k údajom, ktoré smie používať osoba v chate.",
+      "descriptionEmpty": "Zatiaľ nemáte prístup k žiadnej databáze. Ak chcete uložiť nastavenia bez databázy, odoberte toto pripojenie.",
+      "descriptionPlatform": "Počas pripojenia používa táto rola uvedené oprávnenia namiesto databázových nástrojov platformy.",
+      "descriptionRemove": "Agent stratí prístup cez toto pripojenie. Údaje zostanú zachované.",
+      "descriptionRemoveLast": "Odstránením posledného pripojenia sa obnovia oprávnenia platformy. Agent tak môže získať prístup k ďalším databázam.",
+      "permission": {
+        "read-only": "Iba čítanie",
+        "confirm-write": "Pýtať sa pred vykonaním zmien",
+        "write": "Čítanie a zápis"
+      }
     }
   },
   "page": {
     "labelTitle": "Agenti",
     "emptyTitle": "Žiadni agenti",
-    "emptyDescription": "Zatiaľ neboli vytvorení žiadni agenti.",
     "labelNewAgent": "Nový agent",
     "helpSearchTitle": "Hľadať",
     "helpSearchDescription": "Agentov môžete vyhľadávať. Vyhľadávanie zahŕňa okrem iného názov a popis agenta aj jeho model.",

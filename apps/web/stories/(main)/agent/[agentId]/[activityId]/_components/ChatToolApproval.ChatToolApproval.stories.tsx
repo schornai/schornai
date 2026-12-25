@@ -1,4 +1,8 @@
 import {
+  databaseCatalog,
+  databaseRowInput,
+} from "../../../../../../.storybook/agent-database-fixtures";
+import {
   platformPreviewAgent,
   platformPreviewRepository,
 } from "../../../../../../.storybook/platform-tool-fixtures";
@@ -289,6 +293,17 @@ export const PlatformFile: Story = {
         path: "team/Onboarding.md",
         text: "# Willkommen\n\nEin Beispiel für die Vorschau.",
       },
+    },
+  },
+};
+
+export const DatabaseAdd: Story = {
+  args: {
+    databases: databaseCatalog,
+    request: {
+      approvalId: "database",
+      toolName: "database-add-row",
+      input: databaseRowInput,
     },
   },
 };

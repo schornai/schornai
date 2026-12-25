@@ -2,9 +2,8 @@
   "_components": {
     "WorkspaceEditorDescription": {
       "legend": "Beskrivning",
-      "description": "Välj ett lämpligt namn för arbetsytan. Du kan även spara en kort beskrivning.",
       "labelName": "Namn",
-      "labelDescription": "Beskrivning",
+      "labelDescription": "Beskrivning (valfri)",
       "buttonSave": "Spara",
       "buttonReset": "Återställ"
     },
@@ -30,15 +29,15 @@
     },
     "WorkspaceEditorAutoJoin": {
       "legend": "Automatisk användare",
-      "description": "När ”Automatisk användare” är aktiverat får alla som kan logga in i systemet automatiskt användarbehörighet i den här organisationen.",
+      "description": "När det här är aktiverat får alla som kan logga in på den här boxen användarrollen på den här arbetsytan.",
       "labelActive": "Automatisk användare aktiverad",
       "labelInactive": "Automatisk användare inaktiverad"
     },
     "WorkspaceCreator": {
       "labelTitle": "Ny arbetsyta",
-      "descriptionWorkspace": "Välj ett namn och en valfri beskrivning. Du kan konfigurera fler inställningar efter att arbetsytan har skapats.",
+      "descriptionWorkspace": "Du kan göra fler inställningar när du har skapat arbetsytan.",
       "labelName": "Namn",
-      "labelDescription": "Beskrivning",
+      "labelDescription": "Beskrivning (valfri)",
       "labelCreate": "Skapa arbetsyta",
       "labelCancel": "Avbryt",
       "errorCreate": "Arbetsytan kunde inte skapas. Försök igen."
@@ -91,7 +90,7 @@
   "page": {
     "labelYourRole": "Din roll",
     "labelEmpty": "Inget innehåll ännu",
-    "descriptionEmpty": "Det finns inga tillgängliga agenter, dokumentarkiv eller transkriberare i den här arbetsytan ännu.",
+    "descriptionEmpty": "På den här arbetsytan finns ännu inga tillgängliga agenter, dokumentarkiv, databaser eller transkriberare.",
     "labelTitle": "Arbetsytor"
   }
 }

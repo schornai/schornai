@@ -2,19 +2,21 @@ import { getAgentConnections } from "../../../_models/getAgentConnections";
 import type { Agent } from "@schornio/aibox-package-database/agent/_types";
 import { AgentEditor } from "../_components/AgentEditor";
 import { defaultAgentIcons } from "@/lib/defaultAgentIcons";
-import { defaultColors } from "@/lib/defaultColors";
 import { getAIModels } from "../../../_models/getAIModels";
 import { getDocumentRepositories } from "../../../_models/getDocumentRepositories";
 import { getSystemConfigTheme } from "../../../_models/systemConfigTheme";
 import { getWorkspaceClaims } from "../../../_models/getWorkspaceClaims";
+import { initialAppColor } from "@/lib/defaultColors";
 import { pickRandom } from "@schornio/aibox-package-utils/pickRandom";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
+import { getDatabaseCatalog } from "@schornio/aibox-package-database/database/getDatabaseCatalog";
 import { getTranscribers } from "@schornio/aibox-package-database/transcriber/getTranscribers";
 
 export default async function Page() {
   const supabase = await createSupabaseServerClient();
   const [
     connections,
+    databases,
     documentRepositories,
     models,
     transcribers,
@@ -22,6 +24,7 @@ export default async function Page() {
     { claims: workspaces },
   ] = await Promise.all([
     getAgentConnections(),
+    getDatabaseCatalog({ supabase }),
     getDocumentRepositories(),
     getAIModels(),
     getTranscribers({ supabase }),
@@ -37,13 +40,7 @@ export default async function Page() {
       nightshift: true,
       pursueGoal: true,
     },
-    color: pickRandom(
-      (theme.colors ?? defaultColors).map(({ color }) => color),
-      {
-        oklchHue: 0,
-        type: "color-oklch-hue",
-      },
-    ),
+    color: initialAppColor(theme.colors),
     description: "",
     documentation: "",
     icon: { iconName: pickRandom(defaultAgentIcons, "x"), type: "icon-lucide" },
@@ -67,6 +64,7 @@ export default async function Page() {
       mode="create"
       relations={{
         connections,
+        databases,
         documentRepositories,
         models,
         transcribers,

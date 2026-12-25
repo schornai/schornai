@@ -206,10 +206,14 @@ describe("presentational component contracts", () => {
         External
       </Link>,
     );
-    expect(view.container.querySelector("svg")).not.toBeNull();
-    expect(screen.getByRole("link").getAttribute("target")).toBe("_blank");
+    const link = screen.getByRole("link", { name: "External" });
+    expect(
+      link.querySelector('[aria-hidden="true"] .lucide-arrow-up-right'),
+    ).not.toBeNull();
+    expect(link.getAttribute("target")).toBe("_blank");
     view.rerender(<Link>Without URL</Link>);
     expect(view.container.textContent).toBe("Without URL");
+    expect(view.container.querySelector("svg")).toBeNull();
   });
   it("renders user and app initials, icons and image alternatives", () => {
     const view = render(

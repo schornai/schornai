@@ -1,48 +1,52 @@
 "use client";
 
-import { useId, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { TabsSub } from "../../../../_components/Tabs";
-import { TabsMainList } from "../../../../_components/TabsMain";
 import {
   ArrowDownToLine,
   Image,
   LayoutDashboard,
-  Palette,
   Paintbrush,
+  Palette,
+  SwatchBook,
   Type,
 } from "lucide-react";
-import { useT } from "next-i18next/client";
-import { useAction } from "next-safe-action/hooks";
-import {
-  HeaderMain,
-  HeaderMainContent,
-} from "@schornio/aibox-package-ui/components/header-main";
-import { ThemeEditorDiscardChanges } from "./ThemeEditorDiscardChanges";
-import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
-import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
 import {
   FieldError,
   FieldGroup,
 } from "@schornio/aibox-package-ui/components/field";
 import {
+  HeaderMain,
+  HeaderMainContent,
+} from "@schornio/aibox-package-ui/components/header-main";
+import {
   TabsList,
   TabsTrigger,
 } from "@schornio/aibox-package-ui/components/tabs";
-import { useDecayActionState } from "@schornio/aibox-package-ui/hooks/use-decay-action-state";
-import type { Theme } from "@/lib/theme";
 import {
   normalizeThemeSettings,
   normalizeWelcomeMessage,
 } from "@/lib/themeSettings";
-import { updateThemeSettings } from "../_actions/updateThemeSettings";
-import { themeEditorSettingsSchema } from "@/lib/themeEditorSettings";
-
+import {
+  themeDefaultLanguages,
+  themeEditorSettingsSchema,
+} from "@/lib/themeEditorSettings";
+import { useId, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import type { AccessMessageTemplates } from "@/lib/accessMessage";
+import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
+import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
+import { TabsMainList } from "../../../../_components/TabsMain";
+import { TabsSub } from "../../../../_components/Tabs";
+import type { Theme } from "@/lib/theme";
 import { ThemeColorsTab } from "./ThemeColorsTab";
+import { ThemeDesignTab } from "./ThemeDesignTab";
+import { ThemeEditorDiscardChanges } from "./ThemeEditorDiscardChanges";
 import { ThemeLogosTab } from "./ThemeLogosTab";
 import { ThemeOverviewTab } from "./ThemeOverviewTab";
 import { ThemeTextTab } from "./ThemeTextTab";
-import type { AccessMessageTemplates } from "@/lib/accessMessage";
+import { updateThemeSettings } from "../_actions/updateThemeSettings";
+import { useAction } from "next-safe-action/hooks";
+import { useDecayActionState } from "@schornio/aibox-package-ui/hooks/use-decay-action-state";
+import { useT } from "next-i18next/client";
 
 export function ThemeEditor({
   defaultAccessMessage,
@@ -60,10 +64,13 @@ export function ThemeEditor({
   const searchParams = useSearchParams();
   const view = searchParams.get("view");
   const tab =
-    view === "logos" || view === "texts" || view === "colors"
+    view === "logos" ||
+    view === "texts" ||
+    view === "colors" ||
+    view === "design"
       ? view
       : "default";
-  const editTab = (view: "logos" | "texts" | "colors") => {
+  const editTab = (view: "logos" | "texts" | "colors" | "design") => {
     const params = new URLSearchParams(searchParams);
     params.set("view", view);
     router.push(`${pathname}?${params}`, { scroll: false });
@@ -104,18 +111,28 @@ export function ThemeEditor({
     (logo) => !logo.url.trim(),
   );
   const normalizedTheme = normalizeThemeSettings(theme);
-  const settings = { theme, welcomeMessage, accessMessage };
+  const normalizedWelcome = normalizeWelcomeMessage(welcomeMessage);
+  const settings = { accessMessage, theme, welcomeMessage };
   const savedSettings = {
+    accessMessage: savedAccessMessage,
     theme: savedTheme,
     welcomeMessage: savedWelcomeMessage,
-    accessMessage: savedAccessMessage,
   };
-  const validation = themeEditorSettingsSchema.safeParse({
+  const normalizedSettings = {
     ...settings,
     theme: normalizedTheme,
-    welcomeMessage: normalizeWelcomeMessage(welcomeMessage),
+    welcomeMessage: normalizedWelcome,
+  };
+  const validation = themeEditorSettingsSchema.safeParse({
+    ...normalizedSettings,
+    defaultLanguages: themeDefaultLanguages(normalizedSettings),
   });
   const hasChanges = JSON.stringify(settings) !== JSON.stringify(savedSettings);
+  const designInvalid =
+    !validation.success &&
+    validation.error.issues.some(
+      (issue) => issue.path[0] === "theme" && issue.path[1] === "design",
+    );
 
   return (
     <>
@@ -149,6 +166,9 @@ export function ThemeEditor({
               </TabsTrigger>
               <TabsTrigger value="colors">
                 <Palette /> {t("labelTabColors")}
+              </TabsTrigger>
+              <TabsTrigger value="design">
+                <SwatchBook /> {t("labelTabDesign")}
               </TabsTrigger>
             </TabsList>
             <ButtonAction
@@ -209,8 +229,15 @@ export function ThemeEditor({
                 onAccessMessageChange={setAccessMessage}
                 disabled={isBusy}
               />
-              {!validation.success && (
-                <FieldError role="alert">{t("errorValidation")}</FieldError>
+              <ThemeDesignTab
+                theme={theme}
+                setTheme={setTheme}
+                isBusy={isBusy}
+              />
+              {!validation.success && !(designInvalid && tab === "design") && (
+                <FieldError role="alert">
+                  {t(designInvalid ? "errorDesign" : "errorValidation")}
+                </FieldError>
               )}
               {hasErrored && (
                 <FieldError role="alert">{t("errorSave")}</FieldError>

@@ -254,6 +254,17 @@ describe("entity mappers and legacy migration", () => {
     ).toBeUndefined();
   });
   it("maps current and legacy document repositories, including missing workspace IDs", async () => {
+    const htmlPreview = {
+      autoOpen: true,
+      startFiles: ["Overview.HTML", "index.htm"],
+    };
+    expect(
+      mapDocumentRepository({
+        ...repoRow,
+        config: { ...repoRow.config, htmlPreview },
+      } as any).htmlPreview,
+    ).toEqual(htmlPreview);
+    expect(mapDocumentRepository(repoRow as any).htmlPreview).toBeUndefined();
     expect(mapDocumentRepository(repoRow as any)).toMatchObject({
       identifier: "repo",
       workspaceId: "workspace",

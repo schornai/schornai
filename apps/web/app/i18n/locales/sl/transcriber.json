@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Zmožnosti",
       "tableColumnNameActions": "Dejanja",
       "emptyTitle": "Ni prepisovalnikov",
-      "emptyDescription": "Ustvarjen ni še noben prepisovalnik.",
       "labelOtherTranscribers": "Drugi prepisovalniki",
       "labelFavorites": "Priljubljeno",
       "labelNoGroup": "Brez združevanja",
@@ -89,37 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "Nov prepisovalnik",
-      "emptyDescription": "Določite vedenje in videz prepisovalnika.",
       "labelDefinePrompt": "Napišite poziv",
-      "descriptionDefinePrompt": "Kratek poziv pomaga prepisovalniku razumeti in pravilno zapisati imena, strokovne izraze in imena izdelkov tako, kot pričakujete.",
-      "helpTitle": "Pomoč",
-      "helpPromptDescription": "S pozivom prepis pozneje zahteva manj popravkov, pri daljših ali tematsko usmerjenih posnetkih pa dobite doslednejši rezultat."
+      "descriptionDefinePrompt": "Poziv pomaga prepisovalniku pravilno zapisati imena in strokovne izraze."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Poziv",
-      "descriptionWhisperPrompt": "Poziv se posreduje modelu za prepisovanje (Whisper), da lažje razume strokovne izraze."
+      "descriptionExternalPrompt": "Zunanji ponudnik poleg zvoka prejme ta poziv kot namige za prepoznavanje ali besedišče.",
+      "descriptionWhisperPrompt": "Vnesite imena in strokovne izraze v želenem zapisu."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Videz",
-      "description": "Izberite barvo in ikono, ki najbolje predstavljata prepisovalnik.",
       "labelIcon": "Ikona",
       "labelColor": "Barva"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Opis",
-      "description": "Izberite primerno ime prepisovalnika. Shranite lahko tudi kratek opis.",
       "labelName": "Ime",
-      "labelDescription": "Opis"
+      "labelDescription": "Opis (neobvezno)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Model",
-      "description": "Model za prepisovanje, ki ga uporablja prepisovalnik.",
       "labelName": "Model",
       "labelSelectModel": "Izberite model"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Delovni prostor",
-      "description": "Izberite delovni prostor, v katerem želite ustvariti prepisovalnik.",
       "labelName": "Delovni prostor",
       "labelSelectWorkspace": "Izberite delovni prostor."
     },
@@ -145,7 +138,7 @@
       "labelDiscard": "Zavrzi posnetek",
       "labelPreview": "Predogled posnetka",
       "descriptionSaved": "Posnetek je shranjen. Prepisovanje se bo začelo samodejno.",
-      "errorUnsupported": "Snemanje zvoka zahteva podprt brskalnik in varno povezavo (HTTPS ali localhost).",
+      "errorUnsupported": "Za snemanje zvoka potrebujete podprt brskalnik in varno povezavo (HTTPS).",
       "errorPermission": "Dostop do mikrofona je zavrnjen. Dovolite dostop do mikrofona v brskalniku in poskusite znova.",
       "errorRecording": "Mikrofon ni mogel posneti zvoka. Preverite napravo in poskusite znova.",
       "errorEmpty": "Posnetek ne vsebuje zvoka. Posnemite znova.",
@@ -162,7 +155,7 @@
       "labelFast": "Hitro",
       "labelBalanced": "Uravnoteženo",
       "labelThorough": "Temeljito",
-      "descriptionFast": "En poskus na zvočni odsek, brez samodejnega ponavljanja.",
+      "descriptionFast": "En poskus na zvočni odsek.",
       "descriptionBalanced": "Največ 3 poskusi na zvočni odsek.",
       "descriptionThorough": "Največ 6 poskusov na zvočni odsek.",
       "errorLevel": "Izberite eno od treh ravni."
@@ -171,10 +164,9 @@
   "page": {
     "labelTitle": "Prepis",
     "emptyTitle": "Ni prepisovalnikov",
-    "emptyDescription": "Ustvarjen ni še noben prepisovalnik.",
     "labelNewTranscriber": "Nov prepisovalnik",
     "helpTitle": "Pomoč",
-    "helpSearchDescription": "Prepisovalnike lahko iščete. Iskanje med drugim vključuje ime in opis prepisovalnika ter njegov model.",
-    "helpSortDescription": "Prepisovalnike lahko razvrstite po imenu in razdelite v različne skupine. Prikazani so lahko kot kartice ali tabela."
+    "helpSearchDescription": "Iščite po imenu, opisu ali ID-ju modela.",
+    "helpSortDescription": "V meniju Možnosti razvrstite po imenu, združite vnose v skupine in preklapljajte med karticami in tabelo."
   }
 }

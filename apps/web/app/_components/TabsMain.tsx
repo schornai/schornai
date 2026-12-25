@@ -39,7 +39,7 @@ export function TabsMainList({
   return (
     <div
       className={cn(
-        "relative mx-auto h-8.5 w-full scrollbar-none overflow-x-scroll",
+        "relative mx-auto h-8.5 w-full scrollbar-none overflow-x-scroll pointer-coarse:h-12.5",
         {
           "sticky top-22 z-40": stickyTop,
         },
@@ -47,8 +47,8 @@ export function TabsMainList({
       )}
     >
       <ContainerStyled
-        className="bg-muted/60 absolute inset-0 inset-x-3 mx-auto flex w-fit gap-0.5 rounded-lg p-0.5"
-        variant="card"
+        className="absolute inset-0 inset-x-3 mx-auto flex w-fit gap-0.5 rounded-lg p-0.5 [&>button:focus-visible]:-outline-offset-2!"
+        variant="navigation"
       >
         {children}
       </ContainerStyled>
@@ -63,6 +63,7 @@ export function TabsMainTriggerBase({
 }: { isCurrentView?: boolean } & ComponentProps<typeof Button>) {
   return (
     <Button
+      aria-current={isCurrentView ? "page" : undefined}
       className={cn({ "text-muted-foreground": !isCurrentView }, className)}
       size="sm"
       variant={isCurrentView ? "outline" : "ghost"}

@@ -7,6 +7,7 @@ import { FolderOpen } from "lucide-react";
 import { TabsDocumentRepository } from "../_components/TabsDocumentRepository";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
 import { getAIModels } from "../../../../../_models/getAIModels";
+import { getRepositoryRootHtmlPreview } from "../../../../../_models/getRepositoryHtmlPreview";
 import { getCurrentUserConfigFavorites } from "../../../../../_models/currentUserConfigFavorites";
 import { getDocumentRepositoryById } from "@schornio/aibox-package-database/documentRepositories/getDocumentRepositoryById";
 import { getTranscribers } from "@schornio/aibox-package-database/transcriber/getTranscribers";
@@ -57,6 +58,10 @@ export default async function Page(
 
       <TabsDocumentRepository
         documentRepositoryId={documentRepositoryId}
+        preview={await getRepositoryRootHtmlPreview(
+          documentRepository,
+          supabase,
+        )}
         hasFulltextSearch={
           documentRepository.index?.embedding?.active ||
           documentRepository.index?.keyword?.active

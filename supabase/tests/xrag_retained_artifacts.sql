@@ -1,4 +1,6 @@
 BEGIN;
+INSERT INTO auth.users(id) VALUES ('11111111-1111-4111-8111-111111111111');
+INSERT INTO public.user_roles(user_id,role) VALUES ('11111111-1111-4111-8111-111111111111','admin');
 SET LOCAL ROLE service_role;
 SET LOCAL storage.allow_delete_query = 'true';
 DO $$
@@ -10,7 +12,7 @@ DECLARE
   import_id uuid := gen_random_uuid();
   token uuid := gen_random_uuid();
   obj uuid;
-  plan jsonb := jsonb_build_object('source',jsonb_build_object('uploadId',upload_id,'path',original),
+  plan jsonb := jsonb_build_object('claims','admin','source',jsonb_build_object('uploadId',upload_id,'path',original),
     'entries','[]'::jsonb,'files','[]'::jsonb,'processing','[]'::jsonb,
     'artifacts',jsonb_build_array(jsonb_build_object('path',ref,'name','setup.tar')));
   publication uuid;

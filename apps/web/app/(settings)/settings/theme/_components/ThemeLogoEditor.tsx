@@ -1,18 +1,12 @@
 "use client";
 
+import { ThemeLanguageHeader } from "./ThemeLanguageHeader";
 import { useId, useRef, useState } from "react";
 import { ImageUp, X } from "lucide-react";
 import { useT } from "next-i18next/client";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  CardAction,
-} from "@schornio/aibox-package-ui/components/card";
+import { Card, CardContent } from "@schornio/aibox-package-ui/components/card";
 import {
   Field,
   FieldDescription,
@@ -85,6 +79,7 @@ export function ThemeLogoEditor({
   disabled = false,
   onChange,
   onRemove,
+  onSetDefault,
   onUploadStateChange,
 }: {
   language: string;
@@ -93,6 +88,7 @@ export function ThemeLogoEditor({
   disabled?: boolean;
   onChange: (logo: ThemeLogo) => void;
   onRemove: () => void;
+  onSetDefault: () => void;
   onUploadStateChange?: (isUploading: boolean) => void;
 }) {
   const id = useId();
@@ -153,24 +149,24 @@ export function ThemeLogoEditor({
     >
       <FileUploadDropZone disabled={disabled || isUploading}>
         <Card>
-          <CardHeader>
-            <CardTitle>{languageLabel}</CardTitle>
-            {isDefault && (
-              <CardDescription>{t("descriptionDefault")}</CardDescription>
-            )}
-            <CardAction>
-              <Button
-                type="button"
-                variant="destructive"
-                size="icon-sm"
-                aria-label={t("labelRemove", { language: languageLabel })}
-                disabled={disabled || isUploading}
-                onClick={onRemove}
-              >
-                <X />
-              </Button>
-            </CardAction>
-          </CardHeader>
+          <ThemeLanguageHeader
+            language={languageLabel}
+            defaultDescription={t("descriptionDefault")}
+            isDefault={isDefault}
+            disabled={disabled || isUploading || !isThemeLogoUrl(trimmedUrl)}
+            onSetDefault={onSetDefault}
+          >
+            <Button
+              type="button"
+              variant="destructive"
+              size="icon-sm"
+              aria-label={t("labelRemove", { language: languageLabel })}
+              disabled={disabled || isUploading}
+              onClick={onRemove}
+            >
+              <X />
+            </Button>
+          </ThemeLanguageHeader>
           <CardContent>
             <FieldGroup>
               <Field>

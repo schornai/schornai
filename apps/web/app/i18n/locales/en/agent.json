@@ -48,13 +48,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "Description",
-      "description": "Choose a suitable name for the agent. Additionally, a short description can also be saved.",
       "labelName": "Name",
-      "labelDescription": "Description"
+      "labelDescription": "Description (optional)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "Workspace",
-      "description": "Select the workspace where the agent should be created.",
       "labelName": "Workspace",
       "errorNoPermissions": "You do not have permissions to create agents",
       "errorNoWorkspaceSelected": "You have not selected a workspace",
@@ -62,7 +60,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "Additional Functions",
-      "description": "Extend the agent with useful functions to make working even easier.",
       "labelFileUpload": "Upload files",
       "descriptionFileUpload": "Users can upload files whose content is available to the agent as text.",
       "labelBatch": "Batch processing",
@@ -145,7 +142,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "Appearance",
-      "description": "Determine a color and an icon that best represents the agent.",
       "labelIcon": "Icon",
       "labelColor": "Color"
     },
@@ -160,7 +156,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Unknown workspace",
-      "labelModelUnknown": "Unknown model"
+      "labelModelUnknown": "Unknown model",
+      "labelDatabases": "Databases"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Web access",
@@ -262,7 +259,8 @@
       "labelToolCalculator": "Tool: Calculator",
       "labelSystem": "System",
       "labelToolPlatformAccess": "Tool: schorn.ai platform access",
-      "labelToolDelegation": "Involve other agents"
+      "labelToolDelegation": "Involve other agents",
+      "labelConnectDatabase": "Connect a database"
     },
     "AgentEditorOverview": {
       "emptyTitle": "New Agent",
@@ -282,15 +280,14 @@
       "descriptionRecommendedMessages": "Help users by suggesting messages on how best to use the agent.",
       "labelAddMessage": "Add message ",
       "labelDocumentation": "Documentation",
-      "descriptionDocumentation": "Share additional information about this agent with your users here",
+      "descriptionDocumentation": "The documentation is displayed when the user starts a new chat.",
       "labelShowPreview": "Show preview",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "Documentation helps users use the agent. The documentation is displayed when the user starts a new chat.",
       "descriptionMarkdownHelp": "Markdown is a lightweight markup language for formatting text quickly and easily.\n\n* **Structure:** Headers (`#`), lists (ordered `1.` and unordered `-`), horizontal rules.\n* **Text Style:** **Bold** `**Bold**`, *Italic* `*Italic*`, ~~Strikethrough~~ `~~Strikethrough~~`.\n* **Code:** Inline code (`code`) and code blocks with syntax highlighting.\n* **Organization:** Quotes (`>`), checklists (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "No roles",
-      "descriptionNoRoles": "No roles have been defined for the agent, without a role the agent will not work.",
+      "descriptionNoRoles": "The agent will not work without a role.",
       "labelAddRole": "Add role ",
       "infoMultipleRoles": "Agents can take on multiple roles. A role can concentrate better on a partial task.",
       "infoTools": "Agents can use tools to better answer user requests (search documents, create documents, etc.)."
@@ -334,7 +331,8 @@
       "tabPlatform": "Platform access",
       "tabCalculator": "Calculator",
       "tabChatSupport": "Chat Support",
-      "tabDelegation": "Involve other agents"
+      "tabDelegation": "Involve other agents",
+      "tabDatabases": "Databases"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "Discard changes",
@@ -454,7 +452,14 @@
       "labelList": "List folder",
       "labelSearch": "Search documents",
       "labelRead": "Read document",
-      "labelWrite": "Write document"
+      "labelWrite": "Write document",
+      "labelWritePending": "Write in progress",
+      "labelWriteApproval": "Waiting for approval to write",
+      "labelWriteDenied": "Write denied",
+      "labelWritten": "Document written",
+      "errorWrite": "Error writing document",
+      "labelOpenDocument": "Open document",
+      "labelClose": "Close"
     },
     "ChatMessagePartReasoning": {
       "labelThinking": "Thinking",
@@ -553,7 +558,7 @@
         "ask": "Require approval",
         "off": "Off"
       },
-      "descriptionModes": "Each level has an independent rule, including read actions. Disabled actions are unavailable. Default: user and editor automatic, workspace administrator requires approval, global administrator off. Granting a tool approval in another chat always requires confirmation."
+      "descriptionModes": "Each level has an independent rule, including read actions. Default: user and editor automatic, workspace administrator requires approval, global administrator off. Granting a tool approval in another chat always requires confirmation."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Platform access",
@@ -625,6 +630,7 @@
         "mimeType": "File type",
         "folder": "Folder",
         "url": "URL",
+        "appUrl": "App link",
         "language": "Language",
         "timeZone": "Time zone",
         "applicationUrl": "Application URL",
@@ -642,7 +648,47 @@
         "text": "Content",
         "expectedText": "Previous content",
         "createIfMissing": "Allow creating a file",
-        "apiKey": "API key"
+        "apiKey": "API key",
+        "databaseId": "Database ID",
+        "tableId": "Table ID",
+        "ownRowsOnly": "Own rows only",
+        "editorsReadOnly": "Read-only access for editors",
+        "rowId": "Row ID",
+        "columnId": "Column ID",
+        "cells": "Cells",
+        "column": "Column",
+        "expectedColumn": "Original column definition",
+        "columns": "Columns",
+        "tables": "Tables",
+        "rows": "Rows",
+        "value": "Value",
+        "values": "Values",
+        "locked": "Locked",
+        "targetTableId": "Target table",
+        "timeColumnId": "Linked time column",
+        "newTimeColumnName": "New time column name",
+        "separateTime": "Show time separately",
+        "useGrouping": "Show thousands separators",
+        "fixedDecimals": "Fixed decimal places",
+        "scale": "Scale",
+        "currency": "Currency",
+        "min": "Minimum",
+        "max": "Maximum",
+        "defaultValue": "Default value",
+        "options": "Options",
+        "multiple": "Multiple selection",
+        "halfStars": "Half stars",
+        "imagesOnly": "Images only",
+        "search": "Search",
+        "offset": "Offset",
+        "fromId": "Original version",
+        "toId": "Compared version",
+        "currentCreatedAtISO": "Current version timestamp",
+        "before": "Before",
+        "after": "After",
+        "kind": "Content type",
+        "limit": "Limit",
+        "nextOffset": "Next offset"
       },
       "tools": {
         "platform_workspaces_list": "List workspaces",
@@ -668,6 +714,9 @@
         "platform_files_list": "List files",
         "platform_file_read": "Read file",
         "platform_documents_search": "Search documents",
+        "platform_file_history": "List file versions and trash",
+        "platform_file_compare": "Compare file versions",
+        "platform_file_restore": "Restore file",
         "platform_file_write": "Write file",
         "platform_activity_file_write": "Write file (chat/transcription files)",
         "platform_file_transfer": "Copy or move file",
@@ -776,7 +825,29 @@
         "platform_xrag_export_delete": "Delete XRAG export",
         "platform_xrag_export_cancel": "Cancel XRAG export",
         "platform_xrag_export_download": "Download XRAG export",
-        "platform_chat_voice_send": "Send voice message"
+        "platform_chat_voice_send": "Send voice message",
+        "platform_databases_list": "List databases",
+        "platform_database_read": "Read database schema",
+        "platform_database_rows": "Read database rows",
+        "platform_database_changes": "Read table history",
+        "platform_database_row_undo": "Undo row change",
+        "platform_database_column_undo": "Undo column change",
+        "platform_database_save": "Save database",
+        "platform_database_delete": "Delete database",
+        "platform_database_table_add": "Create table",
+        "platform_database_table_row_access": "Change table row access",
+        "platform_database_column_save": "Save column",
+        "platform_database_column_delete": "Delete column",
+        "platform_database_row_add": "Add row",
+        "platform_database_row_update": "Update row",
+        "platform_database_row_delete": "Delete row",
+        "platform_database_attachment_upload": "Upload attachment",
+        "platform_database_attachment_download": "Download attachment",
+        "database-list": "List connected databases",
+        "database-read": "Read table rows",
+        "database-add-row": "Add row",
+        "database-update-row": "Update row",
+        "database-delete-row": "Delete row"
       },
       "labelClose": "Close",
       "labelOpenFile": "Open document",
@@ -894,12 +965,35 @@
       "errorInfo": "Could not load the agent details.",
       "labelPending": "Handing off this reply",
       "errorHandoff": "Handoff failed"
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Databases",
+      "labelDatabase": "Database",
+      "labelTable": "Table",
+      "labelChoose": "Choose a database",
+      "labelUnavailable": "Unavailable",
+      "labelAll": "All current and future tables",
+      "labelPermission": "Permission",
+      "labelAdd": "Add connection",
+      "labelRemove": "Remove connection",
+      "labelEdit": "Edit database access",
+      "labelToggleDetails": "Show or hide database access details",
+      "labelCancel": "Cancel",
+      "description": "To set different permissions, connect each table separately. The agent can only access data the person in the chat is authorized to use.",
+      "descriptionEmpty": "You do not have access to any databases yet. Remove this connection to save without a database.",
+      "descriptionPlatform": "While connected, this role uses these permissions in place of its platform database tools.",
+      "descriptionRemove": "The agent will lose access through this connection. The data will be preserved.",
+      "descriptionRemoveLast": "Removing the last connection restores platform permissions. This can give the agent access to additional databases.",
+      "permission": {
+        "read-only": "Read only",
+        "confirm-write": "Ask before making changes",
+        "write": "Read and write"
+      }
     }
   },
   "page": {
     "labelTitle": "Agents",
     "emptyTitle": "No agents",
-    "emptyDescription": "No agents have been created yet.",
     "labelNewAgent": "New agent",
     "helpSearchTitle": "Search",
     "helpSearchDescription": "You can search for agents. The search includes, among other things, the name and description of the agent, as well as the model of the agent.",

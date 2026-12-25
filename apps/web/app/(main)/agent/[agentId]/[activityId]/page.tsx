@@ -24,6 +24,7 @@ import { createSupabaseServiceRoleClient } from "@/lib/supabase/createSupabaseSe
 import { getAgentWorkspaceId } from "@schornio/aibox-package-database/agent/getAgentWorkspaceId";
 import { getAgentById } from "@schornio/aibox-package-database/agent/getAgentById";
 import { notFound, redirect } from "next/navigation";
+import { getAgentDatabases } from "@schornio/aibox-package-database/agent/getAgentDatabases";
 import { tryAsync } from "@schornio/aibox-package-utils/tryAsync";
 import { getWorkspaceClaims } from "../../../../_models/getWorkspaceClaims";
 import { hasPermission } from "@/lib/hasPermission";
@@ -63,7 +64,7 @@ export default async function Page(
     getAgentById(agentId, { supabase }),
   );
   if (!agent) notFound();
-  const [user, voiceStatus] = await Promise.all([
+  const [user, voiceStatus, databases] = await Promise.all([
     getCurrentUser({ supabaseAuth: supabase.auth }),
     agent.transcriberIdentifier
       ? requireTranscriber(agent.transcriberIdentifier, { supabase })
@@ -74,6 +75,7 @@ export default async function Page(
               : "TRANSCRIBER_CHECK_FAILED",
           )
       : ("TRANSCRIBER_REQUIRED" as const),
+    getAgentDatabases(agent, { supabase }, { approvalsOnly: true }),
   ]);
   const expiration = await (async () => {
     try {
@@ -131,6 +133,7 @@ export default async function Page(
 
         <ChatComposeMessage
           agentColor={agent.color}
+          databases={databases}
           mcpServers={agent.roles.flatMap((role) =>
             (role.mcps ?? []).map(({ id, name, url }) => ({
               id,

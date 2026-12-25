@@ -6,13 +6,21 @@ export default async function Page({
   params: Promise<{ automationId: string }>;
 }) {
   const { automationId } = await params;
-  const { automation, agents, repositories, models, workspaces, theme } =
-    await getAutomationPageData(automationId);
+  const {
+    automation,
+    agents,
+    databases,
+    repositories,
+    models,
+    workspaces,
+    theme,
+  } = await getAutomationPageData(automationId);
   return (
     <AutomationEditor
       initial={automation}
       theme={theme}
       agents={agents}
+      databases={databases}
       repositories={repositories}
       models={models}
       workspaces={workspaces}

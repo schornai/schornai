@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "E-mail",
-      "headerSub": "Autentificare cu e-mail și parolă",
       "inputEmailLabel": "E-mail",
       "inputPasswordLabel": "Parolă",
       "buttonSignIn": "Autentificare cu e-mail",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Autentificare prin furnizor SSO",
       "buttonSignIn": "Autentificare prin {{name}}"
     },
     "ResetPassword": {
       "labelTitle": "Resetează parola",
-      "descriptionKey": "Introdu adresa de e-mail și cheia de resetare primită de la administrator. Cheia poate fi folosită o singură dată și este valabilă 7 zile.",
+      "descriptionKey": "Administratorul îți furnizează cheia de resetare. O poți folosi o singură dată și este valabilă 7 zile.",
       "labelEmail": "E-mail",
       "labelKey": "Cheie de resetare a parolei",
       "labelPassword": "Parolă nouă",

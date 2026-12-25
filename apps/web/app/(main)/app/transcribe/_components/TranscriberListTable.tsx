@@ -2,7 +2,6 @@
 
 import {
   Empty,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -75,9 +74,6 @@ export function TranscriberListTable({
                         <BotMessageSquare />
                       </EmptyMedia>
                       <EmptyTitle>{t("emptyTitle")}</EmptyTitle>
-                      <EmptyDescription>
-                        {t("emptyDescription")}
-                      </EmptyDescription>
                     </EmptyHeader>
                   </Empty>
                 </TableCell>

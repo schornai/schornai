@@ -7,7 +7,6 @@
     },
     "PasswordSignIn": {
       "header": "E-mail",
-      "headerSub": "Aanmelden met e-mail en wachtwoord",
       "inputEmailLabel": "E-mail",
       "inputPasswordLabel": "Wachtwoord",
       "buttonSignIn": "Aanmelden met e-mail",
@@ -15,12 +14,11 @@
     },
     "SSOSignIn": {
       "header": "SSO",
-      "headerSub": "Aanmelden met SSO-aanbieder",
       "buttonSignIn": "Aanmelden met {{name}}"
     },
     "ResetPassword": {
       "labelTitle": "Wachtwoord resetten",
-      "descriptionKey": "Voer je e-mailadres en de resetsleutel van je beheerder in. De sleutel kan één keer worden gebruikt en is 7 dagen geldig.",
+      "descriptionKey": "Je krijgt de resetsleutel van je beheerder. Je kunt de sleutel één keer gebruiken en hij is 7 dagen geldig.",
       "labelEmail": "E-mail",
       "labelKey": "Wachtwoordresetsleutel",
       "labelPassword": "Nieuw wachtwoord",

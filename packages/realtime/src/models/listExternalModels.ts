@@ -2,12 +2,123 @@ import type {
   ExternalModelProvider,
   ExternalModelType,
 } from "@schornio/aibox-package-database/aiModel/_schema";
+import { externalModelInputSchema } from "@schornio/aibox-package-database/aiModel/externalModelInputSchema";
+import { z } from "zod";
 
 export type DiscoveredModel = {
   id: string;
   name: string;
   contextSize?: number;
 };
+
+// Reject malformed pages and cursors. Validate rows individually so an unusable
+// entry does not hide other models, and stop parsing at the catalog limit.
+const catalogPage = z.object({ data: z.array(z.unknown()) });
+const anthropicPage = catalogPage
+  .extend({
+    has_more: z.boolean().optional(),
+    last_id: z.string().nullish(),
+  })
+  .refine((page) => !page.has_more || !!page.last_id);
+const googlePage = z.object({
+  models: z.array(z.unknown()),
+  nextPageToken: z.string().nullish(),
+});
+const foundationPage = z.object({ modelSummaries: z.array(z.unknown()) });
+const profilePage = z.object({
+  inferenceProfileSummaries: z.array(z.unknown()),
+  nextToken: z.string().nullish(),
+});
+
+// Only offer identifiers and context limits the registration form can save.
+const modelId = externalModelInputSchema.shape.modelId;
+const optionalContext =
+  externalModelInputSchema.shape.contextSize.catch(undefined);
+const optionalName = z
+  .string()
+  .trim()
+  .min(1)
+  .transform((name) => name.slice(0, 500))
+  .nullish()
+  .catch(undefined);
+const displayNames = { displayName: optionalName, display_name: optionalName };
+const catalogModel = z.object({
+  ...displayNames,
+  id: modelId,
+  max_context_length: optionalContext,
+  max_input_tokens: optionalContext,
+});
+const googleModel = z.object({
+  ...displayNames,
+  inputTokenLimit: optionalContext,
+  name: z
+    .string()
+    .transform((name) => name.replace(/^models\//, ""))
+    .pipe(modelId),
+  supportedGenerationMethods: z.array(z.string()).nullish(),
+});
+const foundationModel = z.object({
+  inferenceTypesSupported: z.array(z.string()),
+  modelId,
+  modelName: optionalName,
+});
+const inferenceProfile = z.object({
+  inferenceProfileId: modelId,
+  inferenceProfileName: optionalName,
+  models: z.array(z.object({ modelArn: z.string().nullish() })),
+  status: z.literal("ACTIVE"),
+});
+
+function parsePage(provider: ExternalModelProvider, body: unknown) {
+  if (provider === "google") {
+    const page = googlePage.parse(body);
+    return { next: page.nextPageToken, rows: page.models };
+  }
+  if (provider === "antropic") {
+    const page = anthropicPage.parse(body);
+    return { next: page.has_more ? page.last_id : undefined, rows: page.data };
+  }
+  return { next: undefined, rows: catalogPage.parse(body).data };
+}
+
+function parseModel(
+  provider: ExternalModelProvider,
+  modelType: ExternalModelType | undefined,
+  value: unknown,
+): DiscoveredModel | undefined {
+  let id: string;
+  let name: string | null | undefined;
+  let contextSize: number | null | undefined;
+  if (provider === "google") {
+    const row = googleModel.safeParse(value).data;
+    if (!row) return;
+    if (
+      modelType !== "external_transcription_v1" &&
+      !row.supportedGenerationMethods?.includes(
+        modelType === "external_embedding_v1"
+          ? "embedContent"
+          : "generateContent",
+      )
+    )
+      return;
+    id = row.name;
+    name = row.display_name ?? row.displayName;
+    contextSize = row.inputTokenLimit;
+  } else {
+    const row = catalogModel.safeParse(value).data;
+    if (!row) return;
+    id = row.id;
+    name = row.display_name ?? row.displayName;
+    if (provider === "antropic") contextSize = row.max_input_tokens;
+    if (provider === "mistral") contextSize = row.max_context_length;
+  }
+  return {
+    id,
+    name: name ?? id,
+    ...(contextSize ? { contextSize } : {}),
+  };
+}
+
 export async function listExternalModels(input: {
   provider: ExternalModelProvider;
   modelType?: ExternalModelType;
@@ -17,7 +128,7 @@ export async function listExternalModels(input: {
 }) {
   // Azure's model catalog does not list the user's deployment names.
   if (input.provider === "openai-azure")
-    return { models: [] as DiscoveredModel[], manual: true };
+    return { manual: true, models: [] as DiscoveredModel[] };
   const headers: Record<string, string> = {};
   if (input.provider === "antropic") {
     headers["x-api-key"] = input.apiKey;
@@ -41,33 +152,29 @@ export async function listExternalModels(input: {
         if (!response.ok) throw new Error();
         return response.json();
       };
-      const body = await request(
-        "/foundation-models?byProvider=Anthropic&byOutputModality=TEXT",
+      const body = foundationPage.parse(
+        await request(
+          "/foundation-models?byProvider=Anthropic&byOutputModality=TEXT",
+        ),
       );
-      if (!Array.isArray(body.modelSummaries)) throw new Error();
-      for (const row of body.modelSummaries) {
-        if (
-          typeof row.modelId === "string" &&
-          row.inferenceTypesSupported?.includes("ON_DEMAND")
-        )
+      for (const value of body.modelSummaries) {
+        const row = foundationModel.safeParse(value).data;
+        if (row?.inferenceTypesSupported.includes("ON_DEMAND"))
           models.set(row.modelId, {
             id: row.modelId,
             name: row.modelName ?? row.modelId,
           });
       }
       for (let page = 0; page < 10; page++) {
-        const profiles = await request(
-          `/inference-profiles?maxResults=100${cursor ? `&nextToken=${encodeURIComponent(cursor)}` : ""}`,
+        const profiles = profilePage.parse(
+          await request(
+            `/inference-profiles?maxResults=100${cursor ? `&nextToken=${encodeURIComponent(cursor)}` : ""}`,
+          ),
         );
-        if (!Array.isArray(profiles.inferenceProfileSummaries))
-          throw new Error();
-        for (const row of profiles.inferenceProfileSummaries) {
+        for (const value of profiles.inferenceProfileSummaries) {
+          const row = inferenceProfile.safeParse(value).data;
           if (
-            row.status === "ACTIVE" &&
-            typeof row.inferenceProfileId === "string" &&
-            row.models?.some((model: { modelArn?: string }) =>
-              model.modelArn?.includes("anthropic."),
-            )
+            row?.models.some((model) => model.modelArn?.includes("anthropic."))
           )
             models.set(row.inferenceProfileId, {
               id: row.inferenceProfileId,
@@ -78,8 +185,8 @@ export async function listExternalModels(input: {
         cursor = profiles.nextToken;
       }
       return {
-        models: [...models.values()].sort((a, b) => a.id.localeCompare(b.id)),
         manual: false,
+        models: [...models.values()].sort((a, b) => a.id.localeCompare(b.id)),
       };
     }
     for (let page = 0; page < 10; page++) {
@@ -95,60 +202,18 @@ export async function listExternalModels(input: {
         signal: AbortSignal.timeout(10_000),
       });
       if (!response.ok) throw new Error();
-      const body = await response.json();
-      const rows = input.provider === "google" ? body.models : body.data;
-      if (!Array.isArray(rows)) throw new Error();
+      const { rows, next } = parsePage(input.provider, await response.json());
       for (const row of rows) {
-        if (
-          input.provider === "google" &&
-          input.modelType !== "external_transcription_v1" &&
-          !row.supportedGenerationMethods?.includes(
-            input.modelType === "external_embedding_v1"
-              ? "embedContent"
-              : "generateContent",
-          )
-        )
-          continue;
-        const id =
-          input.provider === "google"
-            ? row.name?.replace(/^models\//, "")
-            : row.id;
-        if (typeof id !== "string" || !id || id.length > 500) continue;
-        const reportedContext =
-          input.provider === "google"
-            ? row.inputTokenLimit
-            : input.provider === "antropic"
-              ? row.max_input_tokens
-              : input.provider === "mistral"
-                ? row.max_context_length
-                : undefined;
-        const contextSize =
-          Number.isSafeInteger(reportedContext) &&
-          reportedContext > 0 &&
-          reportedContext <= 2147483647
-            ? (reportedContext as number)
-            : undefined;
-        const name = row.display_name ?? row.displayName ?? id;
-        models.set(id, {
-          id,
-          name: typeof name === "string" ? name.slice(0, 500) : id,
-          ...(contextSize ? { contextSize } : {}),
-        });
+        const model = parseModel(input.provider, input.modelType, row);
+        if (model) models.set(model.id, model);
         if (models.size >= 2000) break;
       }
-      const next =
-        input.provider === "google"
-          ? body.nextPageToken
-          : input.provider === "antropic" && body.has_more
-            ? body.last_id
-            : undefined;
       if (!next || next === cursor || models.size >= 2000) break;
-      if (typeof next !== "string") throw new Error();
       cursor = next;
     }
     return {
-      models: [...models.values()].sort((a, b) => a.id.localeCompare(b.id)),
       manual: false,
+      models: [...models.values()].sort((a, b) => a.id.localeCompare(b.id)),
     };
   } catch {
     // Never return upstream bodies, URLs, or errors containing credentials.

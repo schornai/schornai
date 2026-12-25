@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Mogelijkheden",
       "tableColumnNameActions": "Acties",
       "emptyTitle": "Geen transcriptoren",
-      "emptyDescription": "Er zijn nog geen transcriptoren aangemaakt.",
       "labelOtherTranscribers": "Andere transcriptoren",
       "labelFavorites": "Favorieten",
       "labelNoGroup": "Geen groep",
@@ -89,37 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "Nieuwe transcriptor",
-      "emptyDescription": "Bepaal het gedrag en uiterlijk van de transcriptor.",
       "labelDefinePrompt": "Prompt opstellen",
-      "descriptionDefinePrompt": "Een korte prompt helpt de transcriptor om namen, vaktermen en productnamen te begrijpen en te schrijven zoals jij verwacht.",
-      "helpTitle": "Hulp",
-      "helpPromptDescription": "Met een prompt heeft de transcriptie achteraf minder correcties nodig en krijg je consistentere resultaten bij langere of gespecialiseerde opnamen."
+      "descriptionDefinePrompt": "Een prompt helpt de transcriptor om namen en vaktermen correct te spellen."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Prompt",
-      "descriptionWhisperPrompt": "De prompt wordt doorgegeven aan het transcriptiemodel Whisper om het te helpen vaktermen te begrijpen."
+      "descriptionExternalPrompt": "De externe aanbieder ontvangt deze prompt samen met de audio als aanwijzingen voor spraakherkenning of als woordenlijst.",
+      "descriptionWhisperPrompt": "Voer namen en vaktermen in met de gewenste spelling."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Uiterlijk",
-      "description": "Kies een kleur en pictogram die de transcriptor het best weergeven.",
       "labelIcon": "Pictogram",
       "labelColor": "Kleur"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Beschrijving",
-      "description": "Kies een geschikte naam voor de transcriptor. Je kunt ook een korte beschrijving opslaan.",
       "labelName": "Naam",
-      "labelDescription": "Beschrijving"
+      "labelDescription": "Beschrijving (optioneel)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Model",
-      "description": "Het transcriptiemodel dat de transcriptor gebruikt.",
       "labelName": "Model",
       "labelSelectModel": "Selecteer een model"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Werkruimte",
-      "description": "Selecteer de werkruimte waarin je de transcriptor wilt aanmaken.",
       "labelName": "Werkruimte",
       "labelSelectWorkspace": "Selecteer een werkruimte."
     },
@@ -145,7 +138,7 @@
       "labelDiscard": "Opname verwerpen",
       "labelPreview": "Opnamevoorbeeld",
       "descriptionSaved": "Opname opgeslagen. De transcriptie start automatisch.",
-      "errorUnsupported": "Voor audio-opnamen zijn een ondersteunde browser en een beveiligde verbinding vereist (HTTPS of localhost).",
+      "errorUnsupported": "Voor audio-opnamen zijn een ondersteunde browser en een beveiligde verbinding (HTTPS) vereist.",
       "errorPermission": "Microfoontoegang is geweigerd. Sta toegang toe in je browser en probeer het opnieuw.",
       "errorRecording": "De microfoon kon geen audio opnemen. Controleer je apparaat en probeer het opnieuw.",
       "errorEmpty": "De opname bevat geen audio. Neem opnieuw op.",
@@ -162,7 +155,7 @@
       "labelFast": "Snel",
       "labelBalanced": "Gebalanceerd",
       "labelThorough": "Grondig",
-      "descriptionFast": "Eén poging per audiofragment, zonder automatische herhaling.",
+      "descriptionFast": "Eén poging per audiofragment.",
       "descriptionBalanced": "Maximaal 3 pogingen per audiofragment.",
       "descriptionThorough": "Maximaal 6 pogingen per audiofragment.",
       "errorLevel": "Kies een van de drie niveaus."
@@ -171,10 +164,9 @@
   "page": {
     "labelTitle": "Transcriptie",
     "emptyTitle": "Geen transcriptoren",
-    "emptyDescription": "Er zijn nog geen transcriptoren aangemaakt.",
     "labelNewTranscriber": "Nieuwe transcriptor",
     "helpTitle": "Hulp",
-    "helpSearchDescription": "Je kunt naar transcriptoren zoeken. De zoekopdracht omvat onder andere de naam, beschrijving en het model van de transcriptor.",
-    "helpSortDescription": "Transcriptoren kunnen op naam worden gesorteerd en in verschillende groepen worden ingedeeld. Je kunt ze als kaarten of als tabel weergeven."
+    "helpSearchDescription": "Zoek op naam, beschrijving of model-ID.",
+    "helpSortDescription": "Gebruik Opties om op naam te sorteren, items te groeperen en te wisselen tussen kaarten en een tabel."
   }
 }

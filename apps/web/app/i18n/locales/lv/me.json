@@ -26,8 +26,7 @@
       "tableColumnName": "Nosaukums",
       "tableColumnPermission": "Atļauja",
       "tableColumnDescription": "Apraksts",
-      "infoEmpty": "Nav atļauju",
-      "infoEmptyDescription": "Nav pieejama neviena schorn.ai box funkcija.",
+      "infoEmpty": "Nav darbvietas atļauju",
       "infoEmptyAdminDescription": "Kā administrators varat izveidot pirmo darbvietu.",
       "infoEmptyAdminAction": "Izveidot pirmo darbvietu",
       "infoUser": "Var skatīt organizācijas saturu (tērzēšanas robotus, transkribētājus, dokumentus, krātuves utt.), bet nevar to rediģēt.",
@@ -37,8 +36,6 @@
   },
   "page": {
     "title": "Profils",
-    "infoPersonalize": "Personalizēt",
-    "infoPersonalizeDescription": "Šeit varat augšupielādēt profila attēlu un mainīt savu vārdu.",
     "cardFavoritesLabel": "Izlase",
     "cardFavoritesDescription": "Sortē, dzēš un rādī “favorītos” sācilā.",
     "cardPermissionsLabel": "Atļaujas",
@@ -48,7 +45,7 @@
   },
   "resetPasswordSuccess.page": {
     "title": "Jauna parole iestatīta",
-    "description": "Jaunā parole ir veiksmīgi iestatīta. Tagad esat pierakstījies ar jauno paroli.",
+    "description": "Esat pierakstījies ar jauno paroli.",
     "buttonBackToDashboard": "Doties uz informācijas paneli"
   },
   "connections": {
@@ -72,7 +69,7 @@
       "labelExpired": "Izbeigts",
       "labelRevoke": "Atcel piekļuvi",
       "labelRevokeNamed": "Atcel piekļuvi [{{name}}]",
-      "descriptionRevoke": "Vai atsaukt piekļuvi lietotnei “{{name}}”? Visi ar šo autorizāciju saistītie piekļuves un atjaunošanas marķieri zaudēs derīgumu. Iesāktie pieprasījumi vēl var tikt pabeigti. Lai izveidotu savienojumu vēlreiz, būs vajadzīga jūsu atļauja.",
+      "descriptionRevoke": "“{{name}}” zaudēs ar šo pilnvarojumu piešķirto piekļuvi. Jau sāktie pieprasījumi vēl var tikt pabeigti. Atkārtotam savienojumam vajag jūsu apstiprinājumu.",
       "labelCancel": "Atcelt",
       "errorRevoke": "Piekšošs piekļuve nevarēja tikt atcelta. Lūdzu, mēģini vēl reizi.",
       "labelApplication": "Programma",
@@ -96,10 +93,10 @@
     },
     "labelConnectTitle": "Jūsu rīki. Jūsu atļautas.",
     "descriptionConnect": "Pievienot AI programmu uz schorn.ai un noteikt, kādas atļaujas dot.",
-    "descriptionPermissions": "Jūsu esošās atļaujas joprojām ir spēkā. Lietotnes autorizēšana nepaplašina jūsu tiesības.",
-    "descriptionExpiry": "Atļaujas derīs līdz 30 dienām. Programmas, kas atbalsta atjaunošanas tokenus, automātiski atjaunojīs piekļuvi fons.",
+    "descriptionPermissions": "Piekļuve ir ierobežota ar jūsu esošajām atļaujām.",
+    "descriptionExpiry": "Pilnvarojums ir spēkā līdz 30 dienām. Dažas lietotnes šajā laikā automātiski atjauno piekļuvi.",
     "labelPlatformAccess": "Piekļuve platformai",
-    "descriptionLevel": "Izvēlieties augstāko piekļuves līmeni, kādu vēlaties atļaut šai lietotnei. Pieejami ir tikai līmeņi, kas atbilst jūsu pašreizējām atļaujām.",
+    "descriptionLevel": "Izvēlieties augstāko piekļuves līmeni, ko vēlaties atļaut šai lietotnei.",
     "descriptionNoAccess": "Jūsu kontā pašlaik nav atļaujas piekļūt platformai."
   },
   "favorites": {
@@ -114,6 +111,7 @@
     "labelShowInSidebar": "Rādīt sānjoslā",
     "errorSave": "Izlasi neizdevās saglabāt. Mēģiniet vēlreiz.",
     "types": {
+      "database": "Datubāze",
       "agent": "Aģents",
       "workspace": "Darbvieta",
       "transcriber": "Transkribētājs",

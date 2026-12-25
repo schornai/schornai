@@ -48,13 +48,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "Kuvaus",
-      "description": "Valitse agentille sopiva nimi. Voit tallentaa myös lyhyen kuvauksen.",
       "labelName": "Nimi",
-      "labelDescription": "Kuvaus"
+      "labelDescription": "Kuvaus (valinnainen)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "Työtila",
-      "description": "Valitse työtila, johon agentti luodaan.",
       "labelName": "Työtila",
       "errorNoPermissions": "Sinulla ei ole oikeutta luoda agentteja",
       "errorNoWorkspaceSelected": "Et ole valinnut työtilaa",
@@ -62,7 +60,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "Lisätoiminnot",
-      "description": "Laajenna agenttia hyödyllisillä toiminnoilla, jotka helpottavat työskentelyä entisestään.",
       "labelFileUpload": "Tiedostojen lataaminen",
       "descriptionFileUpload": "Käyttäjät voivat ladata tiedostoja, joiden sisältö on agentin käytettävissä tekstinä.",
       "labelBatch": "Eräkäsittely",
@@ -145,7 +142,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "Ulkoasu",
-      "description": "Valitse agenttia parhaiten kuvaava väri ja kuvake.",
       "labelIcon": "Kuvake",
       "labelColor": "Väri"
     },
@@ -160,7 +156,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Tuntematon työtila",
-      "labelModelUnknown": "Tuntematon malli"
+      "labelModelUnknown": "Tuntematon malli",
+      "labelDatabases": "Tietokannat"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Verkkoyhteys",
@@ -261,7 +258,8 @@
       "labelToolChatExtensions": "Työkalu: Keskustelulaajennukset",
       "labelToolCalculator": "Työkalu: Laskin",
       "labelSystem": "Järjestelmä",
-      "labelToolPlatformAccess": "Työkalu: schorn.ai-alustan käyttö"
+      "labelToolPlatformAccess": "Työkalu: schorn.ai-alustan käyttö",
+      "labelConnectDatabase": "Yhdistä tietokanta"
     },
     "AgentEditorOverview": {
       "emptyTitle": "Uusi agentti",
@@ -281,15 +279,14 @@
       "descriptionRecommendedMessages": "Auta käyttäjiä ehdottamalla viestejä, jotka näyttävät, miten agenttia kannattaa käyttää.",
       "labelAddMessage": "Lisää viesti ",
       "labelDocumentation": "Ohjeet",
-      "descriptionDocumentation": "Jaa tässä käyttäjillesi lisätietoja tästä agentista",
+      "descriptionDocumentation": "Ohjeet näytetään, kun käyttäjä aloittaa uuden keskustelun.",
       "labelShowPreview": "Näytä esikatselu",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "Ohjeet auttavat käyttäjiä käyttämään agenttia. Ne näytetään käyttäjän aloittaessa uuden keskustelun.",
       "descriptionMarkdownHelp": "Markdown on kevyt merkintäkieli tekstin nopeaan ja helppoon muotoiluun.\n\n* **Rakenne:** Otsikot (`#`), luettelot (numeroidut `1.` ja numeroimattomat `-`), vaakaviivat.\n* **Tekstin tyyli:** **Lihavointi** `**Lihavointi**`, *Kursivointi* `*Kursivointi*`, ~~Yliviivaus~~ `~~Yliviivaus~~`.\n* **Koodi:** Tekstinsisäinen koodi (`code`) ja koodilohkot syntaksin korostuksella.\n* **Jäsentely:** Lainaukset (`>`), tarkistuslistat (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "Ei rooleja",
-      "descriptionNoRoles": "Agentille ei ole määritetty rooleja. Agentti ei toimi ilman roolia.",
+      "descriptionNoRoles": "Agentti ei toimi ilman roolia.",
       "labelAddRole": "Lisää rooli ",
       "infoMultipleRoles": "Agenteilla voi olla useita rooleja. Kukin rooli voi keskittyä paremmin osatehtävään.",
       "infoTools": "Agentit voivat käyttää työkaluja vastatakseen paremmin käyttäjien pyyntöihin (asiakirjojen haku, asiakirjojen luonti jne.)."
@@ -332,7 +329,8 @@
       "labelPrompt": "Kehote",
       "tabPlatform": "Alustan pääsy",
       "tabCalculator": "Laskin",
-      "tabChatSupport": "Keskustelun tuki"
+      "tabChatSupport": "Keskustelun tuki",
+      "tabDatabases": "Tietokannat"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "Hylkää muutokset",
@@ -448,6 +446,27 @@
       "labelTitle": "Hae verkosta",
       "descriptionSearch": "Sallitaanko agentin lähettää tämä kysely määritetylle hakupalveluntarjoajalle?"
     },
+    "ChatToolCallStorage": {
+      "labelList": "Näytä kansion sisältö",
+      "labelSearch": "Hae asiakirjoista",
+      "labelRead": "Lue asiakirja",
+      "labelWrite": "Kirjoita asiakirja",
+      "labelWritePending": "Asiakirjaa kirjoitetaan",
+      "labelWriteApproval": "Odotetaan kirjoituksen hyväksyntää",
+      "labelWriteDenied": "Kirjoitus evätty",
+      "labelWritten": "Asiakirja kirjoitettu",
+      "errorWrite": "Virhe kirjoitettaessa asiakirjaa",
+      "labelOpenDocument": "Avaa asiakirja",
+      "labelClose": "Sulje"
+    },
+    "ChatMessagePartReasoning": {
+      "labelThinking": "Pohtii",
+      "labelClose": "Sulje"
+    },
+    "ChatMessageStep": {
+      "labelSteps_one": "{{count}} vaihe",
+      "labelSteps_other": "{{count}} vaihetta"
+    },
     "ChatMessagePartToolWebLayout": {
       "labelClose": "Sulje",
       "labelPending": "Käynnissä",
@@ -536,7 +555,7 @@
         "ask": "Vaadi hyväksyntä",
         "off": "Pois käytöstä"
       },
-      "descriptionModes": "Jokaisella tasolla on oma sääntönsä, myös lukutoiminnoille. Käytöstä poistettuja toimintoja ei voi käyttää. Oletuksena käyttäjien ja muokkaajien toiminnot suoritetaan automaattisesti, työtilan ylläpitäjien toiminnot vaativat hyväksynnän ja yleisten ylläpitäjien toiminnot ovat poissa käytöstä. Työkalun käytön hyväksyminen toisessa keskustelussa on aina vahvistettava."
+      "descriptionModes": "Jokaisella tasolla on oma sääntönsä, myös lukutoiminnoille. Oletuksena käyttäjien ja muokkaajien toiminnot suoritetaan automaattisesti, työtilan ylläpitäjien toiminnot vaativat hyväksynnän ja globaalien ylläpitäjien toiminnot ovat poissa käytöstä. Työkalun käytön hyväksyminen toisessa keskustelussa on aina vahvistettava."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Alustan pääsy",
@@ -608,6 +627,7 @@
         "mimeType": "Tiedostotyyppi",
         "folder": "Kansio",
         "url": "URL",
+        "appUrl": "Sovelluslinkki",
         "language": "Kieli",
         "timeZone": "Aikavyöhyke",
         "applicationUrl": "Sovelluksen URL",
@@ -625,7 +645,47 @@
         "text": "Sisältö",
         "expectedText": "Edellinen sisältö",
         "createIfMissing": "Salli tiedoston luominen",
-        "apiKey": "API-avain"
+        "apiKey": "API-avain",
+        "databaseId": "Tietokannan tunnus",
+        "tableId": "Taulukon tunnus",
+        "ownRowsOnly": "Vain omat rivit",
+        "editorsReadOnly": "Muokkaajilla vain lukuoikeus",
+        "rowId": "Rivin tunnus",
+        "columnId": "Sarakkeen tunnus",
+        "cells": "Solut",
+        "column": "Sarake",
+        "expectedColumn": "Alkuperäinen sarakemääritys",
+        "columns": "Sarakkeet",
+        "tables": "Taulukot",
+        "rows": "Rivit",
+        "value": "Arvo",
+        "values": "Arvot",
+        "locked": "Lukittu",
+        "targetTableId": "Kohdetaulukko",
+        "timeColumnId": "Linkitetty kellonaikasarake",
+        "newTimeColumnName": "Uuden kellonaikasarakkeen nimi",
+        "separateTime": "Näytä kellonaika erikseen",
+        "useGrouping": "Näytä tuhaterottimet",
+        "fixedDecimals": "Kiinteä desimaalien määrä",
+        "scale": "Asteikko",
+        "currency": "Valuutta",
+        "min": "Vähimmäisarvo",
+        "max": "Enimmäisarvo",
+        "defaultValue": "Oletusarvo",
+        "options": "Vaihtoehdot",
+        "multiple": "Monivalinta",
+        "halfStars": "Puolikkaat tähdet",
+        "imagesOnly": "Vain kuvat",
+        "search": "Hae",
+        "offset": "Aloituskohta",
+        "fromId": "Alkuperäinen versio",
+        "toId": "Vertailuversio",
+        "currentCreatedAtISO": "Nykyisen version aikaleima",
+        "before": "Ennen",
+        "after": "Jälkeen",
+        "kind": "Sisältötyyppi",
+        "limit": "Enimmäismäärä",
+        "nextOffset": "Seuraava aloituskohta"
       },
       "tools": {
         "platform_workspaces_list": "Listaa työtiloja",
@@ -651,6 +711,9 @@
         "platform_files_list": "Listaa tiedostot",
         "platform_file_read": "Lue tiedosto",
         "platform_documents_search": "Hae asiakirjoista",
+        "platform_file_history": "Näytä tiedostoversiot ja roskakori",
+        "platform_file_compare": "Vertaa tiedostoversioita",
+        "platform_file_restore": "Palauta tiedosto",
         "platform_file_write": "Kirjoita tiedostoon",
         "platform_activity_file_write": "Kirjoita tiedostoon (keskustelu- ja litterointitiedostot)",
         "platform_file_transfer": "Kopioi tai siirrä tiedosto",
@@ -759,7 +822,29 @@
         "platform_xrag_export_delete": "Poista XRAG-vienti",
         "platform_xrag_export_cancel": "Peruuta XRAG-vienti",
         "platform_xrag_export_download": "Lataa XRAG-tiedosto",
-        "platform_chat_voice_send": "Lähetä ääniviesti"
+        "platform_chat_voice_send": "Lähetä ääniviesti",
+        "platform_databases_list": "Luettele tietokannat",
+        "platform_database_read": "Lue tietokannan rakenne",
+        "platform_database_rows": "Lue tietokannan rivit",
+        "platform_database_changes": "Lue taulukon historia",
+        "platform_database_row_undo": "Kumoa rivin muutos",
+        "platform_database_column_undo": "Kumoa sarakkeen muutos",
+        "platform_database_save": "Tallenna tietokanta",
+        "platform_database_delete": "Poista tietokanta",
+        "platform_database_table_add": "Luo taulukko",
+        "platform_database_table_row_access": "Muuta taulukon rivien käyttöoikeuksia",
+        "platform_database_column_save": "Tallenna sarake",
+        "platform_database_column_delete": "Poista sarake",
+        "platform_database_row_add": "Lisää rivi",
+        "platform_database_row_update": "Päivitä rivi",
+        "platform_database_row_delete": "Poista rivi",
+        "platform_database_attachment_upload": "Lataa liite palvelimelle",
+        "platform_database_attachment_download": "Lataa liite",
+        "database-list": "Luettele yhdistetyt tietokannat",
+        "database-read": "Lue taulukon rivit",
+        "database-add-row": "Lisää rivi",
+        "database-update-row": "Päivitä rivi",
+        "database-delete-row": "Poista rivi"
       },
       "labelClose": "Sulje",
       "labelOpenFile": "Avaa tiedosto",
@@ -795,7 +880,7 @@
       "errorFileTimeout": "Liitteen käsittely kestää odotettua kauemmin. Kun se on valmis, voit yrittää vastauksen luomista uudelleen.",
       "errorFileProcessing": "Liitteen käsittely epäonnistui. Tarkista tiedosto ja käynnistä sen käsittely tarvittaessa uudelleen.",
       "errorVoiceTranscription": "Äänin ei voitu litteroida. Tarkista litteroija ja yritä uudelleen.",
-      "errorVoiceTimeout": "Litterointipalvelu ei palauttanut tulosta kymmenen minuutin kuluessa. Tarkista, että valittua Whisper-mallia käyttävä taustaprosessi on käynnissä, ja yritä uudelleen.",
+      "errorVoiceTimeout": "Litterointipalvelu ei antanut tulosta kymmenen minuutin kuluessa. Tarkista, että palvelu saa yhteyden valittuun malliin, ja yritä uudelleen.",
       "errorVoiceEmpty": "Tallenteessa ei havaittu puhetta."
     },
     "AgentEditorRoleSupport": {
@@ -852,16 +937,39 @@
       "labelAwaitingTranscript": "Litterointia ei vielä ole",
       "errorTranscriberRequired": "Ääniviesti ei ole käytettävissä.",
       "errorTranscriberNotFound": "Valittu litteroija puuttuu tai sinulla ei ole siihen pääsyä. Pyydä työtilan ylläpitäjää valitsemaan käytettävissä oleva litteroija Lisätoiminnoissa agentin asetuksissa.",
-      "errorTranscriberModel": "Litteroijalla ei ole käytettävissä olevaa puheen tunnistusmallia. Pyydä työtilan ylläpitäjää valitsemaan Whisper-malli litteroijan asetuksista.",
+      "errorTranscriberModel": "Litteroijalla ei ole käytettävissä puheentunnistusmallia. Pyydä työtilan ylläpitäjää valitsemaan litterointimalli litteroijan asetuksista.",
       "errorTranscriberCheck": "Litteroijan tarkistus ei onnistunut. Päivitä keskustelu, jotta voit yrittää uudelleen.",
       "errorPlayback": "Tallenteen toistaminen epäonnistui.",
       "errorSend": "Viestiä ei voitu lisätä lähetysjonoon. Tarkista yhteys ja yritä uudelleen, kun keskustelu on käytettävissä."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Tietokannat",
+      "labelDatabase": "Tietokanta",
+      "labelTable": "Taulukko",
+      "labelChoose": "Valitse tietokanta",
+      "labelUnavailable": "Ei saatavilla",
+      "labelAll": "Kaikki nykyiset ja tulevat taulukot",
+      "labelPermission": "Oikeus",
+      "labelAdd": "Lisää yhteys",
+      "labelRemove": "Poista yhteys",
+      "labelEdit": "Muokkaa tietokannan käyttöoikeuksia",
+      "labelToggleDetails": "Näytä tai piilota tietokannan käyttöoikeuksien tiedot",
+      "labelCancel": "Peruuta",
+      "description": "Jos haluat määrittää eri käyttöoikeuksia, yhdistä kukin taulukko erikseen. Agentti voi käyttää vain tietoja, joihin keskustelun käyttäjällä on oikeus.",
+      "descriptionEmpty": "Sinulla ei ole vielä tietokantojen käyttöoikeuksia. Poista tämä yhteys, jos haluat tallentaa ilman tietokantaa.",
+      "descriptionPlatform": "Kun yhteys on käytössä, rooli käyttää näitä oikeuksia alustan tietokantatyökalujen sijaan.",
+      "descriptionRemove": "Agentti menettää tämän yhteyden kautta saamansa käyttöoikeuden. Tiedot säilyvät.",
+      "descriptionRemoveLast": "Viimeisen yhteyden poistaminen palauttaa alustan käyttöoikeudet. Agentti voi tällöin saada pääsyn useampiin tietokantoihin.",
+      "permission": {
+        "read-only": "Vain luku",
+        "confirm-write": "Kysy ennen muutoksia",
+        "write": "Luku ja kirjoitus"
+      }
     }
   },
   "page": {
     "labelTitle": "Agentit",
     "emptyTitle": "Ei agentteja",
-    "emptyDescription": "Agentteja ei ole vielä luotu.",
     "labelNewAgent": "Uusi agentti",
     "helpSearchTitle": "Hae",
     "helpSearchDescription": "Voit hakea agentteja. Haku kattaa muun muassa agentin nimen, kuvauksen ja mallin.",

@@ -15,7 +15,7 @@ import {
   FieldLegend,
   FieldSet,
 } from "@schornio/aibox-package-ui/components/field";
-import { Info, Lightbulb, Plus, Type } from "lucide-react";
+import { Info, Plus, Type } from "lucide-react";
 import { AgentEditorDocsRecommendedMessage } from "./AgentEditorDocsRecommendedMessage";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonDiscardChanges } from "@schornio/aibox-package-ui/components/button-discard-changes";
@@ -151,13 +151,6 @@ export function AgentEditorDocs() {
         <h2 title="Help">
           <Info className="mx-auto" size={40} />
         </h2>
-
-        <Alert>
-          <Lightbulb />
-          <AlertDescription>
-            {t("descriptionDocumentationHelp")}
-          </AlertDescription>
-        </Alert>
 
         <Alert>
           <Type />

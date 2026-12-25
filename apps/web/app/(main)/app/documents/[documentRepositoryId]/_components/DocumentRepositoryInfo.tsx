@@ -12,6 +12,7 @@ import type { AIModel } from "@schornio/aibox-package-database/aiModel/_types";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
 import type { DocumentRepository } from "@schornio/aibox-package-database/documentRepositories/_types";
 import { DocumentRepositoryCard } from "../../_components/DocumentRepositoryCard";
+import { DocumentRepositoryInfoHtmlPreview } from "./DocumentRepositoryInfoHtmlPreview";
 import { DocumentRepositoryInfoIndexEmbedding } from "./DocumentRepositoryInfoIndexEmbedding";
 import { DocumentRepositoryInfoIndexKeyword } from "./DocumentRepositoryInfoIndexKeyword";
 import { InfoTranscriber } from "../../../../../_components/InfoTranscriber";
@@ -147,6 +148,16 @@ export function DocumentRepositoryInfo({
           />
         ) : undefined}
 
+        {documentRepository?.htmlPreview && (
+          <DocumentRepositoryInfoHtmlPreview
+            htmlPreview={documentRepository.htmlPreview}
+            editHref={
+              editable && canManage && !preview
+                ? `${editDocumentRepositoryPathname ?? ""}?view=settings#html-preview`
+                : undefined
+            }
+          />
+        )}
         <InfoWorkspace
           editPathname={editDocumentRepositoryPathname}
           editDefaultWorkspaceId={editDefaultDocumentRepository?.workspaceId}

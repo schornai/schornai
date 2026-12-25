@@ -48,13 +48,11 @@
     },
     "AgentEditorSettingsDescription": {
       "labelLegend": "Aprašymas",
-      "description": "Pasirinkite tinkamą agento pavadinimą. Taip pat galite išsaugoti trumpą aprašymą.",
       "labelName": "Pavadinimas",
-      "labelDescription": "Aprašymas"
+      "labelDescription": "Aprašas (nebūtina)"
     },
     "AgentEditorSettingsWorkspace": {
       "labelLegend": "Darbo sritis",
-      "description": "Pasirinkite darbo sritį, kurioje norite sukurti agentą.",
       "labelName": "Darbo sritis",
       "errorNoPermissions": "Neturite teisės kurti agentų",
       "errorNoWorkspaceSelected": "Nepasirinkote darbo srities",
@@ -62,7 +60,6 @@
     },
     "AgentEditorSettingsAdditionalFunctions": {
       "labelLegend": "Papildomos funkcijos",
-      "description": "Papildykite agentą naudingomis funkcijomis, kad dirbti būtų dar lengviau.",
       "labelFileUpload": "Failų įkėlimas",
       "descriptionFileUpload": "Naudotojai gali įkelti failus, kurių turinys agentui prieinamas kaip tekstas.",
       "labelBatch": "Paketinis apdorojimas",
@@ -147,7 +144,6 @@
     },
     "AgentEditorSettingsAppearance": {
       "labelLegend": "Išvaizda",
-      "description": "Pasirinkite spalvą ir piktogramą, geriausiai apibūdinančias agentą.",
       "labelIcon": "Piktograma",
       "labelColor": "Spalva"
     },
@@ -162,7 +158,8 @@
     },
     "AgentIconGroupInfos": {
       "labelUnknownWorkspace": "Nežinoma darbo sritis",
-      "labelModelUnknown": "Nežinomas modelis"
+      "labelModelUnknown": "Nežinomas modelis",
+      "labelDatabases": "Duomenų bazės"
     },
     "AgentInfoToolWebAccess": {
       "labelTitle": "Prieiga prie žiniatinklio",
@@ -263,7 +260,8 @@
       "labelToolChatExtensions": "Įrankis: Pokalbio plėtiniai",
       "labelToolCalculator": "Įrankis: Skaičiuotuvas",
       "labelSystem": "Sistema",
-      "labelToolPlatformAccess": "Įrankis: Prieiga prie schorn.ai platformos"
+      "labelToolPlatformAccess": "Įrankis: Prieiga prie schorn.ai platformos",
+      "labelConnectDatabase": "Prijungti duomenų bazę"
     },
     "AgentEditorOverview": {
       "emptyTitle": "Naujas agentas",
@@ -283,15 +281,14 @@
       "descriptionRecommendedMessages": "Padėkite naudotojams siūlydami pranešimus, parodančius, kaip geriausiai naudoti agentą.",
       "labelAddMessage": "Pridėti pranešimą ",
       "labelDocumentation": "Dokumentacija",
-      "descriptionDocumentation": "Čia pasidalykite su naudotojais papildoma informacija apie šį agentą",
+      "descriptionDocumentation": "Dokumentacija rodoma naudotojui pradėjus naują pokalbį.",
       "labelShowPreview": "Rodyti peržiūrą",
       "labelMarkdown": "Markdown",
-      "descriptionDocumentationHelp": "Dokumentacija padeda naudotojams naudotis agentu. Ji rodoma naudotojui pradėjus naują pokalbį.",
       "descriptionMarkdownHelp": "Markdown yra paprasta žymėjimo kalba, skirta greitai ir lengvai formatuoti tekstą.\n\n* **Struktūra:** Antraštės (`#`), sąrašai (numeruoti `1.` ir nenumeruoti `-`), horizontalios linijos.\n* **Teksto stilius:** **Pusjuodis** `**Pusjuodis**`, *Kursyvas* `*Kursyvas*`, ~~Perbrauktas~~ `~~Perbrauktas~~`.\n* **Kodas:** Kodas tekste (`code`) ir kodo blokai su sintaksės paryškinimu.\n* **Tvarkymas:** Citatos (`>`), kontroliniai sąrašai (`- [x]`)."
     },
     "AgentEditorRoles": {
       "labelNoRoles": "Vaidmenų nėra",
-      "descriptionNoRoles": "Agentui neapibrėžtas nė vienas vaidmuo. Be vaidmens agentas neveiks.",
+      "descriptionNoRoles": "Be vaidmens agentas neveiks.",
       "labelAddRole": "Pridėti vaidmenį ",
       "infoMultipleRoles": "Agentai gali turėti kelis vaidmenis. Kiekvienas vaidmuo gali geriau sutelkti dėmesį į užduoties dalį.",
       "infoTools": "Agentai gali naudoti įrankius, kad geriau atsakytų į naudotojų prašymus (ieškoti dokumentų, kurti dokumentus ir kt.)."
@@ -334,7 +331,8 @@
       "labelPrompt": "Užklausa",
       "tabPlatform": "Prístojos prie platformos",
       "tabCalculator": "Skaičiuotuvas",
-      "tabChatSupport": "Pokalbio palaikymas"
+      "tabChatSupport": "Pokalbio palaikymas",
+      "tabDatabases": "Duomenų bazės"
     },
     "AgentEditorDiscardAllChanges": {
       "labelDiscardTitle": "Atmesti pakeitimus",
@@ -450,6 +448,29 @@
       "labelTitle": "Ieškoti žiniatinklyje",
       "descriptionSearch": "Ar leisti agentui siųsti šią užklausą nustatytam paieškos paslaugos teikėjui?"
     },
+    "ChatToolCallStorage": {
+      "labelList": "Rodyti aplanko turinį",
+      "labelSearch": "Ieškoti dokumentų",
+      "labelRead": "Skaityti dokumentą",
+      "labelWrite": "Rašyti dokumentą",
+      "labelWritePending": "Rašoma",
+      "labelWriteApproval": "Laukiama leidimo rašyti",
+      "labelWriteDenied": "Rašyti neleista",
+      "labelWritten": "Dokumentas įrašytas",
+      "errorWrite": "Klaida rašant dokumentą",
+      "labelOpenDocument": "Atidaryti dokumentą",
+      "labelClose": "Užverti"
+    },
+    "ChatMessagePartReasoning": {
+      "labelThinking": "Samprotavimas",
+      "labelClose": "Užverti"
+    },
+    "ChatMessageStep": {
+      "labelSteps_one": "{{count}} žingsnis",
+      "labelSteps_other": "{{count}} žingsnių",
+      "labelSteps_few": "{{count}} žingsniai",
+      "labelSteps_many": "{{count}} žingsnio"
+    },
     "ChatMessagePartToolWebLayout": {
       "labelClose": "Užverti",
       "labelPending": "Vykdoma",
@@ -538,7 +559,7 @@
         "ask": "Reikalauti patvirtinimo",
         "off": "Išjungta"
       },
-      "descriptionModes": "Kiekvienam lygiui taikoma atskira taisyklė, taip pat ir skaitymo veiksmams. Išjungti veiksmai nepasiekiami. Pagal numatytąsias nuostatas naudotojų ir redaktorių veiksmai atliekami automatiškai, darbo srities administratorių veiksmus reikia patvirtinti, o visuotinių administratorių veiksmai išjungti. Leidimą naudoti įrankį kitame pokalbyje visada reikia patvirtinti."
+      "descriptionModes": "Kiekvienam lygiui taikoma atskira taisyklė, įskaitant skaitymą. Pagal numatytąsias nuostatas naudotojo ir redaktoriaus veiksmai atliekami automatiškai, darbo srities administratoriaus veiksmams reikia leidimo, o visos sistemos administratoriaus veiksmai išjungti. Leidimą naudoti įrankį kitame pokalbyje visada reikia patvirtinti."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Prístojos prie platformos",
@@ -610,6 +631,7 @@
         "mimeType": "Failo tipas",
         "folder": "Aplankas",
         "url": "URL",
+        "appUrl": "Programos nuoroda",
         "language": "Kalba",
         "timeZone": "Laiko zona",
         "applicationUrl": "Programos URL",
@@ -627,7 +649,47 @@
         "text": "Turinys",
         "expectedText": "Senesnis turinys",
         "createIfMissing": "Leisti sukurti failą",
-        "apiKey": "API raktas"
+        "apiKey": "API raktas",
+        "databaseId": "Duomenų bazės ID",
+        "tableId": "Lentelės ID",
+        "ownRowsOnly": "Tik savo eilutės",
+        "editorsReadOnly": "Redaktoriams leidžiama tik skaityti",
+        "rowId": "Eilutės ID",
+        "columnId": "Stulpelio ID",
+        "cells": "Langeliai",
+        "column": "Stulpelis",
+        "expectedColumn": "Pradinė stulpelio apibrėžtis",
+        "columns": "Stulpeliai",
+        "tables": "Lentelės",
+        "rows": "Eilutės",
+        "value": "Reikšmė",
+        "values": "Reikšmės",
+        "locked": "Užrakinta",
+        "targetTableId": "Paskirties lentelė",
+        "timeColumnId": "Susietas laiko stulpelis",
+        "newTimeColumnName": "Naujo laiko stulpelio pavadinimas",
+        "separateTime": "Rodyti laiką atskirai",
+        "useGrouping": "Rodyti tūkstančių skirtukus",
+        "fixedDecimals": "Fiksuotas skaitmenų po kablelio skaičius",
+        "scale": "Mastelis",
+        "currency": "Valiuta",
+        "min": "Mažiausia reikšmė",
+        "max": "Didžiausia reikšmė",
+        "defaultValue": "Numatytoji reikšmė",
+        "options": "Parinktys",
+        "multiple": "Kelių variantų pasirinkimas",
+        "halfStars": "Pusės žvaigždutės",
+        "imagesOnly": "Tik vaizdai",
+        "search": "Ieškoti",
+        "offset": "Poslinkis",
+        "fromId": "Pradinė versija",
+        "toId": "Lyginama versija",
+        "currentCreatedAtISO": "Dabartinės versijos laiko žyma",
+        "before": "Prieš",
+        "after": "Po",
+        "kind": "Turinio tipas",
+        "limit": "Riba",
+        "nextOffset": "Kitas poslinkis"
       },
       "tools": {
         "platform_workspaces_list": "Darbo sritys",
@@ -653,6 +715,9 @@
         "platform_files_list": "Rodyti failų sąrašą",
         "platform_file_read": "Skaityti failą",
         "platform_documents_search": "Ieškoti dokumentuose",
+        "platform_file_history": "Rodyti failų versijas ir šiukšlinę",
+        "platform_file_compare": "Palyginti failo versijas",
+        "platform_file_restore": "Atkurti failą",
         "platform_file_write": "Rašyti į failą",
         "platform_activity_file_write": "Rašyti į failą (pokalbių arba transkripcijų failai)",
         "platform_file_transfer": "Kopijuoti arba perkelti failą",
@@ -761,7 +826,29 @@
         "platform_xrag_export_delete": "Ištrinti XRAG eksportą",
         "platform_xrag_export_cancel": "Išjungti XRAG eksportą",
         "platform_xrag_export_download": "Atsisiųsk XRAG eksportą",
-        "platform_chat_voice_send": "Siųsti balsą"
+        "platform_chat_voice_send": "Siųsti balsą",
+        "platform_databases_list": "Rodyti duomenų bazes",
+        "platform_database_read": "Skaityti duomenų bazės schemą",
+        "platform_database_rows": "Skaityti duomenų bazės eilutes",
+        "platform_database_changes": "Skaityti lentelės istoriją",
+        "platform_database_row_undo": "Atšaukti eilutės pakeitimą",
+        "platform_database_column_undo": "Atšaukti stulpelio pakeitimą",
+        "platform_database_save": "Įrašyti duomenų bazę",
+        "platform_database_delete": "Ištrinti duomenų bazę",
+        "platform_database_table_add": "Sukurti lentelę",
+        "platform_database_table_row_access": "Keisti prieigą prie lentelės eilučių",
+        "platform_database_column_save": "Įrašyti stulpelį",
+        "platform_database_column_delete": "Ištrinti stulpelį",
+        "platform_database_row_add": "Pridėti eilutę",
+        "platform_database_row_update": "Atnaujinti eilutę",
+        "platform_database_row_delete": "Ištrinti eilutę",
+        "platform_database_attachment_upload": "Įkelti priedą",
+        "platform_database_attachment_download": "Atsisiųsti priedą",
+        "database-list": "Rodyti prijungtas duomenų bazes",
+        "database-read": "Skaityti lentelės eilutes",
+        "database-add-row": "Pridėti eilutę",
+        "database-update-row": "Atnaujinti eilutę",
+        "database-delete-row": "Ištrinti eilutę"
       },
       "labelClose": "Užverti",
       "labelOpenFile": "Atidaryti dokumentą",
@@ -797,7 +884,7 @@
       "errorFileTimeout": "Priedo apdorojimas užtrunka ilgiau, nei tikėtasi. Kai jis bus parengtas, galėsite dar kartą paprašyti atsakymo.",
       "errorFileProcessing": "Nepavyko apdoroti priedo. Patikrinkite failą ir, jei reikia, iš naujo paleiskite jo apdorojimą.",
       "errorVoiceTranscription": "Negalima transkribuoti įrašą. Patikrinkite transkribuotoją ir pabandykite dar kartą.",
-      "errorVoiceTimeout": "Transkripcijos paslauga per dešimt minučių nepateikė rezultato. Patikrinkite, ar veikia transkripcijos procesas su pasirinktu Whisper modeliu, ir bandykite dar kartą.",
+      "errorVoiceTimeout": "Transkripcijos tarnyba per dešimt minučių nepateikė rezultato. Patikrinkite, ar transkripcijos procesas gali pasiekti pasirinktą modelį, ir bandykite dar kartą.",
       "errorVoiceEmpty": "Įraše neaptikta kalbos."
     },
     "AgentEditorRoleSupport": {
@@ -854,16 +941,39 @@
       "labelAwaitingTranscript": "Transkripcijos dar nėra",
       "errorTranscriberRequired": "Balso žinutė nepasiekiama.",
       "errorTranscriberNotFound": "Priskirto transkribavimo įrankio nėra arba neturite prieigos prie jo. Paprašykite darbo srities administratoriaus agento nustatymų skiltyje „Papildomos funkcijos“ pasirinkti prieinamą transkribavimo įrankį.",
-      "errorTranscriberModel": "Transkribavimo įrankiui nėra prieinamo kalbos atpažinimo modelio. Paprašykite darbo srities administratoriaus įrankio nustatymuose pasirinkti Whisper modelį.",
+      "errorTranscriberModel": "Transkribuotojui nepasiekiamas joks kalbos atpažinimo modelis. Paprašykite darbo srities administratoriaus transkribuotojo nuostatose pasirinkti transkripcijos modelį.",
       "errorTranscriberCheck": "Nepavyko patikrinti transkribavimo įrankio. Įkelkite pokalbį iš naujo ir bandykite dar kartą.",
       "errorPlayback": "Nepavyko paleisti įrašo.",
       "errorSend": "Nepavyko įtraukti žinutės į siuntimo eilę. Patikrinkite ryšį ir bandykite dar kartą, kai pokalbis bus pasiekiamas."
+    },
+    "AgentEditorRoleDatabaseMounts": {
+      "labelTitle": "Duomenų bazės",
+      "labelDatabase": "Duomenų bazė",
+      "labelTable": "Lentelė",
+      "labelChoose": "Pasirinkite duomenų bazę",
+      "labelUnavailable": "Neprieinama",
+      "labelAll": "Visos esamos ir būsimos lentelės",
+      "labelPermission": "Teisė",
+      "labelAdd": "Pridėti ryšį",
+      "labelRemove": "Pašalinti ryšį",
+      "labelEdit": "Keisti prieigą prie duomenų bazės",
+      "labelToggleDetails": "Rodyti arba slėpti prieigos prie duomenų bazės informaciją",
+      "labelCancel": "Atšaukti",
+      "description": "Norėdami nustatyti skirtingas teises, kiekvieną lentelę prijunkite atskirai. Agentas gali pasiekti tik tuos duomenis, kuriuos leidžiama naudoti pokalbio dalyviui.",
+      "descriptionEmpty": "Dar neturite prieigos prie jokių duomenų bazių. Norėdami įrašyti be duomenų bazės, pašalinkite šį ryšį.",
+      "descriptionPlatform": "Kol ryšys aktyvus, šiam vaidmeniui vietoj platformos duomenų bazių įrankių taikomos šios teisės.",
+      "descriptionRemove": "Agentas neteks prieigos per šį ryšį. Duomenys išliks.",
+      "descriptionRemoveLast": "Pašalinus paskutinį ryšį atkuriamos platformos teisės. Taip agentas gali gauti prieigą prie papildomų duomenų bazių.",
+      "permission": {
+        "read-only": "Tik skaitymas",
+        "confirm-write": "Klausti prieš atliekant pakeitimus",
+        "write": "Skaityti ir rašyti"
+      }
     }
   },
   "page": {
     "labelTitle": "Agentai",
     "emptyTitle": "Agentų nėra",
-    "emptyDescription": "Dar nesukurtas nė vienas agentas.",
     "labelNewAgent": "Naujas agentas",
     "helpSearchTitle": "Ieškoti",
     "helpSearchDescription": "Galite ieškoti agentų. Paieška apima, be kita ko, agento pavadinimą, aprašymą ir modelį.",

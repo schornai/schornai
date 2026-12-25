@@ -115,6 +115,209 @@ it.each(["invalid json", undefined])(
   },
 );
 
+async function coreFixture(development = false) {
+  vi.useFakeTimers({ fakeNodeBuiltins: true });
+  const root = await mkdtemp(join(tmpdir(), "service-core-"));
+  const log = vi.fn();
+  const services = new Services(
+    {
+      ...context,
+      root,
+      config: {
+        ...context.config,
+        services: ["core"],
+        ...(development ? { development: { workspace: root } } : {}),
+      },
+    },
+    log,
+  );
+  const realtime = {
+    Service: "realtimeyjs",
+    State: "running",
+    Health: "unhealthy",
+    ID: "a".repeat(64),
+  };
+  const rows = [
+    { Service: "web", State: "running", Health: "" },
+    realtime,
+    { Service: "proxy", State: "running", Health: "" },
+  ];
+  const state = {
+    Status: "running",
+    Health: { Status: "unhealthy", Log: [{ Output: "WebSocket timeout\n" }] },
+  };
+  const restart = vi.fn(async () => ({ stdout: realtime.ID }));
+  processCommands.execute.mockImplementation((_command, args) => {
+    if (args[0] === "restart") return restart();
+    return Promise.resolve({
+      stdout: JSON.stringify(args[0] === "inspect" ? state : rows),
+    });
+  });
+  return {
+    services,
+    log,
+    realtime,
+    rows,
+    state,
+    restart,
+    async [Symbol.asyncDispose]() {
+      await services.stop();
+      await rm(root, { recursive: true, force: true });
+    },
+  };
+}
+
+const pollWatchdog = (times = 1) => vi.advanceTimersByTimeAsync(times * 15_000);
+
+it("recovers only the unhealthy installed Realtime container without depending on sharing", async () => {
+  await using fixture = await coreFixture();
+  const { services, log, realtime, restart } = fixture;
+  await services.start();
+  await pollWatchdog();
+  expect(processCommands.execute).toHaveBeenLastCalledWith(
+    "docker",
+    ["restart", "--timeout", "15", realtime.ID],
+    expect.objectContaining({ timeout: 30_000 }),
+  );
+  expect(log).toHaveBeenCalledWith(
+    "realtime:watchdog",
+    expect.stringContaining("WebSocket timeout"),
+    "stderr",
+  );
+  realtime.Health = "healthy";
+  await pollWatchdog(2);
+  expect(
+    log.mock.calls.filter(([, message]) => message.includes("healthy again")),
+  ).toHaveLength(1);
+  realtime.Health = "unhealthy";
+  await pollWatchdog(17);
+  expect(restart).toHaveBeenCalledTimes(1);
+  await pollWatchdog();
+  expect(restart).toHaveBeenCalledTimes(2);
+});
+
+it("does not restart on transient, stopped, stale or unreadable Docker states", async () => {
+  await using fixture = await coreFixture();
+  const { services, rows, realtime, state, restart, log } = fixture;
+  await services.start();
+  processCommands.execute
+    .mockRejectedValueOnce(new Error("private-cli-output"))
+    .mockResolvedValueOnce({ stdout: "invalid" });
+  await pollWatchdog(2);
+  expect(
+    log.mock.calls.filter(([, message]) =>
+      message.includes("Cannot read Realtime"),
+    ),
+  ).toHaveLength(1);
+  expect(JSON.stringify(log.mock.calls)).not.toContain("private-cli-output");
+  rows[0]!.Health = "unhealthy";
+  for (const State of ["exited", "restarting", "paused", "dead"]) {
+    realtime.State = State;
+    await pollWatchdog();
+  }
+  realtime.State = "running";
+  for (const Health of ["", "starting", "healthy"]) {
+    realtime.Health = Health;
+    await pollWatchdog();
+  }
+  realtime.Health = "unhealthy";
+  realtime.ID = "";
+  await pollWatchdog();
+  realtime.ID = "a".repeat(12);
+  state.Status = "exited";
+  await pollWatchdog();
+  state.Status = "running";
+  state.Health.Status = "healthy";
+  await pollWatchdog();
+  expect(restart).not.toHaveBeenCalled();
+});
+
+it("limits failed restart attempts and keeps raw Docker and probe output out of logs", async () => {
+  await using fixture = await coreFixture();
+  const { services, state, restart, log } = fixture;
+  await services.start();
+  state.Health.Log = [{ Output: "private-probe-output" }];
+  restart.mockRejectedValueOnce(new Error("private-restart-error"));
+  await pollWatchdog(20);
+  expect(restart).toHaveBeenCalledTimes(1);
+  expect(log).toHaveBeenCalledWith(
+    "realtime:watchdog",
+    expect.stringContaining("restart failed"),
+    "stderr",
+  );
+  expect(JSON.stringify(log.mock.calls)).not.toContain("private-");
+  await pollWatchdog();
+  expect(restart).toHaveBeenCalledTimes(2);
+});
+
+it("leaves development Core alone", async () => {
+  await using fixture = await coreFixture(true);
+  const { services } = fixture;
+  await services.start();
+  await pollWatchdog(10);
+  expect(processCommands.execute).not.toHaveBeenCalled();
+});
+
+it("keeps an otherwise running Core available if --wait finds Realtime unhealthy on startup", async () => {
+  await using fixture = await coreFixture();
+  const { services, rows, restart } = fixture;
+  vi.mocked(run).mockImplementation(async ({ args }) => {
+    if (args.includes("--wait")) throw new Error("up failed");
+  });
+  await services.start();
+  await pollWatchdog();
+  expect(restart).toHaveBeenCalledOnce();
+  await services.stop({ keepDocker: true });
+  rows[0]!.State = "exited";
+  await expect(services.start()).rejects.toThrow("up failed");
+  processCommands.execute.mockClear();
+  await pollWatchdog(2);
+  expect(processCommands.execute).not.toHaveBeenCalled();
+});
+
+it("discards pending inspections when the daemon shuts down", async () => {
+  await using fixture = await coreFixture();
+  const { services, restart } = fixture;
+  const controller = new AbortController();
+  const pending = Promise.withResolvers<{ stdout: string }>();
+  processCommands.execute.mockReturnValueOnce(pending.promise);
+  await services.start(controller.signal);
+  await pollWatchdog(3);
+  expect(processCommands.execute).toHaveBeenCalledOnce();
+  controller.abort();
+  pending.resolve({
+    stdout: JSON.stringify({
+      Service: "realtimeyjs",
+      State: "running",
+      Health: "unhealthy",
+      ID: "b".repeat(64),
+    }),
+  });
+  await pollWatchdog(2);
+  expect(processCommands.execute).toHaveBeenCalledOnce();
+  expect(restart).not.toHaveBeenCalled();
+});
+
+it("drains a single in-flight restart before stopping for an update", async () => {
+  await using fixture = await coreFixture();
+  const { services, restart } = fixture;
+  const pending = Promise.withResolvers<{ stdout: string }>();
+  restart.mockReturnValueOnce(pending.promise);
+  await services.start();
+  await pollWatchdog(24);
+  expect(restart).toHaveBeenCalledOnce();
+  const stopping = services.stop({ keepDocker: true });
+  const stops = () =>
+    vi.mocked(run).mock.calls.filter(([spec]) => spec.args.includes("stop"));
+  await pollWatchdog();
+  expect(stops()).toHaveLength(0);
+  pending.resolve({ stdout: "" });
+  await stopping;
+  expect(stops()).toHaveLength(1);
+  await pollWatchdog(24);
+  expect(restart).toHaveBeenCalledOnce();
+});
+
 it("reports local Supabase availability without logging its credentials", async () => {
   const logs = vi.fn();
   const services = new Services(

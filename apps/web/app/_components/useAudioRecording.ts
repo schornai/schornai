@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useT } from "next-i18next/client";
+import { createSpectrumReader } from "../../lib/audioSpectrum";
 import { useRecordingWakeLock } from "./useRecordingWakeLock";
+import { useT } from "next-i18next/client";
 import { voiceWaveformBars } from "@schornio/aibox-package-database/chat/voiceMessage";
 
 function summarizeWaveform(readings: number[]) {
@@ -141,11 +142,7 @@ export function useAudioRecording({
       void context.resume().catch(() => {});
       const samples = new Float32Array(analyser.fftSize);
       const meter = analyser;
-      // Log-spaced frequency bands give the speech range room on the live display.
-      const bins = new Uint8Array(meter.frequencyBinCount);
-      const edges = Array.from({ length: voiceWaveformBars + 1 }, (_, i) =>
-        Math.round(Math.pow(bins.length, i / voiceWaveformBars)),
-      );
+      const readSpectrum = createSpectrumReader(meter, voiceWaveformBars);
       let previousSpectrumTime = -Infinity;
       let level = 0;
       let previousTime = performance.now();
@@ -169,16 +166,7 @@ export function useAudioRecording({
           readings[index] = Math.max(readings[index] ?? 0, target);
           if (time - previousSpectrumTime >= 50) {
             previousSpectrumTime = time;
-            meter.getByteFrequencyData(bins);
-            setSpectrum(
-              edges.slice(0, -1).map((start, band) => {
-                const end = Math.max(start + 1, edges[band + 1]!);
-                let peak = 0;
-                for (let bin = start; bin < end; bin++)
-                  peak = Math.max(peak, bins[bin] ?? 0);
-                return peak / 255;
-              }),
-            );
+            setSpectrum(readSpectrum());
           }
         }
         // Fast attack and soft release for the file recorder’s level meter.

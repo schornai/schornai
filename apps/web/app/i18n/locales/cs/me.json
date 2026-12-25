@@ -26,8 +26,7 @@
       "tableColumnName": "Název",
       "tableColumnPermission": "Oprávnění",
       "tableColumnDescription": "Popis",
-      "infoEmpty": "Žádná oprávnění",
-      "infoEmptyDescription": "Nejsou dostupné žádné funkce schorn.ai box.",
+      "infoEmpty": "Žádná oprávnění v pracovních prostorech",
       "infoEmptyAdminDescription": "Jako správce můžete vytvořit první pracovní prostor.",
       "infoEmptyAdminAction": "Vytvořit první pracovní prostor",
       "infoUser": "Může zobrazovat obsah organizace (chatboty, přepisovače, dokumenty, úložiště atd.), ale nemůže jej upravovat.",
@@ -37,8 +36,6 @@
   },
   "page": {
     "title": "Profil",
-    "infoPersonalize": "Přizpůsobení",
-    "infoPersonalizeDescription": "Zde můžete nahrát svůj profilový obrázek a upravit své jméno.",
     "cardFavoritesLabel": "Oblíbené",
     "cardFavoritesDescription": "Seřadit, odstranit a zobrazit oblíbené položky v bočném panelu.",
     "cardPermissionsLabel": "Oprávnění",
@@ -48,7 +45,7 @@
   },
   "resetPasswordSuccess.page": {
     "title": "Nové heslo nastaveno",
-    "description": "Nové heslo bylo úspěšně nastaveno. Nyní jste přihlášeni s novým heslem.",
+    "description": "Jste přihlášeni novým heslem.",
     "buttonBackToDashboard": "Přejít na přehled"
   },
   "connections": {
@@ -72,7 +69,7 @@
       "labelExpired": "Vypršelo",
       "labelRevoke": "Odebrat přístup",
       "labelRevokeNamed": "Odebrat přístup pro {{name}}",
-      "descriptionRevoke": "Odebrat přístup aplikaci „{{name}}“? Všechny přístupové a obnovovací tokeny této autorizace ztratí platnost. Již spuštěné požadavky se mohou dokončit. Opětovné připojení vyžaduje váš souhlas.",
+      "descriptionRevoke": "„{{name}}“ ztratí přístup udělený tímto oprávněním. Probíhající požadavky mohou ještě doběhnout. Opětovné připojení vyžaduje váš souhlas.",
       "labelCancel": "Zrušit",
       "errorRevoke": "Přístup nelze zrušit. Zkuste to znovu.",
       "labelApplication": "Aplikace",
@@ -96,10 +93,10 @@
     },
     "labelConnectTitle": "Vaše nástroje. Vaše práva.",
     "descriptionConnect": "Připojte AI aplikaci k schorn.ai a určete, jaká práva aplikaci povolit.",
-    "descriptionPermissions": "Vaše stávající oprávnění nadále platí. Schválením aplikace nezískáte žádná další práva.",
-    "descriptionExpiry": "Autorizace platí až 30 dní. Aplikace, které podporují tokeny pro obnovu, automaticky obnovují přístup v pozadí.",
+    "descriptionPermissions": "Přístup je omezen na vaše stávající oprávnění.",
+    "descriptionExpiry": "Autorizace platí až 30 dnů. Některé aplikace během této doby přístup obnovují automaticky.",
     "labelPlatformAccess": "Přístup k platformě",
-    "descriptionLevel": "Vyberte nejvyšší úroveň přístupu, kterou chcete aplikaci povolit. K dispozici jsou pouze úrovně v rozsahu vašich současných oprávnění.",
+    "descriptionLevel": "Vyberte nejvyšší úroveň přístupu, kterou chcete aplikaci povolit.",
     "descriptionNoAccess": "V současné době nemáte práva k přístupu k platformě."
   },
   "favorites": {
@@ -114,6 +111,7 @@
     "labelShowInSidebar": "Zobrazit v bočném panelu",
     "errorSave": "Nelze uložit oblíbené. Zkuste to znovu.",
     "types": {
+      "database": "Databáze",
       "agent": "Agent",
       "workspace": "Pracovní prostor",
       "transcriber": "Přepisovač",

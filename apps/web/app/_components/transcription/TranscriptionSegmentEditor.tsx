@@ -69,7 +69,6 @@ export function TranscriptionSegmentEditor({
           />
         </Field>
       </FieldGroup>
-      <p className="text-muted-foreground text-xs">{t("descriptionUnsaved")}</p>
       {error && (
         <Alert variant="destructive">
           <AlertDescription>{t(error)}</AlertDescription>

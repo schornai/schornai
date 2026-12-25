@@ -3,7 +3,7 @@
     "Actions": {
       "copyFeedbackToClipboard": "Kopioi palauteteksti leikepöydälle",
       "feedbackText": "Palauteteksti",
-      "feedbackTextRecommendation": "Kiitos, lähetä meille tämä teksti osoitteeseen ",
+      "feedbackTextRecommendation": "Lähetä tämä teksti osoitteeseen ",
       "sendFeedback": "Lähetä palautetta sähköpostitse",
       "showFeedbackText": "Näytä palauteteksti",
       "thankYou": "Kiitos, että käytät aikaasi palautteen antamiseen"
@@ -15,8 +15,8 @@
       "actionDeleteAllShort": "Poista virheilmoitukset",
       "actionDeselectAll": "Poista kaikkien virheilmoitusten valinta",
       "actionSelectAll": "Valitse kaikki virheilmoitukset",
-      "explainer": "Myös virheilmoitukset ovat osa palautetta. Järjestelmä ratkaisee jotkin ongelmat automaattisesti, jolloin toimintasi jatkuvat keskeytyksettä. Meidän on silti hyödyllistä saada tietää näistä virheistä, jotta voimme korjata ne.",
-      "explainerSecrecy": "Varmista, etteivät virheilmoitukset sisällä luottamuksellisia tietoja tai henkilötietoja. Järjestelmä on lähtökohtaisesti suunniteltu estämään tällaisten tietojen päätyminen virheilmoituksiin. Virheet liittyvät kuitenkin luonteeltaan ennakoimattomiin tilanteisiin. Tarkista siksi palaute itse turvallisuussyistä.",
+      "explainer": "Palautteesi sisältää valitut virheilmoitukset.",
+      "explainerSecrecy": "Tarkista virheilmoitukset ennen lähettämistä. Poista valinta ilmoituksista, jotka sisältävät luottamuksellisia tietoja tai henkilötietoja.",
       "explainerSecrecyHeading": "Ei luottamuksellisia tietoja",
       "heading": "Virheet",
       "tableColumnPartOfFeedback": "Osa palautetta",

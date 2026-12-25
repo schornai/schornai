@@ -107,7 +107,12 @@ export async function sendChatMessage(
       : [];
   const userClaims = limitPlatformClaims(context.claims, context.level, ids);
   await queueChat(
-    { ...input, userId: context.userId, userClaims },
+    {
+      ...input,
+      databaseEditorWorkspaces: context.databaseEditorWorkspaces,
+      userId: context.userId,
+      userClaims,
+    },
     { chat, taskQueue, abortSignal },
   );
   return { ...input, messageId, status: "queued" };

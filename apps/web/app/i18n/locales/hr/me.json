@@ -26,8 +26,7 @@
       "tableColumnName": "Naziv",
       "tableColumnPermission": "Dozvola",
       "tableColumnDescription": "Opis",
-      "infoEmpty": "Nema dozvola",
-      "infoEmptyDescription": "Nijedna funkcija schorn.ai boxa nije dostupna.",
+      "infoEmpty": "Nema dozvola za radni prostor",
       "infoEmptyAdminDescription": "Kao administrator možete stvoriti prvi radni prostor.",
       "infoEmptyAdminAction": "Stvori prvi radni prostor",
       "infoUser": "Može pregledavati sadržaj organizacije (chatbotove, transkriptore, dokumente, spremišta itd.), ali ga ne može uređivati.",
@@ -37,8 +36,6 @@
   },
   "page": {
     "title": "Profil",
-    "infoPersonalize": "Prilagodi",
-    "infoPersonalizeDescription": "Ovdje možete prenijeti profilnu sliku i prilagoditi svoje ime.",
     "cardFavoritesLabel": "Favoriti",
     "cardFavoritesDescription": "Sortiraj, ukloni i prikazaj favorite u lijevom dijelu.",
     "cardPermissionsLabel": "Dozvole",
@@ -48,7 +45,7 @@
   },
   "resetPasswordSuccess.page": {
     "title": "Nova lozinka postavljena",
-    "description": "Nova lozinka uspješno je postavljena. Sada ste prijavljeni s novom lozinkom.",
+    "description": "Prijavljeni ste novom lozinkom.",
     "buttonBackToDashboard": "Idi na nadzornu ploču"
   },
   "connections": {
@@ -72,7 +69,7 @@
       "labelExpired": "Isteklo",
       "labelRevoke": "Ukončati pristup",
       "labelRevokeNamed": "Ukončati pristup za {{name}}",
-      "descriptionRevoke": "Opozvati pristup za „{{name}}”? Svi pristupni tokeni i tokeni za obnovu tog odobrenja postat će nevažeći. Zahtjevi koji su već u tijeku još se mogu dovršiti. Za ponovno povezivanje potrebno je vaše odobrenje.",
+      "descriptionRevoke": "„{{name}}” će izgubiti pristup na temelju ovog odobrenja. Zahtjevi u tijeku još se mogu dovršiti. Za ponovno povezivanje potrebno je vaše odobrenje.",
       "labelCancel": "Odustani",
       "errorRevoke": "Pristup nije mogao biti poništen. Molimo, pokušajte ponovno.",
       "labelApplication": "Aplikacija",
@@ -96,10 +93,10 @@
     },
     "labelConnectTitle": "Tvoja alata. Tvoja dozvola.",
     "descriptionConnect": "Spojite AI aplikaciju s schorn.ai-om i odaberite dozvolu koju želite dopustiti.",
-    "descriptionPermissions": "Vaše postojeće ovlasti i dalje vrijede. Ovlašćivanjem aplikacije ne stječete dodatna prava.",
-    "descriptionExpiry": "Dozvole traju do 30 dana. Aplikacije koje podržavaju token za obnovu, automatski obnovljuju pristup u pozadini.",
+    "descriptionPermissions": "Pristup je ograničen na vaše postojeće dozvole.",
+    "descriptionExpiry": "Odobrenje vrijedi do 30 dana. Neke aplikacije tijekom tog razdoblja automatski obnavljaju pristup.",
     "labelPlatformAccess": "Pristup platformi",
-    "descriptionLevel": "Odaberite najvišu razinu pristupa koju želite dopustiti ovoj aplikaciji. Dostupne su samo razine unutar vaših trenutačnih ovlasti.",
+    "descriptionLevel": "Odaberite najvišu razinu pristupa koju želite dopustiti ovoj aplikaciji.",
     "descriptionNoAccess": "Vaš račun trenutno nema dozvolu za pristup platformi."
   },
   "favorites": {
@@ -114,6 +111,7 @@
     "labelShowInSidebar": "Prikaži u bočnoj traci",
     "errorSave": "Nema uspješan spremanje favorita. Pokušajte ponovno.",
     "types": {
+      "database": "Baza podataka",
       "agent": "Agent",
       "workspace": "Radni prostor",
       "transcriber": "Transkriptor",

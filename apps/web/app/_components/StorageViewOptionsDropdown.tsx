@@ -13,9 +13,16 @@ import {
   DropdownMenuSubTrigger,
 } from "@schornio/aibox-package-ui/components/dropdown-menu";
 import { StorageDialogCreateTextFile } from "./StorageDialogCreateTextFile";
-import { FileText } from "lucide-react";
+import { StorageHistoryDialog } from "./StorageHistoryDialog";
 import { useAudioRecorder } from "./AudioRecorderModal";
-import { Folder, Mic, Paperclip, SlidersHorizontal } from "lucide-react";
+import {
+  FileText,
+  Folder,
+  Mic,
+  Paperclip,
+  SlidersHorizontal,
+  Trash2,
+} from "lucide-react";
 import { type ReactElement, useId, useState } from "react";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
@@ -38,6 +45,7 @@ export function StorageViewOptionsDropdown({
   // <DialogTrigger /> gets selected on drop-down. Therefore this workaround
   const [createTextDialogOpen, setCreateTextDialogOpen] = useState(false);
   const [createFolderDialogOpen, setCreateFolderDialogOpen] = useState(false);
+  const [trashOpen, setTrashOpen] = useState(false);
 
   const {
     basePathStorage,
@@ -257,10 +265,27 @@ export function StorageViewOptionsDropdown({
                 </DropdownMenuSub>
               </DropdownMenuGroup>
             )}
+            {canWrite && storage.type === "documentRepository" && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuItem onClick={() => setTrashOpen(true)}>
+                    <Trash2 />
+                    {t("labelTrash")}
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </>
+            )}
           </>
         }
       />
 
+      {canWrite && storage.type === "documentRepository" && trashOpen && (
+        <StorageHistoryDialog
+          storage={storage}
+          onClose={() => setTrashOpen(false)}
+        />
+      )}
       <input
         className="hidden"
         id={uploadInputId}

@@ -119,7 +119,7 @@ export function AutomationRuns({
                 {t("labelOptions")}
               </span>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-fit">
+            <DropdownMenuContent>
               <DropdownMenuGroup>
                 <DropdownMenuLabel>{t("labelSort")}</DropdownMenuLabel>
                 <DropdownMenuRadioGroup
@@ -213,13 +213,11 @@ export function AutomationRuns({
                             runs.length ? "labelNoMatchingRuns" : "labelNoRuns",
                           )}
                         </EmptyTitle>
-                        <EmptyDescription>
-                          {t(
-                            runs.length
-                              ? "descriptionNoMatchingRuns"
-                              : "descriptionNoRuns",
-                          )}
-                        </EmptyDescription>
+                        {runs.length > 0 && (
+                          <EmptyDescription>
+                            {t("descriptionNoMatchingRuns")}
+                          </EmptyDescription>
+                        )}
                       </EmptyHeader>
                     </Empty>
                   </TableCell>

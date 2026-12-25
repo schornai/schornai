@@ -1,10 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getWorkspaceAdminContext } from "@/lib/supabase/getWorkspaceAdminContext";
+import { revalidatePath } from "next/cache";
 import { serverActionClient } from "@/lib/serverActionClient";
-
-import { updateWorkspaceDescription } from "@schornio/aibox-package-database/workspace/updateWorkspaceDescription";
+import { updateWorkspaceDescription } from "@schornio/aibox-realtime/documents/database/accessChanges";
 import { z } from "zod/mini";
 
 export const updateDescription = serverActionClient

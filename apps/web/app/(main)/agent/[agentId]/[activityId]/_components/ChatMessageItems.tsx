@@ -43,12 +43,11 @@ export function ChatMessageItems({
 
   if ((!messages || messages.length === 0) && error === undefined) {
     return (
-      <Empty className="py-12">
+      <Empty>
         <EmptyHeader>
-          <EmptyMedia>
+          <EmptyMedia variant="icon">
             <DynamicIcon
               name={(agentIcon?.iconName ?? "bot-message-square") as IconName}
-              className="size-16"
             />
           </EmptyMedia>
           <EmptyTitle>{t("labelTitle")}</EmptyTitle>

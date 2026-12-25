@@ -4,7 +4,7 @@ import { ThemeProvider } from "next-themes";
 import { I18nextProvider } from "react-i18next";
 import { App } from "./renderer/App";
 import { createAdminI18n } from "./i18n";
-import "./index.css";
+import "@schornio/aibox-package-ui/desktop.css";
 
 const i18n = createAdminI18n(navigator.language);
 document.documentElement.lang = i18n.resolvedLanguage ?? "en";

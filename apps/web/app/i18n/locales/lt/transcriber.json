@@ -40,7 +40,6 @@
       "tableColumnCapablilities": "Galimybės",
       "tableColumnNameActions": "Veiksmai",
       "emptyTitle": "Transkribuotojų nėra",
-      "emptyDescription": "Dar nesukurtas nė vienas transkribuotojas.",
       "labelOtherTranscribers": "Kiti transkribuotojai",
       "labelFavorites": "Mėgstamiausi",
       "labelNoGroup": "Negrupuoti",
@@ -89,37 +88,31 @@
     },
     "TranscriberEditorOverview": {
       "emptyTitle": "Naujas transkribuotojas",
-      "emptyDescription": "Nustatykite transkribuotojo elgseną ir išvaizdą.",
       "labelDefinePrompt": "Parašykite užklausą",
-      "descriptionDefinePrompt": "Trumpa užklausa padeda transkribuotojui suprasti ir teisingai užrašyti vardus, specialiuosius terminus bei produktų pavadinimus taip, kaip tikitės.",
-      "helpTitle": "Pagalba",
-      "helpPromptDescription": "Naudojant užklausą transkripciją vėliau reikia mažiau taisyti, o ilgesnių ar konkrečios temos įrašų rezultatai tampa nuoseklesni."
+      "descriptionDefinePrompt": "Užklausa padeda transkribuotojui taisyklingai rašyti vardus ir specialiuosius terminus."
     },
     "TranscriberEditorPrompt": {
       "labelPrompt": "Užklausa",
-      "descriptionWhisperPrompt": "Užklausa perduodama transkribavimo modeliui (Whisper), kad jis geriau suprastų srities terminus."
+      "descriptionExternalPrompt": "Išorinis teikėjas kartu su garso įrašu gauna šią užklausą kaip atpažinimo užuominas arba žodyną.",
+      "descriptionWhisperPrompt": "Įveskite vardus ir specialiuosius terminus taip, kaip norite, kad jie būtų rašomi."
     },
     "TranscriberEditorSettingsAppearance": {
       "labelLegend": "Išvaizda",
-      "description": "Pasirinkite spalvą ir piktogramą, geriausiai apibūdinančias transkribuotoją.",
       "labelIcon": "Piktograma",
       "labelColor": "Spalva"
     },
     "TranscriberEditorSettingsDescription": {
       "labelLegend": "Aprašymas",
-      "description": "Pasirinkite tinkamą transkribuotojo pavadinimą. Taip pat galite išsaugoti trumpą aprašymą.",
       "labelName": "Pavadinimas",
-      "labelDescription": "Aprašymas"
+      "labelDescription": "Aprašas (nebūtina)"
     },
     "TranscriberEditorSettingsModel": {
       "labelTitle": "Modelis",
-      "description": "Transkribuotojo naudojamas transkribavimo modelis.",
       "labelName": "Modelis",
       "labelSelectModel": "Pasirinkite modelį"
     },
     "TranscriberEditorSettingsWorkspace": {
       "labelLegend": "Darbo sritis",
-      "description": "Pasirinkite darbo sritį, kurioje norite sukurti transkribuotoją.",
       "labelName": "Darbo sritis",
       "labelSelectWorkspace": "Pasirinkite darbo sritį."
     },
@@ -145,7 +138,7 @@
       "labelDiscard": "Atmesti įrašą",
       "labelPreview": "Įrašo peržiūra",
       "descriptionSaved": "Įrašas išsaugotas. Transkribavimas prasidės automatiškai.",
-      "errorUnsupported": "Garso įrašymui reikia palaikomos naršyklės ir saugaus ryšio (HTTPS arba localhost).",
+      "errorUnsupported": "Garso įrašymui reikia palaikomos naršyklės ir saugaus ryšio (HTTPS).",
       "errorPermission": "Prieiga prie mikrofono uždrausta. Leiskite naršyklei naudoti mikrofoną ir bandykite dar kartą.",
       "errorRecording": "Mikrofonas negalėjo įrašyti garso. Patikrinkite įrenginį ir bandykite dar kartą.",
       "errorEmpty": "Įraše nėra garso. Įrašykite dar kartą.",
@@ -162,7 +155,7 @@
       "labelFast": "Greitai",
       "labelBalanced": "Subalansuotai",
       "labelThorough": "Kruopščiai",
-      "descriptionFast": "Vienas bandymas kiekvienai garso atkarpai, be automatinio kartojimo.",
+      "descriptionFast": "Vienas bandymas kiekvienai garso įrašo daliai.",
       "descriptionBalanced": "Iki 3 bandymų kiekvienai garso atkarpai.",
       "descriptionThorough": "Iki 6 bandymų kiekvienai garso atkarpai.",
       "errorLevel": "Pasirinkite vieną iš trijų lygių."
@@ -171,10 +164,9 @@
   "page": {
     "labelTitle": "Transkripcija",
     "emptyTitle": "Transkribuotojų nėra",
-    "emptyDescription": "Dar nesukurtas nė vienas transkribuotojas.",
     "labelNewTranscriber": "Naujas transkribuotojas",
     "helpTitle": "Pagalba",
-    "helpSearchDescription": "Galite ieškoti transkribuotojų. Paieška apima, be kita ko, transkribuotojo pavadinimą, aprašymą ir modelį.",
-    "helpSortDescription": "Transkribuotojus galima rikiuoti pagal pavadinimą ir skirstyti į skirtingas grupes. Juos galima rodyti kortelėmis arba lentelėje."
+    "helpSearchDescription": "Ieškokite pagal pavadinimą, aprašą arba modelio ID.",
+    "helpSortDescription": "Meniu „Parinktys“ galite rikiuoti pagal pavadinimą, grupuoti įrašus ir perjungti kortelių bei lentelės rodinius."
   }
 }

@@ -1,7 +1,13 @@
 import { expect, userEvent, within } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { AutomationEditor } from "../../../../app/(main)/app/automation/_components/AutomationEditor";
-import { agents, repositories, automation } from "./fixtures";
+import {
+  agents,
+  repositories,
+  automation,
+  databaseAutomation,
+} from "./fixtures";
+import { databaseCatalog } from "../../../../.storybook/agent-database-fixtures";
 const meta = {
   title: "Web/(main)/app/automation/AutomationEditor",
   component: AutomationEditor,
@@ -13,6 +19,19 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
+export const Database: Story = {
+  parameters: { nextjs: { navigation: { query: { view: "trigger" } } } },
+  args: { initial: databaseAutomation, databases: databaseCatalog },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole("combobox", { name: "Datenbank und Tabelle" }),
+    ).toHaveTextContent("Filmtagebuch · Kritiken");
+    const deleted = canvas.getByRole("switch", { name: "Zeile gelöscht" });
+    await userEvent.click(deleted);
+    await expect(deleted).toBeChecked();
+  },
+};
 export const Weekly: Story = {
   args: { initial: automation },
   parameters: { nextjs: { navigation: { query: { view: "trigger" } } } },
