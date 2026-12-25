@@ -69,7 +69,7 @@
     "next-i18next": "^16.4.1",
     "prettier": "^3.9.10",
     "react-i18next": "^18.0.0",
-    "rollup": "^4.67.4",
+    "rollup": "^5.0.0",
     "standardwebhooks": "1.4.2",
     "tar": "8.1.12",
     "tinyglobby": "^0.2.17",
