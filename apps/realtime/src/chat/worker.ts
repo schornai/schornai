@@ -600,17 +600,22 @@ export async function chatWorker({
                 },
               });
 
-              const delegation = await createDelegationTools(agent, role, {
-                ...context,
-                thinking,
-                onHandoff: allowHandoff
-                  ? (id) => {
-                      handoffCallId = id;
-                    }
-                  : undefined,
-              });
+              const { tools: delegation, directory } =
+                await createDelegationTools(agent, role, {
+                  ...context,
+                  getInputBudget: settings.model.getInputBudget,
+                  thinking,
+                  onHandoff: allowHandoff
+                    ? (id) => {
+                        handoffCallId = id;
+                      }
+                    : undefined,
+                });
               const result = await streamText({
                 ...settings,
+                instructions: directory
+                  ? `${settings.instructions}\n\n${directory}`
+                  : settings.instructions,
                 stopWhen: delegation["agent-handoff"]
                   ? [isStepCount(20), () => handoffCallId !== undefined]
                   : isStepCount(20),

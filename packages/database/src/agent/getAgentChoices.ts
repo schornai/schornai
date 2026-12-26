@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "../_shared/_types.ts";
 
-// Use the caller's client. Tool descriptions do not need the
-// other agents' prompts, connections or role configurations.
+// Use the caller's client. The directory needs only public metadata,
+// never other agents' prompts, connections or role configurations.
 export async function getAgentChoices({
   supabase,
   workspaceId,

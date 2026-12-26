@@ -8,7 +8,7 @@ meta:
   role_scope: "Arbeitsplatz des Agenten und zugängliches Gespräch"
   prerequisites: "Ein verfügbares Sprachmodell in der Agentenkonfiguration."
   status: "verfügbar"
-  last_verified: "2026-12-25"
+  last_verified: "2026-12-26"
   source_files:
     [
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessage.tsx",
@@ -150,7 +150,7 @@ Chat Support kann außerdem einen sprechenden Namen im Verlauf setzen und die ak
 
 Wenn die aktive [Agentenrolle](../edit/rollen.md#agenten-einbinden) weitere Agenten einbinden darf, kannst du zum Beispiel schreiben „Prüfe den Nachtrag und lass das Rechenbüro nur bei einer Abweichung die Endabrechnung übernehmen.“ Du bleibst im selben Gespräch. Auch nach mehreren Werkzeugschritten kann der Hauptagent noch entscheiden, ob er Hilfe braucht.
 
-- **Agenten suchen** erscheint, wenn der Agent eine größere Auswahl nach Namen oder Beschreibung durchsucht. Klappe den Schritt auf, um die Treffer zu sehen. Bei einer kurzen Liste kann der Agent direkt auswählen.
+- **Agenten suchen** erscheint, wenn der Hauptagent die Liste durchblättert oder nach Namen und Beschreibungen sucht. Klappe den Schritt auf, um die Treffer zu sehen. Liegt dem Hauptagenten die vollständige Liste vor, wählt er direkt ohne Suchschritt aus.
 - **Rückfrage im Hintergrund** erscheint in der Schrittliste. Klappe den Eintrag auf, um die Frage und die erhaltene Antwort zu lesen. Der Hauptagent verarbeitet das Ergebnis und arbeitet weiter.
 - **Übergabe der aktuellen Antwort** erscheint als Linie mit Symbol und Namen des anderen Agenten. Die bisherigen Schritte, Kopieren und Statistik des Hauptagenten stehen darüber. Darunter beendet der andere Agent die Antwort. Aufgeklappte Werkzeugergebnisse verwenden die jeweilige Agentenfarbe.
 

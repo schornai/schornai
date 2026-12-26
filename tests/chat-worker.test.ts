@@ -6,6 +6,8 @@ import { chatWorker } from "../apps/realtime/src/chat/worker";
 import { getChatCurrentMessageBatch } from "../packages/realtime/src/documents/chatCurrentMessage/getChatCurrentMessageBatch";
 import { getChat } from "../packages/realtime/src/documents/chat/getChat";
 import { getActivities } from "../packages/realtime/src/documents/activity/getActivities";
+import { withContextCompression } from "../packages/realtime/src/models/withContextCompression";
+import type { TaskTypeChat } from "../packages/realtime/src/documents/taskQueue/_types";
 const mocks = vi.hoisted(() => ({
   handler: undefined as any,
   choices: vi.fn(),
@@ -185,7 +187,7 @@ function queue(content: any) {
 }
 function run(
   abortSignal = new AbortController().signal,
-  parameters = task.parameters,
+  parameters: TaskTypeChat["parameters"] = task.parameters,
 ) {
   chatWorker({
     supabaseServiceRole: {
@@ -530,7 +532,7 @@ describe("chat worker orchestration", () => {
       }),
     });
     await run();
-    const messages = mocks.stream.mock.calls[0][0].messages;
+    const messages = mocks.stream.mock.calls[0]![0].messages;
     const result = messages.find(
       (message: { role: string }) => message.role === "tool",
     ).content[0];
@@ -583,7 +585,7 @@ describe("chat worker orchestration", () => {
     ]);
     queue({ type: "text", text: "weiter" });
     await run();
-    const history = mocks.convert.mock.calls[0][0];
+    const history = mocks.convert.mock.calls[0]![0];
     expect(history[0].parts).toEqual([
       { type: "step-start" },
       expect.objectContaining({ state: "output-error" }),
@@ -682,7 +684,7 @@ describe("chat worker orchestration", () => {
     mocks.messages = [];
     mocks.select.mockResolvedValue({ id: "role", prompt: "" });
     await run();
-    expect(getChat(chat).messages!.toArray()[0].parts).toEqual([
+    expect(getChat(chat).messages!.toArray()[0]!.parts).toEqual([
       { type: "text", text: "" },
     ]);
     expect(mocks.stream.mock.lastCall![0].model).toEqual({ id: "default" });
@@ -703,9 +705,10 @@ describe("chat worker orchestration", () => {
         expect(activity()?.state).toBe("idle");
       } else {
         await expect(run()).rejects.toBe(error);
-        expect(getChat(chat).state!.get("error")).toBe(
-          error instanceof Error ? error.message : error,
-        );
+        expect(getChat(chat).state!.getObject()).toMatchObject({
+          type: "error",
+          error: error instanceof Error ? error.message : error,
+        });
         expect(activity()?.state).toBe("error");
       }
       expect(mocks.dispose).toHaveBeenCalledTimes(4);
@@ -746,7 +749,7 @@ describe("chat worker orchestration", () => {
     await run();
     expect(mocks.stream).toHaveBeenCalledOnce();
     expect(mocks.select.mock.lastCall![2].thinking).toBe(true);
-    expect(getChat(chat).messages!.toArray()[0].parts).toMatchObject([
+    expect(getChat(chat).messages!.toArray()[0]!.parts).toMatchObject([
       { state: "approval-responded", approval: { approved: true } },
       { state: "approval-responded", approval: { approved: false } },
     ]);
@@ -1176,7 +1179,10 @@ it.each([
     queue({ type: "text", text: "Continue" });
     const expected = code.startsWith("CONTEXT_") ? code : "An error occurred.";
     await expect(run()).rejects.toThrow(expected);
-    expect(getChat(chat).state!.get("error")).toBe(expected);
+    expect(getChat(chat).state!.getObject()).toMatchObject({
+      type: "error",
+      error: expected,
+    });
   },
 );
 
@@ -1208,7 +1214,7 @@ describe("background voice messages", () => {
       expect.objectContaining({ userClaims: [chatRole, tableRole] }),
       expect.anything(),
     );
-    expect(mocks.session.mock.calls[0][3].userClaims).toEqual([chatRole]);
+    expect(mocks.session.mock.calls[0]![3].userClaims).toEqual([chatRole]);
   });
   it("publishes a playable recording before transcription, then sends its text without consuming another draft", async () => {
     const deferred = Promise.withResolvers<void>();
@@ -1394,7 +1400,7 @@ describe("attachments still processing at submission", () => {
   });
   it("reports a timeout even when an attachment starts waiting after the deadline", async () => {
     const { waitForFileProcessing } =
-      await import("../packages/realtime/src/documents/storage/waitForFileProcessing");
+      await import("../packages/realtime/src/documents/storage/waitForFileProcessing.ts");
     const controller = new AbortController();
     const waiting = waitForFileProcessing(
       taskQueue,
@@ -1445,11 +1451,28 @@ it.each([false, true])(
         },
       ],
     };
-    const source = { ...expert, id: "agent", name: "Guide", roles: [role] };
+    const source = {
+      ...expert,
+      id: "agent",
+      name: "Guide",
+      modelIdentifier: "routing-model",
+      roles: [role],
+    };
     mocks.getAgent.mockImplementation(async (id) =>
       id === expert.id ? expert : source,
     );
-    mocks.choices.mockResolvedValue([source, expert]);
+    const choices = [
+      ...Array.from({ length: 9 }, (_, i) => ({
+        id: `specialist-${i}`,
+        name: `Specialist ${i}`,
+        description: `Handles requests for department ${i}.`,
+        workspaceId: "chat",
+      })),
+      expert,
+    ];
+    mocks.choices.mockImplementation(async ({ page }) =>
+      choices.slice(page.offset, page.offset + page.limit),
+    );
     mocks.select.mockImplementation(async (agent) => agent.roles[0]);
     mocks.realUIStream = mocks.realProviderStream = true;
     const ai = await vi.importActual<typeof import("ai")>("ai");
@@ -1526,9 +1549,14 @@ it.each([false, true])(
     const expertModel = new MockLanguageModelV4({
       doStream: [reply("Expert answer 695")],
     });
-    mocks.model.mockImplementation(async (id) =>
-      id === "override" ? mainModel : expertModel,
-    );
+    const routingModel = new MockLanguageModelV4();
+    mocks.model.mockImplementation(async (id) => {
+      if (id === "override")
+        return withContextCompression(mainModel, async () => 32768);
+      if (id === "routing-model")
+        return withContextCompression(routingModel, async () => 4096);
+      return withContextCompression(expertModel, async () => 4096);
+    });
     queue({
       type: "text",
       text: "Do not repeat the raw history",
@@ -1539,15 +1567,31 @@ it.each([false, true])(
     expect(mocks.stream).toHaveBeenCalledTimes(3);
     expect(mainModel.doStreamCalls).toHaveLength(investigation.length + 2);
     expect(expertModel.doStreamCalls).toHaveLength(1);
-    expect(mocks.stream.mock.calls[1][0]).toMatchObject({
+    const directoryValues = choices.flatMap(({ id, name }) => [id, name]);
+    const recipient = expertModel.doStreamCalls[0]!;
+    const received = JSON.stringify([recipient.prompt, recipient.tools]);
+    for (const value of directoryValues) expect(received).not.toContain(value);
+    for (const { prompt, tools } of mainModel.doStreamCalls) {
+      const instructions = prompt
+        .filter((message) => message.role === "system")
+        .map((message) => message.content)
+        .join("\n");
+      const definitions = JSON.stringify(tools);
+      expect(definitions).not.toContain("agent-search");
+      for (const value of directoryValues) {
+        expect(instructions.split(JSON.stringify(value))).toHaveLength(2);
+        expect(definitions).not.toContain(value);
+      }
+    }
+    expect(mocks.stream.mock.calls[1]![0]).toMatchObject({
       instructions: "Target instructions",
       messages: [
         { role: "user", content: [{ type: "text", text: input.context }] },
       ],
       reasoning: "high",
     });
-    const followUp = mocks.stream.mock.calls[2][0];
-    expect(followUp.instructions).toBe(role.prompt);
+    const followUp = mocks.stream.mock.calls[2]![0];
+    expect(followUp.instructions).toContain(role.prompt);
     expect(followUp.messages.slice(-2)).toEqual([
       {
         role: "assistant",

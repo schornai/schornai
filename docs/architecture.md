@@ -109,10 +109,13 @@ See [behavior tests](../tests/chat-support-calculator.test.ts) and
 
 [Role settings](<../apps/web/app/(main)/agent/_components/AgentEditorRoleDelegation.tsx>)
 enable both calls with one scope. [Agent choices](../packages/database/src/agent/getAgentChoices.ts)
-use the caller's row-level permissions. Small directories fit directly in the tool descriptions.
-For larger directories, `agent-search` returns short pages of names, IDs and descriptions
-within the role's scope. [Context budget tests](../tests/agent-directory.test.ts) exercise
-a 4096-token model with up to 2000 agents. [Delegation tools](../apps/realtime/src/chat/agentDelegation.ts)
+use the caller's row-level permissions. The worker includes the entire directory of IDs,
+names and short descriptions once in the role's instructions when it fits 10% of the
+[selected model's input budget](../packages/realtime/src/models/withContextCompression.ts).
+Otherwise, `agent-search` supports browsing and substring search with pages sized to that
+budget. Unknown context sizes use a conservative allowance. [Context budget tests](../tests/agent-directory.test.ts)
+cover direct selection, browsing, and search with up to 2000 agents across context sizes.
+[Delegation tools](../apps/realtime/src/chat/agentDelegation.ts)
 recheck the target and use [the same role and model selection](../apps/realtime/src/chat/prepareAgentRun.ts)
 for consultations as for normal replies. Background calls expose only noninteractive read tools.
 

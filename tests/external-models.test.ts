@@ -150,6 +150,9 @@ describe("chat model selection", () => {
       const model = await getChatModel(identifier, {
         supabaseServiceRole,
       } as any);
+      expect(await model.getInputBudget()).toBe(
+        Math.floor(262144 * 0.85) - 8192,
+      );
       const options = {
         prompt: [
           {
@@ -176,15 +179,20 @@ describe("chat model selection", () => {
   });
   it("loads external credentials server-side and uses the provider model ID", async () => {
     const single = vi.fn().mockResolvedValue({
-      data: { ...external, ai_model_credentials: { api_key: "secret" } },
+      data: {
+        ...external,
+        config: { ...external.config, contextSize: 32768 },
+        ai_model_credentials: { api_key: "secret" },
+      },
     });
     const query = { single, eq: vi.fn() };
     query.eq.mockReturnValue(query);
     const select = vi.fn().mockReturnValue(query);
     const from = vi.fn().mockReturnValue({ select });
-    await getChatModel("external:uuid", {
+    const model = await getChatModel("external:uuid", {
       supabaseServiceRole: { from },
     } as any);
+    expect(await model.getInputBudget()).toBe(19660);
     expect(from).toHaveBeenCalledExactlyOnceWith("ai_models");
     expect(select).toHaveBeenCalledWith(
       "type, config, ai_model_credentials!inner(api_key)",

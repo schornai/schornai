@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Agent } from "../packages/database/src/agent/_types";
+import { agentSchema } from "../packages/database/src/agent/_schemas";
 import type { ChatMessage } from "../packages/database/src/chat/_types";
 import { validateChatMessages } from "../packages/database/src/chat/_schema";
 import {
@@ -28,20 +28,30 @@ vi.mock("ai", async (original) => ({
   generateText: mocks.generate,
 }));
 
-const source = {
+const source = agentSchema.parse({
   id: "source",
   name: "Guide",
   description: "",
   workspaceId: "home",
+  version: "agent-config-version-4",
+  modelIdentifier: "test",
+  modelThinking: "mandatory-off",
+  additionalFunctions: {},
+  color: { type: "color-oklch-hue", oklchHue: 200 },
+  icon: { type: "icon-lucide", iconName: "bot" },
+  documentation: "",
+  recommendedMessages: [],
   roles: [
     {
       id: "sender",
       prompt: "Guide",
+      documentRepositoryMounts: [],
       toolDelegation: { active: true, scope: "workspace" },
     },
   ],
-} as Agent;
-const expert = {
+});
+const expert = agentSchema.parse({
+  ...source,
   id: "expert",
   name: "Planner",
   description: "Plans trips",
@@ -72,25 +82,31 @@ const expert = {
         webFetchAllowList: [],
       },
       mcps: [
-        { id: "server", type: "http", headers: {}, url: "https://example.org" },
+        {
+          id: crypto.randomUUID(),
+          type: "http",
+          headers: {},
+          url: "https://example.org",
+        },
       ],
     },
   ],
-} as Agent;
+});
 const outside = {
   ...expert,
   id: "outside",
   name: "Other",
   workspaceId: "another",
 };
+type Context = Parameters<typeof createDelegationTools>[2];
 const options = {
   chat: { agentId: source.id, activityId: "one-chat" },
   thinking: false,
   userId: "person",
   userClaims: "admin",
-  supabaseServiceRole: {},
+  supabaseServiceRole: {} as Context["supabaseServiceRole"],
   serverToken: "Worker test",
-  websocketProvider: {},
+  websocketProvider: {} as Context["websocketProvider"],
   onHandoff: vi.fn(),
 } as const;
 const query = {
@@ -107,7 +123,7 @@ const query = {
 };
 const supabase = { from: vi.fn(() => query) } as any;
 let controller: AbortController;
-function tools(
+function delegation(
   scope: "workspace" | "user" = "workspace",
   allow = true,
   active = true,
@@ -117,6 +133,7 @@ function tools(
     { ...source.roles[0]!, toolDelegation: { active, scope } },
     {
       ...options,
+      getInputBudget: async () => undefined,
       authorizeTools: async () => ({
         claims: "admin",
         supabase,
@@ -125,11 +142,11 @@ function tools(
       supabase,
       abortSignal: controller.signal,
       onHandoff: allow ? options.onHandoff : undefined,
-    } as Parameters<typeof createDelegationTools>[2],
+    },
   );
 }
 const input = { agentId: "expert", context: "Plan a trip to Vienna" };
-const call = { toolCallId: "handoff", messages: [] };
+const call = { toolCallId: "handoff", messages: [], context: {} };
 const handoff: ChatMessage = {
   id: "marker",
   role: "assistant",
@@ -182,24 +199,23 @@ describe("role delegation", () => {
   });
 
   it("omits both tools when disabled or when no other agent is visible", async () => {
-    expect(await tools("workspace", true, false)).toEqual({});
+    expect(await delegation("workspace", true, false)).toEqual({ tools: {} });
     expect(supabase.from).not.toHaveBeenCalled();
     query.throwOnError.mockResolvedValueOnce({ data: [source] });
-    expect(await tools()).toEqual({});
+    expect(await delegation()).toEqual({ tools: {} });
   });
 
   it("lists only eligible metadata and checks the caller's current access on every call", async () => {
-    const available = await tools();
+    const { tools: available, directory } = await delegation();
     expect(query.eq).toHaveBeenCalledWith("organization_id", "home");
-    expect(query.select.mock.calls[0][0]).not.toMatch(
+    expect(query.select.mock.calls[0]![0]).not.toMatch(
       /(?:^|,\s*)(?:config|roles|\*)(?:,|$)/,
     );
     expect(query.abortSignal).toHaveBeenCalledWith(controller.signal);
-    for (const entry of Object.values(available)) {
-      expect(entry.description).toContain("Plans trips");
-      expect(entry.description).not.toContain("outside");
-      expect(entry.description).not.toContain("Guide");
-    }
+    expect(directory).toContain("Plans trips");
+    expect(directory).not.toContain("outside");
+    expect(directory).not.toContain("Guide");
+    expect(available["agent-search"]).toBeUndefined();
     const ask = available["agent-ask"]!;
     expect(
       (ask.inputSchema as any).safeParse({ agentId: expert.id, question: "  " })
@@ -222,35 +238,35 @@ describe("role delegation", () => {
   });
 
   it("pages a large directory, scopes each lookup and rechecks the selected target", async () => {
-    const choices = Array.from({ length: 5 }, (_, i) => ({
+    const choices = Array.from({ length: 9 }, (_, i) => ({
       ...expert,
       id: "agent-" + i,
+      description: "Plans trips".repeat(10),
     }));
-    query.throwOnError
-      .mockResolvedValueOnce({ data: choices })
-      .mockResolvedValueOnce({ data: choices })
-      .mockResolvedValueOnce({ data: [expert] });
-    const available = await tools();
+    query.throwOnError.mockImplementation(async () => {
+      const [start, end] = query.range.mock.lastCall!;
+      return { data: choices.slice(start, end + 1) };
+    });
+    const { tools: available, directory } = await delegation();
     const search = available["agent-search"]!;
-    expect(available["agent-ask"]?.description).not.toContain("Plans trips");
-    expect(await search.execute!({}, call)).toMatchObject({
-      ok: true,
-      agents: choices.slice(0, 4).map(({ id }) => ({ agentId: id })),
-      nextOffset: 4,
-    });
-    expect(await search.execute!({ offset: 4 }, call)).toEqual({
-      ok: true,
-      agents: [
-        {
-          agentId: expert.id,
-          name: expert.name,
-          description: expert.description,
-        },
-      ],
-    });
+    expect(directory).toBeUndefined();
+    const first = await search.execute!({}, call);
+    expect(first.nextOffset).toBe(first.agents.length);
+    const last = await search.execute!({ offset: first.nextOffset }, call);
+    expect(last.nextOffset).toBeUndefined();
+    expect([...first.agents, ...last.agents]).toEqual(
+      choices.map(({ id, name, description }) => ({
+        agentId: id,
+        name,
+        description,
+      })),
+    );
     expect(query.neq).toHaveBeenLastCalledWith("id", source.id);
     expect(query.eq).toHaveBeenCalledTimes(3);
-    expect(query.range).toHaveBeenLastCalledWith(4, 8);
+    expect(query.range).toHaveBeenLastCalledWith(
+      first.nextOffset,
+      expect.any(Number),
+    );
     expect(query.order).toHaveBeenLastCalledWith("id");
     expect(
       await available["agent-ask"]!.execute!(
@@ -274,7 +290,9 @@ describe("role delegation", () => {
       .mockResolvedValueOnce({ data })
       .mockResolvedValueOnce({ data })
       .mockRejectedValueOnce(new Error("internal"));
-    const search = (await tools("workspace", false))["agent-search"]!;
+    const search = (await delegation("workspace", false)).tools[
+      "agent-search"
+    ]!;
     expect(
       await search.execute!({ query: 'Reise*, "東京" (2)' }, call),
     ).toEqual({
@@ -303,9 +321,9 @@ describe("role delegation", () => {
   });
 
   it("consults across workspaces with only the question, target role model and noninteractive tools", async () => {
-    const available = await tools("user");
+    const { tools: available, directory } = await delegation("user");
     expect(query.eq).not.toHaveBeenCalled();
-    expect(available["agent-ask"]?.description).toContain("outside");
+    expect(directory).toContain("outside");
     expect(
       await available["agent-ask"]!.execute!(
         { agentId: "outside", question: "cost?" },
@@ -329,7 +347,7 @@ describe("role delegation", () => {
         abortSignal: controller.signal,
       }),
     );
-    expect(Object.keys(mocks.generate.mock.calls[0][0].tools).sort()).toEqual([
+    expect(Object.keys(mocks.generate.mock.calls[0]![0].tools).sort()).toEqual([
       "calculator",
       "chat-current-date-time",
       "storage-list",
@@ -339,7 +357,7 @@ describe("role delegation", () => {
   });
 
   it("allows enabled automatic search, sanitizes failure and propagates cancellation", async () => {
-    const available = await tools();
+    const { tools: available } = await delegation();
     const ask = () =>
       available["agent-ask"]!.execute!(
         { agentId: expert.id, question: "cost?" },
@@ -357,7 +375,7 @@ describe("role delegation", () => {
       ok: false,
       error: "AGENT_CONSULTATION_FAILED",
     });
-    expect(mocks.generate.mock.calls[0][0].tools["web-search"]).toBeDefined();
+    expect(mocks.generate.mock.calls[0]![0].tools["web-search"]).toBeDefined();
     mocks.generate.mockImplementationOnce(async () => {
       controller.abort();
       return { text: "late" };
@@ -369,7 +387,7 @@ describe("role delegation", () => {
   });
 
   it("takes only one successful handoff and prevents another in the same turn", async () => {
-    const available = await tools();
+    const { tools: available } = await delegation();
     const transfer = available["agent-handoff"]!;
     expect(await transfer.execute!(input, call)).toEqual({
       ok: true,
@@ -379,7 +397,9 @@ describe("role delegation", () => {
       await transfer.execute!(input, { ...call, toolCallId: "second" }),
     ).toEqual({ ok: false, error: "AGENT_HANDOFF_CONFLICT" });
     expect(options.onHandoff).toHaveBeenCalledExactlyOnceWith(call.toolCallId);
-    expect((await tools("user", false))["agent-handoff"]).toBeUndefined();
+    expect(
+      (await delegation("user", false)).tools["agent-handoff"],
+    ).toBeUndefined();
   });
 
   it("keeps all visible history but resumes only from the last completed handoff", async () => {
