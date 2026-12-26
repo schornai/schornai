@@ -56,14 +56,20 @@ export default async function Page() {
     getT("documentRepository", { keyPrefix: "page" }),
   ]);
 
+  const favoriteIds = new Set(
+    favorites.favorites
+      .filter(
+        (entry) =>
+          entry.type === "documentRepository" &&
+          !entry.folderPath &&
+          !entry.filePath,
+      )
+      .map((entry) => entry.id),
+  );
   const documentRepositoriesWithFavorite = documentRepositories.map(
     (documentRepository) => ({
       ...documentRepository,
-      favorite: Boolean(
-        favorites.favorites?.find(
-          (favorite) => favorite.id === documentRepository.id,
-        ),
-      ),
+      favorite: favoriteIds.has(documentRepository.id),
     }),
   );
 

@@ -259,6 +259,7 @@
       "labelToolCalculator": "Werkzeug: Taschenrechner",
       "labelSystem": "System",
       "labelToolPlatformAccess": "Werkzeug: schorn.ai Plattform Zugang",
+      "labelToolDelegation": "Agenten einbinden",
       "labelConnectDatabase": "Datenbank anbinden"
     },
     "AgentEditorOverview": {
@@ -330,6 +331,7 @@
       "tabPlatform": "Plattformzugriff",
       "tabCalculator": "Taschenrechner",
       "tabChatSupport": "Chat Support",
+      "tabDelegation": "Agenten einbinden",
       "tabDatabases": "Datenbanken"
     },
     "AgentInfoMCPs": {
@@ -360,6 +362,8 @@
       "labelSelectFile": "Vorhandene Datei auswählen"
     },
     "ChatToolApproval": {
+      "labelLoadingTable": "Datenbank und Tabelle werden geladen …",
+      "errorLoadTable": "Datenbank und Tabelle konnten nicht geladen werden.",
       "labelTitle": "Aktion erlauben?",
       "descriptionAction": "Der Agent benötigt deine Freigabe, um fortzufahren.",
       "labelApprove": "Erlauben",
@@ -444,7 +448,9 @@
       "labelApproval": "Wartet auf Freigabe",
       "labelDenied": "Abgelehnt",
       "labelDone": "Abgeschlossen",
-      "errorRequest": "Anfrage fehlgeschlagen"
+      "errorRequest": "Anfrage fehlgeschlagen",
+      "errorAgentSearch": "Die Agentensuche ist fehlgeschlagen.",
+      "errorConsultation": "Der Agent konnte die Frage nicht beantworten."
     },
     "ChatMessagePartToolWebSearch": {
       "labelSearch": "Websuche",
@@ -595,6 +601,12 @@
         "description": "Beschreibung",
         "id": "Kennung",
         "agent": "Agent",
+        "agents": "Agenten",
+        "workspaceName": "Arbeitsplatz",
+        "personal": "Persönliche Auswahl",
+        "system": "Systemvorgabe",
+        "allowUserOverride": "Persönliche Startseite erlauben",
+        "mode": "Modus",
         "repository": "Dokumentenablage",
         "workspaceId": "Arbeitsplatz",
         "repositoryId": "Dokumentenablage",
@@ -751,6 +763,7 @@
         "platform_artifact_publish": "Artefakt veröffentlichen",
         "platform_theme_get": "Design und Vorlagen anzeigen",
         "platform_theme_update": "Design und Vorlagen ändern",
+        "platform_system_start_page_update": "Systemweite Startseite festlegen",
         "platform_sso_get": "SSO-Anbieter anzeigen",
         "platform_sso_create": "SSO-Anbieter anlegen",
         "platform_sso_delete": "SSO-Anbieter löschen",
@@ -767,6 +780,8 @@
         "platform_user_avatar_update": "Profilbild ändern",
         "platform_favorites_get": "Favoriten anzeigen",
         "platform_favorites_update": "Favoriten ändern",
+        "platform_start_page_get": "Startseite und verfügbare Agenten anzeigen",
+        "platform_start_page_update": "Eigene Startseite ändern",
         "platform_personal_mcp_connections": "Eigene MCP-Verbindungen anzeigen",
         "platform_personal_mcp_disconnect": "MCP-Verbindung trennen",
         "platform_asset_upload_url": "Upload-Link für eine Datei erstellen",
@@ -881,7 +896,8 @@
       "errorFileProcessing": "Ein Anhang konnte nicht verarbeitet werden. Prüfe die Datei und starte ihre Verarbeitung bei Bedarf erneut.",
       "errorVoiceTranscription": "Die Aufnahme konnte nicht transkribiert werden. Prüfe den Transkriptor und versuche es erneut.",
       "errorVoiceTimeout": "Der Transkriptionsdienst hat innerhalb von zehn Minuten kein Ergebnis geliefert. Prüfe, ob der Transkriptionsdienst das ausgewählte Modell erreicht, und versuche es erneut.",
-      "errorVoiceEmpty": "In der Aufnahme wurde keine Sprache erkannt."
+      "errorVoiceEmpty": "In der Aufnahme wurde keine Sprache erkannt.",
+      "errorHandoffUnavailable": "Der übernehmende Agent ist für diese Antwort nicht mehr verfügbar. Prüfe den Zugriff und die Einstellungen der Rolle oder sende eine neue Nachricht an den Hauptagenten."
     },
     "AgentEditorRoleSupport": {
       "labelCalculator": "Taschenrechner",
@@ -898,7 +914,13 @@
       "tool-chat-current-date-time": "Datum und Uhrzeit",
       "tool-chat-response-suggestions": "Antwortvorschläge",
       "labelInput": "Eingabe",
-      "labelManualTitlePreserved": "Manueller Titel beibehalten"
+      "labelManualTitlePreserved": "Manueller Titel beibehalten",
+      "tool-agent-search": "Agenten suchen",
+      "labelBrowseAgents": "Verfügbare Agenten",
+      "labelNoAgentsFound": "Keine passenden Agenten gefunden.",
+      "tool-agent-ask": "Agent fragen",
+      "labelAgentAnswer": "Antwort von {{name}}",
+      "labelQuestion": "Frage"
     },
     "AgentEditorRoleRemoveTool": {
       "labelRemove": "Werkzeug entfernen",
@@ -941,6 +963,23 @@
       "errorTranscriberCheck": "Der Transkriptor konnte nicht geprüft werden. Lade den Chat erneut.",
       "errorPlayback": "Die Aufnahme konnte nicht abgespielt werden.",
       "errorSend": "Der Versand konnte nicht gestartet werden. Prüfe die Verbindung und versuche es erneut, sobald der Chat frei ist."
+    },
+    "AgentEditorRoleDelegation": {
+      "labelTitle": "Agenten einbinden",
+      "labelEdit": "Einstellungen für andere Agenten bearbeiten",
+      "description": "Der Hauptagent kann einen anderen Agenten im Hintergrund fragen und dessen Antwort verarbeiten. Bei einer Übergabe stellt er den Kontext zusammen und überlässt dem anderen Agenten die aktuelle Antwort. Deine nächste Nachricht geht wieder an den Hauptagenten.",
+      "labelScope": "Verfügbare Agenten",
+      "scope": {
+        "workspace": "Nur im selben Arbeitsplatz",
+        "user": "Alle Agenten des Benutzers"
+      },
+      "descriptionScope": "Es gelten die Zugriffsrechte der Person, die den Chat verwendet. Bei der Auswahl aller Agenten kann der Kontext auch an einen anderen Arbeitsplatz weitergegeben werden."
+    },
+    "ChatMessagePartHandoff": {
+      "labelClose": "Schließen",
+      "errorInfo": "Die Agenteninformationen konnten nicht geladen werden.",
+      "labelPending": "Antwort wird übergeben",
+      "errorHandoff": "Übergabe fehlgeschlagen"
     },
     "AgentEditorRoleDatabaseMounts": {
       "labelTitle": "Datenbanken",

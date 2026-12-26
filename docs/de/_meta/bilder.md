@@ -8,7 +8,7 @@ meta:
   role_scope: "Dokumentation"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-12-24"
+  last_verified: "2026-12-25"
   source_files:
     [
       "tests/visual/storybook.visual.spec.mjs",
@@ -23,6 +23,7 @@ meta:
       "apps/web/stories/_components/StorageHtmlSdkApproval.StorageHtmlSdkApproval.stories.tsx",
       "apps/web/stories/_components/StorageHtmlSdkLog.StorageHtmlSdkLog.stories.tsx",
       "apps/web/stories/_components/StorageVersionDiff.StorageVersionDiff.stories.tsx",
+      "apps/web/stories/_components/StorageViewOptionsDropdown.StorageViewOptionsDropdown.stories.tsx",
     ]
 ---
 
@@ -30,7 +31,7 @@ meta:
 
 Die schorn.ai-Abbildungen zeigen die deutsche Oberfläche im hellen Modus. Sie stammen aus dem lokalen Storybook.
 
-Die Aufnahmen zur Dateiverwaltung und HTML-Vorschau entstanden am 20. und 21. Dezember 2026, die zum Zeilenzugriff am 24. Dezember 2026, jeweils in Chromium unter Linux ARM64. Die Designauswahl entspricht dem Linux-Referenzbild der zugehörigen Story. Die übrigen schorn.ai-Abbildungen stammen vom 15. Dezember 2026 aus Chromium auf macOS.
+Die Aufnahmen zur Dateiverwaltung und HTML-Vorschau entstanden am 20. und 21. Dezember 2026, die zum Zeilenzugriff am 24. Dezember 2026 und das Optionsmenü mit Ordnerfavoriten am 25. Dezember 2026, jeweils in Chromium unter Linux ARM64. Die Designauswahl entspricht dem Linux-Referenzbild der zugehörigen Story. Die übrigen schorn.ai-Abbildungen stammen vom 15. Dezember 2026 aus Chromium auf macOS.
 
 Namen wie „Beispiel“, unbekannte Modelle und Uploadstände stammen aus den Testdaten. Verwende bei der Einrichtung die URLs, Modelle und Arbeitsplätze deiner eigenen Instanz.
 
@@ -60,7 +61,7 @@ Namen wie „Beispiel“, unbekannte Modelle und Uploadstände stammen aus den T
 | [chat-stapel.png](../assets/chat-stapel.png)                           | `web-main-agent-agentid-activityid-chatcomposemessagebatch--default`                               | Stapel mit einer Nachricht.                                          |
 | [chat-websuche.png](../assets/chat-websuche.png)                       | `web-main-agent-agentid-activityid-chatmessageparttoolwebsearch--search`                           | Abgeschlossene Suche mit eingeblendeter Quelle.                      |
 | [datei-html-vorschau.png](../assets/datei-html-vorschau.png)           | `web-main-app-documents-documentrepositoryid-files-file--html`                                     | HTML-Datei in der Vorschau.                                          |
-| [datei-optionen.png](../assets/datei-optionen.png)                     | `web-storageviewoptionsdropdown--repository-menu-opened`                                           | Optionsmenü der Ablage mit Papierkorb.                               |
+| [datei-optionen.png](../assets/datei-optionen.png)                     | `web-storageviewoptionsdropdown--repository-menu-opened`                                           | Optionsmenü der Ablage mit Ordnerfavorit und Papierkorb.             |
 | [datei-papierkorb.png](../assets/datei-papierkorb.png)                 | `web-storagehistorydialog--trash`                                                                  | Papierkorb mit Pfad und Frist zur Wiederherstellung.                 |
 | [datei-quelltexteditor.png](../assets/datei-quelltexteditor.png)       | `web-main-app-documents-documentrepositoryid-files-file--source`                                   | Ungespeicherte Änderung am HTML-Quelltext.                           |
 | [datei-sdk-freigabe.png](../assets/datei-sdk-freigabe.png)             | `web-storagehtmlsdkapproval--default`                                                              | Rückfrage vor dem Anlegen einer Datei über das SDK.                  |

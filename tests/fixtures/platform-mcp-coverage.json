@@ -44,6 +44,19 @@
   "apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/abortChatGeneration.ts": {
     "tools": ["platform_chat_abort"]
   },
+  "apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadAgentInfo.ts": {
+    "tools": [
+      "platform_agent_get",
+      "platform_databases_list",
+      "platform_models_list",
+      "platform_repositories_list",
+      "platform_transcribers_list",
+      "platform_workspaces_list"
+    ]
+  },
+  "apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadApprovalTable.ts": {
+    "tools": ["platform_databases_list", "platform_database_read"]
+  },
   "apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/submitVoiceMessage.ts": {
     "tools": ["platform_chat_voice_send"]
   },
@@ -96,6 +109,9 @@
   "apps/web/app/(settings)/me/connections/_actions/revokePlatformMcp.ts": {
     "tools": ["platform_personal_mcp_revoke"]
   },
+  "apps/web/app/(settings)/me/start-page/_actions/savePersonalStartPage.ts": {
+    "tools": ["platform_start_page_update"]
+  },
   "apps/web/app/(settings)/models/_actions/addExternalModel.ts": {
     "tools": ["platform_model_create"]
   },
@@ -131,6 +147,9 @@
   },
   "apps/web/app/(settings)/settings/sso/_actions/updateSAMLAttributeMapping.ts": {
     "tools": ["platform_sso_mapping_update"]
+  },
+  "apps/web/app/(settings)/settings/start-page/_actions/saveSystemStartPage.ts": {
+    "tools": ["platform_system_start_page_update"]
   },
   "apps/web/app/(settings)/settings/theme/_actions/updateAccessMessage.ts": {
     "tools": ["platform_theme_update"]

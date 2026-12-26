@@ -2,6 +2,7 @@
 import { Check, Database, DraftingCompass, ShieldCheck, X } from "lucide-react";
 import type { AppColor } from "@schornio/aibox-package-database/_shared/_types";
 import { Button } from "@schornio/aibox-package-ui/components/button";
+import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
 import { ChatCancelGeneration } from "./ChatCancelGeneration";
 import { ChatMCPAuthorization } from "./ChatMCPAuthorization";
 import { ChatToolApprovalContent } from "./ChatToolApprovalContent";
@@ -11,6 +12,8 @@ import { ChatToolApprovalWebFetch } from "./ChatToolApprovalWebFetch";
 import { ChatToolApprovalWebSearch } from "./ChatToolApprovalWebSearch";
 import { ContainerStyled } from "@schornio/aibox-package-ui/components/container-styled";
 import type { DatabaseCatalog } from "@schornio/aibox-package-database/database/_types";
+import { databaseTableSchema } from "@schornio/aibox-package-database/database/_schema";
+import { loadApprovalTable } from "../_actions/loadApprovalTable";
 import { PlatformToolPreview } from "./PlatformToolPreview";
 import type { ToolApprovalRequest } from "@schornio/aibox-realtime/documents/chat/getChatInteraction";
 import type { ToolMCP } from "@schornio/aibox-package-database/chat/_types";
@@ -19,7 +22,8 @@ import { submitCurrentMessage } from "../_actions/submitCurrentMessage";
 import { useAction } from "next-safe-action/hooks";
 import { useCanSendMessage } from "./ChatContext";
 import { useChatComposeMessage } from "./ChatComposeMessageContext";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
+import type { z } from "zod";
 import { useT } from "next-i18next/client";
 
 export type MCPServerDisplay = { id: string; name?: string; host?: string };
@@ -137,6 +141,35 @@ export function ChatToolApproval({
   );
 }
 
+// A live handoff can request a table outside the main agent's page data.
+// The preview still shows the exact IDs while names load or are unavailable.
+function ApprovalTableName({
+  databaseId,
+  tableId,
+}: z.infer<typeof databaseTableSchema>) {
+  const { t } = useT("agent", { keyPrefix: "_components.ChatToolApproval" });
+  const { execute, result, isPending, hasErrored, hasSucceeded } =
+    useAction(loadApprovalTable);
+  const load = () => execute({ databaseId, tableId });
+  const initialLoad = useEffectEvent(load);
+  useEffect(() => {
+    initialLoad();
+  }, [databaseId, tableId]);
+
+  if (result.data?.tableName)
+    return result.data.databaseName + " · " + result.data.tableName;
+  if (isPending || (!hasErrored && !hasSucceeded))
+    return <span role="status">{t("labelLoadingTable")}</span>;
+  return (
+    <span role="alert">
+      {t("errorLoadTable")}{" "}
+      <ButtonAction type="button" variant="ghost" size="xs" onClick={load}>
+        {t("labelRetry")}
+      </ButtonAction>
+    </span>
+  );
+}
+
 // Register additional tool-specific approval components here.
 function ChatToolApprovalDetails({
   request,
@@ -153,16 +186,22 @@ function ChatToolApprovalDetails({
   });
   const nativeDatabase = request.toolName.startsWith("database-");
   if (nativeDatabase || request.toolName.startsWith("platform_")) {
-    const target = request.input as {
-      databaseId?: unknown;
-      tableId?: unknown;
-    } | null;
+    const target = databaseTableSchema.safeParse(request.input).data;
     const db = databases?.find((item) => item.id === target?.databaseId);
     const table = db?.tables.find((item) => item.id === target?.tableId);
     return (
       <ChatToolApprovalContent
         description={
-          db && table ? db.name + " · " + table.name : t("descriptionAction")
+          db && table ? (
+            db.name + " · " + table.name
+          ) : request.agentId && target ? (
+            <ApprovalTableName
+              key={target.databaseId + target.tableId}
+              {...target}
+            />
+          ) : (
+            t("descriptionAction")
+          )
         }
         icon={nativeDatabase ? <Database /> : <DraftingCompass />}
         title={platformT(`tools.${request.toolName}`, {

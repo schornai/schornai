@@ -1,3 +1,4 @@
+import { expect, within } from "storybook/test";
 import {
   databaseCatalog,
   databaseRowInput,
@@ -305,5 +306,50 @@ export const DatabaseAdd: Story = {
       toolName: "database-add-row",
       input: databaseRowInput,
     },
+  },
+};
+
+export const HandoffDatabase: Story = {
+  args: {
+    request: {
+      approvalId: "database-handoff",
+      agentId: "expert",
+      toolName: "database-add-row",
+      input: databaseRowInput,
+    },
+  },
+  parameters: {
+    serviceFixtures: {
+      actionResult: {
+        databaseName: databaseCatalog[0]!.name,
+        tableName: databaseCatalog[0]!.tables[0]!.name,
+      },
+    },
+    contextFixtures: { useCanSendMessage: true },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("Filmtagebuch · Filme")).toBeVisible();
+    await expect(canvas.getByText("Die Reise zum Mond")).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: /^Erlauben$|^Allow$/i }),
+    ).toBeEnabled();
+  },
+};
+
+export const HandoffDatabaseUnavailable: Story = {
+  args: HandoffDatabase.args,
+  parameters: {
+    contextFixtures: { useCanSendMessage: true },
+  },
+  play: async ({ canvasElement, userEvent }) => {
+    const canvas = within(canvasElement);
+    const retry = { name: /^Erneut versuchen$|^Try again$/i };
+    await userEvent.click(await canvas.findByRole("button", retry));
+    await expect(await canvas.findByRole("button", retry)).toBeEnabled();
+    await expect(canvas.getByText(databaseRowInput.tableId)).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: /^Ablehnen$|^Deny$/i }),
+    ).toBeEnabled();
   },
 };

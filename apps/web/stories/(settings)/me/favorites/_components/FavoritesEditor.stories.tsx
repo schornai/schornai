@@ -75,3 +75,71 @@ export const Automation: Story = {
     },
   },
 };
+
+export const RepositoryFolders: Story = {
+  args: {
+    config: {
+      ...meta.args.config,
+      favorites: [
+        { type: "documentRepository", id: "team" },
+        {
+          type: "documentRepository",
+          id: "team",
+          folderPath: "Vertrieb/Angebote",
+        },
+        {
+          type: "documentRepository",
+          id: "team",
+          folderPath: "Einkauf/Angebote",
+        },
+        {
+          type: "documentRepository",
+          id: "team",
+          filePath: "Vertrieb/Angebote/Preisliste.pdf",
+        },
+        {
+          type: "documentRepository",
+          id: "team",
+          filePath: "Berichte/index.html",
+          fileTitle: "Umsatz im Überblick",
+        },
+      ],
+    },
+    appearances: {
+      "documentRepository:team": {
+        name: "Teamablage",
+        color: { type: "color-oklch-hue", oklchHue: 214 },
+        icon: { type: "icon-lucide", iconName: "folder-open" },
+      },
+    },
+  },
+  async play({ canvas }) {
+    await userEvent.click(
+      canvas.getByRole("button", {
+        name: "Teamablage / Vertrieb / Angebote aus Favoriten entfernen",
+      }),
+    );
+    await expect(
+      canvas.queryByText("Teamablage / Vertrieb"),
+    ).not.toBeInTheDocument();
+    await expect(canvas.getByText("Teamablage / Einkauf")).toBeVisible();
+    await expect(canvas.getByText("Preisliste.pdf")).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", {
+        name: "Teamablage / Vertrieb / Angebote / Preisliste.pdf aus Favoriten entfernen",
+      }),
+    );
+    await expect(canvas.queryByText("Preisliste.pdf")).not.toBeInTheDocument();
+    await expect(canvas.getByText("Teamablage")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Zurücksetzen" }));
+    await expect(canvas.getByText("Teamablage / Vertrieb")).toBeVisible();
+    await expect(canvas.getAllByText("Angebote")).toHaveLength(2);
+    await expect(canvas.getByText("Preisliste.pdf")).toBeVisible();
+    await expect(canvas.getByText("Umsatz im Überblick")).toBeVisible();
+    await expect(
+      canvas.getByTitle(
+        "Umsatz im Überblick (Teamablage / Berichte / index.html)",
+      ),
+    ).toHaveTextContent("Teamablage / Berichte");
+  },
+};

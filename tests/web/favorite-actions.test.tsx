@@ -99,3 +99,43 @@ it("does not remove a different favorite type with the same workspace id", () =>
     { id: "entity", type: "agent" },
   ]);
 });
+
+it("removes files, folders and the root independently in the same repository", () => {
+  const root = { id: "repo", type: "documentRepository" } as const;
+  const first = { ...root, folderPath: "Team A/Reports" };
+  const second = { ...root, folderPath: "Team B/Reports" };
+  const file = { ...root, filePath: "Team A/Reports/Budget.pdf" };
+  const props = {
+    documentRepository: { id: root.id },
+    favorites: {
+      version: "favorites-v2" as const,
+      showInSidebar: true,
+      favorites: [root, first, second, file],
+    },
+  };
+  const view = render(
+    <DocumentRepositoryIconGroupActionFavorite {...props} target={first} />,
+  );
+  fireEvent.click(screen.getByRole("button"));
+  expect(client.execute.mock.lastCall![0].favorites).toEqual([
+    root,
+    second,
+    file,
+  ]);
+  view.rerender(
+    <DocumentRepositoryIconGroupActionFavorite {...props} target={file} />,
+  );
+  fireEvent.click(screen.getByRole("button"));
+  expect(client.execute.mock.lastCall![0].favorites).toEqual([
+    root,
+    first,
+    second,
+  ]);
+  view.rerender(<DocumentRepositoryIconGroupActionFavorite {...props} />);
+  fireEvent.click(screen.getByRole("button"));
+  expect(client.execute.mock.lastCall![0].favorites).toEqual([
+    first,
+    second,
+    file,
+  ]);
+});

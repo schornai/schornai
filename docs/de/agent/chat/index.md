@@ -8,9 +8,21 @@ meta:
   role_scope: "Arbeitsplatz des Agenten und zugängliches Gespräch"
   prerequisites: "Ein verfügbares Sprachmodell in der Agentenkonfiguration."
   status: "verfügbar"
-  last_verified: "2026-12-03"
+  last_verified: "2026-12-26"
   source_files:
     [
+      "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessage.tsx",
+      "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartHandoff.tsx",
+      "apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadAgentInfo.ts",
+      "apps/web/app/(main)/agent/_components/AgentInfo.tsx",
+      "apps/web/app/_models/getChatAgents.ts",
+      "packages/database/src/agent/getChatAgentStyles.ts",
+      "apps/realtime/src/chat/agentDelegation.ts",
+      "packages/database/src/agent/getAgentChoices.ts",
+      "packages/database/src/auth/getWorkerAuthorization.ts",
+      "packages/database/src/agent/getAgentDatabases.ts",
+      "packages/realtime/src/documents/chat/resolveChatAgent.ts",
+      "packages/realtime/src/platform/profileTools.ts",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/page.tsx",
       "apps/web/app/(main)/layout.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ContainerChat.tsx",
@@ -134,6 +146,20 @@ Wenn die ausgewählte Rolle [Chat Support](../edit/rollen.md#chat-support) aktiv
 
 Chat Support kann außerdem einen sprechenden Namen im Verlauf setzen und die aktuelle Uhrzeit abfragen. Manuell gesetzte Namen bleiben erhalten. Der aktivierte [Taschenrechner](../edit/rollen.md#taschenrechner) liefert Berechnungen als aufklappbares Werkzeugergebnis mit Eingabe, Ergebnis oder Fehlerstatus. Die KI entscheidet anhand der Anfrage und des Rollenprompts, welche aktivierten Werkzeuge sie verwendet.
 
+## Andere Agenten im Chat
+
+Wenn die aktive [Agentenrolle](../edit/rollen.md#agenten-einbinden) weitere Agenten einbinden darf, kannst du zum Beispiel schreiben „Prüfe den Nachtrag und lass das Rechenbüro nur bei einer Abweichung die Endabrechnung übernehmen.“ Du bleibst im selben Gespräch. Auch nach mehreren Werkzeugschritten kann der Hauptagent noch entscheiden, ob er Hilfe braucht.
+
+- **Agenten suchen** erscheint, wenn der Hauptagent die Liste durchblättert oder nach Namen und Beschreibungen sucht. Klappe den Schritt auf, um die Treffer zu sehen. Liegt dem Hauptagenten die vollständige Liste vor, wählt er direkt ohne Suchschritt aus.
+- **Rückfrage im Hintergrund** erscheint in der Schrittliste. Klappe den Eintrag auf, um die Frage und die erhaltene Antwort zu lesen. Der Hauptagent verarbeitet das Ergebnis und arbeitet weiter.
+- **Übergabe der aktuellen Antwort** erscheint als Linie mit Symbol und Namen des anderen Agenten. Die bisherigen Schritte, Kopieren und Statistik des Hauptagenten stehen darüber. Darunter beendet der andere Agent die Antwort. Aufgeklappte Werkzeugergebnisse verwenden die jeweilige Agentenfarbe.
+
+Ein Klick auf den Namen zeigt bei verfügbarem Agenten die Karte und die aktuellen Details direkt unter der Linie. Über die Symbole auf der Karte kannst du den Agenten als Favoriten markieren, seine Infos öffnen oder ausdrücklich einen **Neuen Chat** beginnen. Für die Bearbeitung brauchst du Administratorrechte im betreffenden Arbeitsplatz. **Schließen** klappt die Ansicht wieder ein.
+
+Der andere Agent erhält als Einstieg die Frage oder den vom Hauptagenten ausgewählten Kontext. Die Rollen können verschiedene Modelle und Arbeitsplätze verwenden. Für eine Rückfrage stehen je nach Konfiguration der Taschenrechner, die Uhrzeit, lesende Dateizugriffe und die automatische Websuche zur Verfügung. Schreibzugriffe, Datenbankwerkzeuge, externe MCP-Dienste, Plattformwerkzeuge, weitere Agentenaufrufe und Freigabeanfragen sind im Hintergrund ausgeschlossen.
+
+Bei einer Übergabe gelten die Werkzeuge und [Freigaben](freigaben.md) der übernehmenden Rolle. Vor einem Datenbank- oder Plattformaufruf prüft schorn.ai deine Zugriffsrechte, die Übergabe und die Berechtigungen der übernehmenden Rolle erneut. Diese Rolle kann die Antwort nicht erneut übergeben. Freigaben und erneute Versuche gehören zur laufenden Antwort. **Deine nächste Nachricht geht wieder an den Hauptagenten**, auch in einem Nachrichtenstapel. Er kann auf den sichtbaren Antworttext Bezug nehmen.
+
 ## Nachdenken und Abbrechen
 
 Das Gehirnsymbol schaltet die gewünschte Nachdenken-Option für die Nachricht um. Ob sie wirkt, hängt von Modell und [verpflichtenden Einstellungen](../edit/einstellungen.md) ab.
@@ -207,6 +233,10 @@ Technische Löschmarkierungen ohne Nachrichteninhalt bleiben zum Schutz vor
 Wiederherstellung erhalten.
 
 ## Zugehörige MCP-Werkzeuge
+
+Bei `platform_chat_send` und `platform_chat_read` bleiben `agentId` und `activityId` die des ursprünglichen Gesprächs. Beide Werkzeuge benötigen mindestens **Benutzer:in** und Zugriff auf Agent und Gespräch. Eine Suche erscheint als `tool-agent-search`, eine Rückfrage als `tool-agent-ask`. Der Eintrag `data-agentHandoff` enthält Zielagent und übergebenen Kontext im gespeicherten Verlauf. Wer den Verlauf lesen darf, kann auch die Suchergebnisse und den übergebenen Kontext lesen. Die Aufrufe `agent-search`, `agent-ask` und `agent-handoff` sind an den Antwortdurchlauf der gewählten Rolle gebunden und daher keine eigenständigen externen MCP-Werkzeuge.
+
+`platform_agent_get` liefert die Details eines zugänglichen Agenten. Die Namen verbundener Datenbanken und Tabellen erhältst du über `platform_databases_list` ab **Benutzer:in** mit Lesezugriff im jeweiligen Arbeitsplatz. `platform_favorites_get` und `platform_favorites_update` lesen beziehungsweise ersetzen die Favoriten und die Seitenleisteneinstellung des eigenen Kontos. Dafür genügt Stufe **Benutzer:in**. Ein Favorit verleiht keine Zugriffsrechte. Das Aufklappen der Karte ist eine Browserfunktion.
 
 **Mindeststufe:** Benutzer:in. `platform_chat_send` startet einen Chat oder sendet eine Nachricht in einen vorhandenen, zugänglichen Chat. Bei direkt angehängten Dateien kann die Verarbeitung beim Absenden noch laufen. Der Agent wartet auf die Anhänge der Nachricht, bevor er antwortet. `platform_chat_read` liefert Nachrichten und Zustand einschließlich Fehlerdetails. `platform_chat_retry` setzt einen fehlgeschlagenen Chat aus dem vorhandenen Verlauf fort. Es benötigt mindestens Benutzerzugriff im Arbeitsplatz und Zugriff auf das Gespräch; es setzt einen Fehlerzustand ohne offene Werkzeugfreigabe voraus, weist beschäftigte Chats ab und sendet keine wartenden Entwürfe. `platform_agent_get` liest die aktuelle Agentenkonfiguration einschließlich der Dokumentation; dafür ist Zugriff auf den Agenten erforderlich. `platform_chat_abort` beendet die laufende Generierung eines Chats mit entsprechender Schreibberechtigung. Die Verarbeitung erfolgt asynchron; beschäftigte Chats werden abgewiesen.
 

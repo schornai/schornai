@@ -24,9 +24,12 @@ import type {
 } from "@schornio/aibox-package-database/storage/_types";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
+import { DocumentRepositoryIconGroupActionFavorite } from "../(main)/app/documents/_components/DocumentRepositoryIconGroupActionFavorite";
+import type { SettingFavorites } from "@schornio/aibox-package-database/config/favoritesSchema";
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuSeparator,
 } from "@schornio/aibox-package-ui/components/dropdown-menu";
 import {
   Dialog,
@@ -53,6 +56,7 @@ import {
 
 export function StorageFileActions({
   file,
+  favorites,
   storage,
   canWrite = false,
   hasTextSource,
@@ -62,6 +66,7 @@ export function StorageFileActions({
   options = false,
 }: {
   file: StorageFileObject;
+  favorites?: SettingFavorites;
   storage: Storage;
   canWrite?: boolean;
   hasTextSource?: boolean;
@@ -126,6 +131,17 @@ export function StorageFileActions({
         }
         items={
           <DropdownMenuGroup>
+            {repository && favorites && (
+              <>
+                <DocumentRepositoryIconGroupActionFavorite
+                  display="menu"
+                  documentRepository={{ id: storage.documentRepositoryId }}
+                  target={{ filePath: file.path }}
+                  favorites={favorites}
+                />
+                <DropdownMenuSeparator />
+              </>
+            )}
             <DropdownMenuItem render={<a href={url("original")} download />}>
               <Download />
               {t("labelDownloadOriginal")}

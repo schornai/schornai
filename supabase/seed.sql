@@ -62,6 +62,7 @@ $agent${
     "documentRepositoryMounts": [{"id": "a1b00000-0000-4000-8000-000000000004", "documentRepositoryIdentifier": "lokale-testdokumente", "mount": "/default", "pathRepository": "/", "permission": "read-only"}],
     "toolPlatformAccess": {"active": true, "level": "workspace", "approvals": {"user": "auto", "editor": "auto", "workspace": "ask", "admin": "off"}},
     "toolCalculator": {"active": true},
+    "toolDelegation": {"active": true, "scope": "workspace"},
     "toolChatAwareness": {"active": true, "updateChatLabel": true, "recommendNextMessages": true, "currentDateTime": true}
   }]
 }$agent$::jsonb);
@@ -199,6 +200,7 @@ $trello${
 }$trello$::jsonb);
 
 INSERT INTO public.system_settings (key, value) VALUES
+('startPage', '{"agentId":null,"allowUserOverride":true}'),
 ('defaultModel', '{"version":"default-model-v2","modelIdentifier":"qwen3:0.6b"}'),
 ('signIn', '{"password":"visible","sso":"hidden"}'),
 ('welcomeMessage', '{"localized":{"de":"# Lokale Testumgebung\n\nDiese Aibox enthält ausschließlich Beispieldaten für Entwicklung und Tests.\n\n**E-Mail:** demo@aibox.test\n\n**Passwort:** Aibox-local-demo-2026!\n\nDer Demo-Zugang hat Administratorrechte. Mit npm run seed:reset werden die lokalen Daten gelöscht und die Beispieldaten wiederhergestellt.","en":"# Local test environment\n\nThis Aibox contains example data for development and testing only.\n\n**Email:** demo@aibox.test\n\n**Password:** Aibox-local-demo-2026!\n\nThe demo account has administrator access. Running npm run seed:reset deletes local data and restores the examples."}}');

@@ -32,7 +32,7 @@ export async function AlreadySignedIn({ user }: { user: User }) {
       <Field className="mt-10">
         <Button
           nativeButton={false}
-          render={<Link href="/">{t("backToDashboard")}</Link>}
+          render={<Link href="/">{t("labelBackToStartPage")}</Link>}
         />
         <SignOutButton variant="outline">{t("signOut")}</SignOutButton>
       </Field>

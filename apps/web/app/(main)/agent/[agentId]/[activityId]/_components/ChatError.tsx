@@ -22,6 +22,7 @@ const errorTranslationKeys = new Map<string, string>([
   ["CONTEXT_COMPRESSION_FAILED", "errorContextCompression"],
   ["TASK_WORKER_LOST", "errorWorkerLost"],
   ["TOOL_INPUT_INTERRUPTED", "errorToolInputInterrupted"],
+  ["AGENT_HANDOFF_UNAVAILABLE", "errorHandoffUnavailable"],
   ["ROLE_NOT_FOUND", "errorRoleNotFound"],
   ["Agent role no longer available", "errorRoleNotFound"],
   ["TOOL_APPROVAL_ROLE_NOT_FOUND", "errorApprovalRoleNotFound"],

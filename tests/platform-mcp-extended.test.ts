@@ -6,6 +6,9 @@ const io = vi.hoisted(() => ({
   avatar: vi.fn(),
   upload: vi.fn(),
   config: vi.fn(),
+  startPage: vi.fn(),
+  savePersonalStartPage: vi.fn(),
+  saveSystemStartPage: vi.fn(),
   sso: vi.fn(),
   createUser: vi.fn(),
 }));
@@ -20,6 +23,15 @@ vi.mock("@schornio/aibox-database/storage/createAssetUpload", () => ({
 }));
 vi.mock("@schornio/aibox-database/config/saveThemeSettings", () => ({
   saveThemeSettings: io.config,
+}));
+vi.mock("@schornio/aibox-database/config/getStartPageSettings", () => ({
+  getStartPageSettings: io.startPage,
+}));
+vi.mock("@schornio/aibox-database/config/savePersonalStartPage", () => ({
+  savePersonalStartPage: io.savePersonalStartPage,
+}));
+vi.mock("@schornio/aibox-database/config/saveSystemStartPage", () => ({
+  saveSystemStartPage: io.saveSystemStartPage,
 }));
 vi.mock("@schornio/aibox-database/sso/createSSOSettings", () => ({
   createSSOSettings: io.sso,
@@ -152,6 +164,7 @@ describe("extended platform permissions", () => {
     ).map((t) => t.name);
     for (const name of [
       "platform_theme_update",
+      "platform_system_start_page_update",
       "platform_sso_create",
       "platform_user_create",
       "platform_user_reset_key",
@@ -163,6 +176,7 @@ describe("extended platform permissions", () => {
       (t) => t.name,
     );
     expect(names).not.toContain("platform_sso_delete");
+    expect(names).not.toContain("platform_system_start_page_update");
     expect(names).not.toContain("platform_file_write");
   });
   it("rechecks lost privileges immediately before a privileged operation", async () => {
@@ -173,6 +187,70 @@ describe("extended platform permissions", () => {
       "NOT_AUTHORIZED",
     );
     expect(io.sso).not.toHaveBeenCalled();
+  });
+  it("reads and changes only the caller's start page with the user client", async () => {
+    const c = context();
+    const personal = { mode: "agent", agentId: "support-1" };
+    const settings = {
+      personal,
+      system: { agentId: null, allowUserOverride: true },
+      agents: [
+        { id: personal.agentId, name: "Support", workspaceName: "Team" },
+      ],
+    };
+    io.startPage.mockResolvedValueOnce(settings);
+    await expect(
+      tool("platform_start_page_get", c).execute({}),
+    ).resolves.toEqual(settings);
+    expect(io.startPage.mock.calls[0]![0].supabase).toBe(c.supabase);
+    const update = tool("platform_start_page_update", c);
+    await expect(update.execute({ personal, userId: other })).rejects.toThrow();
+    await expect(
+      update.execute({ personal: { mode: "agent", agentId: null } }),
+    ).rejects.toThrow();
+    await expect(
+      update.execute({ personal: { mode: "system", agentId: "support-1" } }),
+    ).rejects.toThrow();
+    expect(io.savePersonalStartPage).not.toHaveBeenCalled();
+    await expect(update.execute({ personal })).resolves.toEqual({
+      saved: true,
+    });
+    expect(io.savePersonalStartPage).toHaveBeenCalledWith(personal, {
+      supabase: c.supabase,
+      userId: me,
+    });
+    expect(io.savePersonalStartPage.mock.calls[0]![1].supabase).toBe(
+      c.supabase,
+    );
+  });
+  it("propagates a newly locked start page instead of reporting a successful change", async () => {
+    io.savePersonalStartPage.mockRejectedValueOnce(
+      new Error("START_PAGE_LOCKED"),
+    );
+    await expect(
+      tool("platform_start_page_update").execute({
+        personal: { mode: "dashboard", agentId: null },
+      }),
+    ).rejects.toThrow("START_PAGE_LOCKED");
+  });
+  it("saves the system start page only with current global admin permissions", async () => {
+    const c = context("admin", "admin");
+    const update = tool("platform_system_start_page_update", c);
+    const input = { agentId: "support-1", allowUserOverride: false };
+    await expect(update.execute({ agentId: input.agentId })).rejects.toThrow();
+    await expect(
+      update.execute({ ...input, agentId: "../unsafe" }),
+    ).rejects.toThrow();
+    await expect(update.execute(input)).resolves.toEqual({ saved: true });
+    expect(io.saveSystemStartPage).toHaveBeenCalledWith(input, {
+      supabase: c.supabaseServiceRole,
+    });
+    expect(io.saveSystemStartPage.mock.calls[0]![1].supabase).toBe(
+      c.supabaseServiceRole,
+    );
+    c.claims = [{ organization_id: "workspace", role: "workspace-admin" }];
+    await expect(update.execute(input)).rejects.toThrow("NOT_AUTHORIZED");
+    expect(io.saveSystemStartPage).toHaveBeenCalledTimes(1);
   });
   it("shares the complete theme validation and operation with the UI", async () => {
     const c = context("admin", "admin");

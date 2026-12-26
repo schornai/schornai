@@ -14,6 +14,11 @@
         "empty": "Keine Favoriten hinzugefügt.",
         "labelEdit": "Favoriten bearbeiten"
       },
+      "DashboardStartPage": {
+        "labelTitle": "Direkt im Chat starten",
+        "description": "Du kannst einen eigenen Standardagenten wählen. Dann öffnet sich statt des Dashboards ein neuer Chat mit ihm.",
+        "labelChooseAgent": "Standardagent wählen"
+      },
       "DashboardFavorites": {
         "labelNoFavorites": "Keine Favoriten",
         "descriptionNoFavorites": "Sie können <agents>Agenten</agents>, <documents>Dokumentenablagen</documents> und <transcribers>Transkriptoren</transcribers> als Favorit hinzufügen."
@@ -32,6 +37,7 @@
     "_components": {
       "Sidebar": {
         "labelProfile": "Profil",
+        "labelStartPage": "Startseite",
         "labelFavorites": "Favoriten",
         "labelPermissions": "Berechtigungen",
         "labelModels": "Modelle",
@@ -41,9 +47,9 @@
         "labelWorkspaces": "Arbeitsplätze",
         "labelSSOProvider": "SSO Anbieter",
         "labelXRAGUpload": "XRAG hochladen",
-        "labelSystemModel": "System-Modell",
+        "labelSystemStartPage": "Systemweite Startseite",
         "labelTheme": "Darstellung",
-        "labelBackToDashboard": "Zum Dashboard",
+        "labelBackToStartPage": "Zur Startseite",
         "labelConnections": "Verbindungen",
         "labelProviderConnections": "Verbindungen",
         "labelService": "Service",
@@ -91,7 +97,7 @@
       "labelModels": "Modelle",
       "labelCluster": "Cluster",
       "labelSettings": "Einstellungen",
-      "labelDashboard": "Dashboard",
+      "labelStartPage": "Startseite",
       "labelProfile": "Profil"
     },
     "SidebarUserSignOut": {

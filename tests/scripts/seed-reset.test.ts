@@ -16,6 +16,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { confirmReset, localUrl } from "../../scripts/seed-reset.mjs";
 import { agentConfigSchema } from "../../packages/database/src/agent/_schemas";
+import { systemStartPageSchema } from "../../packages/database/src/config/startPage";
 import { documentRepositoryConfigSchema } from "../../packages/database/src/documentRepositories/_schema";
 import {
   aiModelOllamaLLMV1Schema,
@@ -263,6 +264,10 @@ describe("seed matches application schemas", () => {
       agent.roles[0].documentRepositoryMounts[0].documentRepositoryIdentifier,
     ).toBe(repository.identifier);
     expect(agent.modelIdentifier).toBe("qwen3:0.6b");
+    expect(agent.roles[0].toolDelegation).toEqual({
+      active: true,
+      scope: "workspace",
+    });
     expect(agent.roles[0].toolCalculator).toEqual({ active: true });
     expect(agent.roles[0].toolChatAwareness).toEqual({
       active: true,
@@ -308,6 +313,13 @@ describe("seed matches application schemas", () => {
     expect(sql).toContain("a1b00000-0000-4000-8000-000000000013");
     expect(sql).not.toContain("external_llm_v1");
     expect(sql).not.toContain('"apiKey"');
+  });
+  it("opens the dashboard with personal agent selection enabled", () => {
+    const config = JSON.parse(sql.match(/\('startPage', '([^']+)'\)/)![1]);
+    expect(systemStartPageSchema.parse(config)).toEqual({
+      agentId: null,
+      allowUserOverride: true,
+    });
   });
   it("documents the same credentials in both login translations", () => {
     const welcome = configs.find((c) => c.localized).localized;

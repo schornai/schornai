@@ -17,6 +17,7 @@ import {
   SidebarMenu,
 } from "@schornio/aibox-package-ui/components/sidebar";
 import { Fragment } from "react/jsx-runtime";
+import { favoriteKey } from "@schornio/aibox-package-database/config/favoritesSchema";
 import { getCurrentUserConfigFavorites } from "../../_models/currentUserConfigFavorites";
 import { getT } from "next-i18next/server";
 import { getWorkspaceClaims } from "../../_models/getWorkspaceClaims";
@@ -95,7 +96,7 @@ export async function SidebarFavorites() {
             </div>
           ) : undefined}
           {favorites?.map((favorite) => (
-            <Fragment key={`${favorite.type}:${favorite.id}`}>
+            <Fragment key={favoriteKey(favorite)}>
               {favorite.type === "database" && (
                 <SidebarFavoriteItemDatabase
                   favorites={favoriteSettings}
@@ -138,6 +139,7 @@ export async function SidebarFavorites() {
               {favorite.type === "documentRepository" ? (
                 <SidebarFavoriteItemDocumentRepository
                   favorites={favoriteSettings}
+                  target={favorite}
                   workspace={workspaceMap.get(
                     documentRepositoriesMap.get(favorite.id)?.workspaceId ?? "",
                   )}

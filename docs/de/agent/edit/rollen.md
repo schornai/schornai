@@ -8,9 +8,19 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Eine Aufgabenbeschreibung und bei abweichender Modellauswahl ein verfügbares Sprachmodell."
   status: "verfügbar"
-  last_verified: "2026-12-24"
+  last_verified: "2026-12-26"
   source_files:
     [
+      "apps/web/app/(main)/agent/_components/AgentEditorRoleDelegation.tsx",
+      "apps/realtime/src/chat/agentDelegation.ts",
+      "apps/realtime/src/chat/prepareAgentRun.ts",
+      "apps/realtime/src/chat/worker.ts",
+      "packages/realtime/src/models/withContextCompression.ts",
+      "packages/database/src/agent/getAgentChoices.ts",
+      "packages/realtime/src/documents/chat/resolveChatAgent.ts",
+      "packages/database/src/agent/_schemas.ts",
+      "packages/realtime/src/platform/tools.ts",
+      "packages/realtime/src/platform/registry.ts",
       "apps/web/app/(main)/agent/_components/AgentEditorRole.tsx",
       "apps/web/app/(main)/agent/_components/AgentEditorRoleSettings.tsx",
       "apps/web/app/(main)/agent/_components/AgentEditorRoleTools.tsx",
@@ -25,7 +35,6 @@ meta:
       "packages/database/src/xrag/resource.ts",
       "packages/database/src/xrag/resolveDatabaseReferences.ts",
       "packages/realtime/src/platform/xragTools.ts",
-      "packages/database/src/agent/_schemas.ts",
       "apps/realtime/src/chat/selectRole.ts",
       "apps/web/app/(main)/agent/_components/AgentEditorRoleSupport.tsx",
       "apps/web/app/(main)/agent/_components/AgentEditorRoleRemoveTool.tsx",
@@ -64,7 +73,22 @@ Unter **Modell überschreiben** kannst du ein anderes Modell als das Standardmod
 
 **Chat Erweiterung** und **Taschenrechner** lassen sich unter **Werkzeuge** hinzufügen. Das Hinzufügen aktiviert das jeweilige Werkzeug. Seine Reiter bieten Einstellungen, Zurücksetzen und **Werkzeug entfernen** mit Bestätigung. Speichere anschließend den Agenten. **schorn.ai Plattform Zugang** öffnet einen eigenen [Plattformzugriff-Tab](plattformzugriff.md), in dem du die Freigaberegel je Zugriffsstufe einstellst.
 
-Die Reiter und die Rollenübersicht zeigen Chat Support, Taschenrechner und Plattformzugriff in dieser Reihenfolge. Alle drei werden beim Hinzufügen aktiviert; einen separaten Aktiv-Schalter gibt es nicht. **Werkzeug entfernen** entfernt die Konfiguration und den zugehörigen Reiter. Die Änderung gilt dauerhaft nach dem Speichern des Agenten. Über **Werkzeuge** kannst du die Funktion erneut hinzufügen. Ältere deaktivierte Konfigurationen erscheinen nicht als Reiter und können dort wieder hinzugefügt werden.
+Die Reiter für **Chat Support**, **Taschenrechner**, **Agenten einbinden** und **Plattformzugriff** folgen auf die eingerichteten Datenquellen und Verbindungen. Du aktivierst ein Werkzeug, indem du es hinzufügst. **Werkzeug entfernen** entfernt die Konfiguration und den zugehörigen Reiter. Die Änderung gilt dauerhaft nach dem Speichern des Agenten. Über **Werkzeuge** kannst du die Funktion erneut hinzufügen. Ältere deaktivierte Konfigurationen erscheinen nicht als Reiter und können dort wieder hinzugefügt werden.
+
+## Agenten einbinden
+
+Öffne in der Rolle **Werkzeuge → System → Agenten einbinden**. Wähle im neuen Reiter unter **Verfügbare Agenten** den gemeinsamen Bereich für Rückfragen und Übergaben. Speichere anschließend den Agenten.
+
+- **Nur im selben Arbeitsplatz** ist voreingestellt. Der Hauptagent darf andere zugängliche Agenten seines Arbeitsplatzes einbinden.
+- **Alle Agenten des Benutzers** schließt andere Arbeitsplätze ein, in denen die Person im Chat den jeweiligen Agenten verwenden darf. Damit können Inhalte auch an ein Modell in einem anderen Arbeitsplatz gelangen.
+
+Der ausführende Benutzer braucht Zugriff auf beide Agenten. Die Einstellung erteilt keine zusätzlichen Rechte. Die Rolle kann sich nicht selbst aufrufen. Gibt es keinen passenden anderen Agenten, stehen beide Aufrufe für diese Nachricht nicht zur Verfügung.
+
+Nenne die wichtigsten Aufgaben gleich am Anfang der Agentenbeschreibung, da schorn.ai lange Beschreibungen für die Auswahl kürzt. Ob die Rolle die vollständige Liste direkt erhält, hängt von der Kontextgröße ihres Modells und der Länge der Liste ab. Bei Platzmangel kann sie die Liste seitenweise durchblättern oder nach Namen und Beschreibungen suchen.
+
+Beschreibe im Prompt, wann die Rolle selbst weiterarbeiten und wann sie eine Antwort übergeben soll. Zum Beispiel „Lies den Lieferschein und prüfe die Menge. Bei einer Abweichung übergib die Schlussprüfung mit den ermittelten Werten an das Rechenbüro. Bei einer reinen Preisfrage hole dort eine Auskunft ein und antworte selbst.“
+
+Die Rolle benötigt ein Modell, das Werkzeuge aufrufen kann. Der andere Agent wählt seine eigene Rolle und verwendet das dafür konfigurierte Modell. Bei einer Rückfrage erhält er die formulierte Frage. Bei einer Übergabe erhält er den zusammengestellten Kontext und beendet die aktuelle Antwort. Beide Aufrufe bleiben [im selben Chat](../chat/index.md#andere-agenten-im-chat). Mit **Werkzeug entfernen** und anschließendem Speichern schaltest du beide Möglichkeiten aus.
 
 ## Datenbank anbinden
 
@@ -84,7 +108,7 @@ Für den Agenten gelten die [Zugriffsregeln der Tabelle](../../app/databases.md#
 
 Die Rollenwerkzeuge zeigen bei Anhängen die Dateiangaben an. Sie unterstützen weder Dateiübertragungen noch Änderungen an der Tabellenstruktur.
 
-Die erste Verbindung ersetzt für diese Rolle alle Datenbankwerkzeuge des [Plattformzugriffs](plattformzugriff.md). Das Senden von Nachrichten und das Fortsetzen fehlgeschlagener Chats über den Plattformzugriff erfordern dann eine Bestätigung, weil der Zielagent andere Tabellenrechte haben kann.
+Die erste Verbindung ersetzt für diese Rolle alle Datenbankwerkzeuge des [Plattformzugriffs](plattformzugriff.md). Bei einer Übergabe oder einem [Auftrag an einen anderen Chat](plattformzugriff.md) gelten für die Bearbeitung die Tabellenrechte und Freigaberegeln der Zielrolle. So kann ein Hauptagent mit **Nur lesen** eine Änderung an einen Schreibagenten weitergeben. Die Änderung setzt deine eigenen Schreibrechte voraus.
 
 **Verbindung entfernen** löscht nach Bestätigung und Speichern nur die Verbindung. Entfernst du die letzte, können die allgemeinen Plattformrechte wieder Zugriff auf weitere Datenbanken erlauben.
 
@@ -116,7 +140,9 @@ Eine gute Kontrolle ist ein neuer Chat mit einer passenden und einer unpassenden
 
 ## Zugehörige MCP-Werkzeuge
 
-`platform_agent_get` liest ab **Benutzer:in** die zugängliche Agentenkonfiguration. Mit `platform_agent_create` und `platform_agent_update` legst du Rollen an oder änderst sie, einschließlich `toolCalculator` und `toolChatAwareness`. Du brauchst die Stufe **Arbeitsplatzadministrator:in** und Administrationsrechte im Zielarbeitsplatz, bei Änderungen auch im bisherigen Arbeitsplatz.
+`platform_agents_list` und `platform_agent_get` lesen ab Stufe **Benutzer:in** die zugänglichen Agenten und ihre Konfiguration. `platform_agent_create` und `platform_agent_update` speichern Rollen einschließlich `toolCalculator`, `toolChatAwareness`, `databaseMounts` und `toolDelegation` ab Stufe **Arbeitsplatzadministrator:in**. Du brauchst Administratorrechte im Zielarbeitsplatz und beim Ändern oder Kopieren auch im bisherigen Arbeitsplatz. In `toolDelegation` aktiviert `active: true` beide Aufrufe. `scope` ist entweder `workspace` oder `user`.
+
+Die aktive Rolle kann mit `agent-ask` eine Rückfrage stellen und mit `agent-handoff` die aktuelle Antwort übergeben. `agent-search` steht ihr für die Suche und das Blättern zur Verfügung, wenn sie die Liste nicht schon vollständig erhält. Externe MCP-Clients können diese Werkzeuge nicht direkt ausführen, weil die Rollenauswahl und die Entscheidung zur Übergabe Teil der Modellantwort sind. Mit `platform_chat_send` und `platform_chat_read` kannst du als **Benutzer:in** mit Zugriff auf Agent und Gespräch eine Anfrage stellen und das Ergebnis abrufen.
 
 `platform_calculate` und `platform_current_date_time` sind ab Stufe **Benutzer:in** verfügbar und verwenden dieselbe Berechnung beziehungsweise Uhrzeitfunktion wie die Rollenwerkzeuge. `platform_activity_update` benennt eigene Aktivitäten um; solche expliziten Namen gelten als manuell gesetzt. `platform_chat_read` liest Nachrichten einschließlich Antwortvorschlägen nur für berechtigte Chats; `platform_chat_send` sendet eine ausgewählte oder frei formulierte Antwort. Vorschläge werden über `chat-response-suggestions` im laufenden Agentenantwortdurchlauf erzeugt, nicht als externer MCP-Schreibzugriff: Sie sind Teil der Modellantwort und dürfen keine Nutzernachricht oder Freigabe vortäuschen.
 

@@ -139,7 +139,7 @@ export function createPlatformTools(
 
   add(
     "platform_agent_create",
-    "Create an agent with an optional workspace-unique globalId (defaults to its title), optionally cloning retained MCP credentials with copyFromAgentId. Keep source role/MCP IDs and URLs unchanged for credential copying; null header values retain secrets server-side. Requires workspace administrator access to both source and target. For a role's databaseMounts omit tableId to include future tables, or specify individual tables with non-overlapping grants. Connections replace that role's platform database tools.",
+    "Create an agent with an optional workspace-unique globalId (defaults to its title), optionally cloning retained MCP credentials with copyFromAgentId. Keep source role/MCP IDs and URLs unchanged for credential copying; null header values retain secrets server-side. Requires workspace administrator access to both source and target. Role toolDelegation enables consultation and handoff within the workspace or to all agents accessible to the chat user. For a role's databaseMounts omit tableId to include future tables, or specify individual tables with non-overlapping grants. Connections replace that role's platform database tools.",
     "workspace",
     false,
     createAgentInputSchema,
@@ -157,7 +157,7 @@ export function createPlatformTools(
   );
   add(
     "platform_agent_update",
-    "Update an agent. Both saved and target workspaces require administrator access. Null MCP header values preserve credentials. A role's non-overlapping databaseMounts replace its platform database tools. Omit tableId to include all current and future tables.",
+    "Update an agent, including role toolDelegation (active, scope workspace or user). Both saved and target workspaces require administrator access. Null MCP header values preserve credentials. A role's non-overlapping databaseMounts replace its platform database tools. Omit tableId to include all current and future tables.",
     "workspace",
     false,
     z.object({ agent: agentSchema }),

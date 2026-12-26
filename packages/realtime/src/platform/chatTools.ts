@@ -11,8 +11,7 @@ import { setActivityLabel } from "../documents/activity/setActivityLabel.ts";
 import { retryChatGeneration } from "../documents/chat/retryChatGeneration.ts";
 import { storageSchema } from "@schornio/aibox-database/storage/_schemas";
 import { abortChatGeneration } from "../documents/chat/abortChatGeneration.ts";
-import { limitPlatformClaims } from "@schornio/aibox-database/mcp/platformAccess";
-import { getWorkspaces } from "@schornio/aibox-database/workspace/getWorkspaces";
+import { getChatTaskAuthorization } from "./getChatTaskAuthorization.ts";
 import { z } from "zod";
 import type { PlatformContext, platformRegistry } from "./registry.ts";
 import { getAgentById } from "@schornio/aibox-database/agent/getAgentById";
@@ -60,7 +59,7 @@ export function addChatTools(
   );
   add(
     "platform_chat_read",
-    "Read a permitted chat's messages and generation state. Poll after submitting a message.",
+    "Read a permitted chat's messages and generation state. Poll after submitting a message. Agent searches appear as tool-agent-search, consultations as tool-agent-ask. A data-agentHandoff marker identifies the agent completing just that reply.",
     "user",
     true,
     chatId,
@@ -106,7 +105,7 @@ export function addChatTools(
   );
   add(
     "platform_chat_send",
-    "Send text to an agent. Omit activityId to start a new chat. Returns immediately after queueing; use platform_chat_read for results. Fails if the chat is busy.",
+    "Send text to an agent. Omit activityId to start a new chat. Each new message goes to the main agent of the target chat, even after a handoff. The receiving role uses its own tools and approval rules. Returns immediately after queueing; use platform_chat_read for results. Fails if the chat is busy.",
     "user",
     false,
     z.object({
@@ -128,15 +127,9 @@ export function addChatTools(
     false,
     submitVoiceMessageSchema,
     async (input) => {
-      const userClaims = limitPlatformClaims(
-        context.claims,
-        context.level,
-        context.claims === "admin" && context.level !== "admin"
-          ? (await getWorkspaces({ supabase })).map((workspace) => workspace.id)
-          : [],
-      );
+      const authorization = await getChatTaskAuthorization(context);
       try {
-        await submitVoiceMessage(input, { ...context, userClaims });
+        await submitVoiceMessage(input, { ...context, ...authorization });
       } catch (error) {
         if (error instanceof TranscriberConfigurationError)
           return { status: "unavailable", reason: error.code };
@@ -186,17 +179,9 @@ export function addChatTools(
     chatId,
     async (input) => {
       await authorizeChat(input);
-      const userClaims = limitPlatformClaims(
-        context.claims,
-        context.level,
-        context.claims === "admin"
-          ? (await getWorkspaces({ supabase })).map((workspace) => workspace.id)
-          : [],
-      );
       await retryChatGeneration(input, {
-        databaseEditorWorkspaces: context.databaseEditorWorkspaces,
+        ...(await getChatTaskAuthorization(context)),
         userId: context.userId,
-        userClaims,
         supabase,
         serverToken,
         websocketProvider,

@@ -5,6 +5,7 @@ import {
   Calculator,
   Database,
   DraftingCompass,
+  UsersRound,
   File,
   Globe,
   MessageSquareQuote,
@@ -149,6 +150,23 @@ export function AgentEditorRoleTools({ roleId }: { roleId: string }) {
       <hr className="my-5 w-full border-dashed" />
 
       <h3 className="p-3 font-medium">{t("labelSystem")}</h3>
+      <Button
+        variant="ghost"
+        onClick={() => {
+          setAgentRole(roleId, (role) => ({
+            ...role,
+            toolDelegation: {
+              active: true,
+              scope: role.toolDelegation?.scope ?? "workspace",
+            },
+          }));
+          router.push(
+            `?view=roles&role-${roleId}=tool-delegation#role-${roleId}`,
+          );
+        }}
+      >
+        <UsersRound data-icon="inline-start" /> {t("labelToolDelegation")}
+      </Button>
 
       <Button
         variant="ghost"

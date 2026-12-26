@@ -5,6 +5,8 @@
   },
   "_components": {
     "DocumentRepositoryCard": {
+      "labelFile": "Datei",
+      "labelFolder": "Ordner",
       "labelType": "Dokumentenablage"
     },
     "DocumentRepositoryList": {
@@ -49,11 +51,17 @@
       "labelUnknownWorkspace": "Unbekannter Arbeitsplatz"
     },
     "DocumentRepositoryIconGroupActions": {
+      "tooltipFile": "Datei öffnen",
+      "tooltipFolder": "Ordner öffnen",
       "tooltipFiles": "Hauptverzeichnis",
       "tooltipEdit": "Bearbeiten",
       "tooltipInfo": "Infos"
     },
     "DocumentRepositoryIconGroupActionFavorite": {
+      "tooltipAddFileFavorite": "Datei als Favorit speichern",
+      "tooltipRemoveFileFavorite": "Datei aus Favoriten entfernen",
+      "tooltipAddFolderFavorite": "Ordner als Favorit speichern",
+      "tooltipRemoveFolderFavorite": "Ordner aus Favoriten entfernen",
       "tooltipRemoveFavorite": "Favorit entfernen",
       "tooltipAddFavorite": "Als Favorit"
     },

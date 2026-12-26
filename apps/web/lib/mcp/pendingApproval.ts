@@ -9,6 +9,10 @@ import { getRealtimeServerToken } from "@schornio/aibox-realtime/server/getRealt
 import { ServerRealtimeProvider } from "@schornio/aibox-realtime/server/ServerRealtimeProvider";
 import { ServerRealtimeWebsocketProvider } from "@schornio/aibox-realtime/server/ServerRealtimeWebsocketProvider";
 import { getChatDocumentName } from "@schornio/aibox-realtime/documents/chat/_utils";
+import {
+  resolveChatAgent,
+  getActiveHandoff,
+} from "@schornio/aibox-realtime/documents/chat/resolveChatAgent";
 import { getChat } from "@schornio/aibox-realtime/documents/chat/getChat";
 import { getChatInteraction } from "@schornio/aibox-realtime/documents/chat/getChatInteraction";
 import { getTaskQueueDocumentName } from "@schornio/aibox-realtime/documents/taskQueue/_utils";
@@ -58,9 +62,8 @@ export async function pendingMCPApproval(
   };
   await using chat = new ServerRealtimeProvider({ ...options, documentName });
   await chat.waitForSynced({ abortSignal: AbortSignal.timeout(15_000) });
-  const interaction = getChatInteraction(
-    getChat(chat.document).messages?.toArray() ?? [],
-  );
+  const messages = getChat(chat.document).messages?.toArray() ?? [];
+  const interaction = getChatInteraction(messages);
   if (
     interaction.type !== "tool-approval" ||
     interaction.request.approvalId !== approvalId ||
@@ -68,7 +71,10 @@ export async function pendingMCPApproval(
     (interaction.request.input as { serverId?: unknown })?.serverId !== mcpId
   )
     throw new Error("Approval no longer pending");
-  if (!resume) return;
+  const actingAgentId = getActiveHandoff(messages)
+    ? (await resolveChatAgent(agentId, messages, { supabase })).agent.id
+    : agentId;
+  if (!resume) return actingAgentId;
   await using queue = new ServerRealtimeProvider({
     ...options,
     documentName: getTaskQueueDocumentName(),
@@ -90,4 +96,5 @@ export async function pendingMCPApproval(
     { agentId, activityId, userId: user.id, userClaims },
     { chat, taskQueue: queue },
   );
+  return actingAgentId;
 }

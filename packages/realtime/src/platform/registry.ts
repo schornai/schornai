@@ -7,6 +7,7 @@ import { z } from "zod";
 import type { $ZodType } from "zod/v4/core";
 import { parse } from "zod/v4/core";
 import type { SupabaseClient } from "@schornio/aibox-database/_shared/_types";
+import type { TaskTypeChat } from "../documents/taskQueue/_types.ts";
 import type { UserClaims } from "@schornio/aibox-database/auth/_types";
 import {
   includesPlatformAccess,
@@ -31,6 +32,11 @@ export type PlatformContext = {
   approvals?: PlatformApprovalPolicy;
   userId: string;
   claims: UserClaims;
+  /** Native worker only. Used exclusively when queuing a chat, never for the sender's own operations. */
+  chatTaskAuthorization?: Pick<
+    TaskTypeChat["parameters"],
+    "userClaims" | "databaseEditorWorkspaces"
+  >;
   /** Additional restrictions only, retained for nested chat delegations. */
   databaseEditorWorkspaces?: string[];
   level: PlatformAccessLevel;
@@ -86,8 +92,8 @@ export function platformRegistry(
               context.approvals![
                 platformInvocationLevel(name, level, input, context.userId)
               ];
-            // Delegation can cross into another agent's tool policy. A saved
-            // XRAG package can include entire databases outside a role's grants.
+            // Chat recipients apply their own approval rules. Saved XRAG
+            // packages can export entire databases outside a role's grants.
             if (
               mode !== "off" &&
               (name === "platform_automation_save" ||
@@ -95,11 +101,7 @@ export function platformRegistry(
                 name === "platform_xrag_import_admin" ||
                 name === "platform_automation_run" ||
                 (context.hasDatabaseMounts &&
-                  (name === "platform_chat_send" ||
-                    name === "platform_chat_voice_send" ||
-                    name === "platform_chat_submit_batch" ||
-                    name === "platform_chat_retry" ||
-                    name === "platform_xrag_saved_package_export" ||
+                  (name === "platform_xrag_saved_package_export" ||
                     name === "platform_xrag_export_download")) ||
                 (name === "platform_chat_tool_approval" &&
                   input &&

@@ -262,41 +262,32 @@ describe("connected agent databases", () => {
     expect(supabase.from).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalled();
   });
-  it("requires consent before a role with database grants delegates to another agent's policy", () => {
-    const { context } = setup();
-    const policy = {
-      user: "auto",
-      editor: "auto",
-      workspace: "ask",
-      admin: "off",
-    } as const;
-    for (const hasDatabaseMounts of [true, false]) {
-      const tools = createPlatformTools({
-        ...context,
-        approvals: policy,
-        hasDatabaseMounts,
-      });
-      const approval = (name: string) =>
-        tools.find((tool) => tool.name === name)?.approval?.({});
-      for (const name of [
-        "platform_chat_send",
-        "platform_chat_voice_send",
-        "platform_chat_submit_batch",
-        "platform_chat_retry",
-      ]) {
-        expect(approval(name)).toBe(hasDatabaseMounts ? "ask" : "auto");
+  it.each(["auto", "ask", "off"] as const)(
+    "uses the sender's configured %s policy for chat dispatch regardless of table grants",
+    (user) => {
+      const { context } = setup();
+      for (const hasDatabaseMounts of [true, false]) {
+        const tools = createPlatformTools({
+          ...context,
+          approvals: { user, editor: "auto", workspace: "ask", admin: "off" },
+          hasDatabaseMounts,
+        });
+        for (const name of [
+          "platform_chat_send",
+          "platform_chat_voice_send",
+          "platform_chat_submit_batch",
+          "platform_chat_retry",
+        ]) {
+          const tool = tools.find((entry) => entry.name === name);
+          if (user === "off") expect(tool).toBeUndefined();
+          else expect(tool?.approval?.({})).toBe(user);
+        }
+        const read = tools.find((entry) => entry.name === "platform_chat_read");
+        if (user === "off") expect(read).toBeUndefined();
+        else expect(read?.approval?.({})).toBe("auto");
       }
-      expect(approval("platform_chat_read")).toBe("auto");
-    }
-    const disabled = createPlatformTools({
-      ...context,
-      hasDatabaseMounts: true,
-      approvals: { ...policy, user: "off" },
-    });
-    expect(disabled.some((tool) => tool.name === "platform_chat_send")).toBe(
-      false,
-    );
-  });
+    },
+  );
 
   it("limits both discovery and execution to the explicitly connected table, including when platform access is enabled", async () => {
     const { session, rpc } = setup();

@@ -12,6 +12,9 @@ _Avoid_: Organization in new domain descriptions; repository for a workspace.
 **Agent**: A configured assistant with a default model and one or more agent roles.
 _Avoid_: Chatbot in new domain descriptions; worker for the assistant.
 
+**Default agent**: The agent selected for a new chat when a person opens the
+start page. The selection can be instance-wide or personal.
+
 **Agent role**: A named part of an agent's behavior, with instructions, model
 overrides, and available tools.
 _Avoid_: Unqualified role when access permissions are also being discussed.
@@ -72,6 +75,12 @@ _Avoid_: Task for a history entry; chat for every kind of activity.
 
 **Chat**: A conversation with an agent, associated with an activity and containing
 the exchanged messages and tool interactions.
+
+**Delegation**: A role's permission to involve another configured agent in the
+same chat. A consultation returns an answer to the requesting agent.
+
+**Handoff**: A delegation in which another agent completes the current reply
+using context prepared by the main agent. The main agent handles the next user message.
 
 **Chat input**: A prepared message or tool-approval response awaiting processing.
 A message batch can contain several inputs for the same chat.

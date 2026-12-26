@@ -2,7 +2,7 @@ import {
   Brain,
   ChevronUp,
   GraphStar,
-  LayoutDashboard,
+  House,
   Settings,
   UserRound,
 } from "lucide-react";
@@ -106,7 +106,7 @@ export async function SidebarFooter() {
                   className="cursor-pointer"
                   render={
                     <Link href="/">
-                      <LayoutDashboard /> {t("labelDashboard")}
+                      <House /> {t("labelStartPage")}
                     </Link>
                   }
                 />

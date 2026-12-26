@@ -2,6 +2,13 @@ vi.mock("@schornio/aibox-package-database/chat/isChatDeleted", () => ({
   isChatDeleted: vi.fn(async () => false),
 }));
 import { getChatExpiration } from "@schornio/aibox-package-database/chat/getChatExpiration";
+import { resolveStartPage } from "@schornio/aibox-package-database/config/resolveStartPage";
+vi.mock("@schornio/aibox-package-database/config/resolveStartPage", () => ({
+  resolveStartPage: vi.fn(async () => ({
+    agentId: null,
+    allowUserOverride: true,
+  })),
+}));
 import { isChatDeleted } from "@schornio/aibox-package-database/chat/isChatDeleted";
 import {
   fallbackAppColor,
@@ -125,6 +132,10 @@ vi.mock(
 vi.mock("@schornio/aibox-package-database/agent/getAgentById", () => ({
   getAgentById: vi.fn(async () => state.entity),
 }));
+import { getChatAgentStyles } from "@schornio/aibox-package-database/agent/getChatAgentStyles";
+vi.mock("@schornio/aibox-package-database/agent/getChatAgentStyles", () => ({
+  getChatAgentStyles: vi.fn(async () => state.agents),
+}));
 vi.mock("@schornio/aibox-package-database/agent/getAgents", () => ({
   getAgents: vi.fn(async () => state.agents),
 }));
@@ -209,13 +220,34 @@ beforeEach(() => {
     index: { keyword: { active: true } },
   };
   state.favorites = {
-    favorites: [{ id: "agent" }, { id: "repo" }, { id: "transcriber" }],
+    favorites: [
+      { id: "agent", type: "agent" },
+      { id: "repo", type: "documentRepository" },
+      { id: "transcriber", type: "transcriber" },
+    ],
   };
   state.theme = {
     colors: [{ color: { type: "color-oklch-hue", oklchHue: 42 } }],
   };
 });
 describe("server catalog pages", () => {
+  it("keeps repository grouping independent of its file and folder favorites", async () => {
+    state.favorites.favorites = [
+      { type: "documentRepository", id: "repo", folderPath: "Reports" },
+      {
+        type: "documentRepository",
+        id: "repo",
+        filePath: "Reports/Report.pdf",
+      },
+    ];
+    const provider = component(
+      await listRepository(),
+      "DocumentRepositoryListProvider",
+    );
+    expect(provider.props.documentRepositoriesWithFavorite[0].favorite).toBe(
+      false,
+    );
+  });
   it.each([
     [listAgent, "AgentListProvider", "agentsWithFavorite", "AgentList"],
     [
@@ -821,6 +853,41 @@ describe("server storage views and application composition", () => {
       await expect(File(props)).rejects.toThrow("NOT_FOUND");
     },
   );
+  it.each(["workspace", "user"])(
+    "loads permitted agent cards and favorite settings for the %s scope",
+    async (scope) => {
+      state.entity.roles = [{ toolDelegation: { active: true, scope } }];
+      state.agents = [
+        {
+          id: "target",
+          name: "Calculator",
+          workspaceId: "workspace",
+          modelIdentifier: "model",
+        },
+      ];
+      state.favorites = {
+        ...state.favorites,
+        showInSidebar: true,
+        version: "favorites-v2",
+        agents: [{ roles: [{ prompt: "private" }] }],
+      };
+      const result = await chatPage({
+        params: Promise.resolve({ agentId: "agent", activityId: "activity" }),
+      } as any);
+      expect(getChatAgentStyles).toHaveBeenLastCalledWith({
+        supabase: state.supabase,
+        workspaceId: scope === "user" ? undefined : "workspace",
+      });
+      expect(component(result, "ChatContext").props.agents).toEqual({
+        byId: new Map([["target", { icon: undefined, color: undefined }]]),
+        favorites: {
+          favorites: state.favorites.favorites,
+          version: "favorites-v2",
+          showInSidebar: true,
+        },
+      });
+    },
+  );
   it("provides route identifiers and model thinking defaults to the chat composer", async () => {
     state.workspaces = [
       { id: "workspace", name: "Workspace", claim: "user" },
@@ -976,6 +1043,7 @@ it.each([
       "/settings/connections",
       "/settings/sso",
       "/settings/xrag",
+      "/settings/start-page",
       "/settings/theme",
     ],
   ],
@@ -1018,6 +1086,7 @@ it.each([true, false, undefined])(
       "/settings/connections",
       "/settings/sso",
       "/settings/xrag",
+      "/settings/start-page",
     ];
     expect(cards.map((card) => card.props.render.props.href)).toEqual(
       isAdmin ? [...adminPaths, "/settings/theme"] : [],
@@ -1038,6 +1107,7 @@ it.each([true, false, undefined])(
       expect(sidebarPaths.includes(path)).toBe(!!isAdmin);
     }
     expect(sidebarPaths).toContain("/me");
+    expect(sidebarPaths).toContain("/me/start-page");
     expect(sidebarPaths).toContain("/");
     expect(sidebarPaths).toContain("/me/permissions");
   },
@@ -1292,6 +1362,43 @@ it.each([undefined, { firstName: "" }, { firstName: "  Ada  " }])(
 );
 
 import homePage from "../../apps/web/app/(main)/page";
+import { DashboardStartPage } from "../../apps/web/app/(main)/_components/DashboardStartPage";
+
+it("opens a fresh chat for each visit with a default agent", async () => {
+  const starts = [];
+  for (const allowUserOverride of [true, false]) {
+    vi.mocked(resolveStartPage).mockResolvedValueOnce({
+      agentId: "team",
+      allowUserOverride,
+    });
+    const result = await homePage().catch((error: Error) => error.message);
+    expect(result).toMatch(/^REDIRECT:\/agent\/team\/[0-9a-f-]{36}$/);
+    starts.push(result);
+  }
+  expect(starts[0]).not.toEqual(starts[1]);
+  expect(resolveStartPage).toHaveBeenCalledWith({ supabase: state.supabase });
+});
+
+it("offers the personal setting at the bottom of the dashboard only when changes are allowed", async () => {
+  const dashboard = elements(await homePage());
+  expect(dashboard.at(-2)?.type).toBe("hr");
+  expect(dashboard.at(-1)?.type).toBe(DashboardStartPage);
+  const prompt = await DashboardStartPage();
+  expect(component(prompt, "Button").props.render.props.href).toBe(
+    "/me/start-page",
+  );
+  expect(elements(prompt).find(({ type }) => type === "p").props.children).toBe(
+    "description",
+  );
+  vi.mocked(resolveStartPage).mockResolvedValueOnce({
+    agentId: null,
+    allowUserOverride: false,
+  });
+  const locked = await homePage();
+  expect(component(locked, "DashboardFavorites")).toBeTruthy();
+  expect(component(locked, "DashboardStartPage")).toBeUndefined();
+  expect(elements(locked).at(-1)?.type).not.toBe("hr");
+});
 
 import publicWorkspaceListPage from "../../apps/web/app/(main)/workspace/page";
 import { Sidebar as MainSidebar } from "../../apps/web/app/(main)/_components/Sidebar";

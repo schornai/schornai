@@ -70,6 +70,33 @@ export const Html: Story = {
     );
   },
 };
+export const HtmlFileFavorite: Story = {
+  args: {
+    ...Html.args,
+    repository: {
+      ...meta.args.repository,
+      htmlPreview: { autoOpen: true, startFiles: ["index.html"] },
+    },
+  },
+  parameters: Html.parameters,
+  play: async (context) => {
+    await Html.play?.(context);
+    await userEvent.click(
+      context.canvas.getByRole("button", { name: /^(Optionen|Options)$/ }),
+    );
+    const body = within(context.canvasElement.ownerDocument.body);
+    await expect(
+      await body.findByRole("menuitem", {
+        name: /Datei als Favorit speichern|Add file to favorites/,
+      }),
+    ).toBeVisible();
+    expect(
+      body.queryByRole("menuitem", {
+        name: /Ordner .*Favorit|folder .*favorites/i,
+      }),
+    ).toBeNull();
+  },
+};
 export const Repository_color_color_oklch_hue_color_oklch_hue: Story = {
   args: {},
 };

@@ -259,6 +259,7 @@
       "labelToolCalculator": "Tool: Calculator",
       "labelSystem": "System",
       "labelToolPlatformAccess": "Tool: schorn.ai platform access",
+      "labelToolDelegation": "Involve other agents",
       "labelConnectDatabase": "Connect a database"
     },
     "AgentEditorOverview": {
@@ -330,6 +331,7 @@
       "tabPlatform": "Platform access",
       "tabCalculator": "Calculator",
       "tabChatSupport": "Chat Support",
+      "tabDelegation": "Involve other agents",
       "tabDatabases": "Databases"
     },
     "AgentEditorDiscardAllChanges": {
@@ -389,6 +391,8 @@
       "labelSelectFile": "Choose an existing file"
     },
     "ChatToolApproval": {
+      "labelLoadingTable": "Loading database and table…",
+      "errorLoadTable": "Could not load the database and table.",
       "labelTitle": "Allow this action?",
       "descriptionAction": "The agent needs your approval to continue.",
       "labelApprove": "Allow",
@@ -473,7 +477,9 @@
       "labelApproval": "Awaiting approval",
       "labelDenied": "Declined",
       "labelDone": "Completed",
-      "errorRequest": "Request failed"
+      "errorRequest": "Request failed",
+      "errorAgentSearch": "Could not search for agents.",
+      "errorConsultation": "The agent could not answer the question."
     },
     "ChatMessagePartToolWebSearch": {
       "labelSearch": "Web search",
@@ -595,6 +601,12 @@
         "description": "Description",
         "id": "ID",
         "agent": "Agent",
+        "agents": "Agents",
+        "workspaceName": "Workspace",
+        "personal": "Personal choice",
+        "system": "System default",
+        "allowUserOverride": "Allow personal start pages",
+        "mode": "Mode",
         "repository": "Document repository",
         "workspaceId": "Workspace",
         "repositoryId": "Document repository",
@@ -751,6 +763,7 @@
         "platform_artifact_publish": "Publish artifact",
         "platform_theme_get": "View theme",
         "platform_theme_update": "Update theme",
+        "platform_system_start_page_update": "Set the system-wide start page",
         "platform_sso_get": "View sso",
         "platform_sso_create": "Create sso",
         "platform_sso_delete": "Delete sso",
@@ -767,6 +780,8 @@
         "platform_user_avatar_update": "Update user avatar",
         "platform_favorites_get": "View favorites",
         "platform_favorites_update": "Update favorites",
+        "platform_start_page_get": "View start page settings and available agents",
+        "platform_start_page_update": "Change your start page",
         "platform_personal_mcp_connections": "View personal MCP connections",
         "platform_personal_mcp_disconnect": "Disconnect MCP connection",
         "platform_asset_upload_url": "Create asset upload link",
@@ -881,7 +896,8 @@
       "errorFileProcessing": "An attachment could not be processed. Check the file and restart its processing if needed.",
       "errorVoiceTranscription": "Could not transcribe the recording. Check the transcriber and try again.",
       "errorVoiceTimeout": "The transcription service did not return a result within ten minutes. Check that the transcription worker can reach the selected model and try again.",
-      "errorVoiceEmpty": "No speech was detected in the recording."
+      "errorVoiceEmpty": "No speech was detected in the recording.",
+      "errorHandoffUnavailable": "The receiving agent is no longer available for this reply. Check access and the role settings or send a new message to the main agent."
     },
     "AgentEditorRoleSupport": {
       "labelCalculator": "Calculator",
@@ -898,7 +914,13 @@
       "tool-chat-current-date-time": "Date and time",
       "tool-chat-response-suggestions": "Reply suggestions",
       "labelInput": "Input",
-      "labelManualTitlePreserved": "Manual title preserved"
+      "labelManualTitlePreserved": "Manual title preserved",
+      "tool-agent-search": "Search for agents",
+      "labelBrowseAgents": "Available agents",
+      "labelNoAgentsFound": "No matching agents found.",
+      "tool-agent-ask": "Ask agent",
+      "labelAgentAnswer": "Answer from {{name}}",
+      "labelQuestion": "Question"
     },
     "AgentEditorRoleRemoveTool": {
       "labelRemove": "Remove tool",
@@ -941,6 +963,23 @@
       "errorTranscriberCheck": "Could not check the transcriber. Reload the chat to try again.",
       "errorPlayback": "The recording could not be played.",
       "errorSend": "Could not queue the message. Check your connection and try again when the chat is available."
+    },
+    "AgentEditorRoleDelegation": {
+      "labelTitle": "Involve other agents",
+      "labelEdit": "Edit agent delegation",
+      "description": "The main agent can ask another agent a question in the background and use its answer. For a handoff, the main agent prepares the context and lets the other agent finish the current reply. Your next message goes back to the main agent.",
+      "labelScope": "Available agents",
+      "scope": {
+        "workspace": "Same workspace only",
+        "user": "All agents available to the user"
+      },
+      "descriptionScope": "Access depends on the person using the chat. Selecting all agents allows context to be shared across workspaces."
+    },
+    "ChatMessagePartHandoff": {
+      "labelClose": "Close",
+      "errorInfo": "Could not load the agent details.",
+      "labelPending": "Handing off this reply",
+      "errorHandoff": "Handoff failed"
     },
     "AgentEditorRoleDatabaseMounts": {
       "labelTitle": "Databases",

@@ -184,13 +184,20 @@ is **Ausgewogen** (up to three recognition attempts per audio segment); **Schnel
 uses one, and **Gründlich** up to six. The configurable German/English sign-in
 welcome text displays the demo credentials. Sign in again after resetting.
 
+The demo opens on the dashboard. Use **Standardagent wählen** to try a new
+chat with **Lokaler Testagent** as your personal start page. Under
+**Einstellungen → Systemweite Startseite** the demo administrator can change
+the default for everyone and disable personal choices.
+
 External models are initially empty and can be added under **Modelle** with your
 own provider credentials and model identifiers. No external-model, search, or
 OAuth secrets are seeded. Configure optional shared provider connections under
 **Einstellungen → Verbindungen**. The schorn.ai Cloud entry is a **Coming 2027**
 placeholder, not an available model service.
 
-The local test agent can use the calculator and chat tools. It runs user and
+The local test agent can use the calculator and chat tools. It can ask another
+agent in the same workspace for help or hand over the current reply. Choose a
+tool-capable model for both agents. The test agent runs user and
 editor actions automatically, asks for approval for workspace administration,
 and has global administration tools disabled. The weekly automation is paused
 until you enable it under `/app/automation`. You can download a personal XRAG

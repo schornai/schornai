@@ -13,7 +13,7 @@ meta:
   role_scope: "Arbeitsplatz der Datenbank"
   prerequisites: "Zugriff auf den Arbeitsplatz und eine Verbindung zum Webserver und zum Realtime-Dienst."
   status: "verfügbar"
-  last_verified: "2026-12-24"
+  last_verified: "2026-12-25"
   source_files:
     - "apps/web/app/(main)/app/databases/page.tsx"
     - "apps/web/app/(main)/app/databases/_components/DatabaseList.tsx"
@@ -283,7 +283,7 @@ Wähle im [Rolleneditor](../agent/edit/rollen.md#datenbank-anbinden) **Werkzeuge
 
 Um Datensätze zu verknüpfen, benötigt der Agent Lesezugriff auf die Zieltabelle und die Zeilen-ID des Zieldatensatzes.
 
-Solange eine Verbindung besteht, ersetzt sie für diese Rolle die allgemeinen Datenbankwerkzeuge des Plattformzugriffs. Das Senden einzelner Nachrichten oder ganzer Stapel und das Fortsetzen fehlgeschlagener Chats über den Plattformzugriff erfordern dann eine Bestätigung, weil der Zielagent andere Rechte haben kann. Nach Entfernen der letzten Verbindung kann wieder ein umfassenderer Plattformzugriff gelten.
+Solange eine Verbindung besteht, ersetzt sie für diese Rolle die allgemeinen Datenbankwerkzeuge des Plattformzugriffs. Beauftragst du über diesen Agenten einen weiteren Agenten, gelten für dessen Aktionen seine eigenen Tabellenrechte und [Freigaberegeln](../agent/chat/freigaben.md#datenbankzeilen) innerhalb deiner Zugriffsrechte. Nach Entfernen der letzten Verbindung kann wieder ein umfassenderer Plattformzugriff gelten.
 
 ## Eine Automation mit einer Zeile starten
 
@@ -323,7 +323,7 @@ Der [Plattformzugriff](../agent/edit/plattformzugriff.md) über `/mcp` erfordert
 | `platform_database_table_add`                                                                                              | `workspace`  | Leere Tabelle anlegen. Ohne Einschränkungen gelten alle Zeilen als freigegeben.                                                                                         |
 | `platform_database_table_row_access`                                                                                       | `workspace`  | Leseregeln beider Rollen und die Schreibregel für Bearbeiter:innen setzen.                                                                                              |
 | `platform_database_column_save`, `platform_database_column_delete`                                                         | `workspace`  | Spalten anlegen, kompatible Änderungen speichern oder die Spalte samt Werten löschen.                                                                                   |
-| `platform_chat_send`, `platform_chat_voice_send`, `platform_chat_submit_batch`, `platform_chat_retry`                      | `user`       | Text, Sprache oder einen Stapel an einen zugänglichen Agenten senden oder einen eigenen Chat erneut starten. Rollen mit Datenbankverbindung brauchen deine Bestätigung. |
+| `platform_chat_send`, `platform_chat_voice_send`, `platform_chat_submit_batch`, `platform_chat_retry`                      | `user`       | Text, Sprache oder einen Stapel an einen zugänglichen Agenten senden oder einen eigenen Chat erneut starten. Für jede Aktion gelten die Freigaberegeln des Zielagenten. |
 | `platform_agent_get`                                                                                                       | `user`       | Konfiguration eines zugänglichen Agenten einsehen.                                                                                                                      |
 | `platform_agent_create`, `platform_agent_update`                                                                           | `workspace`  | Verbindungen unter `roles[].databaseMounts` konfigurieren. Erfordert Administrationsrechte im Agenten-Arbeitsplatz und Zugriff auf die ausgewählten Tabellen.           |
 | `platform_favorites_get`, `platform_favorites_update`, `platform_view_preferences_get`, `platform_view_preferences_update` | `user`       | Eigene Favoriten und Ansichten lesen oder speichern. Dadurch entstehen keine zusätzlichen Rechte.                                                                       |

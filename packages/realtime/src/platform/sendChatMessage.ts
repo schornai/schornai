@@ -1,6 +1,5 @@
 import { selectChatFile } from "../documents/storage/selectChatFile.ts";
-import { limitPlatformClaims } from "@schornio/aibox-database/mcp/platformAccess";
-import { getWorkspaces } from "@schornio/aibox-database/workspace/getWorkspaces";
+import { getChatTaskAuthorization } from "./getChatTaskAuthorization.ts";
 import { getAgentById } from "@schornio/aibox-database/agent/getAgentById";
 import { getRealtimeDocumentPermission } from "@schornio/aibox-database/realtime/getRealtimeDocumentPermission";
 import { ensureRealtimeDocument } from "@schornio/aibox-database/realtime/ensureRealtimeDocument";
@@ -101,17 +100,11 @@ export async function sendChatMessage(
   });
   setChatCurrentMessageState(draft.document, messageId, "submitted");
   await draft.waitForSynced(abortSignal ? { abortSignal } : undefined);
-  const ids =
-    context.claims === "admin" && context.level !== "admin"
-      ? (await getWorkspaces({ supabase })).map((workspace) => workspace.id)
-      : [];
-  const userClaims = limitPlatformClaims(context.claims, context.level, ids);
   await queueChat(
     {
       ...input,
-      databaseEditorWorkspaces: context.databaseEditorWorkspaces,
       userId: context.userId,
-      userClaims,
+      ...(await getChatTaskAuthorization(context)),
     },
     { chat, taskQueue, abortSignal },
   );

@@ -105,6 +105,33 @@ adds to the draft; normal submission retains its authorization and queue checks.
 See [behavior tests](../tests/chat-support-calculator.test.ts) and
 [tool-session tests](../tests/agent-tools.test.ts).
 
+## Delegation within one chat
+
+[Role settings](<../apps/web/app/(main)/agent/_components/AgentEditorRoleDelegation.tsx>)
+enable both calls with one scope. [Agent choices](../packages/database/src/agent/getAgentChoices.ts)
+use the caller's row-level permissions. The worker includes the entire directory of IDs,
+names and short descriptions once in the role's instructions when it fits 10% of the
+[selected model's input budget](../packages/realtime/src/models/withContextCompression.ts).
+Otherwise, `agent-search` supports browsing and substring search with pages sized to that
+budget. Unknown context sizes use a conservative allowance. [Context budget tests](../tests/agent-directory.test.ts)
+cover direct selection, browsing, and search with up to 2000 agents across context sizes.
+[Delegation tools](../apps/realtime/src/chat/agentDelegation.ts)
+recheck the target and use [the same role and model selection](../apps/realtime/src/chat/prepareAgentRun.ts)
+for consultations as for normal replies. Background calls expose only noninteractive read tools.
+
+The [worker](../apps/realtime/src/chat/worker.ts) commits a successful handoff at the end of
+the sending message and continues the same task and activity. [Agent resolution](../packages/realtime/src/documents/chat/resolveChatAgent.ts)
+uses that marker only until the next user message. The recipient starts with the prepared
+context and keeps its own tools and credentials during approval or retry. A subsequent
+user input restores the main agent with the visible reply text. The [handoff marker](<../apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartHandoff.tsx>)
+uses [icons and colors](../packages/database/src/agent/getChatAgentStyles.ts) loaded in pages and
+loads [current details](<../apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadAgentInfo.ts>) on demand.
+[Approval previews](<../apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApproval.tsx>)
+[resolve missing table names](<../apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadApprovalTable.ts>)
+with the viewer's database permissions after a handoff.
+See [permission and recovery tests](../tests/agent-delegation.test.ts),
+[worker tests](../tests/chat-worker.test.ts) and [chat rendering tests](../tests/web/chat-rendering.test.tsx).
+
 ## Agent credentials
 
 Agent creation and updates authorize the saved source and requested target
@@ -610,7 +637,13 @@ catalog for the web application's single [MCP route](../apps/web/app/mcp/route.t
 and handlers authorize the exact workspace before privileged operations.
 [Chat queueing](../packages/realtime/src/documents/chat/queueChat.ts) is shared
 with the existing web submission and OAuth-resumption entry points through their
-compatibility export. Delegated chats receive claims limited to the tool's level.
+compatibility export. [Chat task authorization](../packages/realtime/src/platform/getChatTaskAuthorization.ts)
+uses the [worker's rechecked job grants](../packages/database/src/auth/getWorkerAuthorization.ts)
+when a native agent dispatches a chat. The sender's platform level controls its own
+operations, including sending. The recipient applies its own tool and approval
+rules within the user's current permissions and the original job's OAuth or
+automation ceiling. See [chat dispatch tests](../tests/platform-chat-operations.test.ts)
+and [worker authorization tests](../tests/chat-worker.test.ts).
 
 [Platform OAuth](../apps/web/lib/platformMcp/oauth.ts) uses separate opaque tokens,
 S256 PKCE and exact resource binding. [Database operations](../packages/database/src/platformMcp)

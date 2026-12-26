@@ -37,10 +37,16 @@ export async function GET(request: Request) {
       provider.redirectUrl !== `${origin}/api/mcp/oauth/callback`
     )
       throw new Error("Invalid login context");
-    const { mcp } = await authorizeMCP(agentId, mcpId);
+    const actingAgentId = await pendingMCPApproval({
+      agentId,
+      activityId,
+      approvalId,
+      mcpId,
+    });
+    const { mcp } = await authorizeMCP(actingAgentId, mcpId);
     if (mcp.url !== session.server_url)
       throw new Error("MCP configuration changed");
-    await provider.useConfiguredClient(agentId, mcpId);
+    await provider.useConfiguredClient(actingAgentId, mcpId);
     const code = url.searchParams.get("code");
     if (url.searchParams.has("error") || !code)
       throw new Error("Authorization declined");

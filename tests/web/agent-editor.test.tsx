@@ -1314,6 +1314,7 @@ it.each([
   ["toolCalculator", "tool-calculator", "tabCalculator"],
   ["toolChatAwareness", "tool-chat-extensions", "tabChatSupport"],
   ["toolPlatformAccess", "tool-platform", "tabPlatform"],
+  ["toolDelegation", "tool-delegation", "tabDelegation"],
 ])(
   "removing %s removes its configuration and tab",
   async (kind, tab, label) => {
@@ -1327,6 +1328,7 @@ it.each([
           toolCalculator: { active: true },
           toolChatAwareness: { active: true, updateChatLabel: true },
           toolPlatformAccess: { active: true, level: "user" },
+          toolDelegation: { active: true, scope: "workspace" },
         },
       ],
     });
@@ -1365,4 +1367,33 @@ it("expands the supported functions and explains disappearing chats", () => {
   expect(screen.queryByText("labelNightshift")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "labelTitle" }));
   expect(screen.queryByText("descriptionDisappearingChats")).toBeNull();
+});
+
+it("adds both delegation modes together, scoped to this workspace by default", () => {
+  richEditor("tools");
+  fireEvent.click(screen.getByRole("button", { name: "labelToolDelegation" }));
+  expect(saveRole().toolDelegation).toEqual({
+    active: true,
+    scope: "workspace",
+  });
+});
+
+it("changes the single delegation scope without editing the role's other settings", async () => {
+  const user = userEvent.setup();
+  client.params = new URLSearchParams("view=roles&role-role=tool-delegation");
+  editor("update", {
+    ...agent,
+    roles: [
+      {
+        ...agent.roles[0],
+        toolDelegation: { active: true, scope: "workspace" },
+      },
+    ],
+  });
+  expect(screen.queryByRole("switch")).toBeNull();
+  await user.click(screen.getByRole("combobox", { name: "labelScope" }));
+  await user.click(await screen.findByRole("option", { name: "scope.user" }));
+  const role = saveRole();
+  expect(role.toolDelegation).toEqual({ active: true, scope: "user" });
+  expect(role.prompt).toBe(agent.roles[0].prompt);
 });
