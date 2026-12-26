@@ -8,7 +8,7 @@ services:
     ports:
       - 127.0.0.1:3001:3000
     volumes:
-      - ../ollama/models:/ollama/models:ro
+      - ${OLLAMA_MODEL_DIRECTORY:-../ollama/models}:/ollama/models:ro
       - ../mlx/whisper/models:/mlx/whisper/models:ro
     environment:
       OLLAMA_MODELS: /ollama/models
@@ -22,6 +22,9 @@ services:
       SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SECRET_KEY:?Supabase secret or service_role key is required}
       SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-${JWT_SECRET:-}}
       OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_ENABLED: ${OLLAMA_ENABLED:-false}
+      OLLAMA_EXTERNAL: ${OLLAMA_EXTERNAL:-false}
+      OLLAMA_BUNDLED_VERSION: ${OLLAMA_BUNDLED_VERSION:-}
       BOX_SERVICES_URL: http://host.docker.internal:5050
       DOCUMENT_EXTRACTOR_URL: ${DOCUMENT_EXTRACTOR_URL:-http://document-extractor:9998}
       SERVICE_API_TOKEN: ${SERVICE_API_TOKEN:?Service sharing token is required}
@@ -56,13 +59,16 @@ services:
       web:
         condition: service_started
     volumes:
-      - ../ollama/models:/ollama/models:ro
+      - ${OLLAMA_MODEL_DIRECTORY:-../ollama/models}:/ollama/models:ro
       - ../mlx/whisper/models:/mlx/whisper/models:ro
     environment:
       MLX_WHISPER_MODELS: /mlx/whisper/models
       OLLAMA_MODELS: /ollama/models
       DOCUMENT_EXTRACTOR_URL: ${DOCUMENT_EXTRACTOR_URL:-http://document-extractor:9998}
       OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_ENABLED: ${OLLAMA_ENABLED:-false}
+      OLLAMA_EXTERNAL: ${OLLAMA_EXTERNAL:-false}
+      OLLAMA_BUNDLED_VERSION: ${OLLAMA_BUNDLED_VERSION:-}
       REALTIME_SERVER_URL: http://localhost:9000
       SERVICE_API_TOKEN: ${SERVICE_API_TOKEN:?Service sharing token is required}
       REALTIME_SERVER_SECRET: ${REALTIME_SERVER_SECRET:?Realtime server secret is required}

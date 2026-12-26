@@ -19,6 +19,7 @@ import { ModelDetails } from "../../apps/web/app/(settings)/models/_components/M
 import { ModelEditor } from "../../apps/web/app/(settings)/models/_components/ModelEditor";
 import { toModelSummary } from "../../apps/web/app/(settings)/models/modelSummary";
 import { discoverModels } from "../../apps/web/app/(settings)/models/_actions/discoverModels";
+import { deleteOllamaModel } from "../../apps/web/app/(settings)/models/_actions/deleteOllamaModel";
 import userEvent from "@testing-library/user-event";
 vi.mock(
   "../../apps/web/app/(settings)/models/_actions/addExternalModel",
@@ -38,6 +39,18 @@ vi.mock(
 vi.mock("../../apps/web/app/(settings)/models/_actions/deleteModel", () => ({
   deleteModel: vi.fn(),
 }));
+vi.mock(
+  "../../apps/web/app/(settings)/models/_actions/deleteOllamaModel",
+  () => ({
+    deleteOllamaModel: vi.fn(),
+  }),
+);
+vi.mock(
+  "../../apps/web/app/(settings)/models/_actions/refreshOllamaModels",
+  () => ({
+    refreshOllamaModels: vi.fn(),
+  }),
+);
 vi.mock("@/lib/groupSortView/action", () => ({ savePreferences: vi.fn() }));
 vi.mock("@schornio/aibox-package-ui/hooks/use-mobile", () => ({
   useIsMobile: () => false,
@@ -47,6 +60,7 @@ beforeEach(() => {
   client.execute.mockReset();
   client.refresh.mockReset();
   client.pending = false;
+  client.actionErrored = false;
   client.params = new URLSearchParams();
   client.push.mockReset();
   vi.mocked(discoverModels)
@@ -545,12 +559,146 @@ it("filters models in the shared overview", async () => {
   expect(screen.getByText("Local chat")).toBeTruthy();
 });
 
+const ollamaModel = {
+  ...mixedModels[0],
+  identifier: "local_registry.schorn.ai/library/qwen:latest",
+  ollama: { availability: "available", discovered: true, digest: "first" },
+};
+
+it.each(["cards", "table"])(
+  "shows exact names, providers and availability in %s without contacting Ollama",
+  (view) => {
+    client.params = new URLSearchParams({ view, group: "provider" });
+    render(
+      <SidebarProvider>
+        <ModelsOverview
+          models={[ollamaModel, { ...mixedModels[1], provider: "openai" }]}
+          ollama={{ enabled: true, offline: false }}
+        />
+      </SidebarProvider>,
+    );
+    expect(screen.getByText(ollamaModel.identifier)).toBeTruthy();
+    expect(screen.getByText("availability.available")).toBeTruthy();
+    for (const provider of ["Ollama", "OpenAI"]) {
+      if (view === "table")
+        expect(screen.getAllByRole("cell", { name: provider })).toHaveLength(2);
+      else expect(screen.getByRole("heading", { name: provider })).toBeTruthy();
+    }
+    expect(client.execute).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "labelRefreshOllama" }));
+    expect(client.execute).toHaveBeenCalledExactlyOnceWith({});
+  },
+);
+
+it("keeps refresh and version warnings off disabled and read-only catalogs", () => {
+  const catalog = (enabled: boolean, readOnly: boolean) => (
+    <SidebarProvider>
+      <ModelsOverview
+        models={[]}
+        readOnly={readOnly}
+        ollama={{
+          enabled,
+          offline: true,
+          warning: { kind: "older", current: "1", bundled: "2" },
+        }}
+      />
+    </SidebarProvider>
+  );
+  const { rerender } = render(catalog(false, false));
+  expect(
+    screen.queryByRole("button", { name: "labelRefreshOllama" }),
+  ).toBeNull();
+  expect(screen.queryByRole("alert")).toBeNull();
+  rerender(catalog(true, true));
+  expect(
+    screen.queryByRole("button", { name: "labelRefreshOllama" }),
+  ).toBeNull();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("shows the recorded version warning and keeps refresh available for offline recovery", () => {
+  const catalog = (
+    offline: boolean,
+    warning?:
+      | { kind: "older"; current: string; bundled: string }
+      | { kind: "unknown"; bundled: string },
+  ) => (
+    <SidebarProvider>
+      <ModelsOverview
+        models={[]}
+        ollama={{ enabled: true, offline, warning }}
+      />
+    </SidebarProvider>
+  );
+  const { rerender } = render(
+    catalog(false, { kind: "older", current: "1", bundled: "2" }),
+  );
+  expect(screen.getByText("descriptionOllamaOlder")).toBeTruthy();
+  rerender(catalog(false, { kind: "unknown", bundled: "2" }));
+  expect(screen.getByText("descriptionOllamaUnknown")).toBeTruthy();
+  rerender(catalog(true));
+  expect(screen.getByText("descriptionOllamaOffline")).toBeTruthy();
+  client.pending = true;
+  rerender(catalog(true));
+  fireEvent.click(screen.getByRole("button", { name: "labelRefreshOllama" }));
+  expect(client.execute).not.toHaveBeenCalled();
+  client.pending = false;
+  client.actionErrored = true;
+  rerender(catalog(true));
+  expect(screen.getByText("errorRefreshOllama")).toBeTruthy();
+});
+
+it("limits XRAG exports of discovered models to global admins and keeps deletion behind an authorized preview", () => {
+  const { rerender } = render(<ModelDetails model={ollamaModel} readOnly />);
+  expect(screen.queryByRole("button", { name: "labelExport" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "labelAdd" })).toBeNull();
+  rerender(<ModelDetails model={ollamaModel} />);
+  expect(screen.getByRole("button", { name: "labelExport" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "labelDelete" })).toBeNull();
+});
+
+it.each(["available", "unsupported"])(
+  "confirms the digest and shows agents and indexes before deleting an %s Ollama model",
+  (availability) => {
+    const model = {
+      ...ollamaModel,
+      ollama: { ...ollamaModel.ollama, availability },
+      usage: { agents: ["Agent A", "Agent B"], indexes: ["Manual"] },
+    };
+    const { rerender } = render(<ModelMetadataForm model={model} />);
+    fireEvent.click(screen.getByRole("button", { name: "labelDelete" }));
+    const dialog = within(screen.getByRole("alertdialog"));
+    expect(dialog.getByText("descriptionDeleteOllama")).toBeTruthy();
+    expect(dialog.getByText("Agent A, Agent B")).toBeTruthy();
+    expect(dialog.getByText("Manual")).toBeTruthy();
+    expect(client.execute).not.toHaveBeenCalled();
+    // A concurrent refresh can replace a tag while confirmation is open.
+    rerender(
+      <ModelMetadataForm
+        model={{ ...model, ollama: { ...model.ollama, digest: "replacement" } }}
+      />,
+    );
+    fireEvent.click(dialog.getByRole("button", { name: "labelDelete" }));
+    expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+      id: model.id,
+      digest: "first",
+    });
+    client.actionErrored = true;
+    rerender(<ModelMetadataForm model={model} />);
+    expect(screen.getByText("errorDeleteOllama")).toBeTruthy();
+    expect(client.push).not.toHaveBeenCalled();
+    client.actionOptionsByAction.get(deleteOllamaModel).onSuccess();
+    expect(client.push).toHaveBeenCalledWith("/models");
+  },
+);
+
 it("saves the name and Markdown documentation for a local model", async () => {
   client.execute.mockResolvedValue({ data: { id: "local" } });
   render(
     <ModelMetadataForm
       model={{
         id: "local",
+        identifier: "local:latest",
         name: "Old",
         description: "",
         type: "ollama_llm_v1",
@@ -572,14 +720,15 @@ it("saves the name and Markdown documentation for a local model", async () => {
     }),
   );
 });
-it("confirms registry-only local deletion and preserves the dialog on failure", async () => {
+it("keeps registry-only deletion for MLX and preserves the dialog on failure", async () => {
   const form = (
     <ModelMetadataForm
       model={{
         id: "local",
+        identifier: "whisper",
         name: "Old",
         description: "",
-        type: "ollama_llm_v1",
+        type: "mlx_whisper_v1",
       }}
     />
   );

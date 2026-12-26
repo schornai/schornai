@@ -1,4 +1,5 @@
 import type { Context } from "./config.ts";
+import { ollamaConfiguration, ollamaEnvironment } from "./ollama.ts";
 
 /** Resolve the same connection contract for native workers and Core containers.
  * API keys may be publishable/secret keys or legacy anon/service_role keys.
@@ -9,6 +10,7 @@ export function connectionEnvironment(
   context: Context,
   environment: NodeJS.ProcessEnv,
   target: "host" | "container",
+  ollama = ollamaConfiguration(context),
 ): NodeJS.ProcessEnv {
   const { config } = context;
   const publishable =
@@ -46,12 +48,7 @@ export function connectionEnvironment(
       SUPABASE_JWT_SECRET:
         environment.SUPABASE_JWT_SECRET || environment.JWT_SECRET,
       DOCUMENT_EXTRACTOR_URL: extractor,
-      OLLAMA_URL:
-        config.endpoints.ollama ||
-        environment.OLLAMA_URL ||
-        (target === "container"
-          ? "http://host.docker.internal:11434"
-          : "http://127.0.0.1:11434"),
+      ...ollamaEnvironment(ollama, target),
     }).filter(([, value]) => value !== undefined),
   );
 }

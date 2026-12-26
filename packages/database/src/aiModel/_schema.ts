@@ -1,12 +1,23 @@
 import { z } from "zod/v4";
 
+const ollamaInventory = {
+  availability: z
+    .enum(["available", "offline", "missing", "unsupported"])
+    .optional(),
+  digest: z.string().optional(),
+  discovered: z.boolean().optional(),
+  ollamaIdentifier: z.string(),
+  publishedDigest: z.string().optional(),
+  publishedIdentifier: z.string().optional(),
+};
+
 export const aiModelOllamaLLMV1Schema = z.object({
   config: z.object({
-    contextSize: z.number().int().positive(),
+    contextSize: z.number().int().positive().optional(),
     featureThinking: z.boolean(),
     featureTools: z.boolean(),
     featureVision: z.boolean(),
-    ollamaIdentifier: z.string(),
+    ...ollamaInventory,
   }),
   type: z.literal("ollama_llm_v1"),
 });
@@ -16,9 +27,9 @@ export const embeddingVectorSizeSchema = z.literal(embeddingVectorSizes);
 
 export const aiModelOllamaEmbeddingV1Schema = z.object({
   config: z.object({
-    contextSize: z.number().int().positive(),
-    embeddingVectorSize: embeddingVectorSizeSchema,
-    ollamaIdentifier: z.string(),
+    contextSize: z.number().int().positive().optional(),
+    embeddingVectorSize: embeddingVectorSizeSchema.optional(),
+    ...ollamaInventory,
   }),
   type: z.literal("ollama_embedding_v1"),
 });

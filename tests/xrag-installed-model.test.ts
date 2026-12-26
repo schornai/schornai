@@ -16,6 +16,7 @@ import { inspectArchive } from "../packages/xrag/src/archive.ts";
 import {
   importedOllamaLocation,
   ollamaModelLocation,
+  registryOllamaModel,
 } from "../packages/xrag/src/ollamaModelLocation.ts";
 import { getModelExportSource } from "../packages/database/src/xrag/getModelExportSource.ts";
 import { streamPackageExport } from "../packages/database/src/xrag/streamPackageExport.ts";
@@ -143,10 +144,9 @@ it.each(["ollama_llm_v1", "ollama_embedding_v1"])(
         ? "local_registry.schorn.ai/library/gemma4:26b"
         : "nomic-embed-text";
     const location = ollamaModelLocation(runtime);
-    await write(
-      join(modelRoot, ...location.manifest),
-      JSON.stringify({ config: layer, layers: [layer] }),
-    );
+    const manifest = JSON.stringify({ config: layer, layers: [layer] });
+    const manifestPath = join(modelRoot, ...location.manifest);
+    await write(manifestPath, manifest);
     const model = {
       id: "m",
       type,
@@ -159,6 +159,11 @@ it.each(["ollama_llm_v1", "ollama_embedding_v1"])(
         featureVision: false,
         embeddingVectorSize: 768,
         ollamaIdentifier: runtime,
+        discovered: true,
+        digest: createHash("sha256").update(manifest).digest("hex"),
+        availability: "available",
+        publishedDigest: "previous",
+        publishedIdentifier: "previous-id",
       },
     };
     const source = await getModelExportSource("m", options(model));
@@ -170,6 +175,16 @@ it.each(["ollama_llm_v1", "ollama_embedding_v1"])(
     });
     if (tar.xrag.xrag_type !== "ollamaModel")
       throw new Error("expected Ollama archive");
+    expect(tar.xrag.ollamaIdentifier).toBe(runtime);
+    for (const key of [
+      "discovered",
+      "digest",
+      "availability",
+      "publishedDigest",
+      "publishedIdentifier",
+    ])
+      expect(tar.xrag.meta).not.toHaveProperty(key);
+    expect(tar.metadata.get("manifest.json")).toEqual(Buffer.from(manifest));
     expect(importedOllamaLocation(tar.xrag)).toEqual({
       identifier: runtime,
       manifest: location.manifest,
@@ -180,8 +195,118 @@ it.each(["ollama_llm_v1", "ollama_embedding_v1"])(
       "XRAG_CHECKSUM_MISMATCH",
     );
     expect(await readFile(join(modelRoot, path))).toHaveLength(bytes.length);
+    // Even an admin must refresh a retagged private model before exporting.
+    // Never silently substitute the previously published archive.
+    await writeFile(manifestPath, manifest + "\n");
+    const admin = options(model);
+    await expect(getModelExportSource("m", admin)).rejects.toThrow(
+      "XRAG_MODEL_ARCHIVE_UNAVAILABLE",
+    );
+    expect(admin.supabaseServiceRole.from).not.toHaveBeenCalled();
   },
 );
+
+it.each([
+  ["ollama pull example", "example", "latest"],
+  ["ollama run team/example:q4", "team/example", "q4"],
+  ["registry.ollama.ai/library/example:v2", "example", "v2"],
+])(
+  "builds a public registry archive from %s with an explicit native tag",
+  (input, modelName, modelTag) => {
+    const identity = registryOllamaModel(input);
+    expect(identity).toEqual({
+      modelName,
+      modelTag,
+      ollamaIdentifier: `${modelName}:${modelTag}`,
+    });
+    expect(importedOllamaLocation(identity).identifier).toBe(
+      identity.ollamaIdentifier,
+    );
+  },
+);
+it("keeps the original runtime name of archives created before explicit tags", () => {
+  expect(
+    importedOllamaLocation({ modelName: "example", modelTag: "v1" }).identifier,
+  ).toBe("local_registry.schorn.ai/library/example:v1");
+  expect(() => registryOllamaModel("some.example.com/team/example")).toThrow(
+    "XRAG_INVALID_MODEL",
+  );
+  expect(() =>
+    importedOllamaLocation({
+      modelName: "example",
+      modelTag: "latest",
+      ollamaIdentifier: "other",
+    }),
+  ).toThrow("XRAG_INVALID_MODEL");
+});
+
+it("never substitutes a newly pulled revision for an archive published to workspace admins", async () => {
+  const identifier = "example:latest";
+  const manifest = join(
+    root,
+    "ollama/models",
+    ...ollamaModelLocation(identifier).manifest,
+  );
+  const layer = {
+    digest: "sha256:" + createHash("sha256").update("abc").digest("hex"),
+    size: 3,
+  };
+  const bytes = JSON.stringify({ config: layer, layers: [] });
+  await write(manifest, bytes);
+  await write(
+    join(root, "ollama/models/blobs", layer.digest.replace(":", "-")),
+    "abc",
+  );
+  const config = options({
+    id: "m",
+    identifier,
+    type: "ollama_llm_v1",
+    name: "Example",
+    config: {
+      ollamaIdentifier: identifier,
+      publishedDigest: createHash("sha256").update(bytes).digest("hex"),
+      contextSize: 2048,
+      featureThinking: false,
+      featureTools: false,
+      featureVision: false,
+    },
+  });
+  config.authenticated.claims = [
+    { organization_id: "workspace", role: "workspace-admin" },
+  ];
+  config.supabaseServiceRole.from.mockReturnValue(query({ data: null }));
+  expect((await getModelExportSource("m", config)).installed).toBeDefined();
+  await writeFile(manifest, bytes + "\n");
+  await expect(getModelExportSource("m", config)).rejects.toThrow(
+    "XRAG_MODEL_ARCHIVE_UNAVAILABLE",
+  );
+  expect(config.supabaseServiceRole.from).toHaveBeenCalledWith(
+    "artifact_catalog",
+  );
+});
+it("refuses an incomplete local archive for an unsupported embedding dimension", async () => {
+  const identifier = "unsupported:latest";
+  await write(
+    join(root, "ollama/models", ...ollamaModelLocation(identifier).manifest),
+    "{}",
+  );
+  const config = options({
+    id: "m",
+    identifier,
+    type: "ollama_embedding_v1",
+    name: "Unsupported",
+    config: {
+      ollamaIdentifier: identifier,
+      discovered: false,
+      availability: "unsupported",
+      contextSize: 8192,
+    },
+  });
+  config.supabaseServiceRole.from.mockReturnValue(query({ data: null }));
+  await expect(getModelExportSource("m", config)).rejects.toThrow(
+    "XRAG_MODEL_ARCHIVE_UNAVAILABLE",
+  );
+});
 it.each([
   "../name",
   "foo:bar:baz",

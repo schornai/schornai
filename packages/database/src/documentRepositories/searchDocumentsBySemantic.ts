@@ -15,6 +15,7 @@ export async function searchDocumentsBySemantic(
     threshold?: number;
   },
 ): Promise<DocumentRepositorySearchResult[]> {
+  if (!embeddingVectorSize) throw new Error("INVALID_EMBEDDING_CONFIGURATION");
   const param_limit = options?.limit ?? 5;
   const param_offset = options?.skip ?? 0;
   const param_threshold = options?.threshold ?? 0;

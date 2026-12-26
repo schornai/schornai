@@ -32,6 +32,21 @@ export const Starting: Story = {
   args: { status: "starting", pending: "start" },
 };
 export const Stopped: Story = { args: { status: "stopped" } };
+export const OlderOllama: Story = {
+  args: {
+    ollamaVersionWarning: {
+      kind: "older",
+      current: "0.12.1",
+      bundled: "0.40.25",
+    },
+  },
+};
+export const UnknownOllama: Story = {
+  args: { ollamaVersionWarning: { kind: "unknown", bundled: "0.40.25" } },
+};
+export const UnverifiedOllamaStorage: Story = {
+  args: { ollamaStorageWarning: "unverified" },
+};
 export const Error: Story = {
   args: { status: "stopped", error: "Error: ENOENT — ~/.aibox/config.json" },
 };

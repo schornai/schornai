@@ -1,43 +1,54 @@
 "use client";
-import { isExternalModelType } from "@schornio/aibox-package-database/aiModel/_schema";
+import {
+  Alert,
+  AlertDescription,
+} from "@schornio/aibox-package-ui/components/alert";
 import {
   Brain,
+  CirclePlus,
   Cloud,
+  RefreshCw,
   Search,
   SlidersHorizontal,
-  CirclePlus,
+  TriangleAlert,
 } from "lucide-react";
-import Link from "next/link";
-import { useT } from "next-i18next/client";
-import { ModelContextSize } from "../../../_components/ModelContextSize";
-import { ModelCard } from "./ModelCard";
-import { Badge } from "@schornio/aibox-package-ui/components/badge";
-import { Button } from "@schornio/aibox-package-ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuPortal,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@schornio/aibox-package-ui/components/dropdown-menu";
 import {
   Empty,
+  EmptyDescription,
   EmptyHeader,
   EmptyTitle,
-  EmptyDescription,
 } from "@schornio/aibox-package-ui/components/empty";
-import type { ModelSummary } from "../modelSummary";
-import { AddExternalModel } from "./AddExternalModel";
-
-import { Fragment } from "react";
+import {
+  HeaderMain,
+  HeaderMainAsideContent,
+  HeaderMainContent,
+} from "@schornio/aibox-package-ui/components/header-main";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@schornio/aibox-package-ui/components/input-group";
+import { type ModelSummary, modelProvider, modelType } from "../modelSummary";
 import {
   NO_GROUP_KEY,
   toKey,
   useGroupSortView,
 } from "@/lib/groupSortView/hook";
-import type { Preferences } from "@/lib/groupSortView/types";
-import { useFilter } from "@/lib/useFilter";
-import {
-  HeaderMain,
-  HeaderMainContent,
-  HeaderMainAsideContent,
-} from "@schornio/aibox-package-ui/components/header-main";
-import { CardAppGrid } from "@schornio/aibox-package-ui/components/card-app";
-import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
-import { ContainerTable } from "@schornio/aibox-package-ui/components/container-table";
 import {
   Table,
   TableBody,
@@ -46,34 +57,34 @@ import {
   TableHeader,
   TableRow,
 } from "@schornio/aibox-package-ui/components/table";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@schornio/aibox-package-ui/components/input-group";
+import { AddExternalModel } from "./AddExternalModel";
+import { Badge } from "@schornio/aibox-package-ui/components/badge";
+import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuLabel,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuPortal,
-  DropdownMenuSubContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-} from "@schornio/aibox-package-ui/components/dropdown-menu";
+import { CardAppGrid } from "@schornio/aibox-package-ui/components/card-app";
+import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
+import { ContainerTable } from "@schornio/aibox-package-ui/components/container-table";
+import { Fragment } from "react";
+import Link from "next/link";
+import { ModelCard } from "./ModelCard";
+import { ModelContextSize } from "../../../_components/ModelContextSize";
+import type { Preferences } from "@/lib/groupSortView/types";
+import type { getLocalModelStatus } from "@schornio/aibox-package-database/aiModel/getLocalModelStatus";
+import { isExternalModelType } from "@schornio/aibox-package-database/aiModel/_schema";
+import { refreshOllamaModels } from "../_actions/refreshOllamaModels";
+import { useAction } from "next-safe-action/hooks";
+import { useDecayActionState } from "@schornio/aibox-package-ui/hooks/use-decay-action-state";
+import { useFilter } from "@/lib/useFilter";
+import { useT } from "next-i18next/client";
 
 export function ModelsOverview({
   models,
+  ollama,
   readOnly,
   userPreferences,
 }: {
   models: ModelSummary[];
+  ollama?: Awaited<ReturnType<typeof getLocalModelStatus>>;
   readOnly?: boolean;
   userPreferences?: Preferences;
 }) {
@@ -81,17 +92,18 @@ export function ModelsOverview({
   const { t: optionsT } = useT("agent", {
     keyPrefix: "_components.AgentListOptionsDropdown",
   });
+  const { actionUtils, hasSucceeded } = useDecayActionState();
+  const refresh = useAction(refreshOllamaModels, actionUtils);
+  const canRefresh = !readOnly && ollama?.enabled;
   const { filter, setFilter, filteredData } = useFilter(models, {
-    keys: ["name", "description", "identifier", "modelId"],
+    keys: [
+      "name",
+      "description",
+      "identifier",
+      "modelId",
+      { getFn: (model) => modelProvider(model) ?? "", name: "provider" },
+    ],
   });
-  const modelType = (model: ModelSummary) =>
-    model.type === "external_llm_v1"
-      ? "ollama_llm_v1"
-      : model.type === "external_embedding_v1"
-        ? "ollama_embedding_v1"
-        : model.type === "external_transcription_v1"
-          ? "mlx_whisper_v1"
-          : model.type;
   const origin = (model: ModelSummary) =>
     isExternalModelType(model.type) ? "external" : "internal";
   const typeLabel = (model: ModelSummary) => t(`types.${modelType(model)}`);
@@ -103,7 +115,7 @@ export function ModelsOverview({
     );
   const list = useGroupSortView<
     ModelSummary,
-    "type" | "origin" | "first-letter" | "no-group",
+    "type" | "origin" | "provider" | "first-letter" | "no-group",
     "name",
     "cards" | "table"
   >(
@@ -115,9 +127,11 @@ export function ModelsOverview({
           ? modelType(model)
           : group === "origin"
             ? origin(model)
-            : group === "first-letter"
-              ? model.name.trim().charAt(0).toUpperCase()
-              : NO_GROUP_KEY,
+            : group === "provider"
+              ? (modelProvider(model) ?? NO_GROUP_KEY)
+              : group === "first-letter"
+                ? model.name.trim().charAt(0).toUpperCase()
+                : NO_GROUP_KEY,
       groupSort: (_group, a, b) => a.localeCompare(b),
       sort: (_sort, a, b) => a.name.localeCompare(b.name),
     },
@@ -132,33 +146,34 @@ export function ModelsOverview({
         : String(key);
   const controls = [
     {
-      label: optionsT("labelSort"),
-      value: list.sort,
       change: list.setSort,
       items: [
         ["name:asc", optionsT("labelNameAsc")],
         ["name:desc", optionsT("labelNameDesc")],
       ],
+      label: optionsT("labelSort"),
+      value: list.sort,
     },
     {
-      label: optionsT("labelGroup"),
-      value: list.group,
       change: list.setGroup,
       items: [
         ["no-group", optionsT("labelNoGroup")],
         ["type", t("labelType")],
         ["origin", t("labelOrigin")],
+        ["provider", t("labelProvider")],
         ["first-letter", optionsT("labelFirstLetter")],
       ],
+      label: optionsT("labelGroup"),
+      value: list.group,
     },
     {
-      label: optionsT("labelView"),
-      value: list.view,
       change: list.setView,
       items: [
         ["cards", optionsT("labelCards")],
         ["table", optionsT("labelTable")],
       ],
+      label: optionsT("labelView"),
+      value: list.view,
     },
   ];
   return (
@@ -237,7 +252,29 @@ export function ModelsOverview({
           </DropdownMenu>
         </HeaderMainAsideContent>
       </HeaderMain>
-      <ContainerMain className="flex justify-center">
+      {canRefresh &&
+        (refresh.hasErrored || ollama.offline || ollama.warning) && (
+          <ContainerMain>
+            <Alert variant={refresh.hasErrored ? "destructive" : "default"}>
+              <TriangleAlert />
+              <AlertDescription>
+                {refresh.hasErrored
+                  ? t("errorRefreshOllama")
+                  : ollama.offline
+                    ? t("descriptionOllamaOffline")
+                    : ollama.warning?.kind === "older"
+                      ? t("descriptionOllamaOlder", {
+                          bundled: ollama.warning.bundled,
+                          current: ollama.warning.current,
+                        })
+                      : t("descriptionOllamaUnknown", {
+                          bundled: ollama.warning?.bundled,
+                        })}
+              </AlertDescription>
+            </Alert>
+          </ContainerMain>
+        )}
+      <ContainerMain className="flex flex-wrap justify-center gap-2">
         <InputGroup className="max-w-sm">
           <InputGroupInput
             aria-label={t("labelSearch")}
@@ -249,6 +286,20 @@ export function ModelsOverview({
             <Search />
           </InputGroupAddon>
         </InputGroup>
+        {canRefresh && (
+          <ButtonAction
+            variant="outline"
+            isPending={refresh.isPending}
+            hasErrored={refresh.hasErrored}
+            hasSucceeded={
+              hasSucceeded && !refresh.isPending && !refresh.hasErrored
+            }
+            onClick={() => refresh.execute({})}
+          >
+            <RefreshCw data-icon="inline-start" />
+            {t("labelRefreshOllama")}
+          </ButtonAction>
+        )}
       </ContainerMain>
       {list.itemGroups.length === 0 ? (
         <ContainerMain>
@@ -266,7 +317,9 @@ export function ModelsOverview({
                   {t(
                     models.length
                       ? "descriptionNoResults"
-                      : "descriptionNoModels",
+                      : canRefresh
+                        ? "descriptionNoOllamaModels"
+                        : "descriptionNoModels",
                   )}
                 </EmptyDescription>
               )}
@@ -282,7 +335,9 @@ export function ModelsOverview({
                   <TableHead>{t("fields.name")}</TableHead>
                   <TableHead>{t("labelType")}</TableHead>
                   <TableHead>{t("labelOrigin")}</TableHead>
+                  <TableHead>{t("labelProvider")}</TableHead>
                   <TableHead>{t("labelIdentifier")}</TableHead>
+                  <TableHead>{t("labelAvailability")}</TableHead>
                   <TableHead>{t("labelContextSize")}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -291,7 +346,7 @@ export function ModelsOverview({
                   <Fragment key={toKey(key)}>
                     {key !== NO_GROUP_KEY && (
                       <TableRow>
-                        <TableCell colSpan={5} className="bg-muted font-medium">
+                        <TableCell colSpan={7} className="bg-muted font-medium">
                           {groupLabel(key)}
                         </TableCell>
                       </TableRow>
@@ -309,8 +364,14 @@ export function ModelsOverview({
                         </TableCell>
                         <TableCell>{typeLabel(model)}</TableCell>
                         <TableCell>{originLabel(model)}</TableCell>
+                        <TableCell>{modelProvider(model) ?? "—"}</TableCell>
                         <TableCell>
                           {model.modelId || model.identifier}
+                        </TableCell>
+                        <TableCell>
+                          {model.ollama?.availability
+                            ? t(`availability.${model.ollama.availability}`)
+                            : "—"}
                         </TableCell>
                         <TableCell>
                           {model.type === "external_llm_v1" ||

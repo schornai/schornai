@@ -11,6 +11,12 @@ import { completion, launch, run, terminate, type Command } from "./process.ts";
 import { binary, composeContainers, ensureDocker } from "./docker.ts";
 import { canRecoverRealtime, watchRealtime } from "./realtimeWatchdog.ts";
 import { serviceCommands } from "./serviceCommands.ts";
+import {
+  prepareOllama,
+  probeOllama,
+  waitForOllama,
+  type OllamaRuntime,
+} from "./ollama.ts";
 
 const supabaseStartupTimeoutSeconds = 30 * 60;
 const composeStartupTimeoutSeconds = 180;
@@ -39,6 +45,16 @@ export class Services {
   private colima?: Command;
   private localSupabase?: Command;
   private ownsLocalSupabase = false;
+  private ollama?: OllamaRuntime;
+  get ollamaWarnings() {
+    return {
+      ollamaVersionWarning: this.ollama?.ollamaVersionWarning,
+      ollamaStorageWarning: this.ollama?.ollamaStorageWarning,
+    };
+  }
+  get ollamaModels() {
+    return this.ollama?.models;
+  }
   private context: Context;
   private log: Log;
   constructor(context: Context, log: Log) {
@@ -55,18 +71,31 @@ export class Services {
     if (parentSignal?.aborted) abort();
     const { signal } = this.controller;
     try {
+      this.ollama = await prepareOllama(this.context, this.log, signal);
       const { native, compose, env, localSupabase } = serviceCommands(
         this.context,
+        this.ollama,
       );
-      // The realtime container watches this directory through a read-only bind
-      // mount, including on web-only hosts with a remote Ollama service.
       if (this.context.config.services.includes("core")) {
         await mkdir(join(this.context.root, "mlx/whisper/models"), {
           recursive: true,
         });
-        await mkdir(join(this.context.root, "ollama/models/manifests"), {
-          recursive: true,
-        });
+        if (!this.ollama.models)
+          await mkdir(join(this.context.root, "ollama/unavailable"), {
+            recursive: true,
+            mode: 0o700,
+          });
+      }
+      const ollama = native.find((command) => command.name === "ollama");
+      if (ollama) {
+        this.monitor(ollama);
+        if (!(await waitForOllama(this.ollama, signal))) {
+          this.log(
+            "ollama",
+            "Ollama is not ready. Refresh models once it is available.",
+            "stderr",
+          );
+        }
       }
       if (compose.length || localSupabase)
         this.colima =
@@ -212,7 +241,7 @@ export class Services {
       }
       const boxConfig = this.context.config.development?.boxSupabaseConfig;
       if (boxConfig) await this.useBoxAuthHook(boxConfig, signal);
-      for (const spec of native) this.monitor(spec);
+      for (const spec of native) if (spec !== ollama) this.monitor(spec);
       this.log(
         "service",
         `Started services: ${this.context.config.services.join(", ") || "none"}`,
@@ -304,6 +333,23 @@ export class Services {
         if (Date.now() - started > 60_000) retry = 1000;
         this.log(spec.name, `Restarting in ${retry} ms`, "stderr");
         await delay(retry, undefined, { signal }).catch(() => {});
+        if (spec.name === "ollama" && !signal.aborted && this.ollama) {
+          // Another process may have acquired the port since the child exited.
+          // Do not race it or continue installing into an unverified store.
+          const listener = await probeOllama(this.ollama.hostUrl, signal).catch(
+            () => undefined,
+          );
+          if (listener && this.ollama) {
+            this.ollama.models = undefined;
+            this.ollama.ollamaStorageWarning = "unverified";
+            this.log(
+              "ollama",
+              "Another listener owns the Ollama port. Restart the service to reconnect.",
+              "stderr",
+            );
+            break;
+          }
+        }
         retry = Math.min(retry * 2, 30_000);
       }
       this.nativeStates.set(spec.name, { name: spec.name, state: "stopped" });
@@ -359,6 +405,7 @@ export class Services {
   }
   async stop({ keepDocker = false }: { keepDocker?: boolean } = {}) {
     this.controller.abort();
+    this.ollama = undefined;
     await Promise.all([...this.children].map((child) => terminate(child)));
     await Promise.all(this.loops);
     this.loops = [];

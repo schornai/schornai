@@ -3,9 +3,10 @@ import { constants, type BigIntStats } from "node:fs";
 import { lstat, open, realpath } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { z } from "zod";
+import type { z } from "zod";
 import { ollamaModelLocation } from "xrag/ollamaModelLocation";
 import {
+  ollamaManifestSchema,
   safeSegment,
   xragSchemaMLXWhisperModel,
   xragSchemaOllamaModel,
@@ -14,14 +15,6 @@ import { seekableArchive, type SeekableArchiveEntry } from "xrag/streamArchive";
 import type { ExternalModelType } from "../aiModel/_schema.ts";
 import type { AIModel } from "../aiModel/_types.ts";
 
-const layer = z.object({
-  digest: z.string().regex(/^sha256:[a-f0-9]{64}$/),
-  size: z.number().int().nonnegative(),
-});
-const manifestSchema = z.object({
-  config: layer,
-  layers: z.array(layer).max(10000),
-});
 function fileVersion(info: BigIntStats) {
   return [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs].join(":");
 }
@@ -32,6 +25,7 @@ function fileVersion(info: BigIntStats) {
 export async function installedModelArchive(
   model: Exclude<AIModel, { type: ExternalModelType }>,
   identifier: string,
+  expectedDigest?: string,
 ) {
   const home = process.env.SCHORNAI_HOME ?? join(homedir(), ".aibox");
   const entries: SeekableArchiveEntry[] = [];
@@ -54,7 +48,7 @@ export async function installedModelArchive(
     root: string,
     source: string,
     path: string,
-    expected?: z.infer<typeof layer>,
+    expected?: z.infer<typeof ollamaManifestSchema>["config"],
   ) {
     const target = join(/* turbopackIgnore: true */ root, source);
     if ((await realpath(/* turbopackIgnore: true */ target)) !== target)
@@ -154,27 +148,47 @@ export async function installedModelArchive(
       /* turbopackIgnore: true */ process.env.OLLAMA_MODELS ??
         join(home, "ollama/models"),
     );
-    const { ollamaIdentifier, ...config } = model.config;
+    const { ollamaIdentifier } = model.config;
     const { modelName, modelTag, manifest } =
       ollamaModelLocation(ollamaIdentifier);
     const descriptor = await file(root, join(...manifest), "manifest.json");
     if (descriptor.size > 1024 * 1024) throw new Error("XRAG_INVALID_MODEL");
-    const xrag = xragSchemaOllamaModel.parse({
+    const xrag = xragSchemaOllamaModel.safeParse({
+      // Only portable model properties belong in XRAG. Discovery, current
+      // availability and the installed digest describe the source machine.
+      meta: {
+        ...meta,
+        contextSize: model.config.contextSize,
+        type: model.type,
+        ...(model.type === "ollama_llm_v1"
+          ? {
+              featureThinking: model.config.featureThinking,
+              featureTools: model.config.featureTools,
+              featureVision: model.config.featureVision,
+            }
+          : { embeddingVectorSize: model.config.embeddingVectorSize }),
+      },
       xrag_version: 1,
       xrag_type: "ollamaModel",
       modelName,
       modelTag,
-      ...(ollamaIdentifier ===
-      `local_registry.schorn.ai/library/${modelName}:${modelTag}`
-        ? {}
-        : { ollamaIdentifier }),
-      meta: { ...meta, type: model.type, ...config },
+      ollamaIdentifier,
     });
-    buffer("xrag.json", Buffer.from(JSON.stringify(xrag)));
+    if (!xrag.success) throw new Error("XRAG_MODEL_ARCHIVE_UNAVAILABLE");
+    buffer("xrag.json", Buffer.from(JSON.stringify(xrag.data)));
     const bytes = Buffer.concat(
       await Array.fromAsync(descriptor.read(0, descriptor.size)),
     );
-    const parsed = manifestSchema.parse(JSON.parse(bytes.toString("utf8")));
+    // A user may have replaced this tag between discovery and the export.
+    // Export only the revision selected from the catalog.
+    if (
+      expectedDigest &&
+      createHash("sha256").update(bytes).digest("hex") !== expectedDigest
+    )
+      throw new Error("XRAG_MODEL_ARCHIVE_UNAVAILABLE");
+    const parsed = ollamaManifestSchema.parse(
+      JSON.parse(bytes.toString("utf8")),
+    );
     buffer("manifest.json", bytes);
     const sizes = new Map<string, number>();
     for (const blob of [parsed.config, ...parsed.layers]) {

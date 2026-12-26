@@ -11,6 +11,7 @@
   },
   "devDependencies": {
     "@schornio/aibox-eslint-config": "*",
+    "@schornio/aibox-package-utils": "*",
     "eslint": "^10.14.0"
   },
   "license": "AGPL-3.0-only",

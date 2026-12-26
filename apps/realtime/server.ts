@@ -2,9 +2,9 @@ import { xragExportWorker } from "./src/xrag/worker.ts";
 import { createChatExpirationExtension } from "@schornio/aibox-realtime/server/createChatExpirationExtension";
 import { startScheduler } from "./src/scheduler/startScheduler.ts";
 import { artifactPublicationWorker } from "./src/artifacts/worker.ts";
-import { homedir, hostname } from "node:os";
-import { join } from "node:path";
-import { watchOllamaModels } from "./src/_utils/watchOllamaModels.ts";
+import { createLocalModelInventory } from "@schornio/aibox-realtime/localModels/inventory";
+import { hostname } from "node:os";
+import { ollamaProvider } from "@schornio/aibox-realtime/localModels/ollama";
 import { Server } from "@hocuspocus/server";
 import { createDatabaseExtension } from "@schornio/aibox-realtime/server/createDatabaseExtension";
 import { createTaskCoordinatorExtension } from "@schornio/aibox-realtime/server/createTaskCoordinatorExtension";
@@ -37,6 +37,10 @@ const supabaseServiceRole = createSupabaseClient({
 });
 
 const schedulerAbort = new AbortController();
+const localModels = createLocalModelInventory(
+  ollamaProvider(process.env, schedulerAbort.signal),
+  supabaseServiceRole,
+);
 
 function createUserClient(token: string) {
   return createClient<Database>(supabaseUrl, supabaseAnonKey, {
@@ -65,12 +69,14 @@ const realtimeServer = new Server({
     createChatExpirationExtension({ supabase: supabaseServiceRole }),
     createSupabaseExtension({ supabase: supabaseServiceRole }),
     createServiceStatusExtension(),
-    createTaskCoordinatorExtension({ supabaseServiceRole }),
+    createTaskCoordinatorExtension({
+      manageLocalModels: localModels.run,
+      supabaseServiceRole,
+    }),
   ],
   port,
 });
 
-const capabilitiesChanged = new EventTarget();
 const chatConcurrency = 4;
 const workerInstance = `${process.env.SERVICE_ID ?? hostname()}:${process.pid}`;
 const token = secret;
@@ -98,12 +104,9 @@ try {
     supabase: supabaseServiceRole,
     signal: new AbortController().signal,
   }).catch(fatal);
-  void watchOllamaModels({
-    directory:
-      process.env.OLLAMA_MODELS ?? join(homedir(), ".aibox/ollama/models"),
-    changes: capabilitiesChanged,
-    abortSignal: new AbortController().signal,
-  }).catch(fatal);
+  void localModels.run({ action: "refresh-local-models" }).catch(() => {
+    process.stderr.write("LOCAL_MODEL_SYNC_FAILED\n");
+  });
 
   for (const [id, worker, concurrency] of [
     ["process-file", processFileWorker, 1],
@@ -112,9 +115,10 @@ try {
     ["model-do-embed", modelDoEmbedWorker, 1],
   ] as const) {
     void worker({
-      supabaseServiceRole,
-      capabilitiesChanged,
+      capabilitiesChanged: localModels.changes,
       concurrency,
+      modelIdentifiers: localModels.identifiers,
+      supabaseServiceRole,
       token,
       workerIdentifier: `${workerInstance}:${id}`,
     }).catch(fatal);

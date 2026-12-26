@@ -97,6 +97,7 @@ export async function runDaemon(configPath: string) {
         pid: process.pid,
         state,
         services: context.config.services,
+        ...services.ollamaWarnings,
       }),
     );
   });
@@ -117,6 +118,7 @@ export async function runDaemon(configPath: string) {
       log,
       controller.signal,
       {
+        ollamaModels: () => services.ollamaModels,
         beforeInstall: async () => {
           state = "updating";
           await services.stop({ keepDocker: true });

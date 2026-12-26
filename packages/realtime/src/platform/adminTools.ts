@@ -4,6 +4,9 @@ import {
   updateWorkspaceSSOMapping,
 } from "../documents/database/accessChanges.ts";
 import { connectionInputSchema } from "@schornio/aibox-database/connections/connectionInputSchema";
+import { getLocalModelStatus } from "@schornio/aibox-database/aiModel/getLocalModelStatus";
+import { getModelUsage } from "@schornio/aibox-database/aiModel/getModelUsage";
+import { manageLocalModels } from "../server/manageLocalModels.ts";
 import { saveConnectionSettings } from "@schornio/aibox-database/connections/saveConnectionSettings";
 import { listArtifacts } from "@schornio/aibox-database/xrag/listArtifacts";
 import { publishArtifact } from "@schornio/aibox-database/xrag/publishArtifact";
@@ -62,8 +65,45 @@ export function addAdminTools(
     async (input) => ({ id: await updateAIModelMetadata(input, options) }),
   );
   add(
+    "platform_local_models_refresh",
+    "Refresh the configured local runtime inventory and worker capabilities. Does not download models.",
+    "admin",
+    false,
+    z.strictObject({}),
+    async () => {
+      await manageLocalModels({ action: "refresh-local-models" }, context);
+      return getLocalModelStatus(options);
+    },
+  );
+  add(
+    "platform_local_model_usage",
+    "List agent and document index names affected by removing this Ollama model. Check before asking for deletion confirmation.",
+    "admin",
+    true,
+    z.strictObject({ id: z.string().min(1) }),
+    ({ id }) => getModelUsage(id, options),
+  );
+  add(
+    "platform_local_model_delete",
+    "Permanently remove this model tag from the connected Ollama installation, shared with other apps. Confirm the model and affected resources first. Requires its current id and config.digest from platform_models_list.",
+    "admin",
+    false,
+    z.strictObject({
+      confirm: z.literal(true),
+      digest: z.string().min(1),
+      id: z.string().min(1),
+    }),
+    async ({ id, digest }) => {
+      await manageLocalModels(
+        { action: "delete-local-model", digest, id },
+        context,
+      );
+      return { id };
+    },
+  );
+  add(
     "platform_model_delete",
-    "Remove a model registry entry. Local model files remain on disk.",
+    "Remove an external or MLX model registry entry. Ollama requires platform_local_model_delete.",
     "admin",
     false,
     z.object({ id: z.string().min(1) }),

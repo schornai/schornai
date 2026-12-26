@@ -17,34 +17,19 @@ container, install `ffmpeg` on the realtime process's `PATH`.
 
 ## Model changes
 
-The realtime server watches the Ollama manifests and notifies its task queues
-through a shared `EventTarget`.
+The [inventory](../../packages/realtime/src/localModels/inventory.ts) runs once
+on startup, on global-admin refresh, after a model deletion, and after the
+machine reports a successful XRAG installation. The four worker queues share
+the same in-memory capabilities and change signal. There is no model directory
+watcher or periodic discovery. A failed inventory is recoverable with the manual
+refresh in Models. Do not equate an offline endpoint with an empty inventory.
 
-Set `OLLAMA_MODELS` to the actual Ollama model directory. It defaults to
-`~/.aibox/ollama/models`, matching the Box launcher in
-[`serviceCommands.ts`](../../packages/service/src/serviceCommands.ts). The `manifests` subdirectory must
-exist before starting the realtime server.
-
-The Box starts Docker Compose with `--project-directory ~/.aibox/docker`.
-Consequently the relative bind mount `../ollama/models` resolves to
-`~/.aibox/ollama/models` on the host. Inside the realtime container it is mounted
-read-only at `/ollama/models`, and `OLLAMA_MODELS` points there. When starting
-Compose manually, use the same project directory or adapt the host mount path.
-Web and realtime also mount `../mlx/whisper/models` read-only. Both processes use
-`MLX_WHISPER_MODELS` and `OLLAMA_MODELS` for on-demand XRAG exports.
-
-A recursive filesystem watcher publishes a change event after manifest changes
-settle for 250 ms. Queues reload their capabilities at startup and on those
-notifications, including when idle with pending tasks. Busy workers reload before
-claiming their next task. There is no periodic model-list polling. Failed model
-queries retry with exponential backoff (1–30 seconds), retaining the last known
-capabilities. Successful discovery cancels retries.
-
-The filesystem must deliver change notifications, including across a container
-mount. A remote Ollama server without access to its model directory needs a
-shared event-capable mount or a service restart after model changes. Blob writes
-alone do not trigger refreshes. Watcher failures terminate the realtime process
-with a nonzero exit code; the bundled Compose service uses `restart: on-failure`.
+The machine service passes `OLLAMA_ENABLED`, `OLLAMA_URL`, `OLLAMA_EXTERNAL`
+and `OLLAMA_BUNDLED_VERSION`. When running directly, configure `OLLAMA_URL`
+to enable the adapter or set `OLLAMA_ENABLED=false` to skip it. The model
+directory is only required for local XRAG installation and export. The
+read-only Core mount must point to the active store and never to the user's
+entire home directory.
 
 ## Task ownership and recovery
 

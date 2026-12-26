@@ -8,6 +8,13 @@ const meta = {
     model: {
       id: "demo",
       name: "Qwen3 8B",
+      identifier: "qwen3:8b",
+      ollama: {
+        availability: "available",
+        discovered: true,
+        digest: "example-digest",
+      },
+      usage: { agents: ["Kundenservice", "Vertrieb"], indexes: [] },
       description:
         "## Einsatz\nLokales Sprachmodell für Gespräche und Werkzeuge.",
       type: "ollama_llm_v1",
@@ -36,6 +43,7 @@ export const DeleteExternal: Story = {
     model: {
       id: "external",
       name: "Team model",
+      identifier: "external:team",
       description: "",
       type: "external_llm_v1",
     },

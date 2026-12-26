@@ -49,3 +49,8 @@ export function isExternalAIModel(
 ): model is Extract<AIModel, { type: ExternalModelType }> {
   return isExternalModelType(model.type);
 }
+
+export type LocalModel = Extract<
+  AIModel,
+  { type: "ollama_llm_v1" | "ollama_embedding_v1" }
+>;

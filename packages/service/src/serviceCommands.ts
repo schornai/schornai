@@ -6,11 +6,15 @@ import { resolveFrom } from "./config.ts";
 import type { Command } from "./process.ts";
 import { binary } from "./docker.ts";
 import { connectionEnvironment, workerRealtimeUrl } from "./environment.ts";
+import { ollamaConfiguration } from "./ollama.ts";
 import { prepareTranscriberEnvironment } from "@schornio/aibox-package-utils/prepareTranscriberEnvironment";
 
 // Resolves launch commands without starting processes. The environments contain
 // credentials and are for execution only; never expose or log the command plan.
-export function serviceCommands(context: Context) {
+export function serviceCommands(
+  context: Context,
+  ollama = ollamaConfiguration(context),
+) {
   const { root, config, environment } = context;
   const workspace = config.development?.workspace;
   const env = {
@@ -36,7 +40,9 @@ export function serviceCommands(context: Context) {
     env: { ...appEnv, NODE_ENV: "development" },
   });
   const native: Command[] = [];
-  if (config.services.includes("ollama"))
+  // Never expose an unrelated local model store to Core for remote endpoints.
+  const modelDirectory = ollama.models ?? join(root, "ollama/unavailable");
+  if (ollama.enabled && !ollama.external)
     native.push({
       name: "ollama",
       command: binary(root, "ollama"),
@@ -44,7 +50,7 @@ export function serviceCommands(context: Context) {
       env: {
         ...env,
         OLLAMA_FLASH_ATTENTION: "1",
-        OLLAMA_MODELS: join(root, "ollama/models"),
+        OLLAMA_MODELS: modelDirectory,
       },
     });
   if (config.services.includes("transcriber-mlx")) {
@@ -53,7 +59,10 @@ export function serviceCommands(context: Context) {
         "The transcriber-mlx service requires macOS on Apple Silicon",
       );
     const workerEnv = appEnvironment("transcriber-mac");
-    Object.assign(workerEnv, connectionEnvironment(context, workerEnv, "host"));
+    Object.assign(
+      workerEnv,
+      connectionEnvironment(context, workerEnv, "host", ollama),
+    );
     const supabase = workerEnv.SUPABASE_URL;
     const localRealtime =
       !config.endpoints.realtime &&
@@ -108,7 +117,8 @@ export function serviceCommands(context: Context) {
     ],
     env: {
       ...env,
-      ...connectionEnvironment(context, env, "container"),
+      ...connectionEnvironment(context, env, "container", ollama),
+      OLLAMA_MODEL_DIRECTORY: modelDirectory,
     },
   });
   // Development uses the repository's standard Supabase CLI configuration.
@@ -166,13 +176,13 @@ export function serviceCommands(context: Context) {
     for (const app of ["web", "realtime"]) {
       const appEnv: NodeJS.ProcessEnv = appEnvironment(app);
       const aliases: Record<string, string | undefined> = {
-        ...connectionEnvironment(context, appEnv, "host"),
+        ...connectionEnvironment(context, appEnv, "host", ollama),
         REALTIME_SERVER_URL: "http://127.0.0.1:9000",
       };
       for (const [key, value] of Object.entries(aliases))
         if (value !== undefined) appEnv[key] = value;
       appEnv.MLX_WHISPER_MODELS = join(root, "mlx/whisper/models");
-      appEnv.OLLAMA_MODELS = join(root, "ollama/models");
+      appEnv.OLLAMA_MODELS = modelDirectory;
       native.push(developmentCommand(app, app, appEnv));
     }
     const proxyEnvironment = { ...env } as NodeJS.ProcessEnv;
@@ -180,6 +190,7 @@ export function serviceCommands(context: Context) {
       context,
       appEnvironment("web"),
       "host",
+      ollama,
     ).SUPABASE_URL;
     if (supabaseUrl && !proxyEnvironment.AIBOX_SUPABASE_PROXY_URL) {
       const url = new URL(supabaseUrl);

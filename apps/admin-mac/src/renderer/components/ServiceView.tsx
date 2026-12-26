@@ -58,16 +58,19 @@ import {
   TableRow,
 } from "@schornio/aibox-package-ui/components/table";
 import type { ChildProcessMessage, ServiceAction } from "../../types";
+import type { OllamaWarnings } from "@schornio/aibox-package-utils/ollamaVersion";
 import { RELEASE_NAME } from "@schornio/aibox-package-ui/lib/release";
 
 export function ServiceView({
   status,
+  ollamaVersionWarning,
+  ollamaStorageWarning,
   pending,
   error,
   messages,
   onControl,
   releaseName = RELEASE_NAME,
-}: {
+}: OllamaWarnings & {
   releaseName?: string;
   status: string;
   pending: ServiceAction | null;
@@ -184,6 +187,36 @@ export function ServiceView({
               {t("labelStop")}
             </ButtonAction>
           </div>
+          {ollamaVersionWarning && displayedStatus === "running" ? (
+            <Alert>
+              <AlertCircle />
+              <AlertTitle>
+                {t(
+                  ollamaVersionWarning.kind === "older"
+                    ? "labelOlderOllama"
+                    : "labelUnknownOllama",
+                )}
+              </AlertTitle>
+              <AlertDescription>
+                {t(
+                  ollamaVersionWarning.kind === "older"
+                    ? "descriptionOlderOllama"
+                    : "descriptionUnknownOllama",
+                  ollamaVersionWarning,
+                )}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          {ollamaStorageWarning === "unverified" &&
+          displayedStatus === "running" ? (
+            <Alert>
+              <AlertCircle />
+              <AlertTitle>{t("labelOllamaStorage")}</AlertTitle>
+              <AlertDescription>
+                {t("descriptionUnverifiedOllamaStorage")}
+              </AlertDescription>
+            </Alert>
+          ) : null}
           {error ? (
             <Alert variant="destructive">
               <AlertCircle />

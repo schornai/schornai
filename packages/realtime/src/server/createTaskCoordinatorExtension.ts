@@ -5,6 +5,7 @@ import { validateQueueUpdate } from "../documents/taskQueue/validateQueueUpdate.
 import { TaskCoordinator } from "../documents/taskQueue/TaskCoordinator.ts";
 import { getTaskQueueDocumentName } from "../documents/taskQueue/_utils.ts";
 import {
+  type LocalModelCommand,
   taskCoordinatorProtocol,
   taskCoordinatorRequestSchema,
 } from "../documents/taskQueue/_protocol.ts";
@@ -18,7 +19,9 @@ import { admitChatTask } from "../documents/chat/admitChatTask.ts";
 import { getChatDocumentName } from "../documents/chat/_utils.ts";
 
 export function createTaskCoordinatorExtension(
-  options: TaskClaimOptions,
+  options: TaskClaimOptions & {
+    manageLocalModels?: (command: LocalModelCommand) => Promise<void>;
+  },
 ): Extension<AuthenticationContext> {
   let coordinator: TaskCoordinator | undefined;
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -90,7 +93,14 @@ export function createTaskCoordinatorExtension(
       try {
         // Heartbeats only touch their database row. A slow document recovery
         // must not prevent unrelated workers from renewing their live leases.
-        if (command.action === "renew")
+        if (
+          command.action === "refresh-local-models" ||
+          command.action === "delete-local-model"
+        ) {
+          if (!options.manageLocalModels)
+            throw new Error("LOCAL_MODEL_UNAVAILABLE");
+          await options.manageLocalModels(command);
+        } else if (command.action === "renew")
           response.accepted = await current.renew(
             command.taskId,
             command.token,

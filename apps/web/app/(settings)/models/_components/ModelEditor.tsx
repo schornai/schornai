@@ -1,27 +1,27 @@
 "use client";
-import { isExternalModelType } from "@schornio/aibox-package-database/aiModel/_schema";
-import { Brain, Settings2, FilePenLine } from "lucide-react";
-import { useT } from "next-i18next/client";
+import { Brain, FilePenLine, Settings2 } from "lucide-react";
 import {
   HeaderMain,
   HeaderMainContent,
 } from "@schornio/aibox-package-ui/components/header-main";
-import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
 import {
+  TabsMainContent,
   TabsMainList,
   TabsMainTrigger,
-  TabsMainContent,
 } from "../../../_components/TabsMain";
-import type { ModelSummary } from "../modelSummary";
+import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
+import { ExternalModelForm } from "./ExternalModelForm";
+import type { ModelDetail } from "../modelSummary";
 import { ModelDetails } from "./ModelDetails";
 import { ModelMetadataForm } from "./ModelMetadataForm";
-import { ExternalModelForm } from "./ExternalModelForm";
+import { isExternalModelType } from "@schornio/aibox-package-database/aiModel/_schema";
+import { useT } from "next-i18next/client";
 
 export function ModelEditor({
   model,
   readOnly,
 }: {
-  model: ModelSummary;
+  model: ModelDetail;
   readOnly?: boolean;
 }) {
   const { t } = useT("settings", { keyPrefix: "models" });
