@@ -555,7 +555,7 @@
         "ask": "Require approval",
         "off": "Off"
       },
-      "descriptionModes": "Each level has an independent rule, including read actions. Default: user and editor automatic, workspace administrator requires approval, global administrator off. Granting a tool approval in another chat always requires confirmation."
+      "descriptionModes": "Each rule applies only to its own level. With “Require approval”, the agent reads data automatically and asks before creating, changing or deleting data. You must always confirm when the agent approves a tool call in another chat."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Platform access",
