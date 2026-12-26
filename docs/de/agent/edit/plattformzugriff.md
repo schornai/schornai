@@ -8,7 +8,7 @@ meta:
   role_scope: "Eigenes Konto, berechtigte Arbeitsplätze oder ganze Instanz."
   prerequisites: "Aktuelle Datenbankmigrationen und SUPABASE_JWT_SECRET im Webserver; für Chats und Dateioperationen ein erreichbarer Realtime-Dienst und passende Worker. Externe Clients benötigen Streamable HTTP und OAuth mit PKCE (S256)."
   status: "verfügbar"
-  last_verified: "2026-12-25"
+  last_verified: "2026-12-26"
   source_files:
     - "apps/web/app/(main)/agent/_components/AgentEditorRolePlatformAccess.tsx"
     - "apps/web/app/(main)/agent/_components/AgentEditorRoleTools.tsx"
@@ -89,9 +89,15 @@ Die Voreinstellung für neu hinzugefügten Plattformzugriff ist:
 | Arbeitsplatzadministrator:in | Freigabe erforderlich |
 | Globale:r Administrator:in   | Aus                   |
 
-Die Regeln gelten pro Stufe unabhängig und auch für lesende Aktionen. **Automatisch** führt erlaubte Aufrufe ohne Rückfrage aus, einschließlich schreibender und löschender Aktionen. **Freigabe erforderlich** wartet auf deine Entscheidung. **Aus** entfernt die Werkzeuge dieser Stufe; eine Freigabe kann sie nicht wieder einschalten. Das Erteilen einer Werkzeugfreigabe über `platform_chat_tool_approval` benötigt auch bei automatischen Benutzeraktionen eine Bestätigung, damit ein Agent Freigaben nicht selbst umgehen kann. Ablehnungen dürfen automatisch erfolgen. Kombinierte Werkzeuge richten sich nach der tatsächlich angeforderten Aktion: Ein Theme-Upload benötigt zum Beispiel die Admin-Regel, ein eigenes Profilbild die Benutzer-Regel.
+Du legst die Regel für jede Stufe unabhängig fest.
 
-Bestehende Agenten ohne diese Regeln behalten ihre bisherige Zugriffsgrenze; die bisher verfügbaren Stufen verlangen eine Freigabe. Es werden keine zusätzlichen automatischen Schreibrechte vergeben. Die Regeln kannst du jederzeit im Plattformzugriff-Tab anpassen.
+- **Automatisch** erlaubt auch das Anlegen, Ändern und Löschen von Daten ohne Rückfrage.
+- **Freigabe erforderlich** lässt den Agenten automatisch lesen. Bevor er Daten anlegt, ändert oder löscht, wartet er auf deine Freigabe.
+- **Aus** sperrt alle Werkzeuge der Stufe, auch für Lesezugriffe.
+
+Für ältere Agenten ohne eigene Regeln gilt **Freigabe erforderlich** bis zur bisherigen Zugriffsgrenze. Höhere Stufen bleiben ausgeschaltet.
+
+Bei kombinierten Werkzeugen zählt die angeforderte Aktion. Für einen Theme-Upload gilt die Regel für globale Administrator:innen, für das eigene Profilbild die Regel für Benutzer:innen. Wenn der Agent über `platform_chat_tool_approval` eine Werkzeuganfrage in einem anderen Chat freigibt, musst du das auch bei **Automatisch** bestätigen. Ablehnungen dürfen automatisch erfolgen.
 
 schorn.ai prüft bei jedem Aufruf die Rechte des ausführenden Kontos für die jeweilige Ressource. Eine Freigabe erweitert diese Rechte nicht. Bei wartenden Nachrichten prüft schorn.ai das Konto und die Arbeitsplatzrechte vor der Verarbeitung erneut. Entzogene Rechte entfallen. Die beim Start des Auftrags geltenden Benutzerrechte und die Zugriffsstufe eines externen MCP-Clients oder einer Automation bleiben auch bei der Weitergabe die Obergrenze.
 
@@ -328,7 +334,7 @@ Ab Zugriffsstufe **Bearbeiter:in** stehen `platform_automations_list`, `platform
 
 ### XRAG-Pakete und Übertragung
 
-`platform_models_list` liefert ab Stufe **Benutzer:in** öffentliche Modellinformationen. Mit `includeConnectionDetails: true` können globale Administrator:innen mit MCP-Stufe **Globale:r Administrator:in** zusätzlich Anbieter, Anbieter-Modellkennung, Basis-URL und Region abrufen. Für Agenten gilt die konfigurierte Adminfreigabe. API-Schlüssel und HTTP-Header werden auf keiner Stufe ausgegeben.
+`platform_models_list` liefert ab Stufe **Benutzer:in** öffentliche Modellinformationen. Mit `includeConnectionDetails: true` können globale Administrator:innen mit MCP-Stufe **Globale:r Administrator:in** zusätzlich Anbieter, Anbieter-Modellkennung, Basis-URL und Region abrufen. Steht diese Stufe beim Agenten auf **Freigabe erforderlich**, liest er die Details mit diesem Parameter ohne Rückfrage. Ohne den Parameter erhält er dann nur öffentliche Modellinformationen. **Aus** sperrt den Zugriff auf die Verbindungsdetails. API-Schlüssel und HTTP-Header werden auf keiner Stufe ausgegeben.
 
 Für ein lokales Modell verwendest du dessen `id` aus `platform_models_list`. Mit `kind: "model"` liefert `platform_xrag_export` einen Downloadlink für das einzelne Archiv. Mit derselben Objektauswahl nimmt `platform_xrag_saved_package_add` das Modell in ein persönliches Paket auf. Der anschließende Paketexport liefert eine Datei mit allen ausgewählten Objekten. Für Export und Paketauswahl gilt mindestens **Arbeitsplatzadministrator:in**. Externe API-Modelle können beim Ressourcenimport über die Modellkennung mit einer eingerichteten Verbindung verknüpft werden.
 

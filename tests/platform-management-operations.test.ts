@@ -438,7 +438,7 @@ describe("platform management operations", () => {
     const tool = createPlatformTools(approval).find(
       (tool) => tool.name === list,
     )!;
-    expect(tool.approval!({ includeConnectionDetails: true })).toBe("ask");
+    expect(tool.approval!({ includeConnectionDetails: true })).toBe("auto");
     expect(await tool.execute({ includeConnectionDetails: true })).toEqual(
       adminModels,
     );

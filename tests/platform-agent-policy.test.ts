@@ -23,32 +23,46 @@ function approval(c: PlatformContext, name: string, input = {}) {
   return typeof rule === "function" ? rule(input, {} as never) : rule;
 }
 describe("platform agent approval policy", () => {
-  it("defaults to automatic user/editor, workspace approval and disabled admin", () => {
+  it("defaults to automatic user/editor, approval for workspace writes and disabled admin", () => {
     const c = context();
     expect(approval(c, "platform_profile_name_update")).toBe("approved");
     expect(approval(c, "platform_file_write")).toBe("approved");
+    expect(approval(c, "platform_xrag_saved_package_list")).toBe("approved");
     expect(approval(c, "platform_agent_create")).toBe("user-approval");
     expect(
       createPlatformTools(c).some((t) => t.name === "platform_user_create"),
     ).toBe(false);
   });
   it("keeps legacy ceilings without automatically approving existing writes", () => {
-    expect(getPlatformApprovals({ level: "editor" })).toEqual({
+    const approvals = getPlatformApprovals({ level: "editor" });
+    expect(approvals).toEqual({
       user: "ask",
       editor: "ask",
       workspace: "off",
       admin: "off",
     });
+    const c = context(approvals);
+    expect(approval(c, "platform_file_history")).toBe("approved");
+    expect(approval(c, "platform_file_write")).toBe("user-approval");
   });
-  it("supports independent levels including asking for read-only user tools", () => {
+  it("keeps the separate approval for package downloads with database mounts", () => {
+    const c = context();
+    expect(approval(c, "platform_xrag_export_download")).toBe("approved");
+    c.hasDatabaseMounts = true;
+    expect(approval(c, "platform_xrag_export_download")).toBe("user-approval");
+  });
+  it("approves reads and asks for writes only at the configured level", () => {
     const c = context({
       user: "ask",
       editor: "off",
       workspace: "auto",
       admin: "off",
     });
-    expect(approval(c, "platform_agents_list")).toBe("user-approval");
+    expect(approval(c, "platform_agents_list")).toBe("approved");
+    expect(approval(c, "platform_profile_name_update")).toBe("user-approval");
+    expect(approval(c, "platform_activity_delete")).toBe("user-approval");
     expect(approval(c, "platform_agent_create")).toBe("approved");
+    expect(approval(c, "platform_automations_list")).toBeUndefined();
     expect(
       createPlatformTools(c).some((t) => t.name === "platform_file_write"),
     ).toBe(false);
@@ -64,21 +78,22 @@ describe("platform agent approval policy", () => {
     ).toBe(false);
   });
   it.each([
-    "platform_asset_upload",
-    "platform_asset_upload_url",
-    "platform_profile_password_reset",
-  ])("prevents privileged variants bypassing admin-off: %s", async (name) => {
-    const c = context();
-    const input = name.includes("asset")
-      ? { kind: "theme" }
-      : { userId: "someone-else" };
-    expect(approval(c, name, input)).toBe("denied");
-    await expect(
-      createPlatformTools(c)
-        .find((t) => t.name === name)!
-        .execute(input),
-    ).rejects.toThrow("PLATFORM_TOOL_DISABLED");
-  });
+    ["platform_asset_upload", { kind: "theme" }],
+    ["platform_asset_upload_url", { kind: "theme" }],
+    ["platform_profile_password_reset", { userId: "someone-else" }],
+    ["platform_models_list", { includeConnectionDetails: true }],
+  ] as const)(
+    "prevents privileged variants bypassing admin-off: %s",
+    async (name, input) => {
+      const c = context();
+      expect(approval(c, name, input)).toBe("denied");
+      await expect(
+        createPlatformTools(c)
+          .find((t) => t.name === name)!
+          .execute(input),
+      ).rejects.toThrow("PLATFORM_TOOL_DISABLED");
+    },
+  );
   it("asks for admin variants while leaving own avatar uploads automatic", () => {
     const c = context({
       user: "auto",

@@ -561,7 +561,7 @@
         "ask": "Freigabe erforderlich",
         "off": "Aus"
       },
-      "descriptionModes": "Die Regeln gelten für jede Stufe unabhängig, auch für lesende Aktionen. Standardmäßig laufen Aktionen für Benutzer:innen und Bearbeiter:innen automatisch. Für Arbeitsplatzadministrator:innen ist eine Freigabe erforderlich. Aktionen für globale Administrator:innen sind ausgeschaltet. Das Erteilen einer Werkzeugfreigabe in einem anderen Chat benötigt immer eine Bestätigung."
+      "descriptionModes": "Die Regel gilt jeweils nur für die gewählte Stufe. Bei „Freigabe erforderlich“ liest der Agent automatisch. Bevor er Daten anlegt, ändert oder löscht, fragt er dich. Werkzeugfreigaben in anderen Chats musst du immer bestätigen."
     },
     "AgentInfoToolPlatformAccess": {
       "labelTitle": "Plattformzugriff",

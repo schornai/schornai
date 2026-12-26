@@ -277,12 +277,14 @@ describe("connected agent databases", () => {
           "platform_chat_voice_send",
           "platform_chat_submit_batch",
           "platform_chat_retry",
-          "platform_chat_read",
         ]) {
           const tool = tools.find((entry) => entry.name === name);
           if (user === "off") expect(tool).toBeUndefined();
           else expect(tool?.approval?.({})).toBe(user);
         }
+        const read = tools.find((entry) => entry.name === "platform_chat_read");
+        if (user === "off") expect(read).toBeUndefined();
+        else expect(read?.approval?.({})).toBe("auto");
       }
     },
   );

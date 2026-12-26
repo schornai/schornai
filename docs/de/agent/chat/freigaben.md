@@ -8,7 +8,7 @@ meta:
   role_scope: "Gespräch und Zielressource"
   prerequisites: "Für die Anzeige einer Freigabe: ein Werkzeug mit aktivierter Bestätigung in der Agentenrolle."
   status: "verfügbar"
-  last_verified: "2026-12-25"
+  last_verified: "2026-12-26"
   source_files:
     [
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApproval.tsx",
@@ -42,7 +42,7 @@ Agenten können mit Werkzeugen beispielsweise Dateien bearbeiten, Tabellen abfra
 
 Klappe eine Plattformaktion auf, um die Anfrage oder ihr Ergebnis zu prüfen. Bei Agenten und Ablagen siehst du die Infos, bei Dateien die Datei- oder Transkriptvorschau. Die Karte zeigt den Stand zum Zeitpunkt der Aktion und ob sie abgeschlossen, abgelehnt oder fehlgeschlagen ist. HTML-Skripte bleiben im Chat deaktiviert. Für die interaktive Ansicht öffne die [Datei in der Ablage](../../app/documents/files.md#html-seiten-und-startdateien).
 
-Ob eine Rückfrage erscheint, legt die Agentenrolle je Stufe fest: **Automatisch**, **Freigabe erforderlich** oder **Aus**. Richtest du den Plattformzugriff neu ein, laufen Aktionen der Stufen **Benutzer:in** und **Bearbeiter:in** automatisch. Aktionen der Stufe **Arbeitsplatzadministrator:in** erfordern eine Freigabe. Die Stufe **Globale:r Administrator:in** ist zunächst ausgeschaltet. Das gilt auch für lesende Aufrufe. Details und das Verhalten bestehender Agenten stehen unter [Plattformzugriff](../edit/plattformzugriff.md).
+Die Agentenrolle legt für jede Zugriffsstufe fest, wann der Agent nachfragt. Bei **Freigabe erforderlich** liest er Daten automatisch. Bevor er Daten anlegt, ändert oder löscht, wartet er auf deine Freigabe. Bei **Automatisch** darf er auch ohne Rückfrage schreiben. **Aus** sperrt die Stufe einschließlich der Lesezugriffe. Die Voreinstellungen und die Aktionen, die immer eine Bestätigung erfordern, findest du unter [Plattformzugriff](../edit/plattformzugriff.md).
 
 ## Eine Rückfrage beantworten
 
