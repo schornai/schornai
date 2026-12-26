@@ -247,8 +247,87 @@ it.each([
     const root = await mkdtemp(join(tmpdir(), "xrag-database-"));
     roots.push(root);
     const source = exporter({ ownRowsOnly, editorsReadOnly });
+    const dateColumnId = uuid();
+    const boardId = uuid();
+    const extraCard = uuid();
+    const status = {
+      id: uuid(),
+      name: "Status",
+      type: "select",
+      options: [rowId, "Released"],
+    };
+    const statusBoard = {
+      id: uuid(),
+      name: "By status",
+      kind: "kanban",
+      groupColumnId: status.id,
+    };
+    const duration = { id: uuid(), type: "duration", name: "Running time" };
+    const predecessor = {
+      id: uuid(),
+      type: "link",
+      name: "Predecessor",
+      targetTableId: tableId,
+    };
+    const views = [
+      {
+        id: uuid(),
+        name: "Premieres",
+        kind: "calendar",
+        dateColumnId,
+        titleColumnId: text,
+      },
+      {
+        id: boardId,
+        name: "Production",
+        kind: "kanban",
+        groupColumnId: predecessor.id,
+      },
+      statusBoard,
+      {
+        id: uuid(),
+        name: "Schedule",
+        kind: "gantt",
+        startColumnId: dateColumnId,
+        endColumnId: duration.id,
+        predecessorColumnId: predecessor.id,
+      },
+    ];
+    source.data.tables[0]!.columns.push({
+      id: dateColumnId,
+      type: "date",
+      name: "Premiere",
+    });
+    const first = source.data.tables[0]!;
+    first.columns.push(duration, predecessor, status);
+    Object.assign(first, {
+      views,
+      rows: [
+        ...first.rows,
+        {
+          id: extraCard,
+          originId: extraCard,
+          values: { [text]: "Dune", [predecessor.id]: rowId },
+        },
+      ],
+      kanbanOrders: { [boardId]: [extraCard, rowId] },
+      kanbanColumnOrders: {
+        [boardId]: [extraCard, null, rowId],
+        [statusBoard.id]: [null, "Released", rowId],
+      },
+    });
+    const screeningsBoard = {
+      id: uuid(),
+      name: "By film",
+      kind: "kanban",
+      groupColumnId: link,
+    };
     if (withRules)
-      Object.assign(source.data.tables[1]!, { rowAccess: policies(rowId) });
+      Object.assign(source.data.tables[1]!, {
+        rowAccess: policies(rowId),
+        views: [screeningsBoard],
+        kanbanColumnOrders: { [screeningsBoard.id]: [rowId, extraCard, null] },
+      });
     Object.assign(source.data.tables[0]!.rows[0]!, {
       owner: { userId, name: "Original user" },
       owner_id: userId,
@@ -321,6 +400,26 @@ it.each([
     expect(dbEntry.localId).toBe(local);
     expect(notifyDatabaseChange).toHaveBeenCalledExactlyOnceWith(local);
     const [films, shows] = dbEntry.config.tables;
+    expect(films.views).toEqual(views);
+    expect(films.columns).toContainEqual({
+      ...predecessor,
+      targetTableId: films.id,
+    });
+    expect(films.rows[1].values[predecessor.id]).toBe(films.rows[0].id);
+    expect(films.kanbanOrders).toEqual({
+      [boardId]: [films.rows[1].id, films.rows[0].id],
+    });
+    expect(films.kanbanColumnOrders).toEqual({
+      [boardId]: [films.rows[1].id, null, films.rows[0].id],
+      [statusBoard.id]: [null, "Released", rowId],
+    });
+    expect(shows.kanbanOrders).toBeUndefined();
+    expect(shows.kanbanColumnOrders).toEqual(
+      withRules
+        ? { [screeningsBoard.id]: [films.rows[0].id, films.rows[1].id, null] }
+        : undefined,
+    );
+    expect(shows.views).toEqual(withRules ? [screeningsBoard] : []);
     expect(films.ownRowsOnly).toBe(ownRowsOnly);
     expect(films.editorsReadOnly).toBe(editorsReadOnly);
     expect(shows.ownRowsOnly).toBe(false);
@@ -385,6 +484,97 @@ it.each([
     }
   },
 );
+
+it("only accepts complete column orders for the board's own grouping", () => {
+  const [films, shows] = snapshot().tables;
+  const board = {
+    id: uuid(),
+    name: "By film",
+    kind: "kanban",
+    groupColumnId: link,
+  };
+  const status = {
+    id: uuid(),
+    name: "Status",
+    type: "select",
+    options: ["Open", "Closed"],
+  };
+  const byStatus = {
+    ...board,
+    id: uuid(),
+    name: "By status",
+    groupColumnId: status.id,
+  };
+  const stale = { ...board, id: uuid(), name: "Stale", groupColumnId: uuid() };
+  const check = (kanbanColumnOrders: unknown) =>
+    validateSnapshot(
+      parseTables([
+        films,
+        {
+          ...shows,
+          columns: [...shows!.columns, status],
+          views: [board, byStatus, stale],
+          kanbanColumnOrders,
+        },
+      ]),
+    );
+  expect(() =>
+    check({
+      [board.id]: [null, rowId],
+      [byStatus.id]: ["Closed", null, "Open"],
+    }),
+  ).not.toThrow();
+  for (const invalid of [
+    { [uuid()]: [null, rowId] },
+    { [stale.id]: [null] },
+    { [board.id]: [null, secondRow] },
+    { [board.id]: [null] },
+    { [board.id]: [rowId] },
+    { [board.id]: [null, null, rowId] },
+    { [byStatus.id]: ["Open", "Open", null] },
+    { [byStatus.id]: ["Open", "Missing", null] },
+    { [byStatus.id]: ["Open", null] },
+  ])
+    expect(() => check(invalid)).toThrow();
+});
+
+it("keeps stale view bindings repairable but rejects duplicate or malformed views", () => {
+  const tables = parseTables(snapshot().tables);
+  const view = {
+    id: uuid(),
+    name: "Tasks",
+    kind: "kanban" as const,
+    groupColumnId: uuid(),
+  };
+  tables[0]!.views = [view];
+  const saved = JSON.parse(serializeTables(tables).toString());
+  expect(parseTables(saved)[0]!.views).toEqual([view]);
+  expect(() => validateSnapshot(parseTables(saved))).not.toThrow();
+  for (const kanbanOrders of [
+    { [view.id]: [] },
+    { [view.id]: [secondRow] },
+    { [view.id]: [rowId, rowId] },
+    { [uuid()]: [rowId] },
+  ]) {
+    expect(() =>
+      validateSnapshot(parseTables([{ ...saved[0], kanbanOrders }, saved[1]])),
+    ).toThrow();
+  }
+  for (const duplicate of [
+    { ...view, id: uuid() },
+    { ...view, name: "Other" },
+  ]) {
+    saved[0].views = [view, duplicate];
+    expect(() => validateSnapshot(parseTables(saved))).toThrow(
+      "XRAG_DUPLICATE_DATABASE_ITEM",
+    );
+  }
+  saved[0].views = [{ ...view, groupColumnId: null }];
+  expect(() => parseTables(saved)).toThrow();
+  // Board IDs become PostgreSQL UUID keys. Two case variants would collide.
+  saved[0].views = [{ ...view, id: "A0000000-0000-4000-8000-000000000000" }];
+  expect(() => parseTables(saved)).toThrow();
+});
 
 it("keeps legacy public snapshots readable and makes private tables incompatible with old array-only importers", () => {
   const legacy = snapshot().tables;

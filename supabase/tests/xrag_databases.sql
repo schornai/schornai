@@ -23,10 +23,13 @@ declare
   object_path text := concat_ws('/',db,photos,attachment,gen_random_uuid());
   file jsonb := jsonb_build_object('path',object_path,'name','doc.pdf','type','application/pdf','size',10);
   photo_columns jsonb := jsonb_build_array(
+    jsonb_build_object('id','cafa0000-0000-4000-8000-000000000020','type','date','name','Date'),
     jsonb_build_object('id',attachment,'type','attachment','name','File'),
     jsonb_build_object('id',link,'type','link','name','Place','targetTableId',places));
   tables jsonb := jsonb_build_array(
     jsonb_build_object('id',photos,'originId','cafa0000-0000-4000-8000-000000000010','name','Photos',
+      'views','[{"id":"cafa0000-0000-4000-8000-000000000021","kind":"calendar","name":"Calendar",
+        "dateColumnId":"cafa0000-0000-4000-8000-000000000020"}]'::jsonb,
       'columns',photo_columns,'rows',jsonb_build_array(jsonb_build_object(
         'id',photo,'originId','cafa0000-0000-4000-8000-000000000011',
         'values',jsonb_build_object(attachment,jsonb_build_array(file),link,place)))),
@@ -79,6 +82,11 @@ begin
     raise exception 'User draft consumed';
   exception when raise_exception then assert sqlerrm = 'DATABASE_ATTACHMENT_INVALID'; end;
   update public.database_attachments set user_id = null where path = object_path;
+  invalid := jsonb_set(entry,'{config,tables,0,views}','{}'::jsonb);
+  begin
+    perform public.import_xrag_resources('db-import',jsonb_build_array(invalid));
+    raise exception 'Invalid view list accepted';
+  exception when raise_exception then assert sqlerrm = 'XRAG_INVALID_RESOURCE'; end;
   invalid := jsonb_set(entry,'{config,tables,1,editorsReadOnly}','"false"'::jsonb);
   begin
     perform public.import_xrag_resources('db-import',jsonb_build_array(invalid));
@@ -237,6 +245,8 @@ begin
   assert snapshot->>'workspaceId' = 'db-import' and not (snapshot ? 'icon');
   assert snapshot#>>'{color,oklchHue}' = '20';
   assert snapshot#>>'{tables,0,originId}' = 'cafa0000-0000-4000-8000-000000000010';
+  assert snapshot#>>'{tables,0,views,0,dateColumnId}' = 'cafa0000-0000-4000-8000-000000000020';
+  assert snapshot#>'{tables,1,views}' = '[]'::jsonb;
   assert snapshot#>>'{tables,0,rows,0,originId}' = 'cafa0000-0000-4000-8000-000000000011';
   assert snapshot#>>'{tables,0,rows,0,id}' = 'cafa0000-0000-4000-8000-000000000004';
   assert snapshot#>>'{tables,1,name}' = 'Places';

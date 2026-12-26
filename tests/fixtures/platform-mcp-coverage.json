@@ -5,6 +5,22 @@
   "apps/web/app/(main)/app/databases/_actions/deleteDatabase.ts": {
     "tools": ["platform_database_delete"]
   },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/saveDatabaseView.ts": {
+    "tools": ["platform_database_view_save"]
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteDatabaseView.ts": {
+    "tools": ["platform_database_view_delete"]
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/moveDatabaseRow.ts": {
+    "tools": [
+      "platform_database_row_update",
+      "platform_database_kanban_move",
+      "platform_database_gantt_move"
+    ]
+  },
+  "apps/web/app/(main)/app/databases/[databaseId]/_actions/setDatabaseKanbanColumns.ts": {
+    "tools": ["platform_database_kanban_columns"]
+  },
   "apps/web/app/(main)/app/databases/[databaseId]/_actions/addTable.ts": {
     "tools": ["platform_database_table_add"]
   },

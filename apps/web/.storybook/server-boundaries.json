@@ -468,6 +468,22 @@
     "apps/web/.storybook/server-mocks/app/(main)/app/xrag/_actions/getXRAGExportDownload.ts"
   ],
   [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/saveDatabaseView.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/saveDatabaseView.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteDatabaseView.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/deleteDatabaseView.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/setDatabaseKanbanColumns.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/setDatabaseKanbanColumns.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/moveDatabaseRow.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/moveDatabaseRow.ts"
+  ],
+  [
     "apps/web/app/(main)/app/databases/[databaseId]/_actions/addTable.ts",
     "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/addTable.ts"
   ],

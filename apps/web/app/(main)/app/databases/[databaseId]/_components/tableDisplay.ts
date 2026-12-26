@@ -8,6 +8,10 @@ import {
   type GroupSortFunctions,
   NO_GROUP_KEY,
 } from "@/lib/groupSortView/hook";
+import {
+  accessModesForTable,
+  createRowWriter,
+} from "@schornio/aibox-package-database/database/rowAccess";
 import type { ColumnLayout } from "@schornio/aibox-package-database/config/viewPreferences";
 import { linkLabelColumn } from "@schornio/aibox-package-database/database/linkLabelColumn";
 
@@ -281,4 +285,35 @@ export function tableDisplay(
     },
   };
   return { byId, columns, functions, headerId, headerSort, preview };
+}
+
+/** Grid and view controls must honor the server's per-row projection. Only
+ * fixtures and legacy tables with a complete rule can derive it locally. */
+export function editableTable(
+  table: DatabaseTable,
+  userId: string,
+  canEditWorkspace: boolean,
+  canConfigure: boolean,
+) {
+  const access = accessModesForTable(table);
+  const canWrite =
+    canConfigure ||
+    (canEditWorkspace &&
+      access.editorRead !== "none" &&
+      access.editorWrite !== "none");
+  const checkWrite =
+    canWrite && !canConfigure && !table.accessModes
+      ? createRowWriter(table, userId)
+      : undefined;
+  const writableRows = new Map<string, DatabaseRow>();
+  const rowNumbers = new Map<string, number>();
+  for (const [index, row] of table.rows.entries()) {
+    rowNumbers.set(row.id, index + 1);
+    if (
+      canWrite &&
+      (row.canWrite ?? (checkWrite ? checkWrite(row) : !table.accessModes))
+    )
+      writableRows.set(row.id, row);
+  }
+  return { access, canWrite, checkWrite, rowNumbers, writableRows };
 }

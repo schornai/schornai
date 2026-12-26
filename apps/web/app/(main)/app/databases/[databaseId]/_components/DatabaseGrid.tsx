@@ -86,13 +86,9 @@ import {
   TableRow,
 } from "@schornio/aibox-package-ui/components/table";
 import {
-  accessModesForTable,
-  createRowWriter,
-  usesRowOwner,
-} from "@schornio/aibox-package-database/database/rowAccess";
-import {
   canGroupColumn,
   columnLayout,
+  editableTable,
   isNumeric,
   tableDisplay,
 } from "./tableDisplay";
@@ -116,6 +112,7 @@ import { lockRow } from "../_actions/lockRow";
 import { useAction } from "next-safe-action/hooks";
 import { useCellLease } from "./useCellLease";
 import { useT } from "next-i18next/client";
+import { usesRowOwner } from "@schornio/aibox-package-database/database/rowAccess";
 import { validateCells } from "@schornio/aibox-package-database/database/_validation";
 
 const icons = {
@@ -344,27 +341,9 @@ export function DatabaseGrid({
   suspended?: "interrupted" | "refresh";
 }) {
   const { t, i18n } = useT("databaseTable");
-  const access = accessModesForTable(table);
   const showOwner = usesRowOwner(table);
-  const canWrite =
-    canConfigure ||
-    (canEditWorkspace &&
-      access.editorRead !== "none" &&
-      access.editorWrite !== "none");
-  const checkWrite =
-    canWrite && !canConfigure && !table.accessModes
-      ? createRowWriter(table, userId)
-      : undefined;
-  const writableRows = new Map<string, DatabaseRow>();
-  const rowNumbers = new Map<string, number>();
-  for (const [index, row] of table.rows.entries()) {
-    rowNumbers.set(row.id, index + 1);
-    if (
-      canWrite &&
-      (row.canWrite ?? (checkWrite ? checkWrite(row) : !table.accessModes))
-    )
-      writableRows.set(row.id, row);
-  }
+  const { access, checkWrite, canWrite, writableRows, rowNumbers } =
+    editableTable(table, userId, canEditWorkspace, canConfigure);
   const [draft, setDraft] = useState<ColumnLayout>();
   const saved = columnLayout(table.columns, preferences?.columns);
   const layout = draft ? columnLayout(table.columns, draft) : saved;

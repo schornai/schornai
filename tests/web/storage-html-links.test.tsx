@@ -19,6 +19,8 @@ vi.mock("../../apps/web/app/_actions/storageHtmlPreview", () => ({
 
 const db = "/app/databases/11111111-1111-4111-8111-111111111111";
 const table = "22222222-2222-4222-8222-222222222222";
+const view =
+  db + "?table=" + table + "&view=44444444-4444-4444-8444-444444444444";
 const repo = "/app/documents/33333333-3333-4333-8333-333333333333";
 const legacyRepo = "/app/documents/abcdefghij1234567890abcde";
 const request = (href: string) => ({ type: "schornai:preview-link", href });
@@ -33,6 +35,7 @@ afterEach(() => {
 
 it.each([
   [db, db],
+  [origin + view, view],
   [origin + db + "?table=" + table, db + "?table=" + table],
   [db + "/" + table, db + "?table=" + table],
   [repo, repo + "/files"],
@@ -68,6 +71,9 @@ it.each([
   db + "/edit",
   db + "?table=" + table + "&redirect=/settings",
   db + "/not-a-table",
+  db + "?table=" + table + "&view=invalid",
+  view + "&view=" + table,
+  view + "&redirect=/settings",
   legacyRepo + "x/files/a.txt",
   repo + "/files/a/../b",
   repo + "/files/%2E%2e",

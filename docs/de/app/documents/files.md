@@ -174,7 +174,7 @@ Im [SDK-Protokoll](sdk.md#sdk-protokoll-öffnen) neben **Neu laden** kannst du d
 
 Bei Links zu Ablagen, Ordnern, Dateien, Datenbanken oder Tabellen derselben Installation zeigt die App den Zielpfad an. Prüfe ihn und wähle **In neuem Tab öffnen** oder **Abbrechen**. Am Ziel gelten deine eigenen Zugriffsrechte. Die Vorschau selbst kann keine neuen Tabs öffnen.
 
-Verwende für eigene Links den Pfad aus `appUrl`, etwa `/app/databases/{databaseId}?table={tableId}`. Die Vorschau erkennt auch ältere Links mit `/app/databases/{databaseId}/{tableId}` und zeigt den korrigierten Pfad an. Der HTML-Quelltext bleibt unverändert.
+Verwende für eigene Links den Pfad aus `appUrl`, etwa `/app/databases/{databaseId}?table={tableId}`. Bei [gemeinsamen Datenbankansichten](../databases.md#gemeinsame-ansichten-anlegen) gehört auch `&view={viewId}` zum Link. Die Vorschau erkennt auch ältere Links mit `/app/databases/{databaseId}/{tableId}` und zeigt den korrigierten Pfad an. Der HTML-Quelltext bleibt unverändert.
 
 ## Neue Datei und Text bearbeiten
 
@@ -273,6 +273,8 @@ Auch beim Entfernen eines Ordners werden die Suchindexeinträge jeder enthaltene
 Kopieren und Verschieben sind nur für einzelne Dateien möglich. In der Dateiansicht wählst du einen vorhandenen Zielordner. Beim Kopieren oder Verschieben durch einen Agenten legt die App fehlende Zielordner einschließlich Unterordnern an. Belegt eine Datei einen Teil des Ordnerpfads, scheitert die Übertragung.
 
 ## Zugehörige MCP-Werkzeuge
+
+Für Links auf gemeinsame Datenbankansichten liefert `platform_database_read` ab Stufe `user` mit Lesezugriff im Arbeitsplatz die `appUrl` der Ansicht unter `tables[].views[]`. Beim Öffnen gelten die Zugriffsregeln der Tabelle.
 
 Bei Ablagedateien liefern etwa `platform_files_list`, `platform_file_read`, `platform_documents_search` und `platform_file_write` den App-Pfad in `appUrl`. Übernimm diesen Wert unverändert in Links. Bei `platform_file_download` führt `appUrl` zur Datei in der App, während `url` das Original nur für kurze Zeit zum Download bereitstellt. Das Bestätigen eines Links in der HTML-Vorschau ist eine persönliche Entscheidung im Browser und steht als Werkzeug nicht zur Verfügung.
 

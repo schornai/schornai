@@ -14,6 +14,14 @@ import {
   updateRowSchema,
 } from "@schornio/aibox-database/database/_schema";
 import {
+  databaseKanbanOrderSchema,
+  deleteDatabaseViewSchema,
+  moveDatabaseRowSchema,
+  moveKanbanCardSchema,
+  saveDatabaseViewSchema,
+  setDatabaseKanbanColumnsSchema,
+} from "@schornio/aibox-database/database/views";
+import {
   readDatabaseRows,
   readDatabaseRowsHint,
   readDatabaseRowsSchema,
@@ -24,14 +32,21 @@ import { addTable } from "@schornio/aibox-database/database/addTable";
 import { databaseAppPath } from "@schornio/aibox-package-utils/appPaths";
 import { deleteColumn } from "@schornio/aibox-database/database/deleteColumn";
 import { deleteDatabase } from "@schornio/aibox-database/database/deleteDatabase";
+import { deleteDatabaseView } from "@schornio/aibox-database/database/deleteDatabaseView";
 import { deleteRow } from "@schornio/aibox-database/database/deleteRow";
 import { downloadDatabaseAttachmentChunk } from "@schornio/aibox-database/database/downloadDatabaseAttachmentChunk";
 import { getDatabase } from "@schornio/aibox-database/database/getDatabase";
 import { getDatabaseChanges } from "@schornio/aibox-database/database/getDatabaseChanges";
+import { getDatabaseKanbanColumns } from "@schornio/aibox-database/database/getDatabaseKanbanColumns";
+import { getDatabaseKanbanOrder } from "@schornio/aibox-database/database/getDatabaseKanbanOrder";
 import { getDatabases } from "@schornio/aibox-database/database/getDatabases";
+import { moveDatabaseRow } from "@schornio/aibox-database/database/moveDatabaseRow";
 import { notifyDatabaseChange } from "../documents/database/notifyDatabaseChange.ts";
+import { requireDatabaseAccess } from "@schornio/aibox-database/database/requireDatabaseAccess";
 import { saveColumn } from "@schornio/aibox-database/database/saveColumn";
 import { saveDatabase } from "@schornio/aibox-database/database/saveDatabase";
+import { saveDatabaseView } from "@schornio/aibox-database/database/saveDatabaseView";
+import { setDatabaseKanbanColumns } from "@schornio/aibox-database/database/setDatabaseKanbanColumns";
 import { setTableRowAccess } from "@schornio/aibox-database/database/setTableRowAccess";
 import { undoDatabaseChange } from "@schornio/aibox-database/database/undoDatabaseChange";
 import { updateRow } from "@schornio/aibox-database/database/updateRow";
@@ -59,6 +74,18 @@ export function addDatabaseTools(
   { add }: ReturnType<typeof platformRegistry>,
 ) {
   const writeOptions = () => ({ ...context, notifyDatabaseChange });
+  const moveRow =
+    (requiredViewKind: "kanban" | "gantt") =>
+    async (input: z.infer<typeof moveDatabaseRowSchema>) => {
+      const { id } = await moveDatabaseRow(input, {
+        ...writeOptions(),
+        requiredViewKind,
+      });
+      return {
+        appUrl: databaseAppPath(input.databaseId, input.tableId, input.viewId),
+        id,
+      };
+    };
   add(
     "platform_databases_list",
     "List accessible workspace databases. For links, use each database's root-relative appUrl unchanged.",
@@ -73,7 +100,7 @@ export function addDatabaseTools(
   );
   add(
     "platform_database_read",
-    `Get table IDs, access modes (full rules only for administrators), column IDs and definitions for a database. Use platform_database_rows for contents. For links, use the database or table appUrl unchanged. ${rowAccess}`,
+    `Get table IDs, access modes (full rules only for administrators), column definitions and shared views for a database. Use platform_database_rows for contents, including the targetTableId of a Kanban link column to enumerate its lanes. For links, use the database or table appUrl unchanged. ${rowAccess}`,
     "user",
     true,
     deleteDatabaseSchema,
@@ -87,6 +114,10 @@ export function addDatabaseTools(
         tables: database.tables.map((table) => ({
           ...table,
           appUrl: databaseAppPath(database.id, table.id),
+          views: table.views?.map((view) => ({
+            ...view,
+            appUrl: databaseAppPath(database.id, table.id, view.id),
+          })),
         })),
       };
     },
@@ -98,6 +129,46 @@ export function addDatabaseTools(
     true,
     readDatabaseRowsSchema,
     (input) => readDatabaseRows(input, context),
+  );
+  add(
+    "platform_database_kanban_order",
+    "Read shared Kanban column and card order. Use viewId from platform_database_read. columnOrder contains every visible lane, including empty lanes. A lane is an option text, linked row UUID or null for unassigned. Read the targetTableId with platform_database_rows for linked labels. Group rowIds by the groupColumnId cell from platform_database_rows. Missing or null cells appear unassigned. Follow nextOffset for more rowIds. Only rowIds are paged.",
+    "user",
+    true,
+    databaseKanbanOrderSchema.extend({
+      limit: readDatabaseRowsSchema.shape.limit,
+      offset: readDatabaseRowsSchema.shape.offset,
+    }),
+    async ({ limit = 100, offset = 0, ...target }) => {
+      const { databaseId, tableId, viewId } = target;
+      await requireDatabaseAccess(databaseId, "user", context);
+      const [ids, columnOrder] = await Promise.all([
+        getDatabaseKanbanOrder(target, context),
+        getDatabaseKanbanColumns(target, context),
+      ]);
+      return {
+        appUrl: databaseAppPath(databaseId, tableId, viewId),
+        columnOrder,
+        nextOffset: offset + limit < ids.length ? offset + limit : undefined,
+        rowIds: ids.slice(offset, offset + limit),
+      };
+    },
+  );
+  add(
+    "platform_database_kanban_move",
+    `Reorder one unlocked card within a lane or move it to another lane. In expectedValues and values use the board's groupColumnId as the only key, with the old and new lane respectively. Use option text for select, a visible target row UUID for link, or null for unassigned. Use the same value to reorder. Set beforeRowId to the next visible card in the destination lane or null to append. The order is shared on this board. Changing lanes updates the source row. ${writeAccess}`,
+    "editor",
+    false,
+    moveKanbanCardSchema,
+    moveRow("kanban"),
+  );
+  add(
+    "platform_database_gantt_move",
+    `Move or resize one scheduled, unlocked Gantt task. Use viewId, startColumnId and endColumnId from platform_database_read. Pass the original start, end or duration, and all linked time cells in expectedValues, keyed by column UUID. Use null for missing cells. Supply only changed schedule cells in values. Dates use YYYY-MM-DD, times HH:mm or HH:mm:ss, durations nonnegative integer seconds. An end date without a time includes that entire day. Moving a task does not reschedule dependent tasks. ${writeAccess}`,
+    "editor",
+    false,
+    moveDatabaseRowSchema.omit({ beforeRowId: true }),
+    moveRow("gantt"),
   );
   add(
     "platform_database_changes",
@@ -183,6 +254,42 @@ export function addDatabaseTools(
       const { id } = await addTable(input, writeOptions());
       return { appUrl: databaseAppPath(input.databaseId, id), id };
     },
+  );
+  add(
+    "platform_database_view_save",
+    "Create a shared view of a table, or update one by including its full original expectedView from platform_database_read. Use column IDs in this table. Calendar needs a date (linked time is automatic). Kanban uses groupColumnId for a single-choice select or a link column. Each visible target row of a link becomes a lane, including rows with no cards. Timeline and Gantt need a start date and a different end date or duration. Gantt optionally uses progressColumnId (percent) and predecessorColumnId (a link targeting this same table). Each task links to its predecessor. Use platform_database_row_update for calendar entries or predecessor links, platform_database_kanban_move for cards and platform_database_gantt_move for scheduled tasks.",
+    "workspace",
+    false,
+    saveDatabaseViewSchema,
+    async (input) => {
+      const { id } = await saveDatabaseView(input, writeOptions());
+      return {
+        appUrl: databaseAppPath(input.databaseId, input.tableId, id),
+        id,
+      };
+    },
+  );
+  add(
+    "platform_database_kanban_columns",
+    "Reorder the shared columns of one Kanban view. Use viewId and groupColumnId from platform_database_read. Pass the original columnOrder from platform_database_kanban_order as expectedOrder. Supply the same entries exactly once in order, including null for unassigned. This leaves cards, select options and linked rows unchanged.",
+    "workspace",
+    false,
+    setDatabaseKanbanColumnsSchema,
+    async (input) => {
+      const { id } = await setDatabaseKanbanColumns(input, writeOptions());
+      return {
+        appUrl: databaseAppPath(input.databaseId, input.tableId, id),
+        id,
+      };
+    },
+  );
+  add(
+    "platform_database_view_delete",
+    "Delete one shared view without changing rows or columns. Supply its full original expectedView from platform_database_read.",
+    "workspace",
+    false,
+    deleteDatabaseViewSchema,
+    (input) => rowResult(input, deleteDatabaseView(input, writeOptions())),
   );
   add(
     "platform_database_table_row_access",
