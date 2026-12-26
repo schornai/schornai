@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Zugriff auf die Ablage. Für Uploads, Änderungen, Versionsverlauf und Papierkorb brauchst du Schreibrechte, für den Vergleich zwei gespeicherte Stände derselben Datei."
   status: "verfügbar"
-  last_verified: "2026-12-24"
+  last_verified: "2026-12-26"
   source_files:
     [
       "apps/realtime/src/processFile/readFileContent.ts",
@@ -188,6 +188,8 @@ Bei unbekannter oder fehlender Endung prüft die App den vorhandenen Inhalt. Du 
 2. Mit Schreibrechten kannst du das Original im Editor ändern. Das gilt auch für HTML, XHTML, CSV und SVG. Mit Leserechten kannst du den Quelltext einsehen. Für unterstützte Sprachen hebt der Editor die Syntax hervor. Falls der Editor nicht lädt, steht ein einfaches Textfeld zur Verfügung.
 3. Wähle **Speichern** in der Leiste über dem Editor oder drücke im Code-Editor `Strg+S` bzw. auf dem Mac `⌘+S`. **Verwerfen** setzt den Entwurf zurück. Der Entwurf bleibt beim Wechsel zwischen den Dateireitern erhalten. Die HTML-Vorschau zeigt die zuletzt gespeicherte Fassung.
 
+Um **mehrere Stellen gleichzeitig zu bearbeiten**, setze den Cursor in ein Wort und drücke `Strg+D` (Mac `⌘+D`). Das markiert das Wort. Ist bereits Text markiert, fügt jeder Tastendruck den nächsten Treffer zur Auswahl hinzu. Mit `Strg+Umschalt+L` (Mac `⌘+⇧+L`) wählst du alle Treffer aus. Was du jetzt tippst, ersetzt alle markierten Stellen. Mit `Esc` kehrst du zu einem Cursor zurück.
+
 ![Quelltext von index.html mit ungespeicherter Änderung und den Schaltflächen Verwerfen und Speichern](../../assets/datei-quelltexteditor.png)
 
 Du kannst bis zu 1 MiB UTF-8-Text speichern. Hat jemand das Original inzwischen geändert, verhindert eine Konfliktmeldung das Überschreiben. Kopiere deinen Entwurf vor dem Neuladen und gleiche ihn mit der aktuellen Datei ab. Änderungen an PDF- und Office-Dateien nimmst du im jeweiligen Ursprungsprogramm vor. Ein Transkript bearbeitest du abschnittsweise.
@@ -291,6 +293,6 @@ Bei Ablagedateien liefern etwa `platform_files_list`, `platform_file_read`, `pla
 
 Mit `platform_repository_update` verwaltest du ab **Arbeitsplatzadministrator:in** mit Administrationsrechten die [Startdateien der Ablage](edit.md#zugehörige-mcp-werkzeuge). HTML-Dateien und `schornai-manifest.json` speicherst du mit `platform_file_write`.
 
-Dateireiter, Editor, Mediaplayer, Vollbild und die interaktive HTML-Vorschau mit [SDK-Dialogen und Live-Abonnements](sdk.md#zugehörige-mcp-werkzeuge) gehören zur persönlichen Browsersitzung. MCP hat darauf und auf lokal gespeicherte Anzeigeeinstellungen wie Lesebreite und Vergleichsansicht keinen Zugriff.
+Dateireiter, Editor einschließlich Cursor und Textauswahl, Mediaplayer, Vollbild und die interaktive HTML-Vorschau mit [SDK-Dialogen und Live-Abonnements](sdk.md#zugehörige-mcp-werkzeuge) gehören zur persönlichen Browsersitzung. MCP hat darauf und auf lokal gespeicherte Anzeigeeinstellungen wie Lesebreite und Vergleichsansicht keinen Zugriff.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).
