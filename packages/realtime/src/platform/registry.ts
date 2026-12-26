@@ -108,7 +108,7 @@ export function platformRegistry(
                   input.approved === true))
             )
               return "ask";
-            return mode;
+            return mode === "ask" && readOnly ? "auto" : mode;
           }
         : undefined,
       execute: async (raw) => {
