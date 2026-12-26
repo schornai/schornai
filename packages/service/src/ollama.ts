@@ -1,3 +1,4 @@
+import { mkdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -8,7 +9,7 @@ import {
 } from "@schornio/aibox-package-utils/ollamaVersion";
 import { resolveFrom, type Context } from "./config.ts";
 import type { Log } from "./log.ts";
-import { migrateOllamaModels, verifyOllamaModels } from "./ollamaModels.ts";
+import { verifyOllamaModels } from "./ollamaModels.ts";
 
 export type OllamaRuntime = OllamaWarnings & {
   enabled: boolean;
@@ -44,12 +45,8 @@ export function ollamaConfiguration(context: Context): OllamaRuntime {
   if (onHost)
     url.hostname = environment.AIBOX_DOCKER_HOST || "host.docker.internal";
   const models =
-    local && (!endpoint || onHost)
-      ? environment.OLLAMA_MODELS
-        ? resolveFrom(root, environment.OLLAMA_MODELS)
-        : process.platform === "darwin" && !config.development
-          ? join(homedir(), ".ollama/models")
-          : join(root, "ollama/models")
+    local && !endpoint
+      ? resolveFrom(root, environment.OLLAMA_MODELS || "ollama/models")
       : undefined;
   return {
     enabled,
@@ -106,45 +103,52 @@ export async function prepareOllama(
   const runtime = ollamaConfiguration(context);
   if (!runtime.enabled) return runtime;
   const running = await probeOllama(runtime.hostUrl, signal);
-  if (runtime.external || running) {
-    runtime.external = true;
-    runtime.ollamaVersionWarning = getOllamaVersionWarning(running?.version);
-    if (runtime.ollamaVersionWarning?.kind === "older")
-      log(
-        "ollama",
-        `External Ollama ${runtime.ollamaVersionWarning.current} is older than the bundled version ${runtime.ollamaVersionWarning.bundled}`,
-        "stderr",
-      );
-    else if (runtime.ollamaVersionWarning)
-      log(
-        "ollama",
-        "Could not determine the external Ollama version",
-        "stderr",
-      );
-    else log("ollama", "Using the existing Ollama server");
+  if (!runtime.external && !running) {
+    if (runtime.models)
+      await mkdir(runtime.models, { recursive: true, mode: 0o755 });
+    return runtime;
+  }
+
+  // A running server owns its model store. Only expose files to Core and
+  // XRAG after checking the local directory against that server's inventory.
+  runtime.models = undefined;
+  runtime.external = true;
+  runtime.ollamaVersionWarning = getOllamaVersionWarning(running?.version);
+  if (runtime.ollamaVersionWarning?.kind === "older")
+    log(
+      "ollama",
+      `External Ollama ${runtime.ollamaVersionWarning.current} is older than the bundled version ${runtime.ollamaVersionWarning.bundled}`,
+      "stderr",
+    );
+  else if (runtime.ollamaVersionWarning)
+    log("ollama", "Could not determine the external Ollama version", "stderr");
+  else log("ollama", "Using the existing Ollama server");
+  if (
+    context.config.services.includes("ollama") &&
+    loopback.includes(new URL(runtime.hostUrl).hostname)
+  ) {
+    const configured = context.environment.OLLAMA_MODELS;
+    const directory = configured
+      ? resolveFrom(context.root, configured)
+      : join(homedir(), ".ollama/models");
     if (
-      runtime.models &&
-      !(await verifyOllamaModels(
+      await verifyOllamaModels(
         runtime.hostUrl,
-        runtime.models,
+        directory,
         signal,
-        Boolean(context.environment.OLLAMA_MODELS),
-      ))
+        Boolean(configured),
+      )
     ) {
+      runtime.models = directory;
+    } else {
       log(
         "ollama",
         "Cannot verify the active Ollama model directory. Local XRAG model installation is unavailable.",
         "stderr",
       );
-      runtime.models = undefined;
       runtime.ollamaStorageWarning = "unverified";
     }
   }
-  if (
-    runtime.models &&
-    (await migrateOllamaModels(context.root, runtime.models, log, signal))
-  )
-    runtime.ollamaStorageWarning = "migration";
   return runtime;
 }
 

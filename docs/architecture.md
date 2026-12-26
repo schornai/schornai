@@ -482,9 +482,11 @@ preserving search and grouping. No additional realtime service is required.
 ## Local model inventory
 
 [Runtime selection](../packages/service/src/ollama.ts) chooses the endpoint and
-process ownership. [Model storage](../packages/service/src/ollamaModels.ts)
-verifies the file location before importing legacy or XRAG weights. Discovery
-and inference use the selected endpoint independently of file access.
+process ownership. A managed Ollama uses the service model directory by default.
+An existing server keeps its own store. Startup never copies models between
+stores. [Model storage](../packages/service/src/ollamaModels.ts) verifies the
+directory of a running local server before exposing it to Core or installing
+XRAG weights. Discovery and inference use the API independently of file access.
 
 The [provider interface](../packages/realtime/src/localModels/provider.ts)
 scopes identifiers and optional operations to one configured runtime. The
@@ -501,7 +503,7 @@ own model types and routing identity before accepting overlapping names.
 administrators before [requesting an inventory change](../packages/realtime/src/server/manageLocalModels.ts)
 through the authenticated task coordinator. The [machine callback](../apps/web/app/api/service/ollama/route.ts)
 can request only a refresh after installation. Tests cover [discovery and deletion](../tests/local-models.test.ts),
-[service startup and migration](../tests/service-ollama.test.ts) and
+[service startup and model storage](../tests/service-ollama.test.ts) and
 [command transport](../tests/task-coordinator-transport.test.ts).
 
 ## Follow XRAG publication

@@ -207,16 +207,13 @@ export function ServiceView({
               </AlertDescription>
             </Alert>
           ) : null}
-          {ollamaStorageWarning && displayedStatus === "running" ? (
+          {ollamaStorageWarning === "unverified" &&
+          displayedStatus === "running" ? (
             <Alert>
               <AlertCircle />
               <AlertTitle>{t("labelOllamaStorage")}</AlertTitle>
               <AlertDescription>
-                {t(
-                  ollamaStorageWarning === "unverified"
-                    ? "descriptionUnverifiedOllamaStorage"
-                    : "descriptionOllamaMigration",
-                )}
+                {t("descriptionUnverifiedOllamaStorage")}
               </AlertDescription>
             </Alert>
           ) : null}

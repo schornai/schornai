@@ -8,7 +8,7 @@ export type OllamaVersionWarning =
 /** Safe to include in CLI status and the Mac launcher. */
 export type OllamaWarnings = {
   ollamaVersionWarning?: OllamaVersionWarning;
-  ollamaStorageWarning?: "migration" | "unverified";
+  ollamaStorageWarning?: "unverified";
 };
 
 // Ollama builds may prefix a version with "v" or add a prerelease/build suffix.

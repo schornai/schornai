@@ -10,12 +10,10 @@ import {
   realpath,
   rm,
 } from "node:fs/promises";
-import { dirname, join, relative, sep } from "node:path";
+import { dirname, join } from "node:path";
 import { z } from "zod";
 import { ollamaManifestSchema } from "xrag/schema";
 import { ollamaModelLocation } from "xrag/ollamaModelLocation";
-import { writeJson } from "./files.ts";
-import type { Log } from "./log.ts";
 
 async function optionalStat(file: string) {
   try {
@@ -95,16 +93,13 @@ async function ensureDirectory(root: string, segments: string[]) {
 }
 
 /** Publish a complete file exclusively, even if a concurrent pull wins the
- * race. The XRAG staging directory is discarded after activation. Legacy
- * files stay independent so a future pull cannot modify the backup. */
-async function publish(source: string, target: string, legacy: boolean) {
-  if (!legacy) {
-    try {
-      await link(source, target);
-      return;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EXDEV") throw error;
-    }
+ * race. The XRAG staging directory is discarded after activation. */
+async function publish(source: string, target: string) {
+  try {
+    await link(source, target);
+    return;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EXDEV") throw error;
   }
   const temp = join(dirname(target), `.${randomUUID()}.tmp`);
   try {
@@ -125,7 +120,6 @@ export async function installOllamaModel(
   source: string,
   blobs: string,
   signal: AbortSignal,
-  legacy = false,
 ) {
   const root = await realpath(models);
   const bytes = await readManifest(source);
@@ -154,86 +148,13 @@ export async function installOllamaModel(
     const stat = await lstat(file);
     if (!stat.isFile() || stat.size !== size)
       throw new Error("XRAG_INVALID_BLOB");
-    if (!legacy) {
-      const hash = createHash("sha256");
-      for await (const chunk of createReadStream(file, { signal }))
-        hash.update(chunk);
-      if (`sha256:${hash.digest("hex")}` !== digest)
-        throw new Error("XRAG_INVALID_BLOB");
-    }
-    await publish(file, out, legacy);
+    const hash = createHash("sha256");
+    for await (const chunk of createReadStream(file, { signal }))
+      hash.update(chunk);
+    if (`sha256:${hash.digest("hex")}` !== digest)
+      throw new Error("XRAG_INVALID_BLOB");
+    await publish(file, out);
   }
   signal.throwIfAborted();
-  if (!existingManifest) await publish(source, target, legacy);
-}
-
-export async function migrateOllamaModels(
-  root: string,
-  destination: string,
-  log: Log,
-  signal: AbortSignal,
-) {
-  const source = join(root, "ollama/models");
-  await mkdir(destination, { recursive: true, mode: 0o755 });
-  if (destination === source) return false;
-  const marker = join(root, "ollama/migrated.json");
-  const manifests = join(source, "manifests");
-  if (
-    (await optionalStat(marker)) ||
-    !(await optionalStat(manifests))?.isDirectory() ||
-    (await realpath(source)) === (await realpath(destination))
-  )
-    return false;
-  const entries = await readdir(manifests, {
-    recursive: true,
-    withFileTypes: true,
-  });
-  // Record completed tags individually. A deleted tag must stay deleted even
-  // if another model failed and is retried at the next start.
-  const progress = join(root, "ollama/migration-progress.json");
-  const completed = new Set<string>(
-    (await optionalStat(progress))
-      ? JSON.parse(await readFile(progress, "utf8"))
-      : [],
-  );
-  let failed = false;
-  let conflict = false;
-  for (const entry of entries) {
-    if (!entry.isFile() || entry.name.startsWith(".")) continue;
-    signal.throwIfAborted();
-    const file = join(entry.parentPath, entry.name);
-    const name = relative(source, file);
-    if (completed.has(name)) continue;
-    try {
-      await installOllamaModel(
-        destination,
-        name.split(sep),
-        file,
-        join(source, "blobs"),
-        signal,
-        true,
-      );
-    } catch (error) {
-      signal.throwIfAborted();
-      log(
-        "ollama",
-        `Kept legacy model in its original location (${name}): ${String(error)}`,
-        "stderr",
-      );
-      if (!(
-        error instanceof Error && error.message === "OLLAMA_MODEL_NAME_CONFLICT"
-      )) {
-        failed = true;
-        continue;
-      }
-      conflict = true;
-    }
-    completed.add(name);
-    await writeJson(progress, [...completed]);
-  }
-  if (!failed) {
-    await writeJson(marker, { destination });
-    await rm(progress, { force: true });
-  }
-  return failed || conflict;
+  if (!existingManifest) await publish(source, target);
 }

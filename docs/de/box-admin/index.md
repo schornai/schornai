@@ -253,11 +253,14 @@ Dienstadressen.
 
 Ohne die Rolle `ollama` und ohne konfigurierten Ollama-Endpunkt betreibt Core nur die übrigen Anbieter. Ein explizites `endpoints.ollama` oder `OLLAMA_URL` hat Vorrang. Bei einem Ausfall dieses Ziels startet der Service keinen Ersatzprozess.
 
-Mit der Rolle `ollama` prüft der Service beim Start den lokalen Anschluss. Eine laufende Instanz bleibt beim Beenden der Plattform aktiv. Ist der Anschluss frei, startet der Service das mitgelieferte Ollama, auch wenn auf dem Mac bereits eine andere Version installiert ist. Du siehst in der Mac-App einen Hinweis, wenn die laufende Version älter als die mitgelieferte oder unbekannt ist. Es erfolgt kein automatisches Update.
+Mit der Rolle `ollama` prüft der Service beim Start den lokalen Anschluss. Welche Modelle du siehst, hängt davon ab, welche Instanz antwortet.
 
-Die installierte Mac-Version verwendet standardmäßig `~/.ollama/models`. Mit `OLLAMA_MODELS` in `docker.env` kannst du einen anderen Modellordner angeben. Der Service übernimmt vorhandene Modelle aus `~/.aibox/ollama/models` einmalig und lässt die Originale dort. Gleichnamige Modelle mit anderem Inhalt werden nicht überschrieben. Prüfe bei Konflikten das Protokoll und den bisherigen Ordner.
+- **Ollama läuft bereits.** schorn.ai verwendet diese Instanz mit ihrem eigenen Modellbestand. Sie läuft weiter, wenn du den Service beendest. Die Mac-App weist dich auf eine ältere oder unbekannte Version hin. Der Service aktualisiert Ollama nicht automatisch.
+- **Der Anschluss ist frei.** Der Service startet das mitgelieferte Ollama mit dem bisherigen Modellordner `~/.aibox/ollama/models`. Mit `OLLAMA_MODELS` in `docker.env` kannst du einen anderen Ordner festlegen.
 
-Bei einer bereits laufenden Instanz prüft der Service, ob die Modelle zum Ordner passen. Ist der Bestand leer, gib den aktiven Pfad ausdrücklich an. Ist der Ordner nicht überprüfbar, bleiben Übernahme und lokale XRAG-Installation aus. Du kannst die Modelle weiterhin über die Ollama-Verbindung verwenden. Die [Modellverwaltung](../settings/models.md#ollama-modelle-aktualisieren) zeigt den letzten Abgleich. Ein Löschen dort wirkt sich auch auf andere Apps mit derselben Ollama-Instanz aus.
+Beim Start kopiert der Service keine Modelle zwischen Ordnern. Wenn nach einem Wechsel Modelle fehlen, prüfe, welche Instanz läuft. Die [Modellverwaltung](../settings/models.md#ollama-modelle-aktualisieren) zeigt den letzten Abgleich. Löschst du dort ein Modell, betrifft das auch andere Apps, die dieselbe Instanz verwenden.
+
+Für die lokale Installation von XRAG-Modellen muss der Service den Modellordner der laufenden Instanz prüfen können. Standardmäßig prüft er `~/.ollama/models`. Verwendet die Instanz einen anderen Ordner oder ist der Bestand leer, gib den aktiven Pfad mit `OLLAMA_MODELS` in `docker.env` an und starte den Service neu. Auch wenn die Prüfung fehlschlägt, kannst du die Modelle über die Ollama-Verbindung verwenden.
 
 ## Getrennte Supabase- und Core-Maschinen
 
@@ -568,4 +571,4 @@ stehen `platform_chat_expiration_get` und `platform_chat_expiration_set` ab Stuf
 Benutzer mit Arbeitsplatz- und Chat-Zugriff bereit. Änderungen verlangen tatsächliche
 Chat-Teilnahme; bereits begonnene Löschungen sind unumkehrbar.
 
-`platform_local_models_refresh` aktualisiert die Modellliste der verbundenen Laufzeit. `platform_local_model_usage` und `platform_local_model_delete` prüfen die Verwendung und löschen einen bestätigten Tag. Alle drei erfordern globale Administratorrechte und die Stufe **Globale Administration**. [Voraussetzungen und Folgen](../settings/models.md#zugehörige-mcp-werkzeuge). Der Start eines Prozesses und die Übernahme lokaler Dateien erfolgen auf der Maschine und sind über MCP nicht steuerbar.
+`platform_local_models_refresh` aktualisiert die Modellliste der verbundenen Laufzeit. `platform_local_model_usage` und `platform_local_model_delete` prüfen die Verwendung und löschen einen bestätigten Tag. Alle drei erfordern globale Administratorrechte und die Stufe **Globale Administration**. [Voraussetzungen und Folgen](../settings/models.md#zugehörige-mcp-werkzeuge). Die Auswahl des Modellordners und der Start von Ollama erfordern Zugriff auf den Rechner und sind über MCP nicht steuerbar.

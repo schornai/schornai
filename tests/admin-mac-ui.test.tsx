@@ -365,18 +365,14 @@ it.each(["older", "unknown"])(
   },
 );
 
-it.each(["migration", "unverified"])(
-  "explains how to resolve an Ollama storage issue (%s)",
-  async (ollamaStorageWarning) => {
-    await mount(
-      vi.fn(async () =>
-        JSON.stringify({ state: "running", ollamaStorageWarning }),
-      ),
-    );
-    expect(screen.getByRole("alert").textContent).toContain(
-      ollamaStorageWarning === "migration"
-        ? "Originaldateien"
-        : "OLLAMA_MODELS",
-    );
-  },
-);
+it("explains how to enable local XRAG model installation for a running Ollama server", async () => {
+  await mount(
+    vi.fn(async () =>
+      JSON.stringify({ state: "running", ollamaStorageWarning: "unverified" }),
+    ),
+  );
+  const warning = screen.getByRole("alert").textContent;
+  expect(warning).toContain("XRAG");
+  expect(warning).toContain("OLLAMA_MODELS");
+  expect(screen.getByRole("status").textContent).toBe("Läuft");
+});

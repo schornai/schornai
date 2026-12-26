@@ -8,8 +8,8 @@ import {
   symlink,
   writeFile,
 } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { tmpdir } from "node:os";
+import { basename, dirname, join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   configSchema,
@@ -51,8 +51,9 @@ afterEach(async () => {
 async function fixture(services = ["core", "ollama"]) {
   const root = await mkdtemp(join(tmpdir(), "service-ollama-"));
   roots.push(root);
-  const models = join(root, "mac/models");
-  const legacy = join(root, "ollama/models");
+  const models = join(root, "configured/models");
+  vi.stubEnv("HOME", root);
+  const managed = join(root, "ollama/models");
   const context: Context = {
     config: configSchema.parse({
       version: 1,
@@ -63,7 +64,7 @@ async function fixture(services = ["core", "ollama"]) {
     configPath: join(root, "config.json"),
     environment: { OLLAMA_MODELS: models },
   };
-  return { context, models, legacy, log: vi.fn() };
+  return { context, models, managed, log: vi.fn() };
 }
 
 async function model(root: string, weights = "original", segments = path) {
@@ -124,20 +125,37 @@ it("disables Ollama for a Core without the role or an explicit endpoint", async 
   });
 });
 
-it("selects the Mac user store for installed roles, keeping development and Linux isolated", async () => {
-  const { context, legacy } = await fixture();
+it.each(["darwin", "linux"] as const)(
+  "starts the bundled server with the existing service store on %s",
+  async (platform) => {
+    const { context, managed, log } = await fixture();
+    delete context.environment.OLLAMA_MODELS;
+    vi.spyOn(process, "platform", "get").mockReturnValue(platform);
+    const original = await model(managed);
+    const userModel = await model(
+      join(context.root, ".ollama/models"),
+      "separate",
+    );
+    vi.mocked(fetch).mockRejectedValueOnce(refused());
+    const runtime = await prepareOllama(context, log, signal);
+    const { native, compose } = serviceCommands(context, runtime);
+    expect(runtime).toMatchObject({ external: false, models: managed });
+    expect(native[0]).toMatchObject({
+      name: "ollama",
+      env: { OLLAMA_MODELS: managed },
+    });
+    expect(compose[0]?.spec.env?.OLLAMA_MODEL_DIRECTORY).toBe(managed);
+    expect(await readFile(original.file, "utf8")).toBe(original.content);
+    expect(await readFile(userModel.file, "utf8")).toBe(userModel.content);
+    expect(await readdir(join(context.root, "ollama"))).toEqual(["models"]);
+  },
+);
+
+it("uses the service store in development and resolves wildcard bind addresses", async () => {
+  const { context, managed } = await fixture();
   delete context.environment.OLLAMA_MODELS;
-  const platform = vi
-    .spyOn(process, "platform", "get")
-    .mockReturnValue("darwin");
-  expect(ollamaConfiguration(context).models).toBe(
-    join(homedir(), ".ollama/models"),
-  );
-  platform.mockReturnValue("linux");
-  expect(ollamaConfiguration(context).models).toBe(legacy);
-  platform.mockReturnValue("darwin");
   context.config.development = { workspace: context.root };
-  expect(ollamaConfiguration(context).models).toBe(legacy);
+  expect(ollamaConfiguration(context).models).toBe(managed);
   context.environment.OLLAMA_HOST = "0.0.0.0:11435";
   expect(ollamaConfiguration(context)).toMatchObject({
     hostUrl: "http://127.0.0.1:11435",
@@ -203,43 +221,64 @@ it("shares an endpoint from only one app with all Core processes", async () => {
     });
 });
 
-it("reuses a running Ollama, verifies the active store and imports missing legacy tags once", async () => {
-  const { context, legacy, models, log } = await fixture();
-  const current = await model(models);
-  const extra = [...path.slice(0, -2), "another", "v1"];
-  const old = await model(legacy, "existing Box model", extra);
-  const conflict = await model(legacy, "different");
-  const query = vi
-    .mocked(fetch)
-    .mockImplementation(async (url) =>
-      String(url).endsWith("/api/version")
-        ? Response.json({ version: OLLAMA_BUNDLED_VERSION })
-        : Response.json({ models: [current.entry] }),
-    );
+it.each(["default", "configured"])(
+  "reuses a running Ollama without copying models into its verified %s directory",
+  async (directory) => {
+    const { context, managed, models: configured, log } = await fixture();
+    const models =
+      directory === "default"
+        ? join(context.root, ".ollama/models")
+        : configured;
+    if (directory === "default") delete context.environment.OLLAMA_MODELS;
+    const current = await model(models);
+    const extra = [...path.slice(0, -2), "another", "v1"];
+    const box = await model(managed, "existing Box model", extra);
+    const conflict = await model(managed, "different");
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(Response.json({ version: OLLAMA_BUNDLED_VERSION }))
+      .mockResolvedValueOnce(Response.json({ models: [current.entry] }));
+    const runtime = await prepareOllama(context, log, signal);
+    expect(runtime).toMatchObject({ enabled: true, external: true, models });
+    expect(runtime.ollamaStorageWarning).toBeUndefined();
+    expect(runtime.ollamaVersionWarning).toBeUndefined();
+    const plan = serviceCommands(context, runtime);
+    expect(plan.native).toEqual([]);
+    expect(plan.compose[0]?.spec.env).toMatchObject({
+      OLLAMA_URL: "http://host.docker.internal:11434",
+      OLLAMA_ENABLED: "true",
+      OLLAMA_EXTERNAL: "true",
+      OLLAMA_MODEL_DIRECTORY: models,
+    });
+    expect(await readFile(current.file, "utf8")).toBe(current.content);
+    expect(await readFile(conflict.file, "utf8")).toBe(conflict.content);
+    expect(await readFile(box.file, "utf8")).toBe(box.content);
+    expect(await readdir(current.blobs)).toEqual([basename(current.blob)]);
+    await expect(readFile(join(models, ...extra))).rejects.toMatchObject({
+      code: "ENOENT",
+    });
+    expect(await readdir(join(context.root, "ollama"))).toEqual(["models"]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  },
+);
+
+it("keeps a running server usable over the API even if only the service store matches its tags", async () => {
+  const { context, managed, log } = await fixture();
+  delete context.environment.OLLAMA_MODELS;
+  const { entry } = await model(managed);
+  vi.mocked(fetch)
+    .mockResolvedValueOnce(Response.json({ version: OLLAMA_BUNDLED_VERSION }))
+    .mockResolvedValueOnce(Response.json({ models: [entry] }));
   const runtime = await prepareOllama(context, log, signal);
-  expect(runtime).toMatchObject({
-    enabled: true,
-    external: true,
-    models,
-    ollamaStorageWarning: "migration",
-  });
-  expect(runtime.ollamaVersionWarning).toBeUndefined();
-  const plan = serviceCommands(context, runtime);
-  expect(plan.native).toEqual([]);
-  expect(plan.compose[0]?.spec.env).toMatchObject({
+  expect(runtime.models).toBeUndefined();
+  const { native, compose } = serviceCommands(context, runtime);
+  expect(native).toEqual([]);
+  expect(compose[0]?.spec.env).toMatchObject({
     OLLAMA_URL: "http://host.docker.internal:11434",
-    OLLAMA_ENABLED: "true",
     OLLAMA_EXTERNAL: "true",
-    OLLAMA_MODEL_DIRECTORY: models,
+    OLLAMA_ENABLED: "true",
+    OLLAMA_MODEL_DIRECTORY: join(context.root, "ollama/unavailable"),
   });
-  expect(await readFile(current.file, "utf8")).toBe(current.content);
-  expect(await readFile(conflict.file, "utf8")).toBe(conflict.content);
-  expect(await readFile(join(models, ...extra), "utf8")).toBe(old.content);
-  expect(await readFile(old.file, "utf8")).toBe(old.content);
-  expect(query).toHaveBeenCalledTimes(2);
-  await rm(join(models, ...extra));
-  await prepareOllama(context, log, signal);
-  await expect(readFile(join(models, ...extra))).rejects.toMatchObject({
+  await expect(readdir(join(context.root, ".ollama"))).rejects.toMatchObject({
     code: "ENOENT",
   });
 });
@@ -253,12 +292,12 @@ it.each([
   "http",
   "missing",
 ])("refuses an unverified external model store (%s)", async (scenario) => {
-  const { context, models, legacy, log } = await fixture();
+  const { context, models, managed, log } = await fixture();
   const { entry, file } = await model(models);
-  await model(legacy);
+  await model(managed);
   if (scenario === "symlink") {
     await rm(file);
-    await symlink(join(legacy, ...path), file);
+    await symlink(join(managed, ...path), file);
   }
   if (scenario === "missing") await rm(file);
   if (scenario === "different") entry.digest = "wrong";
@@ -287,8 +326,8 @@ it.each([
 });
 
 it("permits an empty external store only for an explicitly selected and empty manifest directory", async () => {
-  const { context, models, legacy, log } = await fixture();
-  const old = await model(legacy);
+  const { context, models, managed, log } = await fixture();
+  const old = await model(managed);
   await mkdir(join(models, "manifests"), { recursive: true });
   vi.mocked(fetch)
     .mockResolvedValueOnce(Response.json({ models: [] }))
@@ -299,7 +338,9 @@ it("permits an empty external store only for an explicitly selected and empty ma
   );
   const runtime = await prepareOllama(context, log, signal);
   expect(runtime.models).toBe(models);
-  expect(await readFile(join(models, ...path), "utf8")).toBe(old.content);
+  expect(await readdir(models)).toEqual(["manifests"]);
+  expect(await readdir(join(models, "manifests"))).toEqual([]);
+  expect(await readFile(old.file, "utf8")).toBe(old.content);
 });
 
 it("runs the bundled server on a refused connection and waits for readiness before Core", async () => {
@@ -314,6 +355,7 @@ it("runs the bundled server on a refused connection and waits for readiness befo
     .mockResolvedValueOnce(Response.json({ version: OLLAMA_BUNDLED_VERSION }));
   const runtime = await prepareOllama(context, log, signal);
   expect(runtime).toMatchObject({ enabled: true, external: false, models });
+  expect(await readdir(models)).toEqual([]);
   expect(serviceCommands(context, runtime).native[0]).toMatchObject({
     name: "ollama",
     command: binary,
@@ -342,40 +384,35 @@ it("bounds a failed startup probe and preserves shutdown cancellation", async ()
   ).rejects.toMatchObject({ name: "AbortError" });
 });
 
-it("keeps successfully migrated models deleted during a later retry", async () => {
-  const { context, models, legacy, log } = await fixture();
-  const old = await model(legacy);
-  const other = [...path.slice(0, -1), "partial"];
-  const partial = await model(legacy, "incomplete", other);
-  await rm(partial.blob);
+it("keeps an explicit service directory separate even after a partial migration", async () => {
+  const { context, managed, log } = await fixture();
+  const original = await model(managed);
+  const marker = join(context.root, "ollama/migration-progress.json");
+  await writeFile(marker, "[]");
+  context.environment.OLLAMA_MODELS = "custom/models";
   vi.mocked(fetch).mockRejectedValue(refused());
-  expect((await prepareOllama(context, log, signal)).ollamaStorageWarning).toBe(
-    "migration",
-  );
-  await rm(join(models, ...path));
-  await model(legacy, "incomplete", other);
-  await prepareOllama(context, log, signal);
-  expect(await readFile(old.file, "utf8")).toBe(old.content);
-  expect(await readFile(join(models, ...other), "utf8")).toBe(partial.content);
-  await expect(readFile(join(models, ...path))).rejects.toMatchObject({
-    code: "ENOENT",
-  });
+  const runtime = await prepareOllama(context, log, signal);
+  const custom = join(context.root, "custom/models");
+  expect(runtime.models).toBe(custom);
+  expect(await readdir(custom)).toEqual([]);
+  expect(await readFile(marker, "utf8")).toBe("[]");
+  expect(await readFile(original.file, "utf8")).toBe(original.content);
 });
 
 it.each(["digest", "size", "existing", "symlink", "directory"])(
   "never activates an invalid XRAG model (%s)",
   async (scenario) => {
-    const { legacy, models } = await fixture();
-    const data = await model(legacy);
+    const { managed, models } = await fixture();
+    const data = await model(managed);
     await mkdir(models, { recursive: true });
     if (scenario === "digest") await writeFile(data.blob, "modified");
     if (scenario === "size") await writeFile(data.blob, "short");
     if (scenario === "existing") {
       await mkdir(join(models, "blobs"));
-      await writeFile(data.blob.replace(legacy, models), "bad");
+      await writeFile(data.blob.replace(managed, models), "bad");
     }
     if (scenario === "symlink")
-      await symlink(join(legacy, "manifests"), join(models, "manifests"));
+      await symlink(join(managed, "manifests"), join(models, "manifests"));
     if (scenario === "directory") {
       await rm(data.file);
       await mkdir(data.file);
