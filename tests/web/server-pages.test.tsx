@@ -505,8 +505,9 @@ vi.mock("@schornio/aibox-package-database/sso/getSSOProvider", () => ({
   getSSOProvider: async () => state.sso,
 }));
 vi.mock("@schornio/aibox-package-database/user/getUserById", () => ({
-  getUserById: async () => state.profile,
+  getUserById: vi.fn(async () => state.profile),
 }));
+import { getUserById } from "@schornio/aibox-package-database/user/getUserById";
 vi.mock("@schornio/aibox-package-database/workspace/getWorkspaceById", () => ({
   getWorkspaceById: async () => state.entity,
 }));
@@ -546,6 +547,7 @@ describe("server settings and sign-in pages", () => {
         params: Promise.resolve({ userId: "user" }),
       } as any);
       expect(component(result, "EditorName").props.targetUserId).toBe("user");
+      expect(component(result, "DeleteUser")).toBeUndefined();
       expect(component(result, "UserResetKey").props.isLocal).toBe(
         signInMethod === "email",
       );
@@ -554,6 +556,22 @@ describe("server settings and sign-in pages", () => {
       );
     },
   );
+  it("offers deletion for a different account and identifies it by email", async () => {
+    state.profile.email = "admin@example.test";
+    vi.mocked(getUserById).mockResolvedValueOnce({
+      id: "other",
+      email: "other@example.test",
+      signInMethod: "sso",
+    });
+    const result = await userPage({
+      params: Promise.resolve({ userId: "other" }),
+    } as any);
+    expect(component(result, "DeleteUser").props).toMatchObject({
+      userId: "other",
+      name: "other@example.test",
+      isSSO: true,
+    });
+  });
   it("loads personal profile editors and rejects an absent current user", async () => {
     expect(component(await mePage(), "EditorName").props.defaultFirstName).toBe(
       "Ada",
@@ -603,6 +621,7 @@ describe("server settings and sign-in pages", () => {
         "WorkspaceEditorPermissions",
         "WorkspaceEditorAutoJoin",
         "WorkspaceEditorSSOMappings",
+        "DeleteWorkspace",
       ])
         expect(Boolean(component(result, name))).toBe(isGlobalAdmin);
       expect(component(result, "WorkspaceEditorDescription")).toBeDefined();

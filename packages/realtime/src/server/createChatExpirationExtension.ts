@@ -1,9 +1,6 @@
 import type { Extension, Hocuspocus } from "@hocuspocus/server";
 import type { SupabaseClient } from "@schornio/aibox-database/_shared/_types";
-import {
-  isChatDeleted,
-  isChatDocument,
-} from "@schornio/aibox-database/chat/isChatDeleted";
+import { isChatDeleted } from "@schornio/aibox-database/chat/isChatDeleted";
 
 /** Fence every sync (including privileged workers), and close idle readers on
  * all realtime nodes. Postgres separately fences persistence and Storage writes.
@@ -24,11 +21,10 @@ export function createChatExpirationExtension({
     checking = true;
     try {
       for (const [name, document] of instance.documents) {
-        if (!isChatDocument(name) || !(await isChatDeleted(name, { supabase })))
-          continue;
-        // Inform browser clients before disconnecting; their local UI can leave
-        // the expired chat. No user content is included in this notification.
-        document.broadcastStateless(JSON.stringify({ type: "chat-deleted" }));
+        if (!(await isChatDeleted(name, { supabase }))) continue;
+        // Only a chat view listens for the redirect before disconnection.
+        if (name.startsWith("activity_chat___"))
+          document.broadcastStateless(JSON.stringify({ type: "chat-deleted" }));
         instance.closeConnections(name);
         await instance.unloadDocument(document);
       }

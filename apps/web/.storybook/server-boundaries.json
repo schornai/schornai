@@ -132,6 +132,10 @@
     "apps/web/.storybook/server-mocks/app/(settings)/settings/sso/_actions/updateSAMLAttributeMapping.ts"
   ],
   [
+    "apps/web/app/(settings)/settings/workspace/_actions/deleteWorkspace.ts",
+    "apps/web/.storybook/server-mocks/app/(settings)/settings/workspace/_actions/deleteWorkspace.ts"
+  ],
+  [
     "apps/web/app/(settings)/settings/workspace/_actions/updateAutoJoin.ts",
     "apps/web/.storybook/server-mocks/app/(settings)/settings/workspace/_actions/updateAutoJoin.ts"
   ],
@@ -278,6 +282,10 @@
   [
     "apps/web/app/signin/_actions/resetPassword.ts",
     "apps/web/.storybook/server-mocks/app/signin/_actions/resetPassword.ts"
+  ],
+  [
+    "apps/web/app/(settings)/settings/user/_actions/deleteUser.ts",
+    "apps/web/.storybook/server-mocks/app/(settings)/settings/user/_actions/deleteUser.ts"
   ],
   [
     "apps/web/app/(settings)/settings/user/_actions/toggleAdmin.ts",

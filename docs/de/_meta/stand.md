@@ -8,7 +8,7 @@ meta:
   role_scope: "Redaktion und Wissensbasis"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-10-15"
+  last_verified: "2026-12-26"
   source_files:
     ["apps/web/app", "tests/visual/storybook.visual.spec.mjs", "AGENTS.md"]
 ---
@@ -39,7 +39,7 @@ Die [Routenübersicht](routen.md) ordnet jede Web-Seite einer Anleitung zu. Die 
 | Farbvorlagen                                        | Lokale Vorschau ohne angeschlossenen dauerhaften Speichervorgang.                                                                                                                                                     | `ColorPickerHueSlider.tsx`, `ColorPickerProvider.tsx`                                                          |
 | Verlauf löschen                                     | Entfernt Aktivitätseinträge; kein vollständiger Lösch- oder Abbruchablauf.                                                                                                                                            | `apps/web/app/(main)/_actions/deleteActivity.ts`, `packages/realtime/src/documents/activity/deleteActivity.ts` |
 | Allgemeine Dateiverwaltung                          | Textdateien, Umbenennen, Datei- und Ordnerlöschung, Downloads, Verarbeitung sowie Kopieren/Verschieben einzelner Dateien sind verfügbar. Kopieren/Verschieben ganzer Ordner oder mehrerer Dateien gleichzeitig fehlt. | `StorageViewOptionsDropdown.tsx`, `StorageViewTable.tsx`, `StorageFilePreview.tsx`                             |
-| Benutzerverwaltung                                  | Keine allgemeine UI zum Sperren oder Löschen von Konten. Reset-Schlüssel können für bestehende lokale Konten neu ausgestellt werden.                                                                                  | Benutzerseiten unter `apps/web/app/(settings)/settings/user`                                                   |
+| Benutzerverwaltung                                  | Globale Administrator:innen können [andere Konten endgültig löschen](../settings/user/details.md#konto-löschen). Eine allgemeine Aktion zum Sperren von Konten fehlt.                                                 | Benutzerseiten unter `apps/web/app/(settings)/settings/user`                                                   |
 | Desktopverbindung                                   | Beide Verbindungsbuttons nutzen denselben Ablauf; gespeicherte Vertrauensauswahl ist nur im laufenden Prozess vorhanden.                                                                                              | `packages/desktop-app/src/renderer/App.tsx`, `packages/desktop-app/src/main/setupIPC.ts`                       |
 
 Wenn sich eine dieser Funktionen ändert, aktualisiere die betroffene Anleitung, diese Tabelle und die jeweiligen Metadaten.

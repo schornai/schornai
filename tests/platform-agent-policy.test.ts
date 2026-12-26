@@ -138,6 +138,15 @@ it("requires a human decision before granting another tool approval", () => {
   );
 });
 
+it.each(["platform_user_delete", "platform_workspace_delete"])(
+  "requires explicit approval for %s even with automatic admin writes",
+  (name) => {
+    expect(approval(context(), name)).toBeUndefined();
+    const c = context({ ...defaultPlatformApprovals, admin: "auto" });
+    expect(approval(c, name, { confirmDeletion: true })).toBe("user-approval");
+  },
+);
+
 it.each(["platform_automation_save", "platform_automation_run"])(
   "requires consent before delegating future execution through %s",
   (name) => {

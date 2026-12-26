@@ -2893,6 +2893,12 @@ export type Database = {
         Returns: undefined;
       };
       is_chat_deleted: { Args: { p_document_name: string }; Returns: boolean };
+      list_storage_cleanup_batch: {
+        Args: { p_bucket: string; p_root: string };
+        Returns: {
+          name: string;
+        }[];
+      };
       match_embeddings_1024: {
         Args: {
           match_count: number;

@@ -1,4 +1,8 @@
 import { cleanupStorageHistory } from "@schornio/aibox-database/storage/cleanupStorageHistory";
+import {
+  removeStoragePrefix,
+  storageCleanupSchema,
+} from "@schornio/aibox-database/storage/removeStoragePrefix";
 import { prepareXRAGJob } from "@schornio/aibox-database/xrag/prepareXRAGJob";
 import { recoverXRAGImports } from "@schornio/aibox-database/xrag/recoverXRAGImports";
 import { processXRAGImportFiles } from "@schornio/aibox-realtime/platform/processXRAGImportFiles";
@@ -121,6 +125,18 @@ export async function startScheduler(
   // system maintenance. Each lane still claims only one job at a time.
   await Promise.all([
     schedulerWorker({ ...options, handlers }),
+    schedulerWorker({
+      ...options,
+      handlers: new Map([
+        [
+          "storage.purge",
+          (job, signal) => {
+            const { bucket, root } = storageCleanupSchema.parse(job.payload);
+            return removeStoragePrefix(bucket, root, { ...options, signal });
+          },
+        ],
+      ]),
+    }),
     schedulerWorker({
       ...options,
       handlers: new Map([
