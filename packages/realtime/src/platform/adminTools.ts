@@ -1,4 +1,6 @@
 import {
+  deleteUser,
+  deleteWorkspace,
   toggleAdmin,
   updateWorkspaceAutoJoin,
   updateWorkspaceSSOMapping,
@@ -73,6 +75,23 @@ export function addAdminTools(
     },
   );
   add(
+    "platform_workspace_delete",
+    "Permanently delete a workspace and all its contents, including everyone's chats and transcriptions. Wait for any XRAG import to finish. Set confirmDeletion to true only after explicit confirmation.",
+    "admin",
+    false,
+    z.object({
+      workspaceId: z.string().min(1),
+      confirmDeletion: z.literal(true),
+    }),
+    async ({ workspaceId }) => {
+      await deleteWorkspace(workspaceId, {
+        actorId: context.userId,
+        supabaseServiceRole,
+      });
+      return { workspaceId };
+    },
+  );
+  add(
     "platform_workspace_autojoin_update",
     "Set automatic membership for a workspace. Global administrator required.",
     "admin",
@@ -103,6 +122,20 @@ export function addAdminTools(
         supabaseServiceRole,
       });
       return { workspaceId };
+    },
+  );
+  add(
+    "platform_user_delete",
+    "Permanently delete another user's account and private activities. Shared activities and workspace resources remain. Set confirmDeletion to true only after explicit confirmation.",
+    "admin",
+    false,
+    z.object({ userId: z.uuid(), confirmDeletion: z.literal(true) }),
+    async ({ userId }) => {
+      await deleteUser(userId, {
+        actorId: context.userId,
+        supabaseServiceRole,
+      });
+      return { userId };
     },
   );
   add(

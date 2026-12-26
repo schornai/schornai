@@ -1,20 +1,26 @@
 ---
 title: "Arbeitsplatzbeschreibung und Mitgliedschaften verwalten"
-description: "Beschreibung, Dokumentation, automatische Mitgliedschaft und Rollenzuweisungen pflegen."
+description: "Arbeitsplatzdaten und Mitgliedschaften verwalten oder den Arbeitsplatz mit allen Inhalten löschen."
 lang: de
 meta:
   app_urls: ["/settings/workspace/[workspaceId]"]
   required_role: "Arbeitsplatzadministrator:in (workspace-admin) im ausgewählten Arbeitsplatz oder global Administrator:in (admin)."
-  role_scope: "Beschreibung und Dokumentation im ausgewählten Arbeitsplatz; Mitgliedschaften, automatischer Beitritt und SSO-Zuweisungen nur für globale Administrator:innen."
+  role_scope: "Beschreibung und Dokumentation im ausgewählten Arbeitsplatz. Mitgliedschaften, automatischer Beitritt, SSO-Zuweisungen und Löschen nur für globale Administrator:innen."
   prerequisites: "Für lokale Mitgliedschaften: bestehende Benutzerkonten; für SSO-Zuweisungen: die Gruppennamen des Identitätsanbieters."
   status: "verfügbar"
-  last_verified: "2026-10-18"
+  last_verified: "2026-12-26"
   source_files:
     [
       "apps/web/app/(settings)/settings/workspace/[workspaceId]/page.tsx",
       "apps/web/app/(settings)/settings/workspace/[workspaceId]/_components/WorkspaceEditorPermissions.tsx",
       "apps/web/app/(settings)/settings/_actions/updatePermission.ts",
       "apps/web/app/(settings)/settings/workspace/_actions/updateAutoJoin.ts",
+      "apps/web/app/(settings)/settings/workspace/_actions/deleteWorkspace.ts",
+      "apps/web/app/(settings)/settings/workspace/_components/DeleteWorkspace.tsx",
+      "packages/realtime/src/documents/database/accessChanges.ts",
+      "packages/database/src/workspace/deleteWorkspace.ts",
+      "supabase/migrations/20261226181747_delete_users_and_workspaces.sql",
+      "packages/realtime/src/platform/adminTools.ts",
       "apps/web/app/(settings)/settings/workspace/_actions/updateSSOMapping.ts",
       "packages/database/src/workspace/updateWorkspaceSSOMapping.ts",
       "packages/database/src/user/buildAccessToken.ts",
@@ -55,6 +61,20 @@ Lass betroffene Personen nach Änderungen an Gruppen oder Zuordnungen erneut anm
 
 Auch nach dem Entfernen einer direkten lokalen Rolle kann über **Automatisch Benutzer:in** oder SSO weiter Zugriff bestehen. Prüfe deshalb die tatsächlich angezeigten [Berechtigungen](../../me/permissions.md) mit dem betroffenen Konto.
 
+## Arbeitsplatz löschen
+
+Nur globale Administrator:innen können einen Arbeitsplatz löschen. **Alle Inhalte gehen für alle Mitglieder endgültig verloren.** Dazu gehören Agenten, Dokumentenablagen mit ihren Dateien, Datenbanken und Transkriptoren. Die zugehörigen Chats und Transkriptionen verschwinden aus den Verläufen aller Beteiligten. Auch die Mitgliedschaften entfallen.
+
+Auch persönliche [Automationen](../../app/automation.md) werden gelöscht, wenn sie einen Agenten dieses Arbeitsplatzes verwenden oder auf Änderungen in seinen Ablagen oder Tabellen reagieren. Das kann Automationen betreffen, deren Agent in einem anderen Arbeitsplatz liegt.
+
+Während eines [XRAG-Imports](../xrag.md#xrag-importieren) in diesen Arbeitsplatz ist das Löschen gesperrt. Warte, bis der Import oder die Wiederherstellung nach einem Importfehler abgeschlossen ist.
+
+1. Öffne unter **Einstellungen → Arbeitsplätze** den betreffenden Arbeitsplatz.
+2. Wähle unten im Reiter **Bearbeiten** die Aktion **Arbeitsplatz löschen**.
+3. Prüfe den Namen im Dialog. Bestätige mit **Arbeitsplatz löschen**. Der Arbeitsplatz lässt sich danach nicht wiederherstellen.
+
+Der Realtime-Dienst bereinigt Dateien und Verläufe [im Hintergrund](../../box-admin/index.md#zeitgesteuerte-hintergrundjobs). Bis dahin können noch einzelne Einträge im Verlauf stehen.
+
 ## Zugehörige MCP-Werkzeuge
 
 - `platform_workspace_users`: Benutzerverzeichnis mit Arbeitsplatzrollen lesen. Mindeststufe: **Globale:r Administrator:in**.
@@ -62,5 +82,6 @@ Auch nach dem Entfernen einer direkten lokalen Rolle kann über **Automatisch Be
 - `platform_workspace_autojoin_update`: Automatischen Beitritt zum Arbeitsplatz einstellen. Mindeststufe: **Globale:r Administrator:in**.
 - `platform_workspace_sso_mapping_update`: SAML-Gruppen auf Arbeitsplatzrollen abbilden. Mindeststufe: **Globale:r Administrator:in**.
 - `platform_workspace_documentation_update`: Arbeitsplatzdokumentation ändern. Mindeststufe: **Arbeitsplatzadministrator:in**.
+- `platform_workspace_delete` löscht den Arbeitsplatz mit der angegebenen `workspaceId` samt allen Inhalten. Du brauchst die Stufe **Globale:r Administrator:in** und aktuelle globale Administrationsrechte. Der Aufruf erfordert `confirmDeletion: true` und ist während eines laufenden XRAG-Imports gesperrt. Interne Agenten fragen auch bei **Automatisch** nach.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).

@@ -1,6 +1,8 @@
 import "./client-setup";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { database } from "../helpers/supabase";
+import { database, query } from "../helpers/supabase";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
 const state = vi.hoisted(() => ({
   claims: [] as any,
@@ -41,6 +43,8 @@ import { updateDocs } from "../../apps/web/app/(settings)/settings/workspace/_ac
 import { updateAutoJoin } from "../../apps/web/app/(settings)/settings/workspace/_actions/updateAutoJoin";
 import { updateSSOMapping } from "../../apps/web/app/(settings)/settings/workspace/_actions/updateSSOMapping";
 import { updatePermission } from "../../apps/web/app/(settings)/settings/_actions/updatePermission";
+import { deleteWorkspace } from "../../apps/web/app/(settings)/settings/workspace/_actions/deleteWorkspace";
+import { deleteUser } from "../../apps/web/app/(settings)/settings/user/_actions/deleteUser";
 import { WorkspaceEditorPermissions } from "../../apps/web/app/(settings)/settings/workspace/[workspaceId]/_components/WorkspaceEditorPermissions";
 
 let builders: any;
@@ -98,6 +102,79 @@ function setRole(role: string | undefined) {
           ? [{ organization_id: "own", role }]
           : [];
 }
+
+describe("deleting accounts and workspaces", () => {
+  const actor = {
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    app_metadata: { provider: "email" },
+  };
+  const userId = "22222222-2222-4222-8222-222222222222";
+
+  beforeEach(() => {
+    setRole("admin");
+    state.db.auth.getUser = async () => ({ data: { user: actor } });
+    state.service.auth.admin.getUserById = vi.fn(async () => ({
+      data: { user: actor },
+    }));
+    state.service.auth.admin.deleteUser = vi.fn(async () => ({ error: null }));
+    builders.user_roles = query({
+      data: [{ id: "role", organization_id: null, role: "admin" }],
+      count: 1,
+    });
+  });
+
+  it("only lets global admins delete and validates IDs before elevating", async () => {
+    await expect(deleteUser({ userId: "bad" })).rejects.toThrow();
+    await expect(deleteWorkspace({ workspaceId: "" })).rejects.toThrow();
+    setRole("workspace-admin");
+    await expect(deleteUser({ userId })).rejects.toThrow("NOT_AUTHORIZED");
+    await expect(deleteWorkspace({ workspaceId: "own" })).rejects.toThrow(
+      "NOT_AUTHORIZED",
+    );
+    expect(state.elevate).not.toHaveBeenCalled();
+  });
+
+  it("blocks self-deletion even with a forged actor ID", async () => {
+    const input = { userId: actor.id.toUpperCase(), actorId: userId };
+    await expect(deleteUser(input)).rejects.toThrow("CANNOT_DELETE_SELF");
+    expect(state.service.auth.admin.deleteUser).not.toHaveBeenCalled();
+    expect(state.notify).not.toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("deletes the other account and returns to the refreshed list", async () => {
+    await deleteUser({ userId });
+    expect(state.service.auth.admin.getUserById).toHaveBeenCalledWith(actor.id);
+    expect(state.service.auth.admin.deleteUser).toHaveBeenCalledWith(userId);
+    expect(state.notify).toHaveBeenCalledOnce();
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+    expect(redirect).toHaveBeenCalledWith("/settings/user");
+  });
+
+  it("deletes the selected workspace and returns to the refreshed list", async () => {
+    await deleteWorkspace({ workspaceId: "own" });
+    expect(state.service.auth.admin.getUserById).toHaveBeenCalledWith(actor.id);
+    expect(builders.organizations.delete).toHaveBeenCalledOnce();
+    expect(builders.organizations.eq).toHaveBeenCalledWith("id", "own");
+    expect(state.notify).toHaveBeenCalledOnce();
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+    expect(redirect).toHaveBeenCalledWith("/settings/workspace");
+  });
+
+  it("keeps the editor open if deletion fails", async () => {
+    builders.organizations = query({ data: null });
+    state.service.auth.admin.deleteUser.mockResolvedValue({
+      error: new Error("private"),
+    });
+    await expect(deleteUser({ userId })).rejects.toThrow("USER_DELETE_FAILED");
+    await expect(deleteWorkspace({ workspaceId: "missing" })).rejects.toThrow(
+      "WORKSPACE_DELETE_FAILED",
+    );
+    expect(state.notify).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
+  });
+});
 
 describe("workspace administration boundaries", () => {
   it.each(["user", "editor", undefined, "foreign"])(

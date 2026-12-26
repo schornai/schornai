@@ -8,7 +8,7 @@ meta:
   role_scope: "Dokumentation"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-12-21"
+  last_verified: "2026-12-26"
   source_files: ["apps/web/app"]
 ---
 
@@ -77,7 +77,7 @@ Setze vor eine App-Route die Adresse deiner Instanz, etwa `https://box.example.o
 | `/settings/user/[userId]`                                        | [Benutzerprofil und Rechte verwalten](../settings/user/details.md)                          | Administrator:in (admin), global.                                                                                                                            |
 | `/settings/user/new`                                             | [Ein lokales Benutzerkonto anlegen](../settings/user/new.md)                                | Administrator:in (admin), global.                                                                                                                            |
 | `/settings/workspace`                                            | [Arbeitsplätze administrieren](../settings/workspace/index.md)                              | Administrator:in (admin), global.                                                                                                                            |
-| `/settings/workspace/[workspaceId]`                              | [Arbeitsplatzbeschreibung und Mitgliedschaften verwalten](../settings/workspace/details.md) | Arbeitsplatzadministrator:in (workspace-admin) für Beschreibung und Dokumentation; global Administrator:in (admin) für Mitgliedschaften und SSO-Zuweisungen. |
+| `/settings/workspace/[workspaceId]`                              | [Arbeitsplatzbeschreibung und Mitgliedschaften verwalten](../settings/workspace/details.md) | Arbeitsplatzadministrator:in (workspace-admin) für Name, Beschreibung und Dokumentation. Globale Administration für Mitglieder, SSO-Zuweisungen und Löschen. |
 | `/settings/workspace/new`                                        | [Einen Arbeitsplatz anlegen](../settings/workspace/new.md)                                  | Administrator:in (admin), global.                                                                                                                            |
 | `/settings/xrag`                                                 | [XRAG-Pakete hochladen](../settings/xrag.md)                                                | Administrator:in (admin), global.                                                                                                                            |
 | `/signin`                                                        | [Anmelden und abmelden](../signin/index.md)                                                 | Keine Arbeitsplatzrolle erforderlich.                                                                                                                        |

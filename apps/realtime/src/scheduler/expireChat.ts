@@ -15,8 +15,8 @@ import { getTaskQueue } from "@schornio/aibox-realtime/documents/taskQueue/getTa
 import { requestTaskAbort } from "@schornio/aibox-realtime/documents/taskQueue/requestTaskAbort";
 import { getActivitiesDocumentName } from "@schornio/aibox-realtime/documents/activity/_utils";
 import { deleteActivity } from "@schornio/aibox-realtime/documents/activity/deleteActivity";
-import { remove } from "@schornio/aibox-database/storage/remove";
-import { StorageSession } from "@schornio/aibox-database/storage/_utils/StorageSession";
+import { removeStoragePrefix } from "@schornio/aibox-database/storage/removeStoragePrefix";
+import { STORE_NAME } from "@schornio/aibox-database/activity/_utils";
 import { finishChatExpiration } from "@schornio/aibox-database/chat/finishChatExpiration";
 
 /** Idempotent cleanup after an atomic, irreversible tombstone. Subsequent
@@ -26,7 +26,9 @@ export async function expireChat(
   signal: AbortSignal,
   options: SchedulerOptions & { instance: Hocuspocus },
 ) {
-  const { documentName } = chatExpirationJobSchema.parse(job.payload);
+  const { documentName, activityId } = chatExpirationJobSchema.parse(
+    job.payload,
+  );
   signal.throwIfAborted();
   const parent = await beginChatExpiration(
     documentName,
@@ -34,9 +36,6 @@ export async function expireChat(
     options,
   );
   if (!parent) return;
-  const [, activityId, agentId] = /^activity_chat___([^_]+)_(.+)$/.exec(
-    documentName,
-  )!;
   const userIds = await getAllowedUserIdsByDocumentName(documentName, options);
   const queue = await options.instance.openDirectConnection(
     getTaskQueueDocumentName(),
@@ -78,14 +77,11 @@ export async function expireChat(
       if (waitSignal.aborted) abort();
       else check();
     });
-    const storage = new StorageSession({
-      storage: { type: "activity", activityId: activityId!, agentId: agentId! },
-      supabaseStorage: options.supabase.storage,
-      abortSignal: signal,
-    });
-    await remove("", Object.assign(storage, { logAction() {} }), {
-      ...options,
-      beforeRemove: () => signal.throwIfAborted(),
+    // The parent tombstone already blocks every upload. Ordinary file leases
+    // require a user session and cannot be acquired by this service worker.
+    await removeStoragePrefix(STORE_NAME, documentName, {
+      supabase: options.supabase,
+      signal,
     });
     for (const userId of userIds) {
       signal.throwIfAborted();
@@ -93,7 +89,7 @@ export async function expireChat(
         getActivitiesDocumentName({ userId }),
       );
       try {
-        await history.transact((doc) => deleteActivity(doc, activityId!));
+        await history.transact((doc) => deleteActivity(doc, activityId));
         await persistRealtimeDocument(history.document!, options);
       } finally {
         await history.disconnect({ unloadImmediately: false });

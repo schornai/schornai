@@ -8,13 +8,16 @@ meta:
   role_scope: "Jeweilige Maschine"
   prerequisites: "Node.js ab Version 24; installierte Dienstdateien; für Container Docker Compose ab 2.24.4."
   status: "verfügbar"
-  last_verified: "2026-12-20"
+  last_verified: "2026-12-26"
   source_files:
     [
       "apps/admin-mac/src/main.ts",
       "apps/realtime/src/scheduler/startScheduler.ts",
       "apps/realtime/src/scheduler/worker.ts",
       "apps/realtime/src/scheduler/expireChat.ts",
+      "supabase/migrations/20261226181747_delete_users_and_workspaces.sql",
+      "packages/database/src/storage/removeStoragePrefix.ts",
+      "packages/realtime/src/platform/adminTools.ts",
       "packages/realtime/src/platform/monitoringTools.ts",
       "apps/admin-mac/src/renderer/App.tsx",
       "apps/admin-mac/src/renderer/components/ServiceView.tsx",
@@ -537,6 +540,16 @@ Realtime-Diensts laufen sie nicht. Fehler werden mit wachsendem Abstand erneut
 versucht. Nach 100 erfolglosen Versuchen stoppt der Artefakt-Cleanup und benötigt
 einen Eingriff durch die Betriebsadministration.
 
+Beim Löschen von [Konten](../settings/user/details.md#konto-löschen) oder
+[Arbeitsplätzen](../settings/workspace/details.md#arbeitsplatz-löschen) übernimmt
+der Realtime-Dienst die Bereinigung von Dateien und Aktivitätsverläufen im
+Hintergrund. Installiere vor dem Update die Migration
+`20261226181747_delete_users_and_workspaces.sql`. Die Aufträge
+`storage.purge` und `chat.expire` können nach erfolgreichem Löschen in der
+Oberfläche noch laufen. Prüfe bei Verzögerungen den Realtime-Dienst und die
+Aufträge. Abgeschlossene `storage.purge`-Einträge verhindern verspätete Uploads
+in gelöschte Verzeichnisse. Bewahre diese Einträge auf.
+
 Zur Diagnose dienen die `SCHEDULER_*`-Meldungen im Realtime-Protokoll und die
 Tabelle `scheduled_jobs` über administrativen Datenbankzugriff. Abgeschlossene
 und fehlgeschlagene Einträge bleiben gespeichert. Die
@@ -560,3 +573,8 @@ MCP-Clients können keine beliebigen Jobs anlegen oder abbrechen. Für Chat-Lös
 stehen `platform_chat_expiration_get` und `platform_chat_expiration_set` ab Stufe
 Benutzer mit Arbeitsplatz- und Chat-Zugriff bereit. Änderungen verlangen tatsächliche
 Chat-Teilnahme; bereits begonnene Löschungen sind unumkehrbar.
+
+`platform_user_delete` löscht ein anderes Konto, `platform_workspace_delete`
+einen Arbeitsplatz mit allen Inhalten. Beide erfordern die Stufe
+**Globale:r Administrator:in**, aktuelle globale Administrationsrechte und
+`confirmDeletion: true`. Die Hintergrundbereinigung startet automatisch.

@@ -19,11 +19,13 @@ import {
 import { AvatarUser } from "@schornio/aibox-package-ui/components/avatar-user";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
 import { ContainerStyled } from "@schornio/aibox-package-ui/components/container-styled";
+import { DeleteUser } from "../_components/DeleteUser";
 import { EditorAvatar } from "../../../_components/EditorAvatar";
 import { EditorName } from "../../../_components/EditorName";
 
 import { UserResetKey } from "./_components/UserResetKey";
 import { UserEditorPermissions } from "./_components/UserEditorPermissions";
+import { getCurrentUserProfile } from "../../../../_models/getCurrentUserProfile";
 import { getT } from "next-i18next/server";
 import { getUserById } from "@schornio/aibox-package-database/user/getUserById";
 import { saveCreateSupabaseServiceRoleClient } from "@/lib/supabase/saveCreateSupabaseServiceRoleClient";
@@ -31,10 +33,11 @@ import { saveCreateSupabaseServiceRoleClient } from "@/lib/supabase/saveCreateSu
 export default async function Page(
   props: PageProps<"/settings/user/[userId]">,
 ) {
-  const [{ userId }, supabaseServiceRole, { t }] = await Promise.all([
+  const [{ userId }, supabaseServiceRole, { t }, actor] = await Promise.all([
     props.params,
     saveCreateSupabaseServiceRoleClient(),
     getT("settings", { keyPrefix: "userDetail.page" }),
+    getCurrentUserProfile(),
   ]);
 
   const user = await getUserById(userId, { supabaseServiceRole });
@@ -99,6 +102,18 @@ export default async function Page(
             isLocal={user.signInMethod === "email"}
           />
         </ContainerMain>
+        {actor && actor.id !== user.id && (
+          <>
+            <hr className="my-10" />
+            <ContainerMain className="flex justify-center">
+              <DeleteUser
+                userId={user.id}
+                name={user.email || user.name || user.id}
+                isSSO={user.signInMethod === "sso"}
+              />
+            </ContainerMain>
+          </>
+        )}
       </TabsMainContent>
 
       <TabsMainContent view="permissions">

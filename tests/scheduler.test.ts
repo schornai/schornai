@@ -232,6 +232,44 @@ it("returns immediately without registered handlers", async () => {
   });
   expect(f.rpc).not.toHaveBeenCalled();
 });
+it("claims a deleted workspace folder and acknowledges it only after Storage is empty", async () => {
+  const f = fixture(undefined, {
+    kind: "storage.purge",
+    payload: { bucket: "database_files", root: "workspace" },
+  });
+  const remove = vi.fn().mockResolvedValue({ error: null });
+  f.supabase.storage = { from: vi.fn(() => ({ remove })) };
+  f.supabase.from = () => ({ upsert: async () => ({}) });
+  let claimed = false;
+  f.rpc.mockImplementation(async (name, args: any) => {
+    if (name === "list_storage_cleanup_batch")
+      return {
+        data: remove.mock.calls.length ? [] : [{ name: "workspace/repo/file" }],
+      } as any;
+    if (name !== "claim_scheduled_job") return { data: true } as any;
+    if (args.p_kinds.includes("storage.purge")) {
+      if (!claimed) {
+        claimed = true;
+        return { data: [f.job] } as any;
+      }
+      f.stop.abort();
+    }
+    return { data: [] } as any;
+  });
+  await startScheduler({
+    serverToken: "Worker test",
+    supabase: f.supabase,
+    signal: f.stop.signal,
+    instance: {} as any,
+  });
+  expect(f.supabase.storage.from).toHaveBeenCalledWith("database_files");
+  expect(remove).toHaveBeenCalledWith(["workspace/repo/file"]);
+  expect(f.rpc).toHaveBeenCalledWith("finish_scheduled_job", {
+    p_id: "job",
+    p_token: "token",
+    p_success: true,
+  });
+});
 it.each([
   ["database.attachments.cleanup", attachmentCleanup, cleanup],
   ["artifacts.cleanup", cleanup, transferCleanup],

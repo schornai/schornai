@@ -1,6 +1,6 @@
 ---
 title: "Benutzer:innen verwalten"
-description: "Konten suchen, Anmeldeverfahren erkennen und Profile öffnen."
+description: "Konten finden, Anmeldeverfahren erkennen, Profile verwalten und Konten löschen."
 lang: de
 meta:
   app_urls: ["/settings/user"]
@@ -8,10 +8,11 @@ meta:
   role_scope: "Gesamte Instanz"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-10-18"
+  last_verified: "2026-12-26"
   source_files:
     [
       "apps/web/app/(settings)/settings/user/[userId]/_components/UserResetKey.tsx",
+      "apps/web/app/(settings)/settings/user/[userId]/page.tsx",
       "apps/web/app/(settings)/settings/user/page.tsx",
       "apps/web/app/(settings)/settings/user/_components/UserListOptionsDropdown.tsx",
       "apps/web/app/(settings)/settings/user/_components/UserListTable.tsx",
@@ -42,11 +43,16 @@ Unter **Optionen** kannst du nach Name, E-Mail oder letzter Anmeldung sortieren 
 
 Wähle unter **Optionen → Benutzer:in erstellen** den [Ablauf zur Kontoanlage](new.md). Dabei entsteht ein einmaliger Reset-Schlüssel, den du der Person selbst weitergibst. Es wird keine E-Mail verschickt.
 
-Für bestehende lokale Konten kannst du auf der [Detailseite unter Passwort zurücksetzen](details.md#reset-schlüssel-neu-ausstellen) einen neuen Reset-Schlüssel ausstellen. Zum Löschen eines Kontos wende dich an die Betriebsadministration; dafür bietet diese Oberfläche keine Aktion.
+Für bestehende lokale Konten kannst du auf der [Detailseite unter Passwort zurücksetzen](details.md#reset-schlüssel-neu-ausstellen) einen neuen Reset-Schlüssel ausstellen.
+
+## Ein Konto entfernen
+
+Auf der Detailseite kannst du [das Konto einer anderen Person endgültig löschen](details.md#konto-löschen). Wenn die Person nur den Zugriff auf einen Arbeitsplatz verlieren soll, prüfe zuerst ihre [Arbeitsplatzrollen](details.md#arbeitsplatzrollen-für-lokale-konten).
 
 ## Zugehörige MCP-Werkzeuge
 
 - `platform_users_list`: Benutzerverzeichnis lesen. Mindeststufe: **Globale:r Administrator:in**.
 - `platform_user_create`: E-Mail-Konto mit einmaligem Einrichtungsschlüssel anlegen. Mindeststufe: **Globale:r Administrator:in**.
+- `platform_user_delete` löscht ein fremdes Konto endgültig. Das erfordert die Stufe **Globale:r Administrator:in**, aktuelle globale Administrationsrechte und `confirmDeletion: true`.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).
