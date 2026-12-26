@@ -1,14 +1,7 @@
 import { importedOllamaLocation } from "xrag/ollamaModelLocation";
-import {
-  cp,
-  mkdir,
-  mkdtemp,
-  readFile,
-  readdir,
-  rename,
-  rm,
-} from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { installOllamaModel } from "./ollamaModels.ts";
 import { isDeepStrictEqual } from "node:util";
 import {
   distributionSchema,
@@ -48,6 +41,7 @@ async function install(
   context: Context,
   log: Log,
   signal: AbortSignal,
+  ollamaModels?: string,
 ) {
   const { root } = context;
   const xrag = distributionSchema.parse(artifact.xrag);
@@ -85,30 +79,14 @@ async function install(
       return true;
     }
     case "ollamaModel": {
-      const manifest = join(
-        root,
-        "ollama/models",
-        ...importedOllamaLocation(xrag).manifest,
+      if (!ollamaModels) throw new Error("OLLAMA_MODELS_UNAVAILABLE");
+      await installOllamaModel(
+        ollamaModels,
+        importedOllamaLocation(xrag).manifest,
+        join(directory, "manifest.json"),
+        join(directory, "blobs"),
+        signal,
       );
-      const models = join(root, "ollama/models");
-      await mkdir(join(models, "blobs"), { recursive: true });
-      const blobs = await readdir(join(directory, "blobs"), {
-        withFileTypes: true,
-      });
-      if (blobs.some((blob) => !blob.isFile()))
-        throw new Error("XRAG_INVALID_BLOB");
-      // Consume verified staging instead of making another full model copy.
-      // Existing shared blobs remain in place until each atomic replacement.
-      for (const blob of blobs)
-        await rename(
-          join(directory, "blobs", blob.name),
-          join(models, "blobs", blob.name),
-        );
-      const manifests = dirname(manifest);
-      await mkdir(manifests, { recursive: true });
-      const temporary = join(manifests, `.${xrag.modelTag}.tmp`);
-      await cp(join(directory, "manifest.json"), temporary);
-      await rename(temporary, manifest);
       return false;
     }
     case "files": {
@@ -125,6 +103,7 @@ export async function syncArtifacts(
   log: Log,
   signal: AbortSignal,
   hooks: {
+    ollamaModels?: () => string | undefined;
     beforeInstall: () => Promise<void>;
     afterInstall: (restart: boolean) => Promise<void>;
   },
@@ -137,7 +116,8 @@ export async function syncArtifacts(
       "Sharing requires a SERVICE_API_TOKEN of at least 32 characters",
     );
   const headers = { Authorization: `Bearer ${token}` };
-  const base = `${sharing.url.replace(/\/$/, "")}/api/service/artifacts`;
+  const serviceUrl = `${sharing.url.replace(/\/$/, "")}/api/service`;
+  const base = `${serviceUrl}/artifacts`;
   const limits = artifactLimits(context.config);
   // Offline retries must also enforce retention before contacting the catalog.
   const cache = await cleanArtifactCache(context.root, limits);
@@ -180,6 +160,7 @@ export async function syncArtifacts(
   );
   const latestSetup = latestSetupFor(all, process.platform, process.arch);
   let failed = 0;
+  let refreshOllama = false;
   for (const artifact of all) {
     if (
       artifact.deletedAt ||
@@ -192,6 +173,18 @@ export async function syncArtifacts(
     )
       continue;
     signal.throwIfAborted();
+    const ollamaModels =
+      artifact.xrag.xrag_type === "ollamaModel"
+        ? hooks.ollamaModels?.()
+        : undefined;
+    if (artifact.xrag.xrag_type === "ollamaModel" && !ollamaModels) {
+      log(
+        "xrag",
+        `Skipped ${artifact.name}: no verified local Ollama model directory`,
+        "stderr",
+      );
+      continue;
+    }
     const temporary = await mkdtemp(join(cache, "xrag-"));
     let paused = false;
     try {
@@ -239,7 +232,18 @@ export async function syncArtifacts(
         await hooks.beforeInstall();
         paused = true;
       }
-      const restart = await install(artifact, extracted, context, log, signal);
+      // A server change during a large download can revoke file access.
+      if (ollamaModels && hooks.ollamaModels?.() !== ollamaModels)
+        throw new Error("Ollama model directory changed during download");
+      const restart = await install(
+        artifact,
+        extracted,
+        context,
+        log,
+        signal,
+        ollamaModels,
+      );
+      if (artifact.xrag.xrag_type === "ollamaModel") refreshOllama = true;
       installed[artifact.id] = new Date().toISOString();
       await writeJson(stateFile, installed);
       await rm(archive, { force: true });
@@ -261,6 +265,27 @@ export async function syncArtifacts(
     } finally {
       await rm(temporary, { recursive: true, force: true });
       if (paused && !signal.aborted) await hooks.afterInstall(false);
+    }
+  }
+  if (refreshOllama && !signal.aborted) {
+    // All manifests are visible now. A failed notification is not a failed
+    // installation and must not cause another download of the same model.
+    try {
+      const result = await fetch(`${serviceUrl}/ollama`, {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "refresh" }),
+        redirect: "error",
+        // Allow for the realtime connection (10 s) and discovery (120 s).
+        signal: AbortSignal.any([signal, AbortSignal.timeout(140_000)]),
+      });
+      if (!result.ok) throw new Error("Refresh failed");
+    } catch {
+      log(
+        "xrag",
+        "Ollama model installed. Refresh the model list manually.",
+        "stderr",
+      );
     }
   }
   return { failed };

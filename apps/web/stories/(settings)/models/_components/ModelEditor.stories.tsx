@@ -2,7 +2,10 @@ import { SidebarProvider } from "@schornio/aibox-package-ui/components/sidebar";
 import { expect } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { ModelEditor } from "../../../../app/(settings)/models/_components/ModelEditor";
-import type { ModelSummary } from "../../../../app/(settings)/models/modelSummary";
+import type {
+  ModelDetail,
+  ModelSummary,
+} from "../../../../app/(settings)/models/modelSummary";
 const meta = {
   title: "Web/(settings)/models/ModelEditor",
   component: ModelEditor,
@@ -40,19 +43,42 @@ export const Connection: Story = {
 export const Settings: Story = {
   parameters: { nextjs: { navigation: { query: { view: "settings" } } } },
 };
+const localModel = {
+  id: "local",
+  name: "Qwen3",
+  description: null,
+  type: "ollama_llm_v1",
+  identifier: "qwen3",
+  ollama: {
+    availability: "available",
+    discovered: false,
+    digest: "example-digest",
+  },
+} as ModelSummary;
 export const Local: Story = {
   args: {
+    model: { ...localModel, usage: { agents: [], indexes: [] } } as ModelDetail,
+  },
+};
+export const DiscoveredWorkspaceAdmin: Story = {
+  args: {
     model: {
-      id: "local",
-      name: "Qwen3",
-      description: null,
-      type: "ollama_llm_v1",
-      identifier: "qwen3",
-    } as ModelSummary,
+      ...localModel,
+      ollama: { availability: "available", discovered: true },
+    },
+    readOnly: true,
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.queryByRole("button", { name: /XRAG exportieren/ }),
+    ).toBeNull();
+    await expect(
+      canvas.queryByRole("button", { name: /Paket hinzufügen/ }),
+    ).toBeNull();
   },
 };
 export const WorkspaceAdmin: Story = {
-  args: { ...Local.args, readOnly: true },
+  args: { model: localModel, readOnly: true },
   parameters: { nextjs: { navigation: { query: { view: "settings" } } } },
   play: async ({ canvas, canvasElement }) => {
     await expect(

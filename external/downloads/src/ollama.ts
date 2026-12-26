@@ -1,11 +1,9 @@
-/* eslint-disable no-console */
 import { mkdir, rm } from "node:fs/promises";
 import { download } from "./util/download.ts";
 import { exec } from "./util/exec.ts";
+import { OLLAMA_BUNDLED_VERSION as ollamaVersion } from "@schornio/aibox-package-utils/ollamaVersion";
 import { probeContains } from "./util/probeContains.ts";
 import { runDownload } from "./util/runDownload.ts";
-
-const ollamaVersion = "0.40.25";
 
 export async function ollama(target: string) {
   await mkdir(target, { recursive: true });

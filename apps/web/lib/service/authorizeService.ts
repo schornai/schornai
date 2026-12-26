@@ -1,7 +1,7 @@
 import "server-only";
 import { timingSafeEqual } from "node:crypto";
 
-/** Machine sharing credential authorizes catalog/download reads only. */
+/** Machine sharing credential authorizes catalog reads, downloads and inventory refresh after installation. */
 export function authorizeService(request: Request) {
   const token = process.env.SERVICE_API_TOKEN;
   if (!token || token.length < 32) return false;

@@ -1,5 +1,6 @@
 import { isExternalAIModel } from "../aiModel/_types.ts";
 import { createReadStream } from "node:fs";
+import { findXRAGModel } from "./_modelAccess.ts";
 import { inspectArchive } from "xrag/archive";
 import { getAIModels } from "../aiModel/getAIModels.ts";
 import type { XRAGOptions } from "./authentication.ts";
@@ -22,12 +23,10 @@ export async function getReferencedXRAGModelIds(
       !ref.identifier.startsWith("external:"),
   );
   if (!references.length) return [];
-  const models = await getAIModels(options);
+  const models = await getAIModels({ ...options, includeUnavailable: true });
   const ids = new Set<string>();
   for (const reference of references) {
-    const model = models.find(
-      (model) => model.identifier === reference.identifier,
-    );
+    const model = findXRAGModel(models, reference.identifier);
     if (!model) throw new Error("XRAG_MODEL_ARCHIVE_UNAVAILABLE");
     if (!isExternalAIModel(model)) ids.add(model.id);
   }

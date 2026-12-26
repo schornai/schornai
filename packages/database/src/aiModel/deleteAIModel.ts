@@ -9,6 +9,12 @@ export async function deleteAIModel(
       .from("ai_models")
       .delete()
       .eq("id", id)
+      .in("type", [
+        "external_llm_v1",
+        "external_embedding_v1",
+        "external_transcription_v1",
+        "mlx_whisper_v1",
+      ])
       .select("id")
       .single();
     if (error || !data) throw new Error();

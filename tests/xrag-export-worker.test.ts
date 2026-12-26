@@ -66,7 +66,7 @@ it("only publishes verified bytes after a fresh permission check", async () => {
   expect(await processXRAGExport(f.options)).toEqual({ worked: true });
   expect(state.options).toHaveBeenCalledTimes(2);
   expect(state.authorize).toHaveBeenCalledWith("agent", "agent", {});
-  expect(state.model).toHaveBeenCalledWith("model", {});
+  expect(state.model).toHaveBeenCalledWith("model", {}, "packaged");
   const finish = f.rpc.mock.calls.find(
     ([, args]) => args.p_state === "finished",
   )![1];

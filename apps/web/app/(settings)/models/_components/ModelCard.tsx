@@ -1,21 +1,22 @@
 "use client";
-import { isExternalModelType } from "@schornio/aibox-package-database/aiModel/_schema";
-import { ModelContextSize } from "../../../_components/ModelContextSize";
 import { Brain, Pencil } from "lucide-react";
-import Link from "next/link";
-import { useT } from "next-i18next/client";
-import { Button } from "@schornio/aibox-package-ui/components/button";
-import type { ModelSummary } from "../modelSummary";
 import {
   CardApp,
-  CardAppHeader,
-  CardAppMain,
   CardAppAvatar,
   CardAppContent,
-  CardAppName,
   CardAppDescription,
   CardAppFooter,
+  CardAppHeader,
+  CardAppMain,
+  CardAppName,
 } from "@schornio/aibox-package-ui/components/card-app";
+import { type ModelSummary, modelProvider, modelType } from "../modelSummary";
+import { Badge } from "@schornio/aibox-package-ui/components/badge";
+import { Button } from "@schornio/aibox-package-ui/components/button";
+import Link from "next/link";
+import { ModelContextSize } from "../../../_components/ModelContextSize";
+import { isExternalModelType } from "@schornio/aibox-package-database/aiModel/_schema";
+import { useT } from "next-i18next/client";
 
 export function ModelCard({
   model,
@@ -26,24 +27,41 @@ export function ModelCard({
 }) {
   const { t } = useT("settings", { keyPrefix: "models" });
   const external = isExternalModelType(model.type);
+  const provider = modelProvider(model);
+  const identifier = model.modelId || model.identifier;
+  const availability = model.ollama?.availability;
+  const available = availability === "available";
   const showContextSize =
     model.type === "ollama_llm_v1" || model.type === "external_llm_v1";
   return (
     <CardApp className="max-w-full">
-      <CardAppHeader>
+      <CardAppHeader className="flex-wrap justify-center">
         <Brain />
-        {t(`types.${model.type}`)} ·{" "}
+        {t(`types.${modelType(model)}`)} ·{" "}
         {t(external ? "labelExternalOrigin" : "labelInternalOrigin")}
+        {provider && <span>· {provider}</span>}
       </CardAppHeader>
       <CardAppMain
         render={<Link href={`/models/${encodeURIComponent(model.id)}`} />}
       >
-        <CardAppAvatar icon={{ type: "icon-lucide", iconName: "brain" }} />
+        <CardAppAvatar icon={{ iconName: "brain", type: "icon-lucide" }} />
         <CardAppContent>
-          <CardAppName className="break-words">{model.name}</CardAppName>
-          <CardAppDescription className="break-all">
-            {model.modelId || model.identifier}
-          </CardAppDescription>
+          <CardAppName className="wrap-anywhere whitespace-normal">
+            {model.name}
+          </CardAppName>
+          {identifier !== model.name && (
+            <CardAppDescription className="break-all">
+              {identifier}
+            </CardAppDescription>
+          )}
+          {availability && (
+            <Badge
+              className={available ? "border-current text-inherit" : undefined}
+              variant={available ? "outline" : "secondary"}
+            >
+              {t(`availability.${availability}`)}
+            </Badge>
+          )}
         </CardAppContent>
       </CardAppMain>
       {(!readOnly || showContextSize) && (

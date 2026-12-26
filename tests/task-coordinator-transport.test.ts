@@ -535,3 +535,40 @@ it("admits one concurrent recording and acknowledges a retry without changing it
     );
   });
 });
+
+import { manageLocalModels } from "../packages/realtime/src/server/manageLocalModels";
+it("serializes inventory requests through the worker-only coordinator and acknowledges completion", async () => {
+  const store = taskClaimStore();
+  const run = vi.fn().mockResolvedValue(undefined);
+  const server = await start({
+    ...store,
+    options: { ...store.options, manageLocalModels: run },
+  });
+  const target = { serverToken: token, websocketProvider: socket(server) };
+  await manageLocalModels({ action: "refresh-local-models" }, target);
+  await manageLocalModels(
+    { action: "delete-local-model", id: "m", digest: "one" },
+    target,
+  );
+  expect(run).toHaveBeenCalledTimes(2);
+  expect(run).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      action: "delete-local-model",
+      id: "m",
+      digest: "one",
+    }),
+  );
+  run.mockRejectedValueOnce(new Error("private"));
+  await expect(
+    manageLocalModels({ action: "refresh-local-models" }, target),
+  ).rejects.toThrow("TASK_COORDINATOR_UNAVAILABLE");
+  const user = await producer(server, "User viewer" as any);
+  await expect(
+    requestTaskCoordinator(
+      user.provider,
+      { action: "delete-local-model", id: "m", digest: "one" },
+      AbortSignal.timeout(100),
+    ),
+  ).rejects.toThrow();
+  expect(run).toHaveBeenCalledTimes(3);
+});

@@ -1,40 +1,44 @@
 "use client";
-import { isExternalModelType } from "@schornio/aibox-package-database/aiModel/_schema";
-import { XRAGObjectActions } from "../../../_components/xrag/XRAGObjectActions";
-import { ModelContextSize } from "../../../_components/ModelContextSize";
-import { Brain, Book, Settings2, ChevronsUpDown, Pencil } from "lucide-react";
-import Link from "next/link";
-import { MarkdownProse } from "@schornio/aibox-package-ui/components/markdown-prose";
 import {
   Alert,
   AlertDescription,
 } from "@schornio/aibox-package-ui/components/alert";
+import { Book, Brain, ChevronsUpDown, Pencil, Settings2 } from "lucide-react";
 import {
   Collapsible,
-  CollapsibleTrigger,
   CollapsibleContent,
+  CollapsibleTrigger,
 } from "@schornio/aibox-package-ui/components/collapsible";
+import { type ModelDetail, modelType } from "../modelSummary";
 import { Button } from "@schornio/aibox-package-ui/components/button";
-import { InfoTitle } from "../../../_components/InfoTitle";
 import { InfoActions } from "../../../_components/InfoActions";
-import { useT } from "next-i18next/client";
-import { providers } from "../providers";
+import { InfoTitle } from "../../../_components/InfoTitle";
+import Link from "next/link";
+import { MarkdownProse } from "@schornio/aibox-package-ui/components/markdown-prose";
+import { ModelCard } from "./ModelCard";
+import { ModelContextSize } from "../../../_components/ModelContextSize";
 import { ModelRemove } from "./ModelRemove";
 import { ResourceInfoLayout } from "../../../_components/ResourceInfoLayout";
-import { ModelCard } from "./ModelCard";
-import type { ModelSummary } from "../modelSummary";
+import { XRAGObjectActions } from "../../../_components/xrag/XRAGObjectActions";
+import { isExternalModelType } from "@schornio/aibox-package-database/aiModel/_schema";
+import { providers } from "../providers";
+import { useT } from "next-i18next/client";
 
 export function ModelDetails({
   model,
   readOnly,
 }: {
-  model: ModelSummary;
+  model: ModelDetail;
   readOnly?: boolean;
 }) {
   const { t } = useT("settings", { keyPrefix: "models" });
   const external = isExternalModelType(model.type);
+  const canExport =
+    !external &&
+    (!model.ollama?.discovered ||
+      (!readOnly && model.ollama.availability === "available"));
   const details = [
-    [t("labelType"), t(`types.${model.type}`)],
+    [t("labelType"), t(`types.${modelType(model)}`)],
     [t("labelIdentifier"), model.modelId || model.identifier],
     ...(model.type === "external_llm_v1" || model.type === "ollama_llm_v1"
       ? []
@@ -47,9 +51,6 @@ export function ModelDetails({
   ];
   const sections = [
     {
-      title: t("labelModelProperties"),
-      icon: Brain,
-      summary: model.modelId || model.identifier,
       content: (
         <dl className="grid gap-3 sm:grid-cols-2">
           {(model.type === "external_llm_v1" ||
@@ -71,16 +72,13 @@ export function ModelDetails({
             ))}
         </dl>
       ),
+      icon: Brain,
+      summary: model.modelId || model.identifier,
+      title: t("labelModelProperties"),
     },
     ...(external && !readOnly
       ? [
           {
-            title: t("labelConnection"),
-            icon: Settings2,
-            summary: model.provider
-              ? providers[model.provider].name
-              : undefined,
-            edit: "connection",
             content: (
               <dl className="flex flex-col gap-3">
                 <div>
@@ -95,13 +93,16 @@ export function ModelDetails({
                 )}
               </dl>
             ),
+            edit: "connection",
+            icon: Settings2,
+            summary: model.provider
+              ? providers[model.provider].name
+              : undefined,
+            title: t("labelConnection"),
           },
         ]
       : []),
     {
-      title: t("fields.documentation"),
-      icon: Book,
-      edit: "settings",
       content: model.description ? (
         <MarkdownProse className="max-w-none">
           {model.description}
@@ -109,6 +110,9 @@ export function ModelDetails({
       ) : (
         <p>{t("descriptionNoDocumentation")}</p>
       ),
+      edit: "settings",
+      icon: Book,
+      title: t("fields.documentation"),
     },
   ];
   return (
@@ -116,7 +120,7 @@ export function ModelDetails({
       card={<ModelCard model={model} readOnly={readOnly} />}
       actions={
         <>
-          {!external && <XRAGObjectActions kind="model" id={model.id} />}
+          {canExport && <XRAGObjectActions kind="model" id={model.id} />}
           {!readOnly && (
             <>
               <Button

@@ -93,14 +93,15 @@ export async function inspectArchive(
   const hash = createHash("sha256");
   let size = 0;
   const metadata = new Map<string, Buffer>();
-  const selected = new Set([
-    "xrag.json",
-    "files.json",
-    "description.md",
-    "image.png",
-    "image.jpg",
-    "image.gif",
-    "image.webp",
+  const metadataLimits = new Map([
+    ["xrag.json", 256_000],
+    ["files.json", 16_000_000],
+    ["manifest.json", 1024 * 1024],
+    ["description.md", 256_000],
+    ["image.png", 5_000_000],
+    ["image.jpg", 5_000_000],
+    ["image.gif", 5_000_000],
+    ["image.webp", 5_000_000],
   ]);
   const names = new Set<string>();
   const links = new Map<string, ArchiveLink>();
@@ -136,16 +137,9 @@ export async function inspectArchive(
     }
     if (["File", "OldFile", "ContiguousFile"].includes(entry.type))
       files.set(name, entry.size);
-    if (selected.has(name)) {
-      if (
-        entry.type !== "File" ||
-        entry.size >
-          (name === "files.json"
-            ? 16_000_000
-            : name.startsWith("image.")
-              ? 5_000_000
-              : 256_000)
-      )
+    const metadataLimit = metadataLimits.get(name);
+    if (metadataLimit !== undefined) {
+      if (entry.type !== "File" || entry.size > metadataLimit)
         throw new Error("XRAG_INVALID_METADATA");
       metadata.set(name, Buffer.from(await entry.bytes()));
     }

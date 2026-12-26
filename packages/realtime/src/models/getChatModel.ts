@@ -24,9 +24,13 @@ export async function getChatModel(
           abortSignal: context.abortSignal,
         });
         const model = await metadata;
-        return "contextSize" in model.config
-          ? model.config.contextSize
-          : undefined;
+        if (
+          model.type !== "ollama_llm_v1" ||
+          (model.config.availability &&
+            model.config.availability !== "available")
+        )
+          throw new Error("LOCAL_MODEL_UNAVAILABLE");
+        return model.config.contextSize;
       },
       context.onCompression,
     );

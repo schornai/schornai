@@ -337,3 +337,46 @@ it("does not poll during a pending command and surfaces status failures afterwar
   await act(async () => vi.advanceTimersByTimeAsync(3000));
   expect(screen.getByRole("alert").textContent).toContain("status unavailable");
 });
+
+it.each(["older", "unknown"])(
+  "shows a non-blocking %s external Ollama version warning",
+  async (kind) => {
+    vi.useFakeTimers();
+    const command = vi.fn<AdminAPI["command"]>().mockResolvedValue(
+      JSON.stringify({
+        state: "running",
+        ollamaVersionWarning: {
+          kind,
+          bundled: "0.40.25",
+          ...(kind === "older" ? { current: "0.15.0" } : {}),
+        },
+      }),
+    );
+    await mount(command);
+    const warning = screen.getByRole("alert").textContent;
+    expect(warning).toContain("0.40.25");
+    expect(warning).toContain(
+      kind === "older" ? "0.15.0" : "Version unbekannt",
+    );
+    expect(screen.getByRole("status").textContent).toBe("Läuft");
+    command.mockResolvedValue(JSON.stringify({ state: "running" }));
+    await act(async () => vi.advanceTimersByTimeAsync(3000));
+    expect(screen.queryByRole("alert")).toBeNull();
+  },
+);
+
+it.each(["migration", "unverified"])(
+  "explains how to resolve an Ollama storage issue (%s)",
+  async (ollamaStorageWarning) => {
+    await mount(
+      vi.fn(async () =>
+        JSON.stringify({ state: "running", ollamaStorageWarning }),
+      ),
+    );
+    expect(screen.getByRole("alert").textContent).toContain(
+      ollamaStorageWarning === "migration"
+        ? "Originaldateien"
+        : "OLLAMA_MODELS",
+    );
+  },
+);

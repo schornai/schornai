@@ -479,6 +479,31 @@ The automation worker updates that document when an execution changes state.
 The browser reloads its authorized server snapshot on changes and reconnects,
 preserving search and grouping. No additional realtime service is required.
 
+## Local model inventory
+
+[Runtime selection](../packages/service/src/ollama.ts) chooses the endpoint and
+process ownership. [Model storage](../packages/service/src/ollamaModels.ts)
+verifies the file location before importing legacy or XRAG weights. Discovery
+and inference use the selected endpoint independently of file access.
+
+The [provider interface](../packages/realtime/src/localModels/provider.ts)
+scopes identifiers and optional operations to one configured runtime. The
+[Ollama adapter](../packages/realtime/src/localModels/ollama.ts) is the only
+implementation. It recognizes tagged names, default-tag aliases and revisions.
+The [inventory](../packages/realtime/src/localModels/inventory.ts) reconciles
+availability in the existing model configs, keeps missing references and
+publishes a shared worker snapshot. The database row ID remains stable when a
+tag changes. Only the provider interprets its names. Future providers need their
+own model types and routing identity before accepting overlapping names.
+
+[Web actions](<../apps/web/app/(settings)/models/_actions>) and
+[admin tools](../packages/realtime/src/platform/adminTools.ts) authorize global
+administrators before [requesting an inventory change](../packages/realtime/src/server/manageLocalModels.ts)
+through the authenticated task coordinator. The [machine callback](../apps/web/app/api/service/ollama/route.ts)
+can request only a refresh after installation. Tests cover [discovery and deletion](../tests/local-models.test.ts),
+[service startup and migration](../tests/service-ollama.test.ts) and
+[command transport](../tests/task-coordinator-transport.test.ts).
+
 ## Follow XRAG publication
 
 [`collection.ts`](../packages/xrag/src/collection.ts) owns the version-2 collection

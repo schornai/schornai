@@ -438,7 +438,11 @@ async function syncFixture() {
       sharing: { url: "https://sharing.test" },
     }),
   };
-  const hooks = { beforeInstall: vi.fn(), afterInstall: vi.fn() },
+  const hooks = {
+      beforeInstall: vi.fn(),
+      afterInstall: vi.fn(),
+      ollamaModels: vi.fn<() => string | undefined>(),
+    },
     log = vi.fn();
   const sync = (signal = new AbortController().signal) =>
     syncArtifacts(context, log, signal, hooks);
@@ -533,15 +537,20 @@ it.each(["http", "body", "metadata", "identifier"])(
   },
 );
 
-it.each(["ollamaModel"])(
-  "installs %s payloads at their consumer paths",
-  async (type) => {
-    const { context, sync, hooks } = await syncFixture();
+it.each(["ok", "offline", "unverified", "revoked", "conflict"])(
+  "activates Ollama payloads without overwriting existing models and refreshes after installation (%s)",
+  async (scenario) => {
+    const { context, sync, hooks, log } = await syncFixture();
     const source = join(context.root, "source");
+    const models = join(context.root, "private-model-store");
     await mkdir(source);
+    await mkdir(models);
+    if (scenario === "revoked") hooks.ollamaModels.mockReturnValueOnce(models);
+    else if (scenario !== "unverified")
+      hooks.ollamaModels.mockReturnValue(models);
     const xrag = {
       xrag_version: 1,
-      xrag_type: type,
+      xrag_type: "ollamaModel",
       modelName: "test-model",
       modelTag: "latest",
       meta: {
@@ -554,16 +563,36 @@ it.each(["ollamaModel"])(
         featureTools: false,
       },
     };
+    const blob = "model weights";
+    const hash = createHash("sha256").update(blob).digest("hex");
+    const manifest = JSON.stringify({
+      config: { size: blob.length, digest: `sha256:${hash}` },
+      layers: [],
+    });
+    const manifestRoot = join(
+      models,
+      "manifests/local_registry.schorn.ai/library/test-model",
+    );
+    const manifestFile = join(manifestRoot, "latest");
+    if (scenario === "conflict") {
+      await mkdir(manifestRoot, { recursive: true });
+      await writeFile(manifestFile, "user model");
+    }
     await writeFile(join(source, "xrag.json"), JSON.stringify(xrag));
     await mkdir(join(source, "blobs"));
-    await writeFile(join(source, "blobs/model"), "model weights");
-    await writeFile(join(source, "manifest.json"), "{}");
+    await writeFile(join(source, "blobs", `sha256-${hash}`), blob);
+    await writeFile(join(source, "manifest.json"), manifest);
     const file = join(context.root, "archive.tar");
     await c({ cwd: source, file }, ["."]);
     const bytes = await readFile(file),
       id = createHash("sha256").update(bytes).digest("hex");
-    vi.mocked(fetch).mockImplementation(async (url) =>
-      String(url).endsWith(id)
+    const refreshUrl = "https://sharing.test/api/service/ollama";
+    vi.mocked(fetch).mockImplementation(async (url) => {
+      if (String(url) === refreshUrl)
+        return new Response(null, {
+          status: scenario === "offline" ? 503 : 204,
+        });
+      return String(url).endsWith(id)
         ? new Response(bytes)
         : Response.json({
             artifacts: [
@@ -576,22 +605,58 @@ it.each(["ollamaModel"])(
               },
             ],
             nextOffset: null,
-          }),
-    );
-    await expect(sync()).resolves.toEqual({ failed: 0 });
+          });
+    });
+    const outcome = await sync();
+    expect(outcome, JSON.stringify(log.mock.calls)).toEqual({
+      failed: scenario === "conflict" || scenario === "revoked" ? 1 : 0,
+    });
+    if (scenario === "revoked") {
+      expect(fetch).toHaveBeenCalledTimes(2);
+      await expect(readFile(manifestFile)).rejects.toMatchObject({
+        code: "ENOENT",
+      });
+      return;
+    }
+    if (scenario === "unverified") {
+      expect(fetch).toHaveBeenCalledOnce();
+      expect(log).toHaveBeenCalledWith(
+        "xrag",
+        expect.stringContaining("no verified local Ollama"),
+        "stderr",
+      );
+      return;
+    }
+    if (scenario === "conflict") {
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(await readFile(manifestFile, "utf8")).toBe("user model");
+      return;
+    }
+    expect(await readFile(manifestFile, "utf8")).toBe(manifest);
     expect(
-      await readFile(
-        join(
-          context.root,
-          "ollama/models/manifests/local_registry.schorn.ai/library/test-model/latest",
-        ),
-        "utf8",
-      ),
-    ).toBe("{}");
-    expect(
-      await readFile(join(context.root, "ollama/models/blobs/model"), "utf8"),
-    ).toBe("model weights");
+      await readFile(join(models, "blobs", `sha256-${hash}`), "utf8"),
+    ).toBe(blob);
     expect(hooks.beforeInstall).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenLastCalledWith(
+      refreshUrl,
+      expect.objectContaining({
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${context.environment.SERVICE_API_TOKEN}`,
+          "Content-Type": "application/json",
+        },
+        redirect: "error",
+        body: JSON.stringify({ action: "refresh" }),
+      }),
+    );
+    if (scenario === "offline")
+      expect(log).toHaveBeenCalledWith(
+        "xrag",
+        expect.stringContaining("manually"),
+        "stderr",
+      );
+    await sync();
+    expect(fetch).toHaveBeenCalledTimes(4);
   },
 );
 

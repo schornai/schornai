@@ -4,12 +4,18 @@ import { voiceMessageSchema } from "@schornio/aibox-database/chat/voiceMessage";
 export const taskCoordinatorProtocol = "task-coordinator-v1";
 const id = z.string().check(z.minLength(1), z.maxLength(256));
 const owner = { taskId: id, token: z.uuid() };
+const localModelCommand = z.union([
+  z.object({ action: z.literal("refresh-local-models") }),
+  z.object({ action: z.literal("delete-local-model"), digest: id, id }),
+]);
+export type LocalModelCommand = z.infer<typeof localModelCommand>;
 export const taskCoordinatorRequestSchema = z.intersection(
   z.object({
     protocol: z.literal(taskCoordinatorProtocol),
     requestId: z.uuid(),
   }),
   z.union([
+    localModelCommand,
     z.object({
       action: z.literal("enqueue-chat"),
       parameters: z.object({

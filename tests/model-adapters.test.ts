@@ -8,6 +8,7 @@ import { setModelDoStreamDone } from "../packages/realtime/src/documents/modelDo
 import { setModelDoStreamError } from "../packages/realtime/src/documents/modelDoStream/setModelDoStreamError";
 const state = vi.hoisted(() => ({
   doc: undefined as any,
+  lookup: vi.fn(),
   disposed: vi.fn(),
   synced: vi.fn(),
   run: vi.fn(),
@@ -22,12 +23,20 @@ vi.mock("../packages/realtime/src/server/ServerRealtimeProvider", () => ({
 vi.mock("../packages/realtime/src/documents/taskQueue/runTask", () => ({
   runTask: state.run,
 }));
+vi.mock(
+  "@schornio/aibox-database/aiModel/getAIModelByOllamaIdentifier",
+  () => ({ getAIModelByOllamaIdentifier: state.lookup }),
+);
 const context: any = { serverToken: "Worker tests", websocketProvider: {} };
 beforeEach(() => {
   state.doc = new Doc();
   state.disposed.mockReset().mockResolvedValue(undefined);
   state.synced.mockReset().mockResolvedValue(undefined);
   state.run.mockReset();
+  state.lookup.mockReset().mockResolvedValue({
+    type: "ollama_embedding_v1",
+    config: { availability: "available" },
+  });
 });
 describe("distributed model adapters", () => {
   it("forwards generation options, signal and required model capability", async () => {
@@ -153,3 +162,19 @@ it("carries chat ownership outside model prompts for later snapshot deletion", a
   expect(state.run.mock.lastCall![3].chat).toEqual(chat);
   await stream.cancel();
 });
+
+it.each(["offline", "missing", "unsupported"])(
+  "never queues a task for an %s local embedding model",
+  async (availability) => {
+    state.lookup.mockResolvedValue({
+      type: "ollama_embedding_v1",
+      config: { availability },
+    });
+    await expect(
+      aiboxModelEmbedding("embed", context).doEmbed({
+        values: ["hello"],
+      } as any),
+    ).rejects.toThrow("LOCAL_MODEL_UNAVAILABLE");
+    expect(state.run).not.toHaveBeenCalled();
+  },
+);

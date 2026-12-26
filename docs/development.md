@@ -143,9 +143,12 @@ the Supabase role restores its configured hook destination.
 
 Development data, logs, model files, and the control socket live under
 `.service-dev`. MLX models go in
-`.service-dev/mlx/whisper/models/<fileSystemIdentifier>`; Ollama manifests go in
-`.service-dev/ollama/models`. With external Ollama and no shared model directory,
-restart realtime after model changes.
+`.service-dev/mlx/whisper/models/<fileSystemIdentifier>`; a managed development Ollama stores models in
+`.service-dev/ollama/models`. An already running Ollama keeps its existing
+store. An explicit `endpoints.ollama` or `OLLAMA_URL` selects an external
+runtime. Without either an endpoint or the `ollama` role, Core skips Ollama.
+After a CLI pull or removal, use the global administrator refresh in Models.
+This also refreshes worker capabilities on remote hosts.
 
 The older `npm run dev:web` Turbo command remains available. It starts all web
 services including the Mac transcriber, uses each workspace's environment, and

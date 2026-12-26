@@ -99,6 +99,12 @@ vi.mock("@/lib/serverActionClient", () => ({
 vi.mock("../../apps/web/app/_models/getAIModels", () => ({
   getAIModels: async () => state.models,
 }));
+vi.mock("@schornio/aibox-package-database/aiModel/getAIModels", () => ({
+  getAIModels: async () => state.models,
+}));
+vi.mock("@schornio/aibox-package-database/aiModel/getLocalModelStatus", () => ({
+  getLocalModelStatus: async () => ({ enabled: true, offline: false }),
+}));
 vi.mock("../../apps/web/app/_models/getDocumentRepositories", () => ({
   getDocumentRepositories: async () => state.repositories,
 }));

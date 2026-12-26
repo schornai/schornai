@@ -186,3 +186,34 @@ it.each(["bytes=7-", "bytes=3-2", "bytes=0-99", "bytes=0-1,3-4"])(
     expect(mocks.stream).not.toHaveBeenCalled();
   },
 );
+
+import { POST as installed } from "../../apps/web/app/api/service/ollama/route.ts";
+import { manageLocalModels } from "@schornio/aibox-realtime/server/manageLocalModels";
+vi.mock("@schornio/aibox-realtime/server/manageLocalModels", () => ({
+  manageLocalModels: vi.fn(),
+}));
+
+it("accepts only authenticated machine refresh notifications, never deletion or endpoint overrides", async () => {
+  const send = (body: unknown, token = "t".repeat(64)) =>
+    installed(
+      new Request("http://example.test/api/service/ollama", {
+        method: "POST",
+        body: JSON.stringify(body),
+        headers: { authorization: "Bearer " + token },
+      }),
+    );
+  expect((await send({ action: "refresh" }, "wrong")).status).toBe(401);
+  expect((await send({ action: "delete-local-model" })).status).toBe(400);
+  expect(
+    (await send({ action: "refresh", url: "http://other.test" })).status,
+  ).toBe(400);
+  expect(manageLocalModels).not.toHaveBeenCalled();
+  expect((await send({ action: "refresh" })).status).toBe(204);
+  expect(manageLocalModels).toHaveBeenCalledExactlyOnceWith({
+    action: "refresh-local-models",
+  });
+  vi.mocked(manageLocalModels).mockRejectedValueOnce(new Error("secret"));
+  const failed = await send({ action: "refresh" });
+  expect(failed.status).toBe(503);
+  expect(await failed.text()).not.toContain("secret");
+});

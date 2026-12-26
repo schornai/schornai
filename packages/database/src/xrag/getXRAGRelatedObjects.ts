@@ -1,4 +1,4 @@
-import { isExternalAIModel } from "../aiModel/_types.ts";
+import { canExportXRAGModel, findXRAGModel } from "./_modelAccess.ts";
 import { getAgents } from "../agent/getAgents.ts";
 import { getDatabases } from "../database/getDatabases.ts";
 import { getAIModels } from "../aiModel/getAIModels.ts";
@@ -51,11 +51,9 @@ export async function getXRAGRelatedObjects(
       : resourceDependencies(parseResourceData(input.kind, root));
   for (const reference of queue) {
     if (reference.kind === "model") {
-      models ??= getAIModels(options);
-      const found = (await models).find(
-        (model) => model.identifier === reference.identifier,
-      );
-      if (!found || isExternalAIModel(found)) continue;
+      models ??= getAIModels({ ...options, includeUnavailable: true });
+      const found = findXRAGModel(await models, reference.identifier);
+      if (!found || !canExportXRAGModel(found, claims)) continue;
       const key = `model:${found.id}`;
       if (!seen.has(key)) {
         seen.add(key);
