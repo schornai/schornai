@@ -12,6 +12,10 @@ import {
   GET,
   POST,
 } from "../../apps/web/app/api/databases/[databaseId]/[tableId]/attachments/route";
+import { saveDatabaseView } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/saveDatabaseView";
+import { deleteDatabaseView } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteDatabaseView";
+import { moveDatabaseRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/moveDatabaseRow";
+import { setDatabaseKanbanColumns } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/setDatabaseKanbanColumns";
 import { addTable } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/addTable";
 import { setTableRowAccess } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/setTableRowAccess";
 import { saveColumn } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/saveColumn";
@@ -22,6 +26,10 @@ import { deleteRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/
 import { lockRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/lockRow";
 import { releaseRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/releaseRow";
 const io = vi.hoisted(() => ({
+  saveDatabaseView: vi.fn(),
+  deleteDatabaseView: vi.fn(),
+  moveDatabaseRow: vi.fn(),
+  setDatabaseKanbanColumns: vi.fn(),
   addTable: vi.fn(),
   setTableRowAccess: vi.fn(),
   saveColumn: vi.fn(),
@@ -40,6 +48,21 @@ const io = vi.hoisted(() => ({
   rpc: vi.fn(),
   preferences: vi.fn(),
 }));
+vi.mock("@schornio/aibox-package-database/database/saveDatabaseView", () => ({
+  saveDatabaseView: io.saveDatabaseView,
+}));
+vi.mock("@schornio/aibox-package-database/database/deleteDatabaseView", () => ({
+  deleteDatabaseView: io.deleteDatabaseView,
+}));
+vi.mock("@schornio/aibox-package-database/database/moveDatabaseRow", () => ({
+  moveDatabaseRow: io.moveDatabaseRow,
+}));
+vi.mock(
+  "@schornio/aibox-package-database/database/setDatabaseKanbanColumns",
+  () => ({
+    setDatabaseKanbanColumns: io.setDatabaseKanbanColumns,
+  }),
+);
 vi.mock("@schornio/aibox-package-database/database/addTable", () => ({
   addTable: io.addTable,
 }));
@@ -122,9 +145,10 @@ beforeEach(() => {
   });
 });
 it("loads only an authorized database, falling back to the first table and checking workspace access", async () => {
-  const searchParams = Promise.resolve({ table: reviews.id });
+  const searchParams = Promise.resolve({ table: reviews.id, view: columnId });
   expect((await Page({ params, searchParams })).props).toMatchObject({
     tableId: reviews.id,
+    viewId: columnId,
     revision: "scope.first",
     userId: auth.userId,
     canConfigure: false,
@@ -133,6 +157,9 @@ it("loads only an authorized database, falling back to the first table and check
   expect(io.preferences).toHaveBeenCalledWith(
     `/app/databases/${journal.id}/${reviews.id}`,
   );
+  expect(io.getDatabase).toHaveBeenCalledWith(journal.id, expect.anything(), {
+    view: { tableId: reviews.id, viewId: columnId },
+  });
   io.claims.mockResolvedValueOnce({
     claims: "admin",
     user: { id: auth.userId },
@@ -177,7 +204,42 @@ it("renders an empty filtered table for a user and denies access when the visibi
 it("authorizes structure changes separately from row operations and refreshes the database", async () => {
   io.addTable.mockResolvedValue({ id: reviews.id });
   io.lockRow.mockResolvedValue({ lockToken, values: {} });
+  const view = {
+    name: "Premieres",
+    kind: "calendar",
+    dateColumnId: columnId,
+  } as const;
   const cases = [
+    ["saveDatabaseView", saveDatabaseView, { ...table, view }, "workspace"],
+    [
+      "setDatabaseKanbanColumns",
+      setDatabaseKanbanColumns,
+      {
+        ...table,
+        viewId: columnId,
+        groupColumnId: columnId,
+        expectedOrder: ["A", "B", null],
+        order: [null, "A", "B"],
+      },
+      "workspace",
+    ],
+    [
+      "deleteDatabaseView",
+      deleteDatabaseView,
+      { ...table, expectedView: { ...view, id: columnId } },
+      "workspace",
+    ],
+    [
+      "moveDatabaseRow",
+      moveDatabaseRow,
+      {
+        ...row,
+        viewId: columnId,
+        expectedValues: { [columnId]: null },
+        values: { [columnId]: "2026-03-30" },
+      },
+      "editor",
+    ],
     [
       "addTable",
       addTable,

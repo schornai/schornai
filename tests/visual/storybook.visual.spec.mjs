@@ -1,9 +1,9 @@
 import { test as base, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
-// A page per worker keeps module/font caches warm for synchronous stories.
-// Async stories navigate afresh so pending RSC/Suspense work from the previous
-// selection cannot replace content after the current story's play checks pass.
+// Only consecutive synchronous stories share a document. Async stories need
+// isolation on both sides: pending renders and resize observers can otherwise
+// report errors during the next story (e.g. leaving the Monaco diff editor).
 const test = base.extend({
   visualPage: [
     async ({ browser }, use, workerInfo) => {
@@ -137,7 +137,7 @@ const test = base.extend({
             )
             .catch(() => {});
       });
-      await use(page);
+      await use({ page, reusable: false });
       await page.close();
     },
     { scope: "worker" },
@@ -166,12 +166,15 @@ for (const [book, directory] of [
     )
       continue;
     count++;
-    test(`${book}: ${story.id}`, async ({ visualPage: page }, testInfo) => {
+    test(`${book}: ${story.id}`, async ({ visualPage }, testInfo) => {
+      const { page } = visualPage;
+      const asyncStory = story.tags?.includes("async-component");
       const theme = testInfo.project.name;
       await page.mouse.move(0, 0);
       const url = `http://127.0.0.1:${port}/${book}/iframe.html?id=${encodeURIComponent(story.id)}&viewMode=story&globals=theme:${theme};locale:de`;
       if (
-        story.tags?.includes("async-component") ||
+        asyncStory ||
+        !visualPage.reusable ||
         !page.url().includes(`/${book}/iframe.html`)
       ) {
         await page.goto(url, { waitUntil: "domcontentloaded" });
@@ -202,8 +205,7 @@ for (const [book, directory] of [
           "Hover stories must activate the browser's CSS hover state",
         ).toBe(true);
       // React can resolve Suspense after Storybook's initial completion event.
-      if (story.tags?.includes("async-component"))
-        await page.waitForTimeout(500);
+      if (asyncStory) await page.waitForTimeout(500);
       await page.evaluate(async () => {
         await document.fonts.ready;
         await Promise.all(
@@ -232,6 +234,7 @@ for (const [book, directory] of [
       } finally {
         await page.evaluate(() => (window.__visualCapturing = false));
       }
+      visualPage.reusable = !asyncStory;
     });
   }
 }

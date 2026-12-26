@@ -196,6 +196,21 @@ and has global administration tools disabled. The weekly automation is paused
 until you enable it under `/app/automation`. You can download a personal XRAG
 package without model archives under `/app/xrag/export`.
 
+Open **Filmabend** under `/app/databases` to try the shared views of
+**Vorschläge**. Drag a screening in **Filmkalender** on January 15–17, 2027
+to change its start, or move a card in **Filmstatus** to update its status.
+The **Saalbelegung** board groups the same films by their **Kinosaal** link.
+Drag **Hier ist noch frei** from **Ohne Zuordnung** to the empty **Saal 3**
+lane, then check the link in **Vorschläge**. Add a row in **Kinosäle** to
+create another lane.
+**Spielzeiten** shows the timeline based on each start and running time.
+**Ablaufplan** shows the same screenings as a Gantt chart with preparation
+progress. The **Vorgänger** column links the second screening to the first.
+Change that link in **Vorschläge** to see how the arrow changes in **Ablaufplan**.
+Two additional suggestions have no date yet. The **Filmabend planen**
+agent needs approval before editing suggestions. The **Filmvorschläge prüfen**
+automation starts paused.
+
 The additional Trello test agent points at `https://mcp.trello.com/v1`. Each user
 connects their own account when a tool call requests authorization. OAuth resumes
 the waiting call; connections are managed at `/me/connections`. The callback

@@ -1,7 +1,13 @@
 /** Root-relative paths work on the user's own deployment, including from agent replies. */
-export function databaseAppPath(databaseId: string, tableId?: string) {
+export function databaseAppPath(
+  databaseId: string,
+  tableId?: string,
+  viewId?: string,
+) {
   const root = `/app/databases/${encodeURIComponent(databaseId)}`;
-  return tableId ? `${root}?table=${encodeURIComponent(tableId)}` : root;
+  if (!tableId) return root;
+  const table = `${root}?table=${encodeURIComponent(tableId)}`;
+  return viewId ? `${table}&view=${encodeURIComponent(viewId)}` : table;
 }
 
 export function documentAppPath(repositoryId: string, path = "") {

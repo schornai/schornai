@@ -6,6 +6,7 @@ import type {
   saveDatabaseSchema,
 } from "./_schema.ts";
 import type { PlatformAccessLevel } from "../mcp/platformAccess.ts";
+import type { SavedDatabaseView } from "./views.ts";
 import type { SupabaseClient } from "../_shared/_types.ts";
 import type { UserClaims } from "../auth/_types.ts";
 import type { z } from "zod";
@@ -69,6 +70,11 @@ export type DatabaseRow = {
   };
 };
 export type DatabaseTable = {
+  views?: SavedDatabaseView[];
+  /** Visible row IDs in the active board's order. Source rows retain their table order. */
+  kanbanOrder?: string[];
+  /** Visible option texts or linked row IDs for the active board, including null for unassigned. */
+  kanbanColumnOrder?: (string | null)[];
   id: string;
   name: string;
   accessModes?: AccessModes;

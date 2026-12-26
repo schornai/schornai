@@ -2,13 +2,22 @@
 
 import { Activity, useEffect, useEffectEvent, useId, useState } from "react";
 import {
+  CalendarDays,
+  ChartNoAxesGantt,
+  Columns3,
   Database,
+  GalleryVerticalEnd,
   Info,
   LockKeyhole,
+  PanelsTopLeft,
   Pencil,
   Plus,
   Table2,
 } from "lucide-react";
+import type {
+  DatabaseTable,
+  WorkspaceDatabase,
+} from "@schornio/aibox-package-database/database/_types";
 import {
   Dialog,
   DialogContent,
@@ -16,6 +25,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@schornio/aibox-package-ui/components/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@schornio/aibox-package-ui/components/dropdown-menu";
 import {
   Empty,
   EmptyDescription,
@@ -49,15 +65,23 @@ import { DatabaseHistory } from "./DatabaseHistory";
 import { DatabaseLoadState } from "./DatabaseLoadState";
 import { DatabaseRevisionRoom } from "@/lib/DatabaseRevisionRoom";
 import { DatabaseTableAccessFields } from "./DatabaseTableAccessFields";
+import { DatabaseViewContent } from "./DatabaseViewContent";
+import { DatabaseViewEditor } from "./DatabaseViewEditor";
 import { Input } from "@schornio/aibox-package-ui/components/input";
 import Link from "next/link";
 import type { Preferences } from "@/lib/groupSortView/types";
-import type { WorkspaceDatabase } from "@schornio/aibox-package-database/database/_types";
 import { addTable } from "../_actions/addTable";
 import { databaseAppPath } from "@schornio/aibox-package-utils/appPaths";
 import { useAction } from "next-safe-action/hooks";
 import { useRouter } from "next/navigation";
 import { useT } from "next-i18next/client";
+
+const viewIcons = {
+  calendar: CalendarDays,
+  gantt: ChartNoAxesGantt,
+  kanban: Columns3,
+  timeline: GalleryVerticalEnd,
+};
 
 function NewTable({
   databaseId,
@@ -150,9 +174,10 @@ function PendingTable({ retry }: { retry: () => void }) {
 }
 
 export function DatabaseView({
-  database,
+  database: incoming,
   revision,
   tableId,
+  viewId,
   userId,
   canWrite,
   canConfigure,
@@ -161,42 +186,41 @@ export function DatabaseView({
   database: WorkspaceDatabase;
   revision?: string;
   tableId?: string;
+  viewId?: string;
   userId: string;
   canWrite: boolean;
   canConfigure: boolean;
   preferences?: Preferences;
 }) {
   const { t } = useT("databaseTable");
-  const [creating, setCreating] = useState(false);
-  const table =
-    database.tables.find(({ id }) => id === tableId) ?? database.tables[0];
+  const [creating, setCreating] = useState<"table" | "view">();
+  const active =
+    incoming.tables.find(({ id }) => id === tableId) ?? incoming.tables[0];
   const router = useRouter();
   const [current, setCurrent] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const visible = !revision || current === revision;
+  const verified = !revision || current === revision;
   const refresh = useEffectEvent(() => router.refresh());
-  useEffect(() => {
-    if (current && current !== revision) refresh();
-  }, [current, revision]);
   let expiry = Infinity;
-  for (const { lock } of table?.rows ?? [])
+  for (const { lock } of active?.rows ?? [])
     if (lock) expiry = Math.min(expiry, Date.parse(lock.expiresAt));
   // Lease expiry is time-based. A renewal can extend it without changing
   // the visible lock holder or emitting another database notification.
   useEffect(() => {
-    if (!visible || !Number.isFinite(expiry)) return;
+    if (!verified || !Number.isFinite(expiry)) return;
     const timer = setTimeout(
       () => refresh(),
       Math.min(120000, Math.max(1000, expiry - Date.now() + 500)),
     );
     return () => clearTimeout(timer);
-  }, [expiry, visible]);
+  }, [expiry, verified]);
   // Discard cached history and open editors when a refresh changes access.
   const viewKey = [
-    database.id,
-    table?.id,
+    incoming.id,
+    active?.id,
+    active?.views?.find((item) => item.id === viewId)?.id,
     userId,
-    table && JSON.stringify(accessModesForTable(table)),
+    active && JSON.stringify(accessModesForTable(active)),
     revision?.split(".")[0],
     canWrite,
     canConfigure,
@@ -209,11 +233,69 @@ export function DatabaseView({
   const keepDraft = !changedAccess && viewKey === verifiedView;
   function discardDrafts() {
     setVerifiedView(undefined);
-    setCreating(false);
+    setCreating(undefined);
   }
   if (verifiedView && (changedAccess || viewKey !== verifiedView))
     discardDrafts();
-  if (visible && verifiedView !== viewKey) setVerifiedView(viewKey);
+  if (verified && verifiedView !== viewKey) setVerifiedView(viewKey);
+
+  // Server props and socket revisions can arrive in either order. Preserve
+  // the last verified snapshot across data-only refreshes on a continuous
+  // connection, never across a change of identity, policy, tab or connection.
+  const [confirmed, setConfirmed] = useState<{
+    database: WorkspaceDatabase;
+    revision: string;
+    key: string;
+  }>();
+  if (verified && revision) {
+    if (
+      confirmed?.database !== incoming ||
+      confirmed.revision !== revision ||
+      confirmed.key !== viewKey
+    )
+      setConfirmed({ database: incoming, key: viewKey, revision });
+  } else if (confirmed && (!keepDraft || !current || confirmed.key !== viewKey))
+    setConfirmed(undefined);
+  const background =
+    !verified && !!current && keepDraft && confirmed?.key === viewKey;
+  const [preview, setPreview] = useState<{
+    table: DatabaseTable;
+    revision?: string;
+  }>();
+  if (
+    preview &&
+    (!keepDraft ||
+      (!verified && !background) ||
+      (verified && revision !== preview.revision))
+  )
+    setPreview(undefined);
+  // A local action already streams an updated page. Refresh on external
+  // changes and if another edit overtakes the action's response.
+  useEffect(() => {
+    if (!current || current === revision) return;
+    if (
+      background &&
+      (current === confirmed.revision || preview?.revision === revision)
+    )
+      return;
+    refresh();
+  }, [current, revision, background, confirmed, preview]);
+  useEffect(() => {
+    if (!background && !preview) return;
+    const timer = setTimeout(() => {
+      if (background) setConfirmed(undefined);
+      setPreview(undefined);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [background, preview]);
+  const visible = verified || background;
+  const database = background ? confirmed.database : incoming;
+  const table =
+    preview?.table ??
+    (background
+      ? database.tables.find((item) => item.id === active?.id)
+      : active);
+  const view = table?.views?.find((item) => item.id === viewId);
   const path = databaseAppPath(database.id);
   return (
     <>
@@ -221,7 +303,13 @@ export function DatabaseView({
         <DatabaseRevisionRoom
           key={attempt}
           databaseId={database.id}
-          onRevision={setCurrent}
+          onRevision={(next) => {
+            if (!next) {
+              setConfirmed(undefined);
+              setPreview(undefined);
+            }
+            setCurrent(next);
+          }}
           onDenied={discardDrafts}
         />
       )}
@@ -280,7 +368,7 @@ export function DatabaseView({
           {database.tables.map((item) => (
             <TabsMainTriggerBase
               key={item.id}
-              isCurrentView={item.id === table.id}
+              isCurrentView={!view && item.id === table.id}
               nativeButton={false}
               render={<Link href={databaseAppPath(database.id, item.id)} />}
             >
@@ -293,18 +381,83 @@ export function DatabaseView({
               {item.name}
             </TabsMainTriggerBase>
           ))}
+          {database.tables.flatMap(
+            (item) =>
+              item.views?.map((saved) => {
+                const Icon = viewIcons[saved.kind];
+                return (
+                  <TabsMainTriggerBase
+                    key={item.id + saved.id}
+                    isCurrentView={
+                      item.id === table.id && saved.id === view?.id
+                    }
+                    title={item.name + " · " + t(`views.${saved.kind}`)}
+                    nativeButton={false}
+                    render={
+                      <Link
+                        href={databaseAppPath(database.id, item.id, saved.id)}
+                      />
+                    }
+                  >
+                    <Icon />
+                    {saved.name}
+                  </TabsMainTriggerBase>
+                );
+              }) ?? [],
+          )}
           {canConfigure && (
-            <TabsMainTriggerBase
-              aria-label={t("labelNewTable")}
-              title={t("labelNewTable")}
-              onClick={() => setCreating(true)}
-            >
-              <Plus />
-            </TabsMainTriggerBase>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <TabsMainTriggerBase
+                    aria-label={t("views.labelAdd")}
+                    title={t("views.labelAdd")}
+                  />
+                }
+              >
+                <Plus />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-auto min-w-44">
+                <DropdownMenuGroup>
+                  <DropdownMenuItem onClick={() => setCreating("table")}>
+                    <Table2 />
+                    {t("labelNewTable")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setCreating("view")}>
+                    <PanelsTopLeft />
+                    {t("views.labelNew")}
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </TabsMainList>
       )}
-      {(visible || keepDraft) && table && (
+      {(visible || keepDraft) && table && view && (
+        <Activity mode={visible ? "visible" : "hidden"}>
+          <DatabaseViewContent
+            key={viewKey}
+            database={database}
+            table={table}
+            view={view}
+            previewing={!!preview}
+            onPreview={(updatedTable, saved) => {
+              const next = { revision, table: updatedTable };
+              setPreview(next);
+              void saved.then((ok) => {
+                if (!ok || !revision)
+                  setPreview((pending) =>
+                    pending === next ? undefined : pending,
+                  );
+              });
+            }}
+            userId={userId}
+            canConfigure={canConfigure}
+            canWrite={canWrite}
+          />
+        </Activity>
+      )}
+      {(visible || keepDraft) && table && !view && (
         <DatabaseGrid
           key={viewKey}
           database={database}
@@ -328,7 +481,7 @@ export function DatabaseView({
             </EmptyDescription>
           </EmptyHeader>
           {canConfigure && (
-            <Button onClick={() => setCreating(true)}>
+            <Button onClick={() => setCreating("table")}>
               <Plus />
               {t("labelNewTable")}
             </Button>
@@ -337,10 +490,18 @@ export function DatabaseView({
       )}
       {(visible || keepDraft) && canConfigure && creating && (
         <Activity mode={visible ? "visible" : "hidden"}>
-          <NewTable
-            databaseId={database.id}
-            onClose={() => setCreating(false)}
-          />
+          {creating === "view" && table ? (
+            <DatabaseViewEditor
+              database={database}
+              table={table}
+              onClose={() => setCreating(undefined)}
+            />
+          ) : (
+            <NewTable
+              databaseId={database.id}
+              onClose={() => setCreating(undefined)}
+            />
+          )}
         </Activity>
       )}
     </>

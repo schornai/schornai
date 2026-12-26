@@ -1,6 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { DatabaseView } from "../../../../../app/(main)/app/databases/[databaseId]/_components/DatabaseView";
-import { journal, personalNotes, reviews, serviceFixtures } from "./fixtures";
+import {
+  planningDatabase,
+  journal,
+  personalNotes,
+  reviews,
+  serviceFixtures,
+} from "./fixtures";
 import { expect, within, userEvent } from "storybook/test";
 const meta = {
   title: "Web/(main)/app/databases/[databaseId]/DatabaseView",
@@ -70,7 +76,14 @@ export const ReadOnlyEditor: Story = {
 export const NewTable: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(
-      within(canvasElement).getByRole("button", { name: "Neue Tabelle" }),
+      within(canvasElement).getByRole("button", {
+        name: "Tabelle oder Ansicht hinzufügen",
+      }),
+    );
+    await userEvent.click(
+      await within(document.body).findByRole("menuitem", {
+        name: "Neue Tabelle",
+      }),
     );
     const dialog = within(await within(document.body).findByRole("dialog"));
     await userEvent.click(
@@ -105,5 +118,28 @@ export const EditCell: Story = {
     await expect(within(dialog).getByRole("textbox")).toHaveValue(
       "Die Reise zum Mond",
     );
+  },
+};
+
+export const Board: Story = {
+  args: { database: planningDatabase, viewId: "board" },
+};
+export const NewView: Story = {
+  args: { database: planningDatabase },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Tabelle oder Ansicht hinzufügen" }),
+    );
+    const body = within(document.body);
+    await userEvent.click(
+      await body.findByRole("menuitem", { name: "Neue Ansicht" }),
+    );
+    const dialog = within(await body.findByRole("dialog"));
+    await userEvent.type(dialog.getByLabelText("Name"), "Kinokalender");
+    await userEvent.click(dialog.getByRole("combobox", { name: "Datum" }));
+    await userEvent.click(await body.findByRole("option", { name: "Beginn" }));
+    await expect(
+      dialog.getByRole("button", { name: "Erstellen" }),
+    ).toBeEnabled();
   },
 };

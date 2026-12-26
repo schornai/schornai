@@ -7,7 +7,7 @@ import {
   changedRevision,
   newAccess,
 } from "./database-revision-room";
-import { beforeEach, afterEach, vi, it, expect } from "vitest";
+import { beforeEach, afterEach, describe, vi, it, expect } from "vitest";
 import {
   act,
   render,
@@ -33,6 +33,8 @@ import { DatabaseColumnEditor } from "../../apps/web/app/(main)/app/databases/[d
 import { DatabaseCellEditor } from "../../apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseCellEditor";
 import { deleteColumn } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteColumn";
 import { deleteRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteRow";
+import { saveDatabaseView } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/saveDatabaseView";
+import { deleteDatabaseView } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteDatabaseView";
 import { addTable } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/addTable";
 import { setTableRowAccess } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/setTableRowAccess";
 import { addRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/addRow";
@@ -40,6 +42,8 @@ import { lockRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_a
 import { updateRow } from "../../apps/web/app/(main)/app/databases/[databaseId]/_actions/updateRow";
 import {
   films,
+  planning,
+  planningDatabase,
   reviews,
   showings,
   journal,
@@ -451,15 +455,17 @@ it("waits for a private handshake and refreshes only on visible changes", async 
   expect(screen.queryByRole("table")).toBeNull();
   room.receive(initialRevision);
   expect(screen.getByText("Metropolis")).toBeTruthy();
+  const table = screen.getByRole("table");
   await act(() => vi.advanceTimersByTimeAsync(30000));
   expect(room.sendStateless).toHaveBeenCalledTimes(1);
   expect(client.execute).not.toHaveBeenCalled();
   expect(client.refresh).not.toHaveBeenCalled();
   room.receive(changedRevision);
   expect(client.refresh).toHaveBeenCalledTimes(1);
-  expect(screen.queryByRole("table")).toBeNull();
+  expect(screen.getByRole("table")).toBe(table);
+  expect(screen.queryByText("descriptionConnecting")).toBeNull();
   view.rerender(<DatabaseView {...grid} revision={changedRevision} />);
-  expect(screen.getByRole("table")).toBeTruthy();
+  expect(screen.getByRole("table")).toBe(table);
   room.receive(changedRevision);
   expect(client.refresh).toHaveBeenCalledTimes(1);
   room.receive("unavailable");
@@ -475,7 +481,7 @@ it("waits for a private handshake and refreshes only on visible changes", async 
   expect(rooms.size).toBe(1);
 });
 
-it("keeps an editor draft and lease hidden until the refresh completes", async () => {
+it("keeps an open cell draft and its lease through a background refresh", async () => {
   const view = render(<DatabaseView {...grid} revision={initialRevision} />, {
     wrapper: SidebarProvider,
   });
@@ -490,17 +496,124 @@ it("keeps an editor draft and lease hidden until the refresh completes", async (
   );
   const field = await screen.findByDisplayValue("Title");
   fireEvent.change(field, { target: { value: "Draft title" } });
+  const dialog = screen.getByRole("dialog");
   room.receive(changedRevision);
-  expect(screen.queryByRole("table")).toBeNull();
-  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByRole("dialog")).toBe(dialog);
+  expect(within(dialog).getByDisplayValue("Draft title")).toBe(field);
+  expect(screen.queryByText("descriptionConnecting")).toBeNull();
   expect(client.execute).toHaveBeenCalledTimes(1);
   view.rerender(<DatabaseView {...grid} revision={changedRevision} />);
-  expect(await screen.findByDisplayValue("Draft title")).toBeTruthy();
+  expect(screen.getByRole("dialog")).toBe(dialog);
+  expect(within(dialog).getByDisplayValue("Draft title")).toBe(field);
+  expect(client.execute).toHaveBeenCalledTimes(1);
   room.receive(newAccess);
   expect(screen.queryByDisplayValue("Draft title")).toBeNull();
   expect(client.execute).toHaveBeenLastCalledWith(
     expect.objectContaining({ lockToken: "lease" }),
   );
+});
+
+describe("background updates to saved views", () => {
+  const oldTitle = "Die Reise zum Mond";
+  const newTitle = "New screening";
+  function openView(viewId = "dates") {
+    const row = planning.rows[0]!;
+    const page = (revision: string, title: string, time: string) => (
+      <DatabaseView
+        {...grid}
+        database={{
+          ...planningDatabase,
+          tables: [
+            {
+              ...planning,
+              rows: [{ ...row, values: { ...row.values, title, time } }],
+            },
+          ],
+        }}
+        revision={revision}
+        viewId={viewId}
+      />
+    );
+    const view = render(page(initialRevision, oldTitle, "19:30"), {
+      wrapper: SidebarProvider,
+    });
+    const room = latestRoom();
+    room.receive(initialRevision);
+    return {
+      room,
+      server: () => view.rerender(page(changedRevision, newTitle, "20:15")),
+      socket: () => room.receive(changedRevision),
+    };
+  }
+
+  it.each(["socket", "server"] as const)(
+    "keeps the calendar visible and shows the new time only after confirmation (%s first)",
+    (first) => {
+      const updates = openView();
+      const calendar = screen.getByRole("tablist");
+      const entry = screen.getByTitle("19:30 · " + oldTitle);
+      updates[first]();
+      expect(screen.getByRole("tablist")).toBe(calendar);
+      expect(screen.getByTitle("19:30 · " + oldTitle)).toBe(entry);
+      expect(screen.queryByText(newTitle)).toBeNull();
+      expect(screen.queryByText("descriptionConnecting")).toBeNull();
+      expect(client.refresh).toHaveBeenCalledTimes(first === "socket" ? 1 : 0);
+      updates[first === "socket" ? "server" : "socket"]();
+      expect(screen.getByRole("tablist")).toBe(calendar);
+      expect(screen.getByTitle("20:15 · " + newTitle)).toBeTruthy();
+      expect(screen.queryByText(oldTitle)).toBeNull();
+      expect(client.execute).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["board", "timeline", "gantt"])(
+    "keeps the verified %s visible while external changes load",
+    (viewId) => {
+      const { socket, server } = openView(viewId);
+      const title = screen.getByText(oldTitle);
+      socket();
+      expect(screen.getByText(oldTitle)).toBe(title);
+      expect(screen.queryByText("descriptionConnecting")).toBeNull();
+      server();
+      expect(screen.getByText(newTitle)).toBeTruthy();
+      expect(screen.queryByText(oldTitle)).toBeNull();
+    },
+  );
+
+  it.each([
+    ["an outage", "unavailable"],
+    ["a denial", "denied"],
+    ["a policy change", newAccess],
+  ] as const)(
+    "hides the calendar after %s during refresh until a new revision matches",
+    (_, message) => {
+      const { room, server, socket } = openView();
+      server();
+      expect(screen.getByRole("tablist")).toBeTruthy();
+      room.receive(message);
+      expect(screen.queryByRole("tablist")).toBeNull();
+      expect(screen.getByText("descriptionConnecting")).toBeTruthy();
+      room.receive(initialRevision);
+      expect(screen.queryByRole("tablist")).toBeNull();
+      socket();
+      expect(screen.getByRole("tablist")).toBeTruthy();
+      expect(screen.getByText(newTitle)).toBeTruthy();
+    },
+  );
+
+  it("stops showing stale data when the server does not catch up", async () => {
+    vi.useFakeTimers();
+    const { socket, server } = openView();
+    socket();
+    await act(() => vi.advanceTimersByTimeAsync(4999));
+    expect(screen.getByRole("tablist")).toBeTruthy();
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByText("descriptionConnecting")).toBeTruthy();
+    server();
+    expect(screen.getByRole("tablist")).toBeTruthy();
+    expect(screen.getByText(newTitle)).toBeTruthy();
+  });
 });
 
 it("blocks the view after disconnect and rejects late responses until a new sync", () => {
@@ -871,7 +984,7 @@ it("preserves an unsaved table form through an interruption and removes it on fa
     wrapper: SidebarProvider,
   });
   latestRoom().receive(initialRevision);
-  fireEvent.click(screen.getByLabelText("labelNewTable"));
+  await chooseNewTable();
   fireEvent.change(await screen.findByLabelText("labelName"), {
     target: { value: "Unpublished table" },
   });
@@ -1005,7 +1118,7 @@ it("refreshes once when a visible lease expires without polling the database", a
 
 it("navigates to the new table after success", async () => {
   render(<DatabaseView {...grid} />, { wrapper: SidebarProvider });
-  fireEvent.click(screen.getByLabelText("labelNewTable"));
+  await chooseNewTable();
   const dialog = within(await screen.findByRole("dialog"));
   fireEvent.change(dialog.getByLabelText("labelName"), {
     target: { value: "Second" },
@@ -1030,6 +1143,13 @@ it("navigates to the new table after success", async () => {
   );
 });
 
+async function chooseNewTable(user = userEvent.setup()) {
+  await user.click(screen.getByLabelText("views.labelAdd"));
+  await user.click(
+    await screen.findByRole("menuitem", { name: "labelNewTable" }),
+  );
+}
+
 async function chooseAccess(
   user: ReturnType<typeof userEvent.setup>,
   field: string,
@@ -1048,7 +1168,7 @@ it("creates a restricted table and preserves the draft after an error", async ()
   const result = render(<DatabaseView {...grid} />, {
     wrapper: SidebarProvider,
   });
-  await user.click(screen.getByLabelText("labelNewTable"));
+  await chooseNewTable(user);
   const dialog = within(await screen.findByRole("dialog"));
   const name = dialog.getByLabelText("labelName");
   expect(dialog.getAllByText("accessModes.all")).toHaveLength(3);
@@ -2537,7 +2657,7 @@ it("distinguishes empty views, pending and failed mutations, and keeps failed re
   expect(screen.queryByRole("alertdialog")).toBeNull();
   cleanup();
   render(<DatabaseView {...grid} />, { wrapper: SidebarProvider });
-  fireEvent.click(screen.getByLabelText("labelNewTable"));
+  await chooseNewTable();
   expect(await screen.findByText("errorTable")).toBeTruthy();
   await userEvent.keyboard("{Escape}");
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -2587,7 +2707,7 @@ it("releases leases when the column disappeared or the user navigates away mid-e
 it("creates an owner filter in a new table without submitting the outer form or accepting an empty rule", async () => {
   const user = userEvent.setup();
   render(<DatabaseView {...grid} />, { wrapper: SidebarProvider });
-  await user.click(screen.getByLabelText("labelNewTable"));
+  await chooseNewTable(user);
   const outer = within(await screen.findByRole("dialog"));
   await user.type(outer.getByLabelText("labelName"), "Office");
   await chooseAccess(user, "editorRead", "filter");
@@ -2790,5 +2910,866 @@ it("closes stale prompts and releases the lease when refreshed values leave the 
     tableId: teamNotes.id,
     rowId: "plan",
     lockToken: "lease",
+  });
+});
+
+describe("shared table views", () => {
+  const props = { ...grid, database: planningDatabase, viewId: "board" };
+  const target = { databaseId: planningDatabase.id, tableId: planning.id };
+  const renderView = (overrides: Partial<typeof props> = {}) =>
+    render(<DatabaseView {...props} {...overrides} />, {
+      wrapper: SidebarProvider,
+    });
+  async function choose(
+    user: ReturnType<typeof userEvent.setup>,
+    label: string,
+    name: string,
+  ) {
+    await user.click(screen.getByRole("combobox", { name: "views." + label }));
+    await user.click(await screen.findByRole("option", { name }));
+  }
+  it("creates a view using only eligible fields on the selected source and navigates after success", async () => {
+    const user = userEvent.setup();
+    renderView({ viewId: "" });
+    await user.click(screen.getByLabelText("views.labelAdd"));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "views.labelNew" }),
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.type(dialog.getByLabelText("labelName"), "Filmstatus");
+    expect(dialog.getByText("views.errorDuplicate")).toBeTruthy();
+    await user.type(dialog.getByLabelText("labelName"), " 2");
+    const submit = dialog.getByRole("button", {
+      name: "labelCreate",
+    }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    await choose(user, "labelDate", "Beginn");
+    expect(submit.disabled).toBe(false);
+    await choose(user, "labelKind", "views.gantt");
+    expect(submit.disabled).toBe(true);
+    expect(dialog.queryByLabelText("views.labelPredecessor")).toBeNull();
+    await choose(user, "labelEnd", "Spielzeit");
+    await choose(user, "labelProgress", "Fortschritt");
+    await choose(user, "labelTitle", "Titel");
+    expect(submit.disabled).toBe(false);
+    await choose(user, "labelSource", "Kritik");
+    expect(dialog.getByText("views.descriptionRange")).toBeTruthy();
+    await choose(user, "labelKind", "views.kanban");
+    await choose(user, "labelGroup", "Film");
+    expect(submit.disabled).toBe(false);
+    await choose(user, "labelSource", "Filmprogramm");
+    expect(submit.disabled).toBe(true);
+    await user.click(
+      dialog.getByRole("combobox", { name: "views.labelGroup" }),
+    );
+    expect(screen.queryByRole("option", { name: "Genre" })).toBeNull();
+    await user.click(await screen.findByRole("option", { name: "Status" }));
+    await user.click(submit);
+    const input = {
+      ...target,
+      view: { kind: "kanban", name: "Filmstatus 2", groupColumnId: "status" },
+    };
+    expect(client.execute).toHaveBeenCalledExactlyOnceWith(input);
+    expect(client.push).not.toHaveBeenCalled();
+    act(() =>
+      client.actionOptionsByAction
+        .get(saveDatabaseView)
+        .onSuccess({ data: { id: "next" }, input }),
+    );
+    expect(client.push).toHaveBeenCalledWith(
+      `/app/databases/${target.databaseId}?table=${target.tableId}&view=next`,
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  it.each(["add", "remove", "repair"])(
+    "offers only same-table links to %s the Gantt predecessor",
+    async (mode) => {
+      const user = userEvent.setup();
+      const { id, ...gantt } = planning.views![3]!;
+      const linked = { ...gantt, predecessorColumnId: "previous" };
+      const expectedView = { id, ...(mode === "add" ? gantt : linked) };
+      const table: DatabaseTable = {
+        ...planning,
+        columns:
+          mode === "repair"
+            ? planning.columns
+            : [
+                ...planning.columns,
+                {
+                  id: "previous",
+                  type: "link",
+                  name: "Vorfilm",
+                  targetTableId: planning.id,
+                },
+                {
+                  id: "review",
+                  type: "link",
+                  name: "Rezension",
+                  targetTableId: reviews.id,
+                },
+              ],
+        views: [expectedView],
+      };
+      renderView({
+        database: { ...planningDatabase, tables: [table, reviews] },
+        viewId: id,
+      });
+      if (mode === "repair")
+        expect(screen.getByText("views.descriptionRepair")).toBeTruthy();
+      else expect(screen.queryByText("views.descriptionRepair")).toBeNull();
+      await user.click(screen.getByText("views.labelEdit"));
+      const selector = screen.getByRole("combobox", {
+        name: "views.labelPredecessor",
+      });
+      if (mode === "add")
+        expect(selector.textContent).toContain("views.labelNoPredecessor");
+      if (mode === "remove") expect(selector.textContent).toContain("Vorfilm");
+      await user.click(selector);
+      const choice = await screen.findByRole("option", {
+        name: mode === "add" ? "Vorfilm" : "views.labelNoPredecessor",
+      });
+      expect(screen.queryByRole("option", { name: "Rezension" })).toBeNull();
+      await user.click(choice);
+      await user.click(screen.getByRole("button", { name: "labelSave" }));
+      expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+        ...target,
+        expectedView,
+        view: mode === "add" ? linked : gantt,
+      });
+    },
+  );
+  it("keeps the original view while repairing a deleted progress column", async () => {
+    const user = userEvent.setup();
+    const table = {
+      ...planning,
+      columns: planning.columns.filter((c) => c.id !== "progress"),
+    };
+    renderView({
+      database: { ...planningDatabase, tables: [table] },
+      viewId: "gantt",
+    });
+    expect(screen.getByText("views.descriptionRepair")).toBeTruthy();
+    await user.click(screen.getByText("views.labelEdit"));
+    const submit = screen.getByRole("button", {
+      name: "labelSave",
+    }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    await choose(user, "labelProgress", "views.labelNone");
+    await user.click(submit);
+    expect(client.execute).toHaveBeenCalledWith({
+      ...target,
+      expectedView: planning.views![3],
+      view: {
+        name: "Ablauf",
+        kind: "gantt",
+        startColumnId: "day",
+        endColumnId: "duration",
+      },
+    });
+  });
+  it("links views to their source and only deletes the reviewed definition after confirmation", async () => {
+    const user = userEvent.setup();
+    renderView();
+    expect(
+      screen
+        .getByRole("button", { name: "Vorstellungen" })
+        .getAttribute("href"),
+    ).toBe(
+      `/app/databases/${target.databaseId}?table=${target.tableId}&view=dates`,
+    );
+    expect(
+      screen
+        .getByRole("button", { name: "Filmstatus" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    await user.click(screen.getByLabelText("views.labelDelete"));
+    expect(client.execute).not.toHaveBeenCalled();
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByText("labelDelete"),
+    );
+    expect(client.execute).toHaveBeenCalledWith({
+      ...target,
+      expectedView: planning.views![0],
+    });
+    act(() => client.actionOptionsByAction.get(deleteDatabaseView).onSuccess());
+    expect(client.replace).toHaveBeenCalledWith(
+      `/app/databases/${target.databaseId}?table=${target.tableId}`,
+    );
+  });
+  const lane = (name: string) => screen.getByRole("region", { name });
+  const moon = "Die Reise zum Mond";
+  it.each([
+    ["views.labelMove", { time: "19:45" }],
+    ["schedule.labelStart", { time: "19:45", duration: 4500 }],
+    ["schedule.labelEnd", { duration: 6300 }],
+  ] as const)(
+    "saves just the changed Gantt cells for %s and restores the bar on failure",
+    async (key, values) => {
+      const pending = Promise.withResolvers<unknown>();
+      client.execute.mockReturnValue(pending.promise);
+      renderView({ viewId: "gantt" });
+      const chart = screen.getByRole("table");
+      const row = screen.getByText(moon).closest("tr")!;
+      const locked = screen.getByText("Metropolis").closest("tr")!;
+      expect(within(locked).queryByRole("button")).toBeNull();
+      const before = row.textContent;
+      const handle = within(row).getByRole("button", { name: key });
+      fireEvent.keyDown(handle, { key: "ArrowRight" });
+      expect(row.textContent).not.toBe(before);
+      expect(handle.getAttribute("aria-disabled")).toBe("true");
+      fireEvent.keyDown(handle, { key: "ArrowLeft" });
+      expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+        ...target,
+        viewId: "gantt",
+        rowId: planning.rows[0]!.id,
+        expectedValues: { day: "2026-03-30", time: "19:30", duration: 5400 },
+        values,
+      });
+      await act(async () => pending.reject(new Error("DATABASE_CHANGED")));
+      expect(screen.getByRole("table")).toBe(chart);
+      expect(row.textContent).toBe(before);
+      expect(handle.getAttribute("aria-disabled")).toBe("false");
+    },
+  );
+  it("keeps the dates of a moved all-day bar during realtime confirmation", async () => {
+    const pending = Promise.withResolvers<unknown>();
+    client.execute.mockReturnValue(pending.promise);
+    const item = planning.rows[0]!;
+    const table = {
+      ...planning,
+      rows: [
+        { ...item, values: { ...item.values, time: null, duration: 86400 } },
+      ],
+    };
+    const initial = {
+      ...props,
+      viewId: "gantt",
+      database: { ...planningDatabase, tables: [table] },
+    };
+    const view = render(
+      <DatabaseView {...initial} revision={initialRevision} />,
+      { wrapper: SidebarProvider },
+    );
+    const room = latestRoom();
+    room.receive(initialRevision);
+    const chart = screen.getByRole("table");
+    fireEvent.keyDown(
+      within(chart).getByRole("button", { name: "views.labelMove" }),
+      { key: "ArrowLeft" },
+    );
+    expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+      ...target,
+      viewId: "gantt",
+      rowId: item.id,
+      expectedValues: { day: "2026-03-30", time: null, duration: 86400 },
+      values: { day: "2026-03-29" },
+    });
+    room.receive(changedRevision);
+    await act(async () => pending.resolve({ data: { id: item.id } }));
+    expect(within(chart).getByText("Mar 29, 2026")).toBeTruthy();
+    const database = {
+      ...planningDatabase,
+      tables: [
+        {
+          ...table,
+          rows: table.rows.map((row) => ({
+            ...row,
+            values: { ...row.values, day: "2026-03-29" },
+          })),
+        },
+      ],
+    };
+    view.rerender(
+      <DatabaseView
+        {...initial}
+        database={database}
+        revision={changedRevision}
+      />,
+    );
+    expect(screen.getByRole("table")).toBe(chart);
+    expect(screen.queryByLabelText("views.labelSaving")).toBeNull();
+    expect(within(chart).getByText("Mar 29, 2026")).toBeTruthy();
+  });
+  const linkedBoard: DatabaseTable = {
+    ...planning,
+    columns: [
+      ...planning.columns,
+      {
+        id: "showing",
+        type: "link",
+        name: "Vorstellung",
+        targetTableId: showings.id,
+      },
+    ],
+    views: [
+      { kind: "kanban", id: "board", name: "Kinos", groupColumnId: "showing" },
+    ],
+    rows: planning.rows.map((row, index) => ({
+      ...row,
+      values: {
+        ...row.values,
+        showing: ["evening", "midnight", "midnight", null][index] ?? null,
+      },
+    })),
+  };
+  const linkedProps = (linked: DatabaseTable = showings) => ({
+    ...props,
+    database: { ...planningDatabase, tables: [linkedBoard, linked] },
+  });
+  const columnLabels = () =>
+    screen
+      .getAllByRole("region")
+      .map((column) => column.getAttribute("aria-label"));
+  function dragColumn(
+    value: string | null,
+    index: number,
+    end?: "cancel" | "outside",
+  ) {
+    const source = { id: "column:" + (value ?? ""), type: "column", index };
+    const operation = {
+      source,
+      target: { id: "other", type: "column", index },
+    };
+    const preventDefault = vi.fn();
+    act(() => {
+      client.onDragOver({ operation, preventDefault });
+    });
+    expect(preventDefault).toHaveBeenCalledOnce();
+    act(() => {
+      client.onDragEnd({
+        operation: end === "outside" ? { source } : operation,
+        canceled: end === "cancel",
+      });
+    });
+  }
+  it("saves only the active view's column order and keeps the board mounted through confirmation", async () => {
+    const pending = Promise.withResolvers<unknown>();
+    client.execute.mockReturnValue(pending.promise);
+    const view = render(
+      <DatabaseView {...props} revision={initialRevision} />,
+      { wrapper: SidebarProvider },
+    );
+    const room = latestRoom();
+    room.receive(initialRevision);
+    const first = lane("Vorschlag");
+    const order = [null, "Vorschlag", "Geplant", "Gezeigt"];
+    dragColumn("Geplant", 1);
+    dragColumn(null, 0, "cancel");
+    dragColumn("Vorschlag", 3, "outside");
+    expect(columnLabels()[0]).toBe("Vorschlag");
+    expect(client.execute).not.toHaveBeenCalled();
+    dragColumn(null, 0);
+    expect(columnLabels()).toEqual([
+      "views.labelUnassigned",
+      "Vorschlag",
+      "Geplant",
+      "Gezeigt",
+    ]);
+    expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+      ...target,
+      viewId: "board",
+      groupColumnId: "status",
+      expectedOrder: ["Vorschlag", "Geplant", "Gezeigt", null],
+      order,
+    });
+    dragColumn("Geplant", 0);
+    expect(client.execute).toHaveBeenCalledTimes(1);
+    await act(async () => pending.resolve({ data: { id: "board" } }));
+    room.receive(changedRevision);
+    expect(lane("Vorschlag")).toBe(first);
+    expect(within(first).getByText(moon)).toBeTruthy();
+    expect(screen.queryByText("descriptionConnecting")).toBeNull();
+    const database = {
+      ...planningDatabase,
+      tables: [{ ...planning, kanbanColumnOrder: order }],
+    };
+    view.rerender(
+      <DatabaseView
+        {...props}
+        database={database}
+        revision={changedRevision}
+      />,
+    );
+    expect(lane("Vorschlag")).toBe(first);
+    expect(columnLabels()[0]).toBe("views.labelUnassigned");
+    expect(screen.queryByLabelText("views.labelSaving")).toBeNull();
+  });
+  it("orders linked columns by ID, ignores missing rows and rolls back a failed save", async () => {
+    const pending = Promise.withResolvers<unknown>();
+    client.execute.mockReturnValue(pending.promise);
+    const board = {
+      ...linkedBoard,
+      kanbanColumnOrder: ["midnight", "missing", "evening", null],
+    };
+    const database = { ...planningDatabase, tables: [board, showings] };
+    const view = renderView({ database });
+    const labels = [
+      "Stadtkino · midnight",
+      "Stadtkino · evening",
+      "Filmmuseum",
+      "views.labelUnassigned",
+    ];
+    expect(columnLabels()).toEqual(labels);
+    dragColumn("evening", 0);
+    expect(columnLabels()[0]).toBe(labels[1]);
+    expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+      ...target,
+      viewId: "board",
+      groupColumnId: "showing",
+      expectedOrder: ["midnight", "evening", "dayOnly", null],
+      order: ["evening", "midnight", "dayOnly", null],
+    });
+    await act(async () => pending.reject(new Error("DATABASE_CHANGED")));
+    expect(columnLabels()).toEqual(labels);
+    client.actionErrored = true;
+    view.rerender(<DatabaseView {...props} database={database} />);
+    expect(screen.getByText("views.errorReorder")).toBeTruthy();
+  });
+  it("shows editors the saved layout without giving them a column handle", () => {
+    const board = {
+      ...planning,
+      kanbanColumnOrder: ["Geplant", null, "Gezeigt", "Vorschlag"],
+    };
+    renderView({
+      database: { ...planningDatabase, tables: [board] },
+      canConfigure: false,
+    });
+    expect(columnLabels()).toEqual([
+      "Geplant",
+      "views.labelUnassigned",
+      "Gezeigt",
+      "Vorschlag",
+    ]);
+    expect(screen.queryByLabelText("labelMoveColumn")).toBeNull();
+    dragColumn("Geplant", 2);
+    expect(client.execute).not.toHaveBeenCalled();
+    expect(
+      within(lane("Vorschlag")).getByLabelText("views.labelMove"),
+    ).toBeTruthy();
+  });
+  it("saves a record link as the grouping column and handles a source without grouping columns", async () => {
+    const user = userEvent.setup();
+    renderView({ database: journal, viewId: "" });
+    await user.click(screen.getByLabelText("views.labelAdd"));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "views.labelNew" }),
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.type(dialog.getByLabelText("labelName"), "Filmkritiken");
+    await choose(user, "labelKind", "views.kanban");
+    await choose(user, "labelSource", "Check-in");
+    expect(dialog.getByText("views.descriptionGroup")).toBeTruthy();
+    await choose(user, "labelSource", "Kritik");
+    await choose(user, "labelGroup", "Film");
+    await user.click(dialog.getByRole("button", { name: "labelCreate" }));
+    expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+      databaseId: journal.id,
+      tableId: reviews.id,
+      view: { kind: "kanban", name: "Filmkritiken", groupColumnId: "film" },
+    });
+  });
+  it("builds lanes from the visible target rows, including empty lanes, and follows renames and visibility changes", () => {
+    const view = renderView(linkedProps());
+    expect(within(lane("Stadtkino · evening")).getByText(moon)).toBeTruthy();
+    expect(
+      within(lane("Stadtkino · midnight")).getByText("Metropolis"),
+    ).toBeTruthy();
+    expect(within(lane("Filmmuseum")).getByText("0")).toBeTruthy();
+    expect(
+      within(lane("views.labelUnassigned")).getByText("Sonnenaufgang"),
+    ).toBeTruthy();
+    const updated = {
+      ...showings,
+      rows: [
+        { id: "evening", values: { venue: "Gartenbaukino" } },
+        { id: "new", values: { venue: "Freiluftkino" } },
+      ],
+    };
+    view.rerender(<DatabaseView {...linkedProps(updated)} />);
+    expect(screen.queryByText("Filmmuseum")).toBeNull();
+    expect(within(lane("Gartenbaukino")).getByText(moon)).toBeTruthy();
+    expect(within(lane("Freiluftkino")).getByText("0")).toBeTruthy();
+    expect(
+      within(lane("views.labelUnassigned")).getByText("Metropolis"),
+    ).toBeTruthy();
+    expect(screen.queryByText(/midnight/)).toBeNull();
+    view.rerender(<DatabaseView {...linkedProps({ ...showings, rows: [] })} />);
+    expect(
+      within(lane("views.labelUnassigned")).getAllByRole("group"),
+    ).toHaveLength(4);
+    expect(screen.queryAllByRole("region")).toHaveLength(1);
+  });
+  it("assigns an empty linked lane using the target ID and clears a link via the menu", async () => {
+    const user = userEvent.setup();
+    client.execute.mockResolvedValue({ data: { id: "moved" } });
+    renderView(linkedProps());
+    for (const [name, value] of [
+      ["Filmmuseum", "dayOnly"],
+      ["views.labelUnassigned", null],
+    ] as const) {
+      const card = screen
+        .getByText(moon)
+        .closest("[role=group]") as HTMLElement;
+      await user.click(within(card).getByLabelText("views.labelMove"));
+      await user.click(await screen.findByRole("menuitem", { name }));
+      expect(client.execute).toHaveBeenLastCalledWith({
+        ...target,
+        viewId: "board",
+        rowId: planning.rows[0]!.id,
+        expectedValues: { showing: "evening" },
+        values: { showing: value },
+        beforeRowId: null,
+      });
+    }
+  });
+  it("drops before a card under a different record with the same label, then rolls back a rejected move", async () => {
+    const pending = Promise.withResolvers<unknown>();
+    client.execute.mockReturnValue(pending.promise);
+    renderView(linkedProps());
+    const operation = {
+      source: { id: planning.rows[0]!.id, group: "lane:evening", index: 0 },
+      target: {
+        id: planning.rows[2]!.id,
+        group: "lane:midnight",
+        index: 1,
+        shape: { center: { y: 50 } },
+      },
+      position: { current: { y: 25 } },
+    };
+    const other = lane("Stadtkino · midnight");
+    act(() => {
+      client.onDragOver({ operation, preventDefault: vi.fn() });
+    });
+    expect(within(other).getAllByRole("group")[1]?.textContent).toContain(moon);
+    await act(async () => {
+      client.onDragEnd({ operation });
+    });
+    expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+      ...target,
+      viewId: "board",
+      rowId: planning.rows[0]!.id,
+      expectedValues: { showing: "evening" },
+      values: { showing: "midnight" },
+      beforeRowId: planning.rows[2]!.id,
+    });
+    expect(within(other).getAllByRole("group")[1]?.textContent).toContain(moon);
+    await act(async () => pending.reject(new Error("DATABASE_CHANGED")));
+    expect(within(lane("Stadtkino · evening")).getByText(moon)).toBeTruthy();
+    expect(lane("Stadtkino · midnight")).toBe(other);
+  });
+  const over = (
+    index: number,
+    destination: string,
+    position?: number,
+    below = false,
+  ) => {
+    const source = {
+      id: planning.rows[index]!.id,
+      group: "lane:" + (planning.rows[index]!.values.status ?? ""),
+      index: 0,
+    };
+    const group = "lane:" + destination;
+    const target =
+      position === undefined
+        ? { id: group }
+        : { id: "other", group, index: position, shape: { center: { y: 50 } } };
+    const operation = {
+      source,
+      target,
+      position: { current: { y: below ? 75 : 25 } },
+    };
+    const preventDefault = vi.fn();
+    act(() => {
+      client.onDragOver({ operation, preventDefault });
+    });
+    expect(preventDefault).toHaveBeenCalledOnce();
+    return operation;
+  };
+  async function drag(
+    index: number,
+    destination: string,
+    position?: number,
+    below = false,
+  ) {
+    const operation = over(index, destination, position, below);
+    await act(async () => {
+      client.onDragEnd({ operation });
+    });
+  }
+  it("previews the selected gap, including an empty lane, and restores the original position on cancel", async () => {
+    renderView();
+    const cardTitles = (name: string) =>
+      within(lane(name))
+        .getAllByRole("group")
+        .map((card) => card.querySelector("[title]")?.textContent);
+    over(0, "Geplant", 0);
+    expect(cardTitles("Geplant")).toEqual([moon, "Metropolis"]);
+    over(0, "Geplant", 0, true);
+    expect(cardTitles("Geplant")).toEqual(["Metropolis", moon]);
+    over(0, "");
+    expect(cardTitles("views.labelUnassigned")).toEqual([
+      "Sonnenaufgang",
+      moon,
+    ]);
+    act(() => {
+      client.onDragOver({ preventDefault: vi.fn(), operation: {} });
+    });
+    expect(cardTitles("Vorschlag")).toEqual([moon]);
+    const operation = over(0, "Gezeigt");
+    await act(async () => {
+      client.onDragEnd({ operation, canceled: true });
+    });
+    expect(cardTitles("Vorschlag")).toEqual([moon]);
+    expect(client.execute).not.toHaveBeenCalled();
+  });
+  const orderedBoard = {
+    ...planning,
+    kanbanOrder: [
+      planning.rows[2]!.id,
+      "hidden",
+      planning.rows[0]!.id,
+      planning.rows[1]!.id,
+    ],
+    rows: planning.rows.map((row) => ({
+      ...row,
+      values: { ...row.values, status: "Vorschlag" },
+    })),
+  };
+  const orderedTitles = () =>
+    within(lane("Vorschlag"))
+      .getAllByRole("group")
+      .map((card) => card.querySelector("[title]")?.textContent);
+  it("keeps a board-specific order and reorders within a lane relative to the next visible card", async () => {
+    client.execute.mockReturnValue(new Promise(() => {}));
+    renderView({ database: { ...planningDatabase, tables: [orderedBoard] } });
+    expect(orderedTitles()).toEqual([
+      "Der General",
+      moon,
+      "Metropolis",
+      "Sonnenaufgang",
+    ]);
+    await drag(0, "Vorschlag", 2);
+    expect(orderedTitles()).toEqual([
+      "Der General",
+      "Metropolis",
+      moon,
+      "Sonnenaufgang",
+    ]);
+    expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+      ...target,
+      viewId: "board",
+      rowId: planning.rows[0]!.id,
+      beforeRowId: planning.rows[3]!.id,
+      expectedValues: { status: "Vorschlag" },
+      values: { status: "Vorschlag" },
+    });
+    expect(planning.rows[0]!.values.title).toBe(moon);
+  });
+  it.each([
+    ["Up", 2],
+    ["Down", 3],
+  ] as const)(
+    "moves one step %s using the card menu",
+    async (direction, anchor) => {
+      const user = userEvent.setup();
+      client.execute.mockReturnValue(new Promise(() => {}));
+      renderView({ database: { ...planningDatabase, tables: [orderedBoard] } });
+      await user.click(
+        within(
+          screen.getByText(moon).closest("[role=group]") as HTMLElement,
+        ).getByLabelText("views.labelMove"),
+      );
+      await user.click(
+        await screen.findByRole("menuitem", {
+          name: "views.labelMove" + direction,
+        }),
+      );
+      expect(client.execute).toHaveBeenCalledWith(
+        expect.objectContaining({ beforeRowId: planning.rows[anchor]!.id }),
+      );
+    },
+  );
+  it("saves the chosen position before a card in another lane", async () => {
+    client.execute.mockReturnValue(new Promise(() => {}));
+    renderView();
+    await drag(0, "Geplant", 0);
+    expect(client.execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        beforeRowId: planning.rows[1]!.id,
+        values: { status: "Geplant" },
+      }),
+    );
+    expect(within(lane("Geplant")).getByText(moon)).toBeTruthy();
+  });
+  async function startMove() {
+    const pending = Promise.withResolvers<unknown>();
+    client.execute.mockReturnValue(pending.promise);
+    const view = render(
+      <DatabaseView {...props} revision={initialRevision} />,
+      { wrapper: SidebarProvider },
+    );
+    const room = latestRoom();
+    room.receive(initialRevision);
+    const board = lane("Geplant");
+    await drag(0, "Geplant");
+    return { view, room, board, pending };
+  }
+  it.each(["socket", "server"])(
+    "keeps the board mounted when the %s sends the updated revision first",
+    async (first) => {
+      const { view, room, board, pending } = await startMove();
+      const database = {
+        ...planningDatabase,
+        tables: [
+          {
+            ...planning,
+            rows: planning.rows.map((row, i) =>
+              i === 0
+                ? {
+                    ...row,
+                    values: {
+                      ...row.values,
+                      status: "Geplant",
+                      title: "Confirmed",
+                    },
+                  }
+                : row,
+            ),
+          },
+        ],
+      };
+      const socket = () => room.receive(changedRevision);
+      const server = () =>
+        view.rerender(
+          <DatabaseView
+            {...props}
+            database={database}
+            revision={changedRevision}
+          />,
+        );
+      expect(within(board).getByText(moon)).toBeTruthy();
+      if (first === "socket") socket();
+      else server();
+      await act(async () => pending.resolve({ data: { id: "ok" } }));
+      expect(lane("Geplant")).toBe(board);
+      expect(within(board).getByText(moon)).toBeTruthy();
+      expect(screen.queryByText("Confirmed")).toBeNull();
+      expect(screen.queryByText("descriptionConnecting")).toBeNull();
+      await drag(0, "Gezeigt");
+      expect(client.execute).toHaveBeenCalledTimes(1);
+      if (first === "socket") server();
+      else socket();
+      expect(lane("Geplant")).toBe(board);
+      expect(within(board).getByText("Confirmed")).toBeTruthy();
+      expect(screen.queryByLabelText("views.labelSaving")).toBeNull();
+      expect(client.refresh).not.toHaveBeenCalled();
+      room.receive(initialRevision);
+      expect(lane("Geplant")).toBe(board);
+      expect(client.refresh).toHaveBeenCalledTimes(1);
+    },
+  );
+  it("rolls a failed drop back in place", async () => {
+    const { pending, board } = await startMove();
+    await act(async () => pending.reject(new Error("DATABASE_CHANGED")));
+    expect(lane("Geplant")).toBe(board);
+    expect(within(lane("Vorschlag")).getByText(moon)).toBeTruthy();
+    expect(screen.queryByLabelText("views.labelSaving")).toBeNull();
+  });
+  it.each([newAccess, "unavailable", "denied"])(
+    "hides the preview on access change or interruption (%s)",
+    async (revision) => {
+      const { room } = await startMove();
+      room.receive(revision);
+      expect(screen.queryByRole("region", { name: "Geplant" })).toBeNull();
+      room.receive(changedRevision);
+      expect(screen.queryByRole("region", { name: "Geplant" })).toBeNull();
+    },
+  );
+  it("bounds the preview if the matching revision never arrives", async () => {
+    vi.useFakeTimers();
+    const { room } = await startMove();
+    room.receive(changedRevision);
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(screen.queryByRole("region", { name: "Geplant" })).toBeNull();
+  });
+  it("moves only writable rows between Kanban lanes, including unassigned, by drag or menu", async () => {
+    client.execute.mockResolvedValue({ data: { id: "changed" } });
+    const user = userEvent.setup();
+    const table = {
+      ...planning,
+      rows: planning.rows.map((row, index) => ({
+        ...row,
+        canWrite: index !== 2,
+      })),
+    };
+    renderView({
+      database: { ...planningDatabase, tables: [table] },
+      canConfigure: false,
+    });
+    expect(screen.queryByLabelText("views.labelAdd")).toBeNull();
+    expect(screen.queryByText("views.labelEdit")).toBeNull();
+    expect(screen.getAllByLabelText("views.labelMove")).toHaveLength(2);
+    await drag(1, "Gezeigt");
+    await drag(2, "Geplant");
+    await drag(0, "Vorschlag");
+    expect(client.execute).not.toHaveBeenCalled();
+    await drag(0, "");
+    expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+      ...target,
+      beforeRowId: null,
+      viewId: "board",
+      rowId: planning.rows[0]!.id,
+      expectedValues: { status: "Vorschlag" },
+      values: { status: null },
+    });
+    await user.click(
+      within(
+        screen.getByRole("region", { name: "views.labelUnassigned" }),
+      ).getByLabelText("views.labelMove"),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Geplant" }));
+    expect(client.execute).toHaveBeenLastCalledWith({
+      ...target,
+      beforeRowId: null,
+      viewId: "board",
+      rowId: planning.rows[3]!.id,
+      expectedValues: { status: null },
+      values: { status: "Geplant" },
+    });
+  });
+  it("sends a date-only calendar patch with both expected values and keeps read-only views noninteractive", async () => {
+    client.execute.mockResolvedValue({ data: { id: "changed" } });
+    const view = renderView({ viewId: "dates" });
+    const drop = () =>
+      client.onDragEnd({
+        operation: {
+          source: { id: planning.rows[0]!.id },
+          target: { data: { day: "2026-04-04" } },
+        },
+      });
+    drop();
+    expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+      ...target,
+      viewId: "dates",
+      rowId: planning.rows[0]!.id,
+      expectedValues: { day: "2026-03-30", time: "19:30" },
+      values: { day: "2026-04-04" },
+    });
+    view.rerender(
+      <DatabaseView
+        {...props}
+        viewId="dates"
+        canWrite={false}
+        canConfigure={false}
+      />,
+    );
+    drop();
+    expect(client.execute).toHaveBeenCalledTimes(1);
+    view.rerender(<DatabaseView {...props} viewId="timeline" />);
+    expect(screen.getByText("Die Reise zum Mond")).toBeTruthy();
+    view.rerender(<DatabaseView {...props} viewId="gantt" />);
+    expect(
+      screen.getByRole("table", { name: "schedule.labelGantt" }),
+    ).toBeTruthy();
   });
 });

@@ -73,6 +73,7 @@ function setup(
     {
       id: tableId,
       name: "Filme",
+      views: [] as unknown[],
       columns,
       own_rows_only: true,
       editors_read_only: editorsReadOnly,
@@ -111,6 +112,7 @@ function setup(
     data: { id: rowId, owner_id: "another-user", database_tables: tables[0] },
   });
   const supabase = {
+    rpc: vi.fn(),
     from: vi.fn((table: string) => {
       switch (table) {
         case "visible_workspace_databases":
@@ -198,6 +200,7 @@ function setup(
   return {
     authorizeTools,
     context,
+    tables,
     rows,
     call,
     platform,
@@ -825,6 +828,341 @@ describe("platform database operations", () => {
     }
     expect(supabase.from).not.toHaveBeenCalledWith("visible_database_rows");
   });
+  it("pages only visible Kanban IDs and moves a writable card before an anchor through the same operation as the app", async () => {
+    const viewId = crypto.randomUUID(),
+      groupColumnId = crypto.randomUUID();
+    const viewer = setup([{ organization_id: "cinema", role: "user" }], "user");
+    const board = { ...target, viewId };
+    const appUrl = tableUrl + "&view=" + viewId;
+    const anchor = viewer.rows[1]!.id;
+    const columnOrder = ["Ready", null, "Idea"];
+    viewer.supabase.rpc.mockImplementation(async (name: string) => ({
+      data: name === "database_kanban_columns" ? columnOrder : [anchor, rowId],
+    }));
+    expect(
+      await viewer.call("platform_database_kanban_order", {
+        ...board,
+        limit: 1,
+      }),
+    ).toEqual({ appUrl, columnOrder, nextOffset: 1, rowIds: [anchor] });
+    expect(
+      await viewer.call("platform_database_kanban_order", {
+        ...board,
+        offset: 1,
+      }),
+    ).toEqual({ appUrl, columnOrder, rowIds: [rowId] });
+    expect(viewer.supabase.rpc).toHaveBeenCalledWith("database_kanban_order", {
+      p_database_id: databaseId,
+      p_table_id: tableId,
+      p_view_id: viewId,
+    });
+    expect(viewer.platform.map((tool) => tool.name)).not.toContain(
+      "platform_database_kanban_move",
+    );
+    expect(viewer.rpc).not.toHaveBeenCalled();
+    const { call, tables, context, rows, rpc } = setup(
+      [{ organization_id: "cinema", role: "editor" }],
+      "editor",
+    );
+    const table = tables[0]!;
+    table.columns = [
+      ...columns,
+      {
+        id: groupColumnId,
+        name: "Status",
+        type: "select",
+        multiple: false,
+        options: ["Idea", "Ready"],
+      },
+    ];
+    table.views = [{ kind: "kanban", name: "Plan", id: viewId, groupColumnId }];
+    context.activityId = activityId;
+    context.agentId = "agent";
+    rows[0]!.lock_user_id = undefined;
+    const move = {
+      ...board,
+      rowId,
+      expectedValues: { [groupColumnId]: null },
+      values: { [groupColumnId]: null },
+    };
+    await expect(call("platform_database_kanban_move", move)).rejects.toThrow();
+    await expect(
+      call("platform_database_kanban_move", {
+        ...move,
+        beforeRowId: crypto.randomUUID(),
+      }),
+    ).rejects.toThrow("DATABASE_CHANGED");
+    expect(rpc).not.toHaveBeenCalled();
+    const beforeRowId = rows[1]!.id;
+    expect(
+      await call("platform_database_kanban_move", { ...move, beforeRowId }),
+    ).toEqual({ appUrl, id: rowId });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith(
+      "move_database_kanban_card",
+      expect.objectContaining({
+        p_activity_id: activityId,
+        p_agent_id: "agent",
+        p_before_row_id: beforeRowId,
+        p_view_id: viewId,
+        p_row_id: rowId,
+        p_expected_values: rows[0]!.values,
+        p_values: move.values,
+        p_workspace_admin: false,
+      }),
+    );
+    expect(notifyDatabaseChange).toHaveBeenCalledExactlyOnceWith(databaseId);
+  });
+  it("moves only Gantt tasks through the editor-scoped schedule tool", async () => {
+    const tool = "platform_database_gantt_move";
+    const reader = setup([{ organization_id: "cinema", role: "user" }], "user");
+    expect(reader.platform.map((entry) => entry.name)).not.toContain(tool);
+    const { call, tables, rows, rpc, platform } = setup(
+      [{ organization_id: "cinema", role: "editor" }],
+      "editor",
+    );
+    expect(platform.find((entry) => entry.name === tool)).toMatchObject({
+      level: "editor",
+      readOnly: false,
+    });
+    const duration = crypto.randomUUID();
+    const viewId = crypto.randomUUID();
+    const calendarId = crypto.randomUUID();
+    tables[0]!.columns = [
+      ...columns,
+      { id: duration, type: "duration", name: "Dauer" },
+    ];
+    tables[0]!.views = [
+      {
+        kind: "gantt",
+        id: viewId,
+        name: "Plan",
+        startColumnId: visitDate,
+        endColumnId: duration,
+      },
+      {
+        kind: "calendar",
+        id: calendarId,
+        name: "Datum",
+        dateColumnId: visitDate,
+      },
+    ];
+    const period = {
+      [visitDate]: "2026-03-31",
+      [visitTime]: "19:30",
+      [duration]: 3600,
+    };
+    const move = {
+      ...target,
+      rowId,
+      viewId,
+      expectedValues: period,
+      values: { [visitTime]: "19:45", [duration]: 2700 },
+    };
+    rows[0]!.lock_user_id = undefined;
+    rows[0]!.values = { ...rows[0]!.values, ...period };
+    await expect(
+      call(tool, {
+        ...move,
+        viewId: calendarId,
+        expectedValues: {
+          [visitDate]: period[visitDate],
+          [visitTime]: period[visitTime],
+        },
+        values: { [visitDate]: "2026-04-04" },
+      }),
+    ).rejects.toThrow("DATABASE_INVALID_VIEW");
+    await expect(
+      call(tool, { ...move, values: { [rating]: 2 } }),
+    ).rejects.toThrow("DATABASE_INVALID_VIEW");
+    await expect(
+      call("platform_database_kanban_move", { ...move, beforeRowId: null }),
+    ).rejects.toThrow();
+    expect(rpc).not.toHaveBeenCalled();
+    expect(await call(tool, move)).toEqual({
+      appUrl: tableUrl + "&view=" + viewId,
+      id: rowId,
+    });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith(
+      "change_reviewed_database_row",
+      expect.objectContaining({
+        p_row_id: rowId,
+        p_expected_values: rows[0]!.values,
+        p_values: move.values,
+        p_workspace_admin: false,
+      }),
+    );
+    expect(notifyDatabaseChange).toHaveBeenCalledExactlyOnceWith(databaseId);
+  });
+  it("limits Kanban column reordering to the board's workspace administrators", async () => {
+    const tool = "platform_database_kanban_columns";
+    const viewId = crypto.randomUUID();
+    const groupColumnId = crypto.randomUUID();
+    const first = crypto.randomUUID();
+    const last = crypto.randomUUID();
+    const input = {
+      ...target,
+      viewId,
+      groupColumnId,
+      expectedOrder: [first, last, null],
+      order: [last, null, first],
+    };
+    expect(
+      setup("admin", "editor").platform.map((item) => item.name),
+    ).not.toContain(tool);
+    const foreign = setup([
+      { organization_id: "cinema", role: "editor" },
+      { organization_id: "foreign", role: "workspace-admin" },
+    ]);
+    await expect(foreign.call(tool, input)).rejects.toThrow("NOT_AUTHORIZED");
+    expect(foreign.rpc).not.toHaveBeenCalled();
+    const admin = setup(
+      [{ organization_id: "cinema", role: "workspace-admin" }],
+      "workspace",
+    );
+    await expect(
+      admin.call(tool, { ...input, order: [first, null] }),
+    ).rejects.toThrow();
+    expect(admin.rpc).not.toHaveBeenCalled();
+    expect(await admin.call(tool, input)).toEqual({
+      appUrl: tableUrl + "&view=" + viewId,
+      id: viewId,
+    });
+    expect(admin.rpc).toHaveBeenCalledExactlyOnceWith(
+      "set_database_kanban_columns",
+      {
+        p_database_id: databaseId,
+        p_table_id: tableId,
+        p_view_id: viewId,
+        p_group_column_id: groupColumnId,
+        p_expected_order: input.expectedOrder,
+        p_order: input.order,
+      },
+    );
+    expect(notifyDatabaseChange).toHaveBeenCalledExactlyOnceWith(databaseId);
+  });
+  it("discovers linked Kanban lanes from the target table and moves by row UUID", async () => {
+    const { call, tables, rows, rpc, liveCell } = setup("admin", "workspace");
+    const groupColumnId = crypto.randomUUID();
+    const group = {
+      id: groupColumnId,
+      name: "Kino",
+      type: "link",
+      targetTableId: other,
+    };
+    tables[0]!.columns = [...columns, group];
+    const view = { kind: "kanban", name: "Kinoprogramm", groupColumnId };
+    await call("platform_database_view_save", { ...target, view });
+    const saved = rpc.mock.calls[0]![1].p_views[0];
+    tables[0]!.views = [saved];
+    const data = await call("platform_database_read", { databaseId });
+    expect(data).toMatchObject({
+      tables: [
+        { columns: expect.arrayContaining([group]), views: [saved] },
+        { id: other },
+      ],
+    });
+    const lane = rows[1]!.id;
+    expect(
+      await call("platform_database_rows", { databaseId, tableId: other }),
+    ).toMatchObject({
+      rows: expect.arrayContaining([expect.objectContaining({ rowId: lane })]),
+    });
+    rows[0]!.lock_user_id = undefined;
+    const move = {
+      ...target,
+      viewId: saved.id,
+      rowId,
+      beforeRowId: null,
+      expectedValues: { [groupColumnId]: null },
+      values: { [groupColumnId]: lane },
+    };
+    liveCell.mockResolvedValueOnce({ data: null });
+    await expect(call("platform_database_kanban_move", move)).rejects.toThrow(
+      "DATABASE_CHANGED",
+    );
+    expect(rpc).toHaveBeenCalledTimes(1);
+    liveCell.mockResolvedValueOnce({ data: { id: lane } });
+    await call("platform_database_kanban_move", move);
+    expect(rpc).toHaveBeenLastCalledWith(
+      "move_database_kanban_card",
+      expect.objectContaining({ p_values: move.values, p_view_id: saved.id }),
+    );
+  });
+  it("saves and reads Gantt dependencies only through links targeting the source table", async () => {
+    const { call, tables, rpc } = setup("admin", "workspace");
+    const duration = {
+      id: crypto.randomUUID(),
+      name: "Dauer",
+      type: "duration",
+    };
+    const link = {
+      id: crypto.randomUUID(),
+      name: "Vorgänger",
+      type: "link",
+      targetTableId: other,
+    };
+    const table = tables[0]!;
+    table.columns = [...columns, duration, link];
+    const view = {
+      kind: "gantt",
+      name: "Spielplan",
+      startColumnId: visitDate,
+      endColumnId: duration.id,
+      predecessorColumnId: link.id,
+    };
+    await expect(
+      call("platform_database_view_save", { ...target, view }),
+    ).rejects.toThrow("DATABASE_INVALID_VIEW");
+    expect(rpc).not.toHaveBeenCalled();
+    link.targetTableId = tableId;
+    await call("platform_database_view_save", { ...target, view });
+    table.views = rpc.mock.calls[0]![1].p_views;
+    expect(await call("platform_database_read", { databaseId })).toMatchObject({
+      tables: [{ views: [view] }, { id: other }],
+    });
+  });
+  it("limits shared view management to workspace administrators and returns direct links", async () => {
+    const { call, tables, rpc } = setup("admin", "workspace");
+    const view = {
+      kind: "calendar",
+      name: "Kinobesuche",
+      dateColumnId: visitDate,
+      titleColumnId: title,
+    };
+    const response = await call("platform_database_view_save", {
+      ...target,
+      view,
+    });
+    const saved = rpc.mock.calls[0]![1].p_views[0];
+    const appUrl = tableUrl + "&view=" + saved.id;
+    expect(response).toEqual({ id: saved.id, appUrl });
+    tables[0]!.views = [saved];
+    const database = (await call("platform_database_read", { databaseId })) as {
+      tables: { views: unknown[] }[];
+    };
+    const expectedView = database.tables[0]!.views[0];
+    expect(expectedView).toEqual({ ...view, id: saved.id, appUrl });
+    await call("platform_database_view_delete", { ...target, expectedView });
+    expect(rpc).toHaveBeenLastCalledWith(
+      "set_database_views",
+      expect.objectContaining({ p_expected_views: [saved], p_views: [] }),
+    );
+    expect(notifyDatabaseChange).toHaveBeenCalledTimes(2);
+    expect(
+      setup("admin", "editor").platform.some((item) =>
+        item.name.startsWith("platform_database_view_"),
+      ),
+    ).toBe(false);
+    const foreign = setup([
+      { organization_id: "cinema", role: "editor" },
+      { organization_id: "foreign", role: "workspace-admin" },
+    ]);
+    await expect(
+      foreign.call("platform_database_view_save", { ...target, view }),
+    ).rejects.toThrow("NOT_AUTHORIZED");
+    expect(foreign.rpc).not.toHaveBeenCalled();
+  });
+
   it("separates schema discovery, paginated contents and workspace authorization", async () => {
     const { call, platform } = setup("admin", "user");
     expect(platform.map((t) => t.name)).not.toContain(
