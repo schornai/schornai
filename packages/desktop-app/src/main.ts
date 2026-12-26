@@ -1,13 +1,7 @@
 import { BrowserWindow, app } from "electron";
 import path from "path";
 import { setupIPC } from "./main/setupIPC";
-import started from "electron-squirrel-startup";
 import { trustedBox } from "./main/trustedBox";
-
-// Handle creating/removing shortcuts on Windows when installing/uninstalling.
-if (started) {
-  app.quit();
-}
 
 const createWindow = () => {
   // Create the browser window.
