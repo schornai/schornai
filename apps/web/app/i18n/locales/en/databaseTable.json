@@ -210,6 +210,8 @@
   "labelRows_one": "{{count}} row",
   "labelRows_other": "{{count}} rows",
   "labelLocked": "{{name}} is editing this row",
+  "labelEditRow": "Edit",
+  "labelClose": "Close",
   "labelEditCell": "Edit {{name}} in row {{row}}",
   "descriptionConnecting": "Loading table…",
   "errorLoadingTable": "The table could not be loaded.",
@@ -238,6 +240,8 @@
   "errorLease": "Could not lock this row.",
   "errorCellColumnChanged": "The column has changed. Copy your draft and reopen the cell.",
   "errorRowColumnChanged": "The columns have changed. Copy your entries and reopen the form.",
+  "errorRowConflict": "This record has changed. Copy your edits and reopen it.",
+  "errorUpdateRow": "Could not save your changes. Check the fields and try again.",
   "errorCellConflict": "The saved value may differ from the one you started with. Review the current value before overwriting it.",
   "labelOverwriteCell": "Overwrite the current value with my draft",
   "errorCell": "Could not save your change. Check the value and the row lock.",
@@ -255,9 +259,9 @@
     "labelEnd": "Change the end of “{{name}}”",
     "labelPredecessor": "Predecessor {{name}}",
     "labelEmpty": "No scheduled rows yet",
-    "descriptionEmpty": "Fill in “{{start}}” and “{{end}}” in the table.",
+    "descriptionEmpty": "Fill in “{{start}}” and “{{end}}”.",
     "labelUnscheduled": "Unscheduled",
-    "descriptionUnscheduled": "Check “{{start}}” and “{{end}}” in the table. The date range is missing or invalid."
+    "descriptionUnscheduled": "Check “{{start}}” and “{{end}}”. The date range is missing or invalid."
   },
   "calendar": {
     "day": "Day",
@@ -270,8 +274,7 @@
     "labelNext": "Next period",
     "labelAllDay": "All day",
     "labelUndated": "No date ({{count}})",
-    "labelMore": "+{{count}} more",
-    "labelMove": "Move"
+    "labelMore": "+{{count}} more"
   },
   "views": {
     "labelAdd": "Add table or view",
@@ -297,6 +300,8 @@
     "labelTitle": "Entry title",
     "labelNone": "No progress",
     "labelAuto": "Automatic",
+    "labelOpen": "Open “{{name}}”",
+    "labelOpenOrMove": "Open or move “{{name}}”",
     "labelMove": "Move “{{name}}”",
     "labelMoveUp": "Move up",
     "labelMoveDown": "Move down",

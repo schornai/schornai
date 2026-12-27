@@ -15,29 +15,14 @@ import type {
   DatabaseTable,
 } from "@schornio/aibox-package-database/database/_types";
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@schornio/aibox-package-ui/components/dialog";
-import {
   DragDropProvider,
   PointerSensor,
   useDraggable,
   useDroppable,
 } from "@dnd-kit/react";
 import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@schornio/aibox-package-ui/components/field";
-import {
   Fragment,
   type ReactNode,
-  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -49,9 +34,8 @@ import {
   TabsTrigger,
 } from "@schornio/aibox-package-ui/components/tabs";
 import { Button } from "@schornio/aibox-package-ui/components/button";
-import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
-import { Input } from "@schornio/aibox-package-ui/components/input";
 import { cn } from "@schornio/aibox-package-ui/lib/utils";
+import { useDragClickGuard } from "./useDragClickGuard";
 import { useT } from "next-i18next/client";
 
 type CalendarProps = {
@@ -61,7 +45,7 @@ type CalendarProps = {
   canMove: (row: DatabaseRow) => boolean;
   onMove: (row: DatabaseRow, values: DatabaseRow["values"]) => Promise<boolean>;
   isPending?: boolean;
-  hasErrored?: boolean;
+  onOpen?: (row: DatabaseRow) => void;
   initialDate?: string;
 };
 
@@ -69,19 +53,28 @@ function Entry({
   row,
   label,
   prefix,
+  draggable,
   onOpen,
 }: {
   row: DatabaseRow;
   label: string;
   prefix: string;
-  onOpen?: () => void;
+  draggable: boolean;
+  onOpen?: CalendarProps["onOpen"];
 }) {
-  const { ref, isDragging } = useDraggable({ disabled: !onOpen, id: row.id });
+  const { t } = useT("databaseTable");
+  const { ref, isDragging } = useDraggable({
+    disabled: !draggable,
+    id: row.id,
+  });
+  // dnd-kit would mark a read-only entry as aria-disabled even though it can open.
+  const dragRef = draggable ? ref : undefined;
   const title = [prefix, label].filter(Boolean).join(" · ");
   const className = cn(
     "bg-primary/10 text-foreground border-primary/60 flex w-full min-w-0 items-center gap-1 rounded border-s-2 px-1.5 py-1 text-start text-xs",
     onOpen &&
-      "hover:bg-primary/20 focus-visible:ring-ring cursor-grab touch-none select-none focus-visible:ring-2 active:cursor-grabbing",
+      "hover:bg-primary/20 focus-visible:ring-ring cursor-pointer focus-visible:ring-2",
+    draggable && "cursor-grab touch-none select-none active:cursor-grabbing",
     isDragging && "bg-popover shadow-md",
   );
   const content = (
@@ -94,16 +87,21 @@ function Entry({
   );
   return onOpen ? (
     <button
-      ref={ref}
+      ref={dragRef}
       type="button"
       className={className}
       title={title}
-      onClick={onOpen}
+      aria-label={t(draggable ? "views.labelOpenOrMove" : "views.labelOpen", {
+        name: title,
+      })}
+      onClick={(event) => {
+        if (!event.defaultPrevented && !isDragging) onOpen(row);
+      }}
     >
       {content}
     </button>
   ) : (
-    <div title={title} className={className}>
+    <div ref={dragRef} title={title} className={className}>
       {content}
     </div>
   );
@@ -144,23 +142,18 @@ export function DatabaseCalendar({
   canMove,
   onMove,
   isPending,
-  hasErrored,
+  onOpen,
   initialDate,
 }: CalendarProps) {
   const { t, i18n } = useT("databaseTable");
-  const field = useId();
-  const { byDay, clock, drop, entryDate, initialDay, move } = calendarEntries(
+  const { byDay, clock, drop, entryDate, initialDay } = calendarEntries(
     table.rows,
     dateColumn,
   );
   const today = initialDate ?? localToday();
   const [day, setDay] = useState(() => initialDay(today));
   const [period, setPeriod] = useState<CalendarPeriod>("month");
-  const [editing, setEditing] = useState<DatabaseRow>();
-  // Keep the original values for conflict detection, but discard the draft
-  // when the row is no longer visible after a realtime refresh.
-  if (editing && !table.rows.some((row) => row.id === editing.id))
-    setEditing(undefined);
+  const { clickGuard, onDragStart, onDragEnd } = useDragClickGuard();
   const schedule = useRef<HTMLDivElement>(null);
   const firstHour = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -193,17 +186,6 @@ export function DatabaseCalendar({
     setDay(target);
     setPeriod("day");
   }
-  async function save(form: FormData) {
-    if (!editing || isPending || !canMove(editing)) return;
-    const target = form.get("day");
-    const time = form.get("time") ?? "";
-    if (typeof target !== "string" || typeof time !== "string") return;
-    const values = move(editing, target, time);
-    if (!values || (await onMove(editing, values))) {
-      setDay(target);
-      setEditing(undefined);
-    }
-  }
   function entry(row: DatabaseRow) {
     const prefix =
       period === "year" && entryDate(row)
@@ -215,7 +197,8 @@ export function DatabaseCalendar({
         row={row}
         prefix={prefix}
         label={label(row)}
-        onOpen={canMove(row) && !isPending ? () => setEditing(row) : undefined}
+        draggable={canMove(row) && !isPending}
+        onOpen={onOpen}
       />
     );
   }
@@ -416,7 +399,9 @@ export function DatabaseCalendar({
   return (
     <DragDropProvider<Slot>
       sensors={[PointerSensor]}
+      onDragStart={onDragStart}
       onDragEnd={({ canceled, operation: { source, target } }) => {
+        onDragEnd();
         if (canceled || !target || isPending) return;
         const row = table.rows.find((item) => item.id === source?.id);
         if (!row || !canMove(row)) return;
@@ -426,6 +411,7 @@ export function DatabaseCalendar({
     >
       <Tabs
         value={period}
+        {...clickGuard}
         onValueChange={(value) => setPeriod(value as CalendarPeriod)}
         className="min-w-0 gap-3"
       >
@@ -495,81 +481,6 @@ export function DatabaseCalendar({
           </details>
         )}
       </Tabs>
-      {editing && (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open && !isPending) setEditing(undefined);
-          }}
-        >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle className="pe-5 wrap-anywhere">
-                {label(editing)}
-              </DialogTitle>
-            </DialogHeader>
-            <form
-              className="flex flex-col gap-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void save(new FormData(event.currentTarget));
-              }}
-            >
-              <FieldGroup>
-                <Field>
-                  <FieldLabel htmlFor={field}>{dateColumn.name}</FieldLabel>
-                  <Input
-                    id={field}
-                    type="date"
-                    name="day"
-                    required
-                    max="9999-12-31"
-                    disabled={isPending}
-                    defaultValue={entryDate(editing)}
-                  />
-                </Field>
-                {timeId && (
-                  <Field>
-                    <FieldLabel htmlFor={field + "-time"}>
-                      {t("types.time")}
-                    </FieldLabel>
-                    <Input
-                      id={field + "-time"}
-                      type="time"
-                      step={1}
-                      name="time"
-                      disabled={isPending}
-                      defaultValue={clock(editing)}
-                    />
-                    <FieldDescription>
-                      {t("descriptionAllDay")}
-                    </FieldDescription>
-                  </Field>
-                )}
-                {hasErrored && <FieldError>{t("errorCell")}</FieldError>}
-              </FieldGroup>
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={isPending}
-                  onClick={() => setEditing(undefined)}
-                >
-                  {t("labelCancel")}
-                </Button>
-                <ButtonAction
-                  type="submit"
-                  disabled={!canMove(editing)}
-                  isPending={isPending}
-                  hasErrored={hasErrored}
-                >
-                  {t("calendar.labelMove")}
-                </ButtonAction>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
-      )}
     </DragDropProvider>
   );
 }

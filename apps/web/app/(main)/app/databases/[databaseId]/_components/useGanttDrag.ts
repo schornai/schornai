@@ -10,6 +10,7 @@ import {
 } from "@schornio/aibox-package-database/database/gantt";
 import { type KeyboardEvent, useRef, useState } from "react";
 import type { DragDropEventHandlers } from "@dnd-kit/react";
+import { useDragClickGuard } from "./useDragClickGuard";
 
 export type GanttEditing = {
   startColumn: DatabaseColumn;
@@ -35,6 +36,7 @@ export function useGanttDrag(
   span: number,
 ) {
   const gesture = useRef<Gesture | null>(null);
+  const guard = useDragClickGuard();
   const [preview, setPreview] = useState<ScheduledRow>();
 
   function save(original: ScheduledRow, next?: ScheduledRow) {
@@ -82,6 +84,7 @@ export function useGanttDrag(
   }
   const events: Partial<DragDropEventHandlers<GanttHandle>> = {
     onDragEnd({ canceled, nativeEvent, operation }) {
+      guard.onDragEnd();
       const drag = gesture.current;
       gesture.current = null;
       setPreview(undefined);
@@ -102,6 +105,7 @@ export function useGanttDrag(
       updatePreview();
     },
     onDragStart({ operation: { source, position } }) {
+      guard.onDragStart();
       const track = source?.element?.closest("[data-gantt-track]");
       if (!source || !track || !canMove?.(source.data.item.row)) return;
       const { left, width } = track.getBoundingClientRect();
@@ -116,5 +120,11 @@ export function useGanttDrag(
       };
     },
   };
-  return { events, onKeyDown, onScroll: updatePreview, preview };
+  return {
+    clickGuard: guard.clickGuard,
+    events,
+    onKeyDown,
+    onScroll: updatePreview,
+    preview,
+  };
 }

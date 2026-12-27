@@ -17,42 +17,25 @@ import {
 import {
   ArrowDown,
   ArrowUp,
-  Calendar,
   CalendarClock,
-  CheckSquare,
   ChevronDown,
-  Clock,
-  Coins,
-  FileText,
   Funnel,
-  Globe,
   Group,
-  Hash,
-  Link2,
-  List,
   Lock,
-  Mail,
-  Paperclip,
   Pencil,
-  Percent,
-  Phone,
   Plus,
-  Square,
-  Star,
-  StarHalf,
-  Timer,
-  Type,
   UserRound,
   X,
 } from "lucide-react";
+import { type CellEdit, useRowLease } from "./useRowLease";
+import { DatabaseCellEditor, DatabaseNewRow } from "./DatabaseCellEditor";
+import { DatabaseCellPreview, columnIcons } from "./DatabaseCellPreview";
 import type {
-  CellValue,
   DatabaseColumn,
   DatabaseRow,
   DatabaseTable,
   WorkspaceDatabase,
 } from "@schornio/aibox-package-database/database/_types";
-import { DatabaseCellEditor, DatabaseNewRow } from "./DatabaseCellEditor";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -103,36 +86,15 @@ import { DatabaseColumnEditor } from "./DatabaseColumnEditor";
 import { DatabaseColumnView } from "./DatabaseColumnView";
 import { DatabaseFilters } from "./DatabaseFilters";
 import { DatabaseRowAccess } from "./DatabaseRowAccess";
-import { MarkdownProse } from "@schornio/aibox-package-ui/components/markdown-prose";
 import type { Preferences } from "@/lib/groupSortView/types";
 import { cn } from "@schornio/aibox-package-ui/lib/utils";
 import { deleteColumn } from "../_actions/deleteColumn";
 import { deleteRow } from "../_actions/deleteRow";
 import { lockRow } from "../_actions/lockRow";
 import { useAction } from "next-safe-action/hooks";
-import { useCellLease } from "./useCellLease";
 import { useT } from "next-i18next/client";
 import { usesRowOwner } from "@schornio/aibox-package-database/database/rowAccess";
 import { validateCells } from "@schornio/aibox-package-database/database/_validation";
-
-const icons = {
-  attachment: Paperclip,
-  checkbox: CheckSquare,
-  currency: Coins,
-  date: Calendar,
-  duration: Timer,
-  email: Mail,
-  link: Link2,
-  markdown: FileText,
-  number: Hash,
-  percent: Percent,
-  phone: Phone,
-  rating: Star,
-  select: List,
-  text: Type,
-  time: Clock,
-  url: Globe,
-};
 
 function ColumnHeader({
   column,
@@ -154,7 +116,7 @@ function ColumnHeader({
   onEdit?: () => void;
 }) {
   const { t } = useT("databaseTable");
-  const Icon = column.timeColumnId ? CalendarClock : icons[column.type];
+  const Icon = column.timeColumnId ? CalendarClock : columnIcons[column.type];
   const ascending = column.id + ":asc";
   const descending = column.id + ":desc";
   const sorted = sort === ascending || sort === descending;
@@ -232,90 +194,6 @@ function ColumnHeader({
       </DropdownMenu>
     </TableHead>
   );
-}
-
-function Preview({
-  column,
-  value,
-  text,
-  attachmentsUrl,
-}: {
-  column: DatabaseColumn;
-  value?: CellValue;
-  text: string;
-  attachmentsUrl: string;
-}) {
-  if (value == null && !text) return null;
-  if (column.type === "markdown")
-    return (
-      <MarkdownProse
-        images="alt"
-        className="max-h-40 overflow-auto text-sm break-words whitespace-normal"
-      >
-        {text}
-      </MarkdownProse>
-    );
-  if (column.type === "checkbox")
-    return value ? (
-      <CheckSquare className="size-4" aria-label={text} />
-    ) : (
-      <Square className="size-4" aria-label={text} />
-    );
-  if (column.type === "rating" && typeof value === "number")
-    return (
-      <span aria-label={text} className="inline-flex" dir="ltr">
-        {[1, 2, 3, 4, 5].map((i) => (
-          <span className="relative" key={i}>
-            <Star
-              className={cn(
-                "size-4",
-                value >= i ? "fill-current" : "text-muted-foreground",
-              )}
-            />
-            {value === i - 0.5 && (
-              <StarHalf className="absolute inset-0 size-4 fill-current" />
-            )}
-          </span>
-        ))}
-      </span>
-    );
-  if (column.type === "select")
-    return (
-      <div className="flex flex-wrap gap-1">
-        {(Array.isArray(value) ? value : [value]).map(
-          (choice) =>
-            typeof choice === "string" && (
-              <Badge variant="secondary" key={choice}>
-                {choice}
-              </Badge>
-            ),
-        )}
-      </div>
-    );
-  if (column.type === "attachment" && Array.isArray(value))
-    return (
-      <div className="flex flex-col gap-1">
-        {value.map(
-          (file) =>
-            typeof file !== "string" && (
-              <a
-                key={file.path}
-                className="relative z-10 inline-flex w-fit max-w-full items-center gap-1 underline"
-                download={file.name}
-                href={
-                  attachmentsUrl +
-                  "?" +
-                  new URLSearchParams({ path: file.path }).toString()
-                }
-              >
-                <Paperclip className="size-4 shrink-0" />
-                <span className="truncate">{file.name}</span>
-              </a>
-            ),
-        )}
-      </div>
-    );
-  return <span dir="auto">{text}</span>;
 }
 
 type Removal =
@@ -423,18 +301,19 @@ export function DatabaseGrid({
   const remove = removingRow ? removeRow : removeColumn;
   const columnChanged = (original: DatabaseColumn) =>
     JSON.stringify(byId.get(original.id)) !== JSON.stringify(original);
-  const { edit, open, close, retry, release } = useCellLease(
+  const { edit, open, close, retry, release } = useRowLease<CellEdit>(
     target,
     userId,
-    columnChanged,
+    ({ column }) => columnChanged(column),
     suspended,
   );
   const [clickedColumn, setClickedColumn] = useState<string>();
   const lock = useAction(lockRow, {
     onSuccess: ({ input, data }) => {
-      const current = byId.get(input.columnId);
+      const current = input.columnId && byId.get(input.columnId);
       if (
         current &&
+        "value" in data &&
         current.timeColumnId === input.timeColumnId &&
         writableRows.has(input.rowId)
       )
@@ -698,7 +577,7 @@ export function DatabaseGrid({
                               "text-end tabular-nums",
                           )}
                         >
-                          <Preview
+                          <DatabaseCellPreview
                             column={item}
                             value={row.values[item.id]}
                             text={text}

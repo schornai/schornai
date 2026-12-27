@@ -284,7 +284,15 @@ export function tableDisplay(
       return collator.compare(formatCell(id, a), formatCell(id, b));
     },
   };
-  return { byId, columns, functions, headerId, headerSort, preview };
+  return {
+    byId,
+    columns,
+    formatCell,
+    functions,
+    headerId,
+    headerSort,
+    preview,
+  };
 }
 
 /** Grid and view controls must honor the server's per-row projection. Only

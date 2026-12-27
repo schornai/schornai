@@ -110,5 +110,5 @@ export function calendarEntries(
     return candidate;
   }
 
-  return { byDay, clock, drop, entryDate, initialDay, move };
+  return { byDay, clock, drop, entryDate, initialDay };
 }

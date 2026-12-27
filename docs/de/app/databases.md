@@ -13,7 +13,7 @@ meta:
   role_scope: "Arbeitsplatz der Datenbank"
   prerequisites: "Zugriff auf den Arbeitsplatz und eine Verbindung zum Webserver und zum Realtime-Dienst."
   status: "verfügbar"
-  last_verified: "2026-12-26"
+  last_verified: "2026-12-27"
   source_files:
     - "apps/web/app/(main)/app/databases/page.tsx"
     - "apps/web/app/(main)/app/databases/_components/DatabaseList.tsx"
@@ -42,6 +42,8 @@ meta:
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseView.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseViewEditor.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseViewContent.tsx"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseRowDetails.tsx"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/useDragClickGuard.ts"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseCalendar.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/calendarDates.ts"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseKanban.tsx"
@@ -66,7 +68,11 @@ meta:
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseColumnView.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseColumnEditor.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseCellEditor.tsx"
-    - "apps/web/app/(main)/app/databases/[databaseId]/_components/useCellLease.ts"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseCellPreview.tsx"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/useRowLease.ts"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_actions/lockRow.ts"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_actions/releaseRow.ts"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_actions/updateRow.ts"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/tableDisplay.ts"
     - "apps/web/app/(main)/agent/_components/AgentEditorRoleDatabaseMounts.tsx"
     - "apps/web/app/_models/getDatabaseContext.ts"
@@ -182,11 +188,21 @@ Eine gemeinsame Ansicht zeigt die Zeilen einer Tabelle in einem eigenen Reiter. 
 | **Zeitleiste**     | Ein Startdatum und ein zweites **Datum** oder eine **Dauer**                                                              | Die Einträge sind zeitlich sortiert und nach Starttag gruppiert.                                                              |
 | **Gantt-Diagramm** | Wie bei der Zeitleiste. Optional wählst du eine Prozentspalte für **Fortschritt** und eine Verknüpfung für **Vorgänger**. | Balken zeigen Zeiträume. Eine Raute markiert einen Meilenstein mit der Dauer 0. Mit den Lupen veränderst du die Zeitskala.    |
 
-Die **Zeitleiste** und das **Gantt-Diagramm** berücksichtigen verknüpfte Uhrzeiten. Fehlt die Startzeit, beginnt der Zeitraum um Mitternacht. Ein Enddatum ohne Uhrzeit schließt den gesamten letzten Tag ein. Eine **Dauer** zählt ab dem Start in Sekunden. Fehlt ein Wert oder liegt das Ende vor dem Start, findest du die Zeile unter **Nicht eingeplant**. Ändere die Werte in der Quelltabelle.
+Die **Zeitleiste** und das **Gantt-Diagramm** berücksichtigen verknüpfte Uhrzeiten. Fehlt die Startzeit, beginnt der Zeitraum um Mitternacht. Ein Enddatum ohne Uhrzeit schließt den gesamten letzten Tag ein. Eine **Dauer** zählt ab dem Start in Sekunden. Fehlt ein Wert oder liegt das Ende vor dem Start, findest du die Zeile unter **Nicht eingeplant**.
 
 Über **Ansicht bearbeiten** kannst du Name, Typ und Spalten ändern. Die Quelltabelle bleibt fest. Wurde eine ausgewählte Spalte gelöscht oder ihr Typ geändert, wähle hier eine passende Spalte aus.
 
 Mit **Ansicht löschen** entfernst du die gemeinsame Ansicht. Die Quelltabelle und ihre Daten bleiben erhalten. Änderungen an der Ansicht selbst kannst du über den Tabellenverlauf nicht zurücknehmen.
+
+### Einträge öffnen und bearbeiten
+
+Klicke auf einen Termin im **Kalender**, eine Karte auf dem **Kanban-Board** oder einen Eintrag in der **Zeitleiste**. Im **Gantt-Diagramm** kannst du auf den Aufgabennamen, die Balkenmitte oder die Raute klicken. Mit der Tastatur erreichst du den Eintrag über **Tab** und öffnest ihn mit **Enter** oder der **Leertaste**. Das geht auch unter **Ohne Datum** und **Nicht eingeplant**.
+
+Die Detailkarte zeigt zu jedem Wert den Spaltennamen. Du siehst alle Spalten der Quelltabelle, auch die im Tabellenreiter ausgeblendeten. Anhänge kannst du über den Dateinamen herunterladen. Zum Öffnen genügen Leserechte. Beim Lesen sperrst du die Zeile nicht.
+
+1. Wähle **Bearbeiten**. Dafür brauchst du mindestens die Rolle **Bearbeiter:in** und Schreibrechte für die Zeile. Bearbeitet gerade jemand anderes den Eintrag, warte, bis die [Zeilensperre](#gemeinsam-arbeiten) aufgehoben ist.
+2. Ändere ein oder mehrere Felder, zum Beispiel Datum, Uhrzeit und Ort eines Termins. Datum und Uhrzeit haben in der Detailkarte auch dann eigene Felder, wenn sie im Tabellenreiter zusammenstehen.
+3. Mit **Speichern** übernimmst du alle geänderten Felder gemeinsam in die Quelltabelle. Die Änderungen gelten für alle Ansichten dieser Tabelle. Mit **Abbrechen** verwirfst du deinen Entwurf.
 
 ### Kanban-Karten nach verknüpften Datensätzen gruppieren
 
@@ -210,7 +226,7 @@ Das Board speichert die **Spaltenreihenfolge** für alle. Andere Boards und die 
 
 1. Lege in der Quelltabelle eine Spalte vom Typ **Verknüpfung zu einem Datensatz** an. Wähle als Zieltabelle dieselbe Tabelle.
 2. Wähle beim Anlegen oder Bearbeiten des Gantt-Diagramms unter **Vorgänger** diese Spalte.
-3. Öffne in der Quelltabelle die Zeile der nachfolgenden Aufgabe und wähle in der Verknüpfung die Aufgabe aus, die zuerst erledigt werden soll.
+3. Öffne die [Detailkarte](#einträge-öffnen-und-bearbeiten) der nachfolgenden Aufgabe und wähle **Bearbeiten**. Wähle in der Verknüpfung die Aufgabe aus, die zuerst erledigt werden soll, und speichere die Änderung.
 
 Der Pfeil führt vom Vorgänger zur nachfolgenden Aufgabe. Er erscheint, wenn beide Aufgaben für dich sichtbar und eingeplant sind. Eine Aufgabe kann einen Vorgänger haben und selbst Vorgänger mehrerer Aufgaben sein. Verknüpfungen einer Aufgabe mit sich selbst bleiben ausgeblendet.
 
@@ -229,7 +245,7 @@ Mit **Esc** brichst du das Ziehen ab. Mit **Tab** erreichst du den Balken, seine
 
 Ganztägige Aufgaben verschiebst du in ganzen Tagen. Mit Uhrzeit beträgt ein Schritt 15 Minuten ab der bisherigen Zeit, zum Beispiel von 09:10 Uhr auf 09:25 Uhr. Hat nur eines von zwei Datumsfeldern eine Uhrzeit, lässt sich dieser Rand in Viertelstunden verschieben. Der andere Rand und der ganze Balken bewegen sich dann in Tagen.
 
-Verwendet die Ansicht eine **Dauer**, passt sich diese beim Ziehen an einem Rand an. So kannst du eine einstündige Aufgabe auch ohne Startzeit am rechten Rand um 15 Minuten verlängern. Beim Kürzen bleibt mindestens ein Tag für ganztägige Aufgaben oder eine Viertelstunde für Aufgaben mit Uhrzeit. Kürzere Zeiträume gibst du direkt in der Quelltabelle ein.
+Verwendet die Ansicht eine **Dauer**, passt sich diese beim Ziehen an einem Rand an. So kannst du eine einstündige Aufgabe auch ohne Startzeit am rechten Rand um 15 Minuten verlängern. Beim Kürzen bleibt mindestens ein Tag für ganztägige Aufgaben oder eine Viertelstunde für Aufgaben mit Uhrzeit. Kürzere Zeiträume gibst du in der [Detailkarte](#einträge-öffnen-und-bearbeiten) ein.
 
 Beim Loslassen speicherst du die Änderung in der Quelltabelle. Fortschritt und Verknüpfungen bleiben erhalten. Abhängige Aufgaben behalten ihre Termine.
 
@@ -237,7 +253,7 @@ Beim Loslassen speicherst du die Änderung in der Quelltabelle. Fortschritt und 
 
 Zum Verschieben brauchst du Schreibrechte für die ungesperrte Zeile. Als Bearbeiter:in musst du die Zeile vor und nach der Änderung lesen und bearbeiten dürfen.
 
-- Ziehe im **Kalender** einen Eintrag in der Monats- oder Jahresansicht auf einen Tag. Die Uhrzeit bleibt erhalten. Bei verknüpfter Uhrzeit kannst du den Eintrag in der Tages- oder Wochenansicht auf eine andere Stunde ziehen. Minuten und Sekunden bleiben erhalten. Ziehst du den Eintrag auf **Ganztägig**, löschst du die Uhrzeit. Alternativ öffne den Eintrag, gib Datum und gegebenenfalls Uhrzeit ein und wähle **Verschieben**.
+- Ziehe im **Kalender** einen Eintrag in der Monats- oder Jahresansicht auf einen Tag. Die Uhrzeit bleibt erhalten. Bei verknüpfter Uhrzeit kannst du den Eintrag in der Tages- oder Wochenansicht auf eine andere Stunde ziehen. Minuten und Sekunden bleiben erhalten. Ziehst du den Eintrag auf **Ganztägig**, löschst du die Uhrzeit. Um Datum und Uhrzeit genau einzugeben, öffne die [Detailkarte](#einträge-öffnen-und-bearbeiten) des Termins und wähle **Bearbeiten**.
 - Ziehe auf dem **Kanban-Board** eine Karte an die gewünschte Stelle in derselben oder einer anderen Spalte. Die Lücke zeigt dir, wo du die Karte ablegst. Über das Pfeilsymbol auf der Karte verschiebst du sie mit **Nach oben** oder **Nach unten** um einen Platz. Wählst du im Menü eine andere Spalte, landet die Karte dort am Ende. Verschiebst du eine Karte nach **Ohne Zuordnung**, leerst du die Auswahl oder löst die Verknüpfung.
 
 Die **Kartenreihenfolge** wird für alle auf diesem Board gespeichert. Die Reihenfolge in der Quelltabelle und auf anderen Boards bleibt gleich. Reines Umsortieren löst keine Automation aus und lässt sich über den Tabellenverlauf nicht rückgängig machen.
@@ -267,7 +283,7 @@ Beim Anlegen einer Zeile müssen die neuen Werte sowohl die Lese- als auch die S
 
 ### Wem gehört eine Zeile?
 
-Berücksichtigt eine Regel die Eigentümerschaft, siehst du direkt nach **#** die schreibgeschützte Spalte **Eigentümer:in**. schorn.ai ordnet jede neue Zeile automatisch dem Konto zu, das sie anlegt. Das gilt auch bei geteilten Tabellen und bei der Arbeit mit einem Agenten, dem HTML-SDK oder MCP. Eine spätere Bearbeitung durch eine andere Person ändert diese Zuordnung nicht.
+Berücksichtigt eine Regel die Eigentümerschaft, siehst du die schreibgeschützte Angabe **Eigentümer:in** in der Tabelle direkt nach **#** und in der [Detailkarte](#einträge-öffnen-und-bearbeiten) über den Spaltenwerten. schorn.ai ordnet jede neue Zeile automatisch dem Konto zu, das sie anlegt. Das gilt auch bei geteilten Tabellen und bei der Arbeit mit einem Agenten, dem HTML-SDK oder MCP. Eine spätere Bearbeitung durch eine andere Person ändert diese Zuordnung nicht.
 
 ![Adminansicht einer eingeschränkten Tabelle mit der Spalte „Eigentümer:in“ und einer nicht zugeordneten Zeile](../assets/datenbank-zeilenzugriff.png)
 
@@ -354,11 +370,14 @@ Kann die App die Tabelle nach zehn Sekunden noch nicht anzeigen, wähle **Erneut
 
 Offene Entwürfe gehen verloren, wenn du den Tab schließt, die Seite neu lädst, das Konto wechselst oder Zugriffsrechte verlierst. Auch wenn jemand in derselben Datenbank eine Tabelle anlegt, entfernt oder ihre Zugriffsregeln ändert, können Entwürfe in anderen Tabellen verloren gehen.
 
-Sobald du eine Zelle zum Bearbeiten öffnest, sperrt die App die ganze Zeile. Schloss und Profilbild zeigen anderen, wer sie gerade bearbeitet. Andere Zeilen bleiben frei. **Speichern** oder **Abbrechen** gibt die Zeile wieder frei. Der aktive Editor erneuert die Sperre alle 20 Sekunden. In einem pausierten Tab oder bei einem Verbindungsabbruch läuft sie 60 Sekunden nach der letzten Erneuerung aus.
+Sobald du eine Zelle zum Bearbeiten öffnest oder in der [Detailkarte](#einträge-öffnen-und-bearbeiten) **Bearbeiten** wählst, sperrt die App die ganze Zeile. Schloss und Profilbild zeigen anderen in der Tabelle, wer sie gerade bearbeitet. Andere Zeilen bleiben frei. **Speichern** oder **Abbrechen** gibt die Zeile wieder frei. Der aktive Editor erneuert die Sperre alle 20 Sekunden. In einem pausierten Tab oder bei einem Verbindungsabbruch läuft sie 60 Sekunden nach der letzten Erneuerung aus.
 
-Beim Fortsetzen prüft die App die Sperre und fordert bei Bedarf eine neue an. Bis dahin bleibt **Speichern** gesperrt. Bearbeitet gerade jemand anderes die Zeile, behältst du deinen Entwurf und kannst später **Erneut versuchen** wählen. Hat sich der Wert der Zelle oder die zugehörige Uhrzeit geändert, zeigt die App den aktuellen Wert an. Zum Überschreiben musst du **Aktuellen Wert mit meinem Entwurf überschreiben** bestätigen und anschließend **Speichern** wählen. Mit **Abbrechen** behältst du den gespeicherten Wert.
+Beim Fortsetzen prüft die App die Sperre und fordert bei Bedarf eine neue an. Bis dahin bleibt **Speichern** gesperrt. Bearbeitet gerade jemand anderes die Zeile, behältst du deinen Entwurf und kannst später **Erneut versuchen** wählen.
 
-Hat sich eine Spalte während der Eingabe geändert oder wurde sie entfernt, kann die App das Speichern einer Zelle oder das Anlegen einer Zeile blockieren. Kopiere deine Eingaben, bevor du den Dialog schließt. Öffne die Zelle oder das Formular für die neue Zeile erneut und prüfe, welche Eingaben noch zu den aktuellen Spalten passen.
+- **Einzelne Zelle** – Hat sich der Wert der Zelle oder die zugehörige Uhrzeit geändert, zeigt die App den aktuellen Wert an. Zum Überschreiben musst du **Aktuellen Wert mit meinem Entwurf überschreiben** bestätigen und anschließend **Speichern** wählen. Mit **Abbrechen** behältst du den gespeicherten Wert.
+- **Detailkarte** – Hat sich die Zeile inzwischen geändert, bleibt **Speichern** gesperrt. Kopiere deine Eingaben, bevor du den Entwurf abbrichst. Öffne den Eintrag erneut und prüfe die aktuellen Werte, bevor du deine Änderungen übernimmst.
+
+Hat sich eine Spalte während der Eingabe geändert oder wurde sie entfernt, kann die App das Speichern blockieren. Kopiere deine Eingaben, bevor du den Dialog schließt. Öffne ihn erneut und prüfe, welche Eingaben noch zu den aktuellen Spalten passen.
 
 Über das Kreuz am Zeilenende entfernst du den Datensatz. Löse zuerst Verknüpfungen, die aus anderen Zeilen auf ihn zeigen. Verweist ein Zugriffsfilter auf die Zeile, muss die Administration zuerst den Filter anpassen. **Spalte löschen** entfernt auch alle Werte dieser Spalte. Warte bei gesperrten Zeilen, bis die Bearbeitung beendet ist.
 
@@ -504,7 +523,11 @@ Für eine [Änderung im Gantt-Diagramm](#gantt-balken-verschieben-und-die-dauer-
 
 Um einen Balken mit zwei Datumsfeldern zu verschieben, ändere Beginn und Ende um denselben Zeitraum. Bei einer Dauer genügt es, den Beginn zu ändern. Soll das Ende dabei fest bleiben, passe die Dauer im selben Aufruf an. Bei einem Konflikt lies die Zeile erneut und prüfe die Änderungen.
 
-Mit `platform_database_row_update` verschiebst du Kalendertermine, indem du das Datum oder die verknüpfte Uhrzeit änderst. Das Ziehen mit der Maus, der sichtbare Kalenderzeitraum und die Vergrößerung des Gantt-Diagramms gehören zur geöffneten Browseransicht. MCP hat keinen Zugriff auf diese lokale Darstellung.
+Die Daten einer [Detailkarte](#einträge-öffnen-und-bearbeiten) liest du mit `platform_database_rows` über `databaseId`, `tableId` und `rowId`. In `columns` findest du die Spaltennamen und IDs, unter `rows[].values` die Werte nach Spalten-ID.
+
+Mit `platform_database_row_update` änderst du eine ungesperrte Zeile. Übergib dieselben drei IDs und unter `values` nur die Felder, die du ändern möchtest. Schicke zusammengehörige Änderungen wie Datum und Uhrzeit eines Kalendertermins in einem Aufruf. Als Bearbeiter:in brauchst du vor und nach der Änderung Lese- und Schreibrechte für die Zeile.
+
+Die geöffnete Detailkarte, das Ziehen mit der Maus, der sichtbare Kalenderzeitraum und die Vergrößerung des Gantt-Diagramms gehören zur lokalen Browseransicht. MCP hat keinen Zugriff auf diese Darstellung.
 
 Für Links liefern `platform_databases_list` und `platform_database_read` das Feld `appUrl`. Jede Tabelle hat einen eigenen Link mit `?table={tableId}`. Bei einer gemeinsamen Ansicht kommt `&view={viewId}` hinzu. Auch `platform_database_rows` und die Zeilenwerkzeuge zum Anlegen, Ändern und Löschen verlinken die Tabelle. Übernimm diesen Pfad unverändert. Eine einzelne Zeile hat keine eigene Seite.
 

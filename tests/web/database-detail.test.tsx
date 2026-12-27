@@ -3098,8 +3098,185 @@ describe("shared table views", () => {
   });
   const lane = (name: string) => screen.getByRole("region", { name });
   const moon = "Die Reise zum Mond";
+  const first = planning.rows[0]!;
+  const record = { ...target, rowId: first.id };
+  const lease = { ...record, lockToken: "lease" };
+  const single = {
+    ...planningDatabase,
+    tables: [{ ...planning, rows: [first] }],
+  };
+  function editRecord(values = first.values) {
+    fireEvent.click(screen.getByText(moon));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.click(dialog.getByText("labelEditRow"));
+    expect(client.execute).toHaveBeenCalledExactlyOnceWith(record);
+    act(() =>
+      client.actionOptionsByAction.get(lockRow).onSuccess({
+        input: record,
+        data: { lockToken: lease.lockToken, values },
+      }),
+    );
+    return dialog;
+  }
+  it.each(["board", "dates", "timeline", "gantt"])(
+    "opens all columns from %s with read-only access and no lock",
+    async (viewId) => {
+      renderView({
+        viewId,
+        database: single,
+        canWrite: false,
+        canConfigure: false,
+      });
+      fireEvent.click(screen.getByText(moon));
+      const dialog = within(await screen.findByRole("dialog"));
+      for (const column of planning.columns)
+        expect(dialog.getByText(column.name)).toBeTruthy();
+      expect(dialog.getByText("Science-Fiction")).toBeTruthy();
+      expect(dialog.getByText("labelEmpty")).toBeTruthy();
+      expect(dialog.queryByText("labelEditRow")).toBeNull();
+      fireEvent.click(dialog.getByText("labelClose"));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(client.execute).not.toHaveBeenCalled();
+    },
+  );
+  it("opens a locked record from the Gantt bar without exposing edit controls", async () => {
+    renderView({ viewId: "gantt" });
+    const locked = screen.getByText("Metropolis").closest("tr")!;
+    fireEvent.click(
+      within(locked).getByRole("button", { name: "views.labelOpen" }),
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText("labelLocked")).toBeTruthy();
+    expect(dialog.getByText("1927")).toBeTruthy();
+    expect(dialog.queryByText("labelEditRow")).toBeNull();
+    expect(client.execute).not.toHaveBeenCalled();
+  });
+  it("edits a calendar record from its locked snapshot and saves only the changes together", () => {
+    renderView({ database: single, viewId: "dates" });
+    const dialog = editRecord({ ...first.values, title: "Premiere" });
+    const title = dialog.getByLabelText("Titel");
+    expect((title as HTMLInputElement).value).toBe("Premiere");
+    const save = dialog.getByText("labelSave").closest("button")!;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(title, { target: { value: "Vorpremiere" } });
+    expect(save.disabled).toBe(false);
+    fireEvent.change(title, { target: { value: "Premiere" } });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(title, { target: { value: "Vorpremiere" } });
+    fireEvent.change(dialog.getByLabelText("Beginn"), {
+      target: { value: "2026-04-02" },
+    });
+    fireEvent.change(dialog.getByLabelText("Uhrzeit"), {
+      target: { value: "" },
+    });
+    fireEvent.click(save);
+    expect(client.execute).toHaveBeenLastCalledWith({
+      ...lease,
+      values: { title: "Vorpremiere", day: "2026-04-02", time: null },
+    });
+    act(() => client.actionOptionsByAction.get(updateRow).onSuccess());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(client.execute).toHaveBeenCalledTimes(2);
+  });
+  it("preserves a draft on refresh, blocks stale columns, and releases on cancel", () => {
+    const { rerender } = renderView();
+    const dialog = editRecord();
+    fireEvent.change(dialog.getByLabelText("Titel"), {
+      target: { value: "Entwurf" },
+    });
+    const database = {
+      ...planningDatabase,
+      tables: [{ ...planning, columns: planning.columns.slice(0, -1) }],
+    };
+    rerender(<DatabaseView {...props} database={database} />);
+    expect(dialog.getByDisplayValue("Entwurf")).toBeTruthy();
+    expect(dialog.getByText("errorRowColumnChanged")).toBeTruthy();
+    fireEvent.click(dialog.getByText("labelSave"));
+    expect(client.execute).toHaveBeenCalledTimes(1);
+    fireEvent.click(dialog.getByText("labelCancel"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(client.execute).toHaveBeenLastCalledWith(lease);
+  });
+  it.each([true, false])(
+    "restores a card draft after a connection loss and checks for conflicts (changed=%s)",
+    async (changed) => {
+      render(<DatabaseView {...props} revision={initialRevision} />, {
+        wrapper: SidebarProvider,
+      });
+      latestRoom().receive(initialRevision);
+      const dialog = editRecord();
+      fireEvent.change(dialog.getByLabelText("Titel"), {
+        target: { value: "Mein Entwurf" },
+      });
+      const room = interruptDraft("a lost connection");
+      client.execute.mockResolvedValueOnce({
+        data: {
+          lockToken: "new",
+          values: changed
+            ? { ...first.values, title: "Changed" }
+            : first.values,
+        },
+      });
+      room.receive(initialRevision);
+      const form = within(await screen.findByRole("dialog"));
+      await waitFor(() =>
+        expect(form.queryByText("descriptionCheckingLease")).toBeNull(),
+      );
+      expect(client.execute).toHaveBeenLastCalledWith({
+        ...lease,
+        resumeAs: grid.userId,
+      });
+      expect(form.getByDisplayValue("Mein Entwurf")).toBeTruthy();
+      expect(!!form.queryByText("errorRowConflict")).toBe(changed);
+      const save = form.getByText("labelSave").closest("button")!;
+      expect(save.disabled).toBe(changed);
+      if (changed) fireEvent.click(form.getByText("labelCancel"));
+      else fireEvent.click(save);
+      expect(client.execute).toHaveBeenLastCalledWith({
+        ...record,
+        lockToken: "new",
+        ...(!changed && { values: { title: "Mein Entwurf" } }),
+      });
+    },
+  );
+  it("follows refreshed values in the open card and drops the editor when write access is revoked", () => {
+    const { rerender } = renderView({ canConfigure: false });
+    const dialog = editRecord();
+    const database = {
+      ...planningDatabase,
+      tables: [
+        {
+          ...planning,
+          rows: [
+            {
+              ...first,
+              canWrite: false,
+              values: { ...first.values, year: 1903 },
+            },
+          ],
+        },
+      ],
+    };
+    rerender(
+      <DatabaseView {...props} canConfigure={false} database={database} />,
+    );
+    expect(dialog.getByText("1903")).toBeTruthy();
+    expect(dialog.queryByText("labelEditRow")).toBeNull();
+    expect(dialog.queryByText("labelSave")).toBeNull();
+    expect(client.execute).toHaveBeenLastCalledWith(lease);
+    rerender(
+      <DatabaseView
+        {...props}
+        canConfigure={false}
+        database={{ ...database, tables: [{ ...planning, rows: [] }] }}
+      />,
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    rerender(<DatabaseView {...props} canConfigure={false} />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
   it.each([
-    ["views.labelMove", { time: "19:45" }],
+    ["views.labelOpenOrMove", { time: "19:45" }],
     ["schedule.labelStart", { time: "19:45", duration: 4500 }],
     ["schedule.labelEnd", { duration: 6300 }],
   ] as const)(
@@ -3111,7 +3288,12 @@ describe("shared table views", () => {
       const chart = screen.getByRole("table");
       const row = screen.getByText(moon).closest("tr")!;
       const locked = screen.getByText("Metropolis").closest("tr")!;
-      expect(within(locked).queryByRole("button")).toBeNull();
+      expect(
+        within(locked).queryByRole("button", { name: "views.labelOpenOrMove" }),
+      ).toBeNull();
+      expect(
+        within(locked).getByRole("button", { name: "views.labelOpen" }),
+      ).toBeTruthy();
       const before = row.textContent;
       const handle = within(row).getByRole("button", { name: key });
       fireEvent.keyDown(handle, { key: "ArrowRight" });
@@ -3154,7 +3336,7 @@ describe("shared table views", () => {
     room.receive(initialRevision);
     const chart = screen.getByRole("table");
     fireEvent.keyDown(
-      within(chart).getByRole("button", { name: "views.labelMove" }),
+      within(chart).getByRole("button", { name: "views.labelOpenOrMove" }),
       { key: "ArrowLeft" },
     );
     expect(client.execute).toHaveBeenCalledExactlyOnceWith({

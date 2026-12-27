@@ -33,6 +33,7 @@ import { arrayMove } from "@dnd-kit/helpers";
 import { cn } from "@schornio/aibox-package-ui/lib/utils";
 import { inBoardOrder } from "./kanbanOrder";
 import { linkOptions } from "./tableDisplay";
+import { useDragClickGuard } from "./useDragClickGuard";
 import { useState } from "react";
 import { useT } from "next-i18next/client";
 
@@ -82,9 +83,11 @@ function BoardColumn({
       </Badge>
     </>
   );
+  // Without a handle dnd-kit would turn the whole read-only lane into a
+  // disabled button, including the records that can still be opened.
   return (
     <section
-      ref={ref}
+      ref={draggable ? ref : undefined}
       aria-label={lane.label}
       className={cn(
         "bg-muted/50 flex min-h-56 w-64 max-w-80 shrink-0 grow flex-col gap-2 rounded-xl border border-transparent p-2 transition-colors",
@@ -119,6 +122,22 @@ function BoardColumn({
   );
 }
 
+// Keep dnd-kit's protection for the move menu, but allow dragging from
+// the card's main button with the same activation thresholds as the grip.
+const cardSensor = {
+  options: {
+    preventActivation(event, source) {
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-open-card]")
+      )
+        return false;
+      return PointerSensor.defaults.preventActivation?.(event, source) ?? false;
+    },
+  } satisfies Parameters<typeof PointerSensor.configure>[0],
+  plugin: PointerSensor,
+};
+
 function SortableCard({
   id,
   group,
@@ -126,18 +145,19 @@ function SortableCard({
   disabled,
   children,
 }: Position & { disabled: boolean; children: React.ReactNode }) {
-  const { ref, isDragSource } = useSortable({
+  const { ref, targetRef, isDragSource } = useSortable({
     accept: "card",
     disabled: { draggable: disabled },
     group,
     id,
     index,
-    sensors: [PointerSensor],
+    sensors: [cardSensor],
     type: "card",
   });
+  // A locked record remains a drop target and its details stay accessible.
   return (
     <div
-      ref={ref}
+      ref={disabled ? targetRef : ref}
       role="group"
       tabIndex={-1}
       className={cn(
@@ -156,22 +176,45 @@ function BoardCard({
   title,
   subtitle,
   draggable,
+  onOpen,
   children,
 }: {
   title: string;
   subtitle?: string;
   draggable: boolean;
+  onOpen?: () => void;
   children: React.ReactNode;
 }) {
+  const { t } = useT("databaseTable");
+  const Content = onOpen ? "button" : "div";
   return (
-    <ContainerStyled variant="card" className="flex items-start gap-2">
+    <ContainerStyled
+      variant="card"
+      interactive={!!onOpen}
+      className={cn(
+        "relative flex items-start gap-2",
+        draggable && "cursor-grab active:cursor-grabbing",
+      )}
+    >
       {draggable && (
         <GripVertical
           aria-hidden
-          className="text-muted-foreground mt-0.5 size-4 shrink-0 touch-none"
+          className="text-muted-foreground z-10 mt-0.5 size-4 shrink-0 touch-none"
         />
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <Content
+        type={onOpen ? "button" : undefined}
+        data-open-card={onOpen ? "" : undefined}
+        aria-label={onOpen && t("views.labelOpen", { name: title })}
+        className={cn(
+          "flex min-w-0 flex-1 flex-col gap-1 text-start",
+          onOpen &&
+            "cursor-inherit focus-visible:before:ring-ring outline-none before:absolute before:inset-0 before:rounded-xl focus-visible:before:ring-2",
+        )}
+        onClick={(event) => {
+          if (!event.defaultPrevented) onOpen?.();
+        }}
+      >
         <span
           className="line-clamp-3 text-sm font-medium wrap-anywhere"
           title={title}
@@ -186,7 +229,7 @@ function BoardCard({
             {subtitle}
           </span>
         )}
-      </div>
+      </Content>
       {children}
     </ContainerStyled>
   );
@@ -246,6 +289,7 @@ function CardActions({
           disabled={busy}
           render={
             <Button
+              className="relative"
               size="icon-xs"
               variant="ghost"
               aria-label={t("views.labelMove", { name: title })}
@@ -284,6 +328,7 @@ export function DatabaseKanban({
   subtitle,
   busy = false,
   canMove,
+  onOpen,
   onMove,
   onReorder,
 }: {
@@ -294,6 +339,7 @@ export function DatabaseKanban({
   subtitle?: (row: DatabaseRow) => string;
   busy?: boolean;
   canMove: (row: DatabaseRow) => boolean;
+  onOpen?: (row: DatabaseRow) => void;
   onReorder?: (
     expectedOrder: (string | null)[],
     order: (string | null)[],
@@ -324,6 +370,7 @@ export function DatabaseKanban({
     return typeof value === "string" && available.has(value) ? value : null;
   }
   const [slot, setSlot] = useState<Position>();
+  const { clickGuard, onDragStart, onDragEnd } = useDragClickGuard();
   const columnIndex =
     slot?.group === columnGroup
       ? savedLanes.findIndex((lane) => columnId(lane) === slot.id)
@@ -362,6 +409,7 @@ export function DatabaseKanban({
   }
   return (
     <DragDropProvider
+      onDragStart={onDragStart}
       onDragOver={(event) => {
         // Keep the preview in React so dropping outside the board also
         // restores the saved order, even after crossing several columns.
@@ -396,6 +444,7 @@ export function DatabaseKanban({
         }
       }}
       onDragEnd={({ operation: { source, target }, canceled }) => {
+        onDragEnd();
         if (source?.type === "column") {
           setSlot(undefined);
           if (
@@ -426,7 +475,11 @@ export function DatabaseKanban({
         });
       }}
     >
-      <div aria-busy={busy} className="flex min-w-0 gap-3 overflow-x-auto pb-3">
+      <div
+        aria-busy={busy}
+        className="flex min-w-0 gap-3 overflow-x-auto pb-3"
+        {...clickGuard}
+      >
         {lanes.map((lane, index) => {
           const rows = projected.get(lane.value) ?? [];
           return (
@@ -455,6 +508,7 @@ export function DatabaseKanban({
                       title={title}
                       subtitle={subtitle?.(row)}
                       draggable={draggable}
+                      onOpen={onOpen ? () => onOpen(row) : undefined}
                     >
                       <CardActions
                         row={row}

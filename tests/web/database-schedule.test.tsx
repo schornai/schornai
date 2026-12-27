@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { client } from "./client-setup";
 import { afterEach, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 import {
   act,
   cleanup,
@@ -136,7 +137,7 @@ it("uses inclusive date-only ends, exact paired times and durations in seconds a
 });
 
 it("keeps invalid ranges out of the chart, including a previous day ending at the start midnight", () => {
-  const invalid = [
+  const invalid: DatabaseRow[] = [
     {
       id: "inverted",
       values: { from: "2026-10-28", to: "2026-10-27", length: -1 },
@@ -185,6 +186,55 @@ it("groups the timeline by start day and keeps incomplete records discoverable",
   expect(screen.getByText("no end").closest("details")?.open).toBe(true);
 });
 
+it.each(["timeline", "gantt"] as const)(
+  "opens scheduled and unscheduled %s records by name without edit access",
+  async (kind) => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    render(<DatabaseSchedule {...props} kind={kind} onOpen={onOpen} />);
+    screen.getByRole("button", { name: "festival" }).focus();
+    await user.keyboard("{Enter}");
+    await user.click(screen.getByText(/schedule.labelUnscheduled/));
+    await user.click(screen.getByRole("button", { name: "no start" }));
+    expect(onOpen.mock.calls).toEqual([[rows[1]], [rows[5]]]);
+  },
+);
+
+it.each([true, false])(
+  "opens Gantt bars and milestones without moving them (writable: %s)",
+  async (writable) => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    const onMove = vi.fn(async () => true);
+    render(
+      <DatabaseSchedule
+        {...props}
+        kind="gantt"
+        progressColumn={progressColumn}
+        canMove={() => writable}
+        onOpen={onOpen}
+        onMove={onMove}
+      />,
+    );
+    const bar = (name: string) =>
+      within(screen.getByText(name).closest("tr")!).getByRole("button", {
+        name: writable ? "views.labelOpenOrMove" : "views.labelOpen",
+      });
+    await user.click(bar("festival"));
+    bar("same instant").focus();
+    await user.keyboard(" ");
+    if (writable) {
+      const task = within(screen.getByText("festival").closest("tr")!);
+      await user.click(
+        task.getByRole("button", { name: "schedule.labelStart" }),
+      );
+      await user.click(task.getByRole("button", { name: "schedule.labelEnd" }));
+    }
+    expect(onOpen.mock.calls).toEqual([[rows[1]], [rows[4]]]);
+    expect(onMove).not.toHaveBeenCalled();
+  },
+);
+
 it("shows proportional Gantt bars, progress, milestones and finer time scales", () => {
   render(
     <DatabaseSchedule
@@ -198,18 +248,16 @@ it("shows proportional Gantt bars, progress, milestones and finer time scales", 
   expect(festival.textContent).toContain("40%");
   expect(
     Number.parseFloat(
-      festival.querySelector<HTMLElement>("[aria-hidden] > div")!.style.width,
+      festival.querySelector<HTMLElement>("[data-gantt-bar]")!.style.width,
     ),
   ).toBeCloseTo(200 / 3);
   expect(
-    festival.querySelector<HTMLElement>("[aria-hidden] > div > div")?.style
-      .width,
+    festival.querySelector<HTMLElement>("[data-gantt-bar] > *")?.style.width,
   ).toBe("40%");
   const overnight = screen.getByText("overnight").closest("tr")!;
   expect(overnight.textContent).toContain("110%");
   expect(
-    overnight.querySelector<HTMLElement>("[aria-hidden] > div > div")?.style
-      .width,
+    overnight.querySelector<HTMLElement>("[data-gantt-bar] > *")?.style.width,
   ).toBe("100%");
   const original = table.style.minWidth;
   const zoomIn = screen.getByRole("button", { name: "schedule.labelZoomIn" });
@@ -238,23 +286,28 @@ it.each([
   "previews and saves the %s handle, accounting for scrolling during a drag",
   (mode, from, to) => {
     const onMove = vi.fn(async () => true);
+    const onOpen = vi.fn();
     render(
       <DatabaseSchedule
         {...props}
         kind="gantt"
         canMove={() => true}
         onMove={onMove}
+        onOpen={onOpen}
       />,
     );
     const item = scheduleRows(rows, startColumn, endColumn).scheduled[0]!;
     const element = screen
       .getByText("festival")
       .closest("tr")!
-      .querySelector("[data-gantt-track]")!;
+      .querySelector<HTMLElement>("[data-gantt-track]")!;
     const bounds = vi
       .spyOn(element, "getBoundingClientRect")
       .mockReturnValue(new DOMRect(200, 0, 720, 20));
     const source = { data: { item, mode }, element };
+    const bar = within(element).getByRole("button", {
+      name: "views.labelOpenOrMove",
+    });
     const position = { initial: { x: 300 }, current: { x: 300 } };
     const original = element.closest("tr")!.textContent;
     act(() => client.onDragStart({ operation: { source, position } }));
@@ -276,11 +329,17 @@ it.each([
       to,
     });
     expect(item.row.values.from).toBe("2026-03-28");
+    fireEvent.click(bar, { detail: 1 });
+    expect(onOpen).not.toHaveBeenCalled();
+    fireEvent.pointerDown(bar);
+    fireEvent.click(bar, { detail: 1 });
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith(item.row);
   },
 );
 
-it("cancels the preview, ignores lost access and uses the release position for quick drags", () => {
+it("cancels the preview, ignores lost access and uses the release position for quick drags", async () => {
   const onMove = vi.fn(async () => true);
+  const onOpen = vi.fn();
   const chart = (writable: boolean) => (
     <DatabaseSchedule
       {...props}
@@ -288,6 +347,7 @@ it("cancels the preview, ignores lost access and uses the release position for q
       endColumn={duration}
       canMove={() => writable}
       onMove={onMove}
+      onOpen={onOpen}
     />
   );
   const { rerender } = render(chart(true));
@@ -295,7 +355,7 @@ it("cancels the preview, ignores lost access and uses the release position for q
   const element = screen
     .getByText("festival")
     .closest("tr")!
-    .querySelector("[data-gantt-track]")!;
+    .querySelector<HTMLElement>("[data-gantt-track]")!;
   vi.spyOn(element, "getBoundingClientRect").mockReturnValue(
     new DOMRect(100, 0, 720, 20),
   );
@@ -312,6 +372,14 @@ it("cancels the preview, ignores lost access and uses the release position for q
   };
   drag();
   act(() => client.onDragEnd({ operation, canceled: true }));
+  const bar = within(element).getByRole("button", {
+    name: "views.labelOpenOrMove",
+  });
+  fireEvent.click(bar, { detail: 1 });
+  expect(onOpen).not.toHaveBeenCalled();
+  bar.focus();
+  await userEvent.setup().keyboard("{Enter}");
+  expect(onOpen).toHaveBeenCalledExactlyOnceWith(item.row);
   expect(text()).toBe(initial);
   drag();
   rerender(chart(false));

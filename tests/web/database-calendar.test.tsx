@@ -1,13 +1,8 @@
 // @vitest-environment jsdom
 import { client } from "./client-setup";
 import { afterEach, expect, it, vi } from "vitest";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { DatabaseCalendar } from "../../apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseCalendar";
 import {
   adjacentPeriod,
@@ -33,6 +28,7 @@ function tab(name: string) {
   fireEvent.click(screen.getByRole("tab", { name: "calendar." + name }));
 }
 function drag(id: string, day: string, hour?: number | null) {
+  client.onDragStart({ operation: { source: { id } } });
   client.onDragEnd({
     operation: { source: { id }, target: { data: { day, hour } } },
   });
@@ -145,36 +141,68 @@ it("moves wall-clock entries and all-day dates, ignores unchanged and forbidden 
   });
 });
 
-it("keeps a failed move open and navigates to the new date after success", async () => {
-  const view = render(<DatabaseCalendar {...props} />);
-  click("evening");
-  const input = screen.getByLabelText<HTMLInputElement>("Beginn");
-  fireEvent.change(input, { target: { value: "2026-07-01" } });
-  fireEvent.change(screen.getByLabelText("types.time"), {
-    target: { value: "16:25:17" },
+it("opens the selected entry in all periods, including read-only rows", async () => {
+  const onOpen = vi.fn();
+  const user = userEvent.setup();
+  render(<DatabaseCalendar {...props} onOpen={onOpen} />);
+  await user.click(screen.getByText("evening"));
+  tab("week");
+  const readOnly = screen.getByRole("button", { name: "views.labelOpen" });
+  readOnly.focus();
+  await user.keyboard("{Enter}");
+  tab("day");
+  const allDayButton = screen.getByText("dayOnly").closest("button")!;
+  allDayButton.focus();
+  await user.keyboard(" ");
+  tab("year");
+  await user.click(screen.getByText("evening"));
+  expect(onOpen.mock.calls).toEqual([
+    [evening],
+    [showings.rows[2]],
+    [allDay],
+    [evening],
+  ]);
+  expect(props.onMove).not.toHaveBeenCalled();
+});
+
+it("keeps the card closed when dropping or cancelling and allows subsequent activation", async () => {
+  const onOpen = vi.fn();
+  const user = userEvent.setup();
+  render(<DatabaseCalendar {...props} onOpen={onOpen} />);
+  const button = screen.getByText("evening").closest("button")!;
+  button.addEventListener("click", (event) => event.preventDefault(), {
+    once: true,
   });
-  props.onMove.mockResolvedValueOnce(false);
-  click("calendar.labelMove");
-  expect(props.onMove).toHaveBeenCalledWith(evening, {
-    day: "2026-07-01",
-    time: "16:25:17",
-  });
-  view.rerender(<DatabaseCalendar {...props} hasErrored />);
-  expect(screen.getByText("errorCell")).toBeTruthy();
-  expect(input.value).toBe("2026-07-01");
-  click("calendar.labelMove");
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(screen.getByRole("heading").textContent).toBe("July 2026");
+  await user.click(button);
+  drag("evening", "2026-03-31");
+  fireEvent.click(button, { detail: 1 });
+  expect(props.onMove).toHaveBeenCalledWith(evening, { day: "2026-03-31" });
+  const operation = {
+    source: { id: "evening" },
+    target: { data: { day: "2026-04-02" } },
+  };
+  fireEvent.pointerDown(button);
+  client.onDragStart({ operation });
+  client.onDragEnd({ canceled: true, operation });
+  fireEvent.click(button, { detail: 1 });
+  expect(onOpen).not.toHaveBeenCalled();
+  expect(props.onMove).toHaveBeenCalledTimes(1);
+  button.focus();
+  await user.keyboard("{Enter}");
+  await user.click(button);
+  expect(onOpen.mock.calls).toEqual([[evening], [evening]]);
 });
 
 it("offers unscheduled rows and omits the clock for plain dates", () => {
   const draft = { id: "draft", values: {} };
   const table = { ...showings, rows: [draft] };
+  const onOpen = vi.fn();
   render(
     <DatabaseCalendar
       {...props}
       initialDate={undefined}
       table={table}
+      onOpen={onOpen}
       dateColumn={{ ...dateColumn, timeColumnId: undefined }}
     />,
   );
@@ -182,24 +210,13 @@ it("offers unscheduled rows and omits the clock for plain dates", () => {
   expect(screen.queryByText("calendar.labelAllDay")).toBeNull();
   click("calendar.labelUndated");
   click("draft");
-  expect(screen.queryByLabelText("types.time")).toBeNull();
-  click("labelCancel");
+  expect(onOpen).toHaveBeenCalledWith(draft);
   drag("draft", "2026-04-02");
   expect(props.onMove).toHaveBeenCalledWith(draft, { day: "2026-04-02" });
 });
 
-it("ignores duplicate moves and discards a draft when the row disappears", () => {
-  const view = render(<DatabaseCalendar {...props} />);
-  click("evening");
-  click("calendar.labelMove");
-  expect(screen.queryByRole("dialog")).toBeNull();
-  click("dayOnly");
-  view.rerender(<DatabaseCalendar {...props} isPending />);
+it("ignores duplicate moves while a save is pending", () => {
+  render(<DatabaseCalendar {...props} isPending />);
   drag("dayOnly", "2026-05-01");
-  expect(screen.getByLabelText<HTMLInputElement>("Beginn").disabled).toBe(true);
-  view.rerender(
-    <DatabaseCalendar {...props} table={{ ...showings, rows: [] }} />,
-  );
-  expect(screen.queryByRole("dialog")).toBeNull();
   expect(props.onMove).not.toHaveBeenCalled();
 });

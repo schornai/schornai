@@ -210,6 +210,8 @@
   "labelRows_one": "{{count}} Zeile",
   "labelRows_other": "{{count}} Zeilen",
   "labelLocked": "{{name}} bearbeitet diese Zeile",
+  "labelEditRow": "Bearbeiten",
+  "labelClose": "Schließen",
   "labelEditCell": "{{name}} in Zeile {{row}} bearbeiten",
   "descriptionConnecting": "Tabelle wird geladen …",
   "errorLoadingTable": "Die Tabelle konnte nicht geladen werden.",
@@ -238,6 +240,8 @@
   "errorLease": "Die Zeile konnte nicht gesperrt werden.",
   "errorCellColumnChanged": "Die Spalte hat sich geändert. Kopiere deinen Entwurf und öffne die Zelle erneut.",
   "errorRowColumnChanged": "Die Spalten haben sich geändert. Kopiere deine Eingaben und öffne das Formular erneut.",
+  "errorRowConflict": "Der Eintrag hat sich geändert. Kopiere deine Eingaben und öffne ihn erneut.",
+  "errorUpdateRow": "Die Änderungen konnten nicht gespeichert werden. Prüfe die Eingaben und versuche es erneut.",
   "errorCellConflict": "Der gespeicherte Wert kann von deinem Ausgangswert abweichen. Prüfe den aktuellen Wert, bevor du ihn überschreibst.",
   "labelOverwriteCell": "Aktuellen Wert mit meinem Entwurf überschreiben",
   "errorCell": "Die Änderung konnte nicht gespeichert werden. Prüfe den Wert und die Zeilensperre.",
@@ -255,9 +259,9 @@
     "labelEnd": "Ende von „{{name}}“ ändern",
     "labelPredecessor": "Vorgänger {{name}}",
     "labelEmpty": "Noch keine Zeiträume",
-    "descriptionEmpty": "Trage in der Tabelle Werte für „{{start}}“ und „{{end}}“ ein.",
+    "descriptionEmpty": "Trage Werte für „{{start}}“ und „{{end}}“ ein.",
     "labelUnscheduled": "Nicht eingeplant",
-    "descriptionUnscheduled": "Prüfe „{{start}}“ und „{{end}}“ in der Tabelle. Der Zeitraum fehlt oder ist ungültig."
+    "descriptionUnscheduled": "Prüfe „{{start}}“ und „{{end}}“. Der Zeitraum fehlt oder ist ungültig."
   },
   "calendar": {
     "day": "Tag",
@@ -270,8 +274,7 @@
     "labelNext": "Nächster Zeitraum",
     "labelAllDay": "Ganztägig",
     "labelUndated": "Ohne Datum ({{count}})",
-    "labelMore": "+{{count}} weitere",
-    "labelMove": "Verschieben"
+    "labelMore": "+{{count}} weitere"
   },
   "views": {
     "labelAdd": "Tabelle oder Ansicht hinzufügen",
@@ -297,6 +300,8 @@
     "labelTitle": "Titel der Einträge",
     "labelNone": "Kein Fortschritt",
     "labelAuto": "Automatisch",
+    "labelOpen": "„{{name}}“ öffnen",
+    "labelOpenOrMove": "„{{name}}“ öffnen oder verschieben",
     "labelMove": "„{{name}}“ verschieben",
     "labelMoveUp": "Nach oben",
     "labelMoveDown": "Nach unten",

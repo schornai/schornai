@@ -434,28 +434,27 @@ export function DatabaseView({
         </TabsMainList>
       )}
       {(visible || keepDraft) && table && view && (
-        <Activity mode={visible ? "visible" : "hidden"}>
-          <DatabaseViewContent
-            key={viewKey}
-            database={database}
-            table={table}
-            view={view}
-            previewing={!!preview}
-            onPreview={(updatedTable, saved) => {
-              const next = { revision, table: updatedTable };
-              setPreview(next);
-              void saved.then((ok) => {
-                if (!ok || !revision)
-                  setPreview((pending) =>
-                    pending === next ? undefined : pending,
-                  );
-              });
-            }}
-            userId={userId}
-            canConfigure={canConfigure}
-            canWrite={canWrite}
-          />
-        </Activity>
+        <DatabaseViewContent
+          suspended={visible ? undefined : current ? "refresh" : "interrupted"}
+          key={viewKey}
+          database={database}
+          table={table}
+          view={view}
+          previewing={!!preview}
+          onPreview={(updatedTable, saved) => {
+            const next = { revision, table: updatedTable };
+            setPreview(next);
+            void saved.then((ok) => {
+              if (!ok || !revision)
+                setPreview((pending) =>
+                  pending === next ? undefined : pending,
+                );
+            });
+          }}
+          userId={userId}
+          canConfigure={canConfigure}
+          canWrite={canWrite}
+        />
       )}
       {(visible || keepDraft) && table && !view && (
         <DatabaseGrid

@@ -383,6 +383,21 @@ it("renews an existing lease without revalidating the whole page", async () => {
 const resumeAs = "00000000-0000-4000-8000-000000000005";
 const returningEditor = { ...auth, userId: resumeAs };
 const resume = { ...row, columnId, lockToken, resumeAs };
+it("returns the caller-visible row on open and resume, and only its token for heartbeats", async () => {
+  const values = { [columnId]: "Film", time: "12:00", restricted: null };
+  io.context.mockResolvedValue(returningEditor);
+  io.lockRow.mockResolvedValue({ lockToken, values });
+  expect((await lockRow(row))?.data).toStrictEqual({ lockToken, values });
+  expect((await lockRow({ ...row, lockToken }))?.data).toStrictEqual({
+    lockToken,
+  });
+  expect((await lockRow({ ...row, lockToken, resumeAs }))?.data).toStrictEqual({
+    lockToken,
+    values,
+  });
+  expect(io.lockRow).toHaveBeenCalledWith(row, returningEditor);
+  expect(revalidatePath).toHaveBeenCalledTimes(1);
+});
 it("rechecks the returning editor and renews only the existing lease without refreshing the page", async () => {
   io.context.mockResolvedValue(returningEditor);
   io.lockRow.mockResolvedValueOnce({

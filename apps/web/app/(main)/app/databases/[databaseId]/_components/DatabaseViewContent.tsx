@@ -1,5 +1,6 @@
 "use client";
 
+import { Activity, useState } from "react";
 import {
   Alert,
   AlertDescription,
@@ -30,6 +31,7 @@ import { ButtonAction } from "@schornio/aibox-package-ui/components/button-actio
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
 import { DatabaseCalendar } from "./DatabaseCalendar";
 import { DatabaseKanban } from "./DatabaseKanban";
+import { DatabaseRowDetails } from "./DatabaseRowDetails";
 import { DatabaseSchedule } from "./DatabaseSchedule";
 import { DatabaseViewEditor } from "./DatabaseViewEditor";
 import Link from "next/link";
@@ -41,7 +43,6 @@ import { previewCardMove } from "./kanbanOrder";
 import { setDatabaseKanbanColumns } from "../_actions/setDatabaseKanbanColumns";
 import { useAction } from "next-safe-action/hooks";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { useT } from "next-i18next/client";
 
 export function DatabaseViewContent({
@@ -51,6 +52,7 @@ export function DatabaseViewContent({
   userId,
   canWrite,
   canConfigure,
+  suspended,
   previewing,
   onPreview,
 }: {
@@ -60,6 +62,7 @@ export function DatabaseViewContent({
   userId: string;
   canWrite: boolean;
   canConfigure: boolean;
+  suspended?: "interrupted" | "refresh";
   previewing?: boolean;
   onPreview?: (table: DatabaseTable, saved: Promise<boolean>) => void;
 }) {
@@ -78,7 +81,7 @@ export function DatabaseViewContent({
   const move = useAction(moveDatabaseRow);
   const reorder = useAction(setDatabaseKanbanColumns);
   const fields = resolveView(table.columns, view, table.id);
-  const { writableRows, rowNumbers } = editableTable(
+  const { checkWrite, writableRows, rowNumbers } = editableTable(
     table,
     userId,
     canWrite,
@@ -88,7 +91,7 @@ export function DatabaseViewContent({
   const writable = (row: DatabaseRow) =>
     writableRows.has(row.id) && !writableRows.get(row.id)?.lock;
   const canMove = (row: DatabaseRow) => !busy && writable(row);
-  const { preview } = tableDisplay(
+  const { preview, formatCell } = tableDisplay(
     table,
     database.tables,
     i18n.language,
@@ -96,6 +99,14 @@ export function DatabaseViewContent({
     undefined,
     t("labelUnavailable"),
   );
+  const [openedId, setOpenedId] = useState<string>();
+  const row = openedId
+    ? table.rows.find((item) => item.id === openedId)
+    : undefined;
+  if (openedId && !row) setOpenedId(undefined);
+  function openRow(item: DatabaseRow) {
+    setOpenedId(item.id);
+  }
   const titleId = view.titleColumnId ?? linkLabelColumn(table.columns)?.id;
   function label(row: DatabaseRow) {
     return (
@@ -177,7 +188,7 @@ export function DatabaseViewContent({
     fields?.kind === "kanban"
       ? table.columns.find((c) => c.id !== titleId && c.type === "date")
       : undefined;
-  return (
+  const contents = (
     <ContainerMain className="flex max-w-none min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <Button
@@ -249,6 +260,7 @@ export function DatabaseViewContent({
           tables={database.tables}
           groupColumn={fields.groupColumn}
           label={label}
+          onOpen={openRow}
           subtitle={detail ? (row) => preview(detail.id, row) : undefined}
           busy={busy}
           canMove={writable}
@@ -261,10 +273,10 @@ export function DatabaseViewContent({
           table={table}
           dateColumn={fields.dateColumn}
           label={label}
+          onOpen={openRow}
           canMove={canMove}
           onMove={onMove}
           isPending={move.isPending}
-          hasErrored={move.hasErrored}
         />
       ) : (
         <DatabaseSchedule
@@ -272,6 +284,7 @@ export function DatabaseViewContent({
           table={table}
           {...fields}
           label={label}
+          onOpen={openRow}
           canMove={writable}
           busy={busy}
           onMove={onMove}
@@ -326,5 +339,26 @@ export function DatabaseViewContent({
         </AlertDialog>
       )}
     </ContainerMain>
+  );
+  return (
+    <>
+      <Activity mode={suspended ? "hidden" : "visible"}>{contents}</Activity>
+      {row && (
+        <DatabaseRowDetails
+          key={row.id}
+          database={database}
+          table={table}
+          row={row}
+          title={label(row)}
+          formatCell={formatCell}
+          userId={userId}
+          canEdit={writableRows.has(row.id)}
+          checkWrite={checkWrite}
+          busy={busy}
+          suspended={suspended}
+          onClose={() => setOpenedId(undefined)}
+        />
+      )}
+    </>
   );
 }

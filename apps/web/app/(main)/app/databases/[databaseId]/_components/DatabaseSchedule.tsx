@@ -53,12 +53,35 @@ import { ContainerTable } from "@schornio/aibox-package-ui/components/container-
 import { cn } from "@schornio/aibox-package-ui/lib/utils";
 import { useT } from "next-i18next/client";
 
-type ScheduleProps = {
-  rows: ScheduledRow[];
+type ScheduleActions = {
   label: (row: DatabaseRow) => string;
+  onOpen?: (row: DatabaseRow) => void;
 };
 
-function Timeline({ rows, label }: ScheduleProps) {
+type ScheduleProps = ScheduleActions & { rows: ScheduledRow[] };
+
+function EntryName({
+  row,
+  name,
+  onOpen,
+}: {
+  row: DatabaseRow;
+  name: string;
+  onOpen?: ScheduleActions["onOpen"];
+}) {
+  if (!onOpen) return name;
+  return (
+    <button
+      type="button"
+      className="focus-visible:ring-ring cursor-pointer rounded-sm text-start underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:ring-2"
+      onClick={() => onOpen(row)}
+    >
+      {name}
+    </button>
+  );
+}
+
+function Timeline({ rows, label, onOpen }: ScheduleProps) {
   const { i18n } = useT("databaseTable");
   const format = scheduleFormat(i18n.language);
   const groups = Map.groupBy(rows, (item) => format.heading.format(item.start));
@@ -82,7 +105,11 @@ function Timeline({ rows, label }: ScheduleProps) {
                 />
                 <div className="flex flex-col gap-0.5">
                   <p className="text-sm font-medium wrap-anywhere">
-                    {label(item.row)}
+                    <EntryName
+                      row={item.row}
+                      name={label(item.row)}
+                      onOpen={onOpen}
+                    />
                   </p>
                   <p className="text-muted-foreground text-xs tabular-nums">
                     {format.range(item, false)}
@@ -175,10 +202,12 @@ function BarHandle({
   item,
   mode,
   name,
+  onOpen,
   onKeyDown,
   busy,
 }: GanttHandle & {
   name: string;
+  onOpen?: ScheduleActions["onOpen"];
   onKeyDown: ReturnType<typeof useGanttDrag>["onKeyDown"];
   busy: boolean;
 }) {
@@ -191,7 +220,9 @@ function BarHandle({
   });
   const action = t(
     mode === "move"
-      ? "views.labelMove"
+      ? onOpen
+        ? "views.labelOpenOrMove"
+        : "views.labelMove"
       : mode === "start"
         ? "schedule.labelStart"
         : "schedule.labelEnd",
@@ -205,6 +236,10 @@ function BarHandle({
       aria-keyshortcuts="ArrowLeft ArrowRight"
       aria-disabled={busy}
       title={mode === "move" ? undefined : action}
+      onClick={(event) => {
+        if (mode === "move" && !busy && !isDragging && !event.defaultPrevented)
+          onOpen?.(item.row);
+      }}
       onKeyDown={(event) => {
         if (!busy) onKeyDown(event, handle);
       }}
@@ -252,6 +287,7 @@ function barPosition(item: ScheduledRow, axis: ReturnType<typeof ganttScale>) {
 function Gantt({
   rows,
   label,
+  onOpen,
   progressColumn,
   predecessorColumn,
   ...editing
@@ -268,7 +304,7 @@ function Gantt({
     style: "percent",
   });
   const axis = ganttScale(rows, zoom, i18n.language);
-  const { events, onKeyDown, onScroll, preview } = useGanttDrag(
+  const { clickGuard, events, onKeyDown, onScroll, preview } = useGanttDrag(
     editing,
     axis.span,
   );
@@ -349,7 +385,10 @@ function Gantt({
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="[&_tr:not(:last-child)>td]:border-b">
+            <TableBody
+              {...clickGuard}
+              className="[&_tr:not(:last-child)>td]:border-b"
+            >
               {rows.map((original, index) => {
                 const editable =
                   !!editing.onMove && !!editing.canMove?.(original.row);
@@ -361,6 +400,15 @@ function Gantt({
                 const milestone = start === end;
                 const geometry = barPosition(item, axis);
                 const name = label(row);
+                const openBar =
+                  !editable && onOpen
+                    ? {
+                        "aria-label": t("views.labelOpen", { name }),
+                        onClick: () => onOpen(row),
+                        type: "button" as const,
+                      }
+                    : undefined;
+                const Bar = openBar ? "button" : "div";
                 const range = format.range(item, true);
                 const predecessor = predecessors.get(row.id);
                 const previous = predecessor && label(predecessor);
@@ -373,7 +421,7 @@ function Gantt({
                     <TableCell className="bg-background sticky start-0 z-10 border-e px-3 py-3 whitespace-normal">
                       <div className="flex flex-wrap items-baseline justify-between gap-1">
                         <span className="font-medium wrap-anywhere">
-                          {name}
+                          <EntryName row={row} name={name} onOpen={onOpen} />
                         </span>
                         {value !== undefined && (
                           <Badge variant="secondary">
@@ -421,14 +469,17 @@ function Gantt({
                       )}
                       <div
                         data-gantt-track=""
-                        aria-hidden={editable ? undefined : true}
+                        aria-hidden={editable || onOpen ? undefined : true}
                         className="relative h-5 overflow-x-clip"
                         title={`${name} · ${range}`}
                       >
-                        <div
+                        <Bar
+                          {...openBar}
                           data-gantt-bar={row.id}
                           className={cn(
                             "bg-chart-1 absolute top-1/2 -translate-y-1/2",
+                            openBar &&
+                              "focus-visible:outline-ring cursor-pointer focus-visible:outline-2",
                             milestone
                               ? "size-3 rotate-45 rounded-xs"
                               : "h-4 min-w-1 overflow-hidden rounded",
@@ -440,14 +491,14 @@ function Gantt({
                           style={geometry}
                         >
                           {value !== undefined && start !== end && (
-                            <div
-                              className="bg-chart-1 h-full"
+                            <span
+                              className="bg-chart-1 block h-full"
                               style={{
                                 width: `${Math.max(0, Math.min(100, value))}%`,
                               }}
                             />
                           )}
-                        </div>
+                        </Bar>
                         {editable && (
                           <div
                             className={cn(
@@ -463,6 +514,7 @@ function Gantt({
                                   item={original}
                                   mode={mode}
                                   name={name}
+                                  onOpen={onOpen}
                                   busy={!!editing.busy}
                                   onKeyDown={onKeyDown}
                                 />
@@ -498,16 +550,17 @@ export function DatabaseSchedule({
   progressColumn,
   predecessorColumn,
   label,
+  onOpen,
   canMove,
   onMove,
   busy,
-}: GanttEditing & {
-  kind: "timeline" | "gantt";
-  table: DatabaseTable;
-  progressColumn?: DatabaseColumn;
-  predecessorColumn?: DatabaseColumn;
-  label: (row: DatabaseRow) => string;
-}) {
+}: GanttEditing &
+  ScheduleActions & {
+    kind: "timeline" | "gantt";
+    table: DatabaseTable;
+    progressColumn?: DatabaseColumn;
+    predecessorColumn?: DatabaseColumn;
+  }) {
   const { t } = useT("databaseTable");
   const { scheduled, unscheduled } = scheduleRows(
     table.rows,
@@ -532,7 +585,7 @@ export function DatabaseSchedule({
           </EmptyHeader>
         </Empty>
       ) : kind === "timeline" ? (
-        <Timeline rows={scheduled} label={label} />
+        <Timeline rows={scheduled} label={label} onOpen={onOpen} />
       ) : (
         <Gantt
           rows={scheduled}
@@ -542,6 +595,7 @@ export function DatabaseSchedule({
           onMove={onMove}
           busy={busy}
           label={label}
+          onOpen={onOpen}
           progressColumn={progressColumn}
           predecessorColumn={predecessorColumn}
         />
@@ -559,7 +613,9 @@ export function DatabaseSchedule({
           </p>
           <ul className="mt-2 list-disc ps-4 wrap-anywhere">
             {unscheduled.map((row) => (
-              <li key={row.id}>{label(row)}</li>
+              <li key={row.id} className="relative">
+                <EntryName row={row} name={label(row)} onOpen={onOpen} />
+              </li>
             ))}
           </ul>
         </details>

@@ -6,10 +6,10 @@ Erzeugt mit `npm run test:coverage` und `node scripts/test-report.mjs`.
 
 | Metrik     | Abgedeckt / gesamt | Coverage |
 | ---------- | -----------------: | -------: |
-| lines      |        21422/22404 |   95.61% |
-| statements |        23082/24445 |   94.42% |
-| functions  |          5736/6187 |   92.71% |
-| branches   |        18541/20281 |   91.42% |
+| lines      |        21509/22491 |   95.63% |
+| statements |        23177/24537 |   94.45% |
+| functions  |          5765/6213 |   92.78% |
+| branches   |        18694/20446 |   91.43% |
 
 Python-Transcriber: **100.00%** kombinierte Zeilen-/Zweigabdeckung.
 
@@ -23,7 +23,7 @@ Die Zeilen-Grenze von 90% gilt zusätzlich für jeden Workspace. Statements, Fun
 | apps/cli             |              22/23 |   95.65% |
 | apps/realtime        |          1090/1128 |   96.63% |
 | apps/transcriber-mac |            120/121 |   99.17% |
-| apps/web             |        10298/10974 |   93.84% |
+| apps/web             |        10385/11061 |   93.89% |
 | packages/database    |          4498/4606 |   97.66% |
 | packages/realtime    |          2686/2758 |   97.39% |
 | packages/service     |          1283/1332 |   96.32% |
@@ -33,6 +33,6 @@ Die Zeilen-Grenze von 90% gilt zusätzlich für jeden Workspace. Statements, Fun
 
 Proxy und Tika haben Konfigurationstests, aber keine instrumentierbaren JavaScript-Anweisungen.
 
-Importanalyse: 1424 Quelldateien im Umfang; 34 Package-Dateien ohne eingehenden Produktionsimport; 54 Package-Dateien außerhalb des App-Graphen.
+Importanalyse: 1427 Quelldateien im Umfang; 34 Package-Dateien ohne eingehenden Produktionsimport; 54 Package-Dateien außerhalb des App-Graphen.
 
 Die Liste ist in [unused-package-files.md](unused-package-files.md) dokumentiert. Externe Dienste sind an ihren Schnittstellen ersetzt; der Realtime-Persistenztest verwendet einen lokalen WebSocket-Server.
