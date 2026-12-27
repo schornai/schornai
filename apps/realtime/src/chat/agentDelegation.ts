@@ -12,7 +12,10 @@ import { getAgentById } from "@schornio/aibox-database/agent/getAgentById";
 import { getAgentChoices } from "@schornio/aibox-database/agent/getAgentChoices";
 import { canDelegate } from "@schornio/aibox-realtime/documents/chat/resolveChatAgent";
 import { getChatInteraction } from "@schornio/aibox-realtime/documents/chat/getChatInteraction";
-import { estimateContextTokens } from "@schornio/aibox-realtime/models/withContextCompression";
+import {
+  contextBudget,
+  estimateContextTokens,
+} from "@schornio/aibox-realtime/models/withContextCompression";
 import { AgentToolSession } from "./AgentToolSession.ts";
 import { prepareAgentRun } from "./prepareAgentRun.ts";
 
@@ -83,10 +86,10 @@ export async function createDelegationTools(
   const { supabase, abortSignal } = context;
   const workspaceId =
     config.scope === "workspace" ? agent.workspaceId : undefined;
-  const inputBudget = await context.getInputBudget();
-  // Keep the conservative allowance for models without a known context size.
-  const inlineBudget =
-    inputBudget === undefined ? 300 : Math.floor(inputBudget / 10);
+  // Only discovery assumes 128k. Compression still requires a known limit.
+  const inputBudget =
+    (await context.getInputBudget()) ?? contextBudget(128 * 1024).inputBudget;
+  const inlineBudget = Math.floor(inputBudget / 10);
   const pageBudget = Math.max(560, inlineBudget);
 
   async function directory(

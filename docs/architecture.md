@@ -113,7 +113,9 @@ use the caller's row-level permissions. The worker includes the entire directory
 names and short descriptions once in the role's instructions when it fits 10% of the
 [selected model's input budget](../packages/realtime/src/models/withContextCompression.ts).
 Otherwise, `agent-search` supports browsing and substring search with pages sized to that
-budget. Unknown context sizes use a conservative allowance. [Context budget tests](../tests/agent-directory.test.ts)
+budget. When the model's limit is unknown, discovery sizes the directory and search
+pages for a 131,072-token context. Compression stays disabled in that case.
+[Context budget tests](../tests/agent-directory.test.ts)
 cover direct selection, browsing, and search with up to 2000 agents across context sizes.
 [Delegation tools](../apps/realtime/src/chat/agentDelegation.ts)
 recheck the target and use [the same role and model selection](../apps/realtime/src/chat/prepareAgentRun.ts)

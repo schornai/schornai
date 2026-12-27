@@ -11,6 +11,7 @@ import { resolveChatAgent } from "../packages/realtime/src/documents/chat/resolv
 import { getChatInteraction } from "../packages/realtime/src/documents/chat/getChatInteraction";
 import { finalizeInterruptedToolInputs } from "../packages/realtime/src/documents/chat/finalizeInterruptedToolInputs";
 import { getResponseSuggestions } from "../packages/realtime/src/documents/chat/getResponseSuggestions";
+import { contextBudget } from "../packages/realtime/src/models/withContextCompression";
 
 const mocks = vi.hoisted(() => ({
   agent: vi.fn(),
@@ -133,7 +134,7 @@ function delegation(
     { ...source.roles[0]!, toolDelegation: { active, scope } },
     {
       ...options,
-      getInputBudget: async () => undefined,
+      getInputBudget: async () => contextBudget(4096).inputBudget,
       authorizeTools: async () => ({
         claims: "admin",
         supabase,

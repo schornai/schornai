@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Eine Aufgabenbeschreibung und bei abweichender Modellauswahl ein verfügbares Sprachmodell."
   status: "verfügbar"
-  last_verified: "2026-12-26"
+  last_verified: "2026-12-27"
   source_files:
     [
       "apps/web/app/(main)/agent/_components/AgentEditorRoleDelegation.tsx",
@@ -85,6 +85,8 @@ Die Reiter für **Chat Support**, **Taschenrechner**, **Agenten einbinden** und 
 Der ausführende Benutzer braucht Zugriff auf beide Agenten. Die Einstellung erteilt keine zusätzlichen Rechte. Die Rolle kann sich nicht selbst aufrufen. Gibt es keinen passenden anderen Agenten, stehen beide Aufrufe für diese Nachricht nicht zur Verfügung.
 
 Nenne die wichtigsten Aufgaben gleich am Anfang der Agentenbeschreibung, da schorn.ai lange Beschreibungen für die Auswahl kürzt. Ob die Rolle die vollständige Liste direkt erhält, hängt von der Kontextgröße ihres Modells und der Länge der Liste ab. Bei Platzmangel kann sie die Liste seitenweise durchblättern oder nach Namen und Beschreibungen suchen.
+
+Fehlt die Kontextgröße des Rollenmodells, rechnet schorn.ai für die Agentenauswahl mit 131.072 Tokens. Die automatische Komprimierung bleibt dabei ausgeschaltet. Bei externen Modellen mit kleinerem Kontextfenster können globale Administrator:innen die tatsächliche Größe in den [Modelleinstellungen](../../settings/models.md#externe-modelle) eintragen.
 
 Beschreibe im Prompt, wann die Rolle selbst weiterarbeiten und wann sie eine Antwort übergeben soll. Zum Beispiel „Lies den Lieferschein und prüfe die Menge. Bei einer Abweichung übergib die Schlussprüfung mit den ermittelten Werten an das Rechenbüro. Bei einer reinen Preisfrage hole dort eine Auskunft ein und antworte selbst.“
 

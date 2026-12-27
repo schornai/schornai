@@ -196,8 +196,28 @@ it("reads past the database row limit if the whole directory fits", async () => 
   expect(vi.mocked(getAgentChoices).mock.calls.length).toBeGreaterThan(1);
 });
 
-it("keeps discovery bounded when the provider reports no context size", async () => {
-  const { tools, directory } = await setup(10, undefined);
-  expect(directory).toBeUndefined();
-  expect(tools["agent-search"]).toBeDefined();
+it("offers direct handoff without setting a model limit when the context size is unknown", async () => {
+  const { tools, directory, choices, model } = await setup(30, undefined);
+  expect(directory).toContain(choices.at(-1)!.id);
+  expect(tools["agent-handoff"]).toBeDefined();
+  expect(tools["agent-search"]).toBeUndefined();
+  expect(await model.getInputBudget()).toBeUndefined();
+});
+
+it("uses the same search page size as a 128k model when the context size is unknown", async () => {
+  async function firstPageSize(contextSize: number | undefined) {
+    const { tools, directory } = await setup(2000, contextSize);
+    expect(directory).toBeUndefined();
+    const page = await tools["agent-search"]!.execute!(
+      {},
+      {
+        toolCallId: "browse",
+        messages: [],
+        context: {},
+      },
+    );
+    expect(page.nextOffset).toBe(page.agents.length);
+    return page.agents.length;
+  }
+  expect(await firstPageSize(undefined)).toBe(await firstPageSize(131072));
 });
