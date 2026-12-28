@@ -15,6 +15,9 @@ const client = vi.hoisted(() => ({
   pending: false,
   actionErrored: false,
   onDragEnd: undefined as any,
+  onDragOver: undefined as any,
+  onDragStart: undefined as any,
+  onDragMove: undefined as any,
   supportedLanguages: ["en", "de"],
 }));
 vi.mock("next/navigation", () => ({
@@ -102,12 +105,26 @@ vi.mock("@schornio/aibox-package-ui/components/error-log", () => ({
 export { client };
 
 vi.mock("@dnd-kit/react", () => ({
-  DragDropProvider: ({ children, onDragEnd }: any) => {
+  DragOverlay: () => null,
+  PointerSensor: vi.fn(),
+  useDraggable: () => ({ ref: () => {}, isDragging: false }),
+  useDroppable: () => ({ ref: () => {}, isDropTarget: false }),
+  DragDropProvider: ({
+    children,
+    onDragEnd,
+    onDragOver,
+    onDragMove,
+    onDragStart,
+  }: any) => {
     client.onDragEnd = onDragEnd;
+    client.onDragOver = onDragOver;
+    client.onDragMove = onDragMove;
+    client.onDragStart = onDragStart;
     return children;
   },
 }));
 vi.mock("@dnd-kit/react/sortable", () => ({
+  isSortable: (item: any) => typeof item?.index === "number",
   useSortable: () => ({
     ref: () => {},
     handleRef: () => {},

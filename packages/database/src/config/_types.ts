@@ -6,6 +6,7 @@ export type SystemConfigKey =
   | "accessMessage"
   | "theme"
   | "defaultModel"
+  | "localModelStatus"
   | SystemConfigLegacyKey;
 export type UserConfigKey =
   "favorites" | "startPage" | `groupSortView-${string}`;

@@ -31,11 +31,24 @@ export function ollamaModelLocation(identifier: string) {
   };
 }
 
+/** The archive builder downloads from Ollama's public registry. Keep the
+ * namespace and tag visible, including the implicit :latest tag. */
+export function registryOllamaModel(input: string) {
+  const { modelName, modelTag, manifest } = ollamaModelLocation(
+    input.trim().replace(/^ollama\s+(?:run|pull)\s+/, ""),
+  );
+  if (manifest[1] !== "registry.ollama.ai")
+    throw new Error("XRAG_INVALID_MODEL");
+  return { modelName, modelTag, ollamaIdentifier: `${modelName}:${modelTag}` };
+}
+
 export function importedOllamaLocation(model: {
   modelName: string;
   modelTag: string;
   ollamaIdentifier?: string;
 }) {
+  // Only legacy archives omit the runtime name. Their resources still
+  // reference this exact registry and namespace.
   const identifier =
     model.ollamaIdentifier ??
     `local_registry.schorn.ai/library/${model.modelName}:${model.modelTag}`;

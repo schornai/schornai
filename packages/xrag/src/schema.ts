@@ -22,6 +22,15 @@ export const xragSchemaSetup = xragMetaSchema.extend({
   arch: z.enum(["arm64", "x64"]).optional(),
 });
 
+const ollamaLayer = z.object({
+  digest: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+  size: z.number().int().nonnegative(),
+});
+export const ollamaManifestSchema = z.object({
+  config: ollamaLayer,
+  layers: z.array(ollamaLayer).max(10000),
+});
+
 export const xragSchemaOllamaModel = xragMetaSchema.extend({
   meta: z.union([
     z.object({

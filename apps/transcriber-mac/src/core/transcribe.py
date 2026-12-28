@@ -1,6 +1,7 @@
 import argparse
 import contextlib
 import json
+import math
 import multiprocessing
 import os
 import re
@@ -22,6 +23,12 @@ RETRY_TEMPERATURES = {
     "balanced": (0.0, 0.2, 0.4),
     "thorough": (0.0, 0.2, 0.4, 0.6, 0.8, 1.0),
 }
+
+
+def _omit_nonfinite_scores(record, *fields):
+    for field in fields:
+        if field in record and not math.isfinite(record[field]):
+            del record[field]
 
 
 def transcribe(audio_path, model_identifier, word_timestamps=True,
@@ -53,7 +60,16 @@ def transcribe(audio_path, model_identifier, word_timestamps=True,
         result = mlx_whisper.transcribe(audio_path, **kwargs)
     response = {"transcription": result["text"]}
     if word_timestamps:
-        response["segments"] = result.get("segments", [])
+        segments = result.get("segments", [])
+        # MLX can return NaN for avg_logprob even when the words and timings
+        # are usable. Keep timestamps subject to strict JSON encoding.
+        for segment in segments:
+            _omit_nonfinite_scores(
+                segment, "avg_logprob", "no_speech_prob", "temperature", "compression_ratio"
+            )
+            for word in segment.get("words", []):
+                _omit_nonfinite_scores(word, "probability")
+        response["segments"] = segments
     return response
 
 
@@ -90,13 +106,18 @@ def serve():
         request_id = None
         try:
             request = json.loads(line)
+            if not isinstance(request["id"], str):
+                raise ValueError("Invalid request ID")
             request_id = request["id"]
             result = process_request(request)
-            response = {"id": request_id, "result": result}
+            response = json.dumps({"id": request_id, "result": result}, allow_nan=False)
         except Exception as error:
             # Never forward exception details that may contain paths or audio text.
-            response = {"id": request_id, "error": f"Transcription failed ({type(error).__name__}). Check the model files and audio format."}
-        print(json.dumps(response), flush=True)
+            response = json.dumps({
+                "id": request_id,
+                "error": f"Transcription failed ({type(error).__name__}). Check the model files and audio format.",
+            }, allow_nan=False)
+        print(response, flush=True)
 
 
 def main():
@@ -121,8 +142,9 @@ def main():
             shutil.copyfileobj(sys.stdin.buffer, temp_audio)
         response = transcribe(temp_audio_path, args.fileSystemIdentifier,
                               args.wordTimestamps, args.initialPrompt, args.retryLevel)
+        encoded = json.dumps(response, allow_nan=False)
         print("===TRANSCRIBER_RESULT_START===")
-        print(json.dumps(response))
+        print(encoded)
         print("===TRANSCRIBER_RESULT_END===")
     except Exception as error:
         print(json.dumps({"error": f"Transcription failed ({type(error).__name__})."}), file=sys.stderr)

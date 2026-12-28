@@ -94,7 +94,9 @@ it("uses workspace env files with shared overrides and keeps production service 
     REALTIME_SERVER_SECRET: "shared-development-secret",
     SCHORNAI_HOME: root,
   });
-  expect(plan.native[1]!.env.OLLAMA_MODELS).toBe(join(root, "ollama/models"));
+  expect(plan.native[1]!.env.OLLAMA_MODELS).toBe(
+    join(root, "ollama/unavailable"),
+  );
   expect(plan.compose[0]!.spec.env.AIBOX_SUPABASE_PROXY_URL).toBe(
     "http://host.docker.internal:54321",
   );

@@ -2,9 +2,7 @@ import { ServerRealtimeProvider } from "@schornio/aibox-realtime/server/ServerRe
 import { ServerRealtimeWebsocketProvider } from "@schornio/aibox-realtime/server/ServerRealtimeWebsocketProvider";
 import { TaskQueue } from "@schornio/aibox-realtime/documents/taskQueue/TaskQueue";
 import { createTaskOllama } from "../_utils/createTaskOllama.ts";
-import { getEnvSafe } from "@schornio/aibox-package-utils/getEnvSafe";
 import { getModelDoStreamDocumentName } from "@schornio/aibox-realtime/documents/modelDoStream/_utils";
-import { getOllamaModelIdentifiers } from "../_utils/getOllamaModelIdentifiers.ts";
 import { pushModelDoStreamPart } from "@schornio/aibox-realtime/documents/modelDoStream/pushModelDoStreamPart";
 import { setModelDoStreamDone } from "@schornio/aibox-realtime/documents/modelDoStream/setModelDoStreamDone";
 import { setModelDoStreamError } from "@schornio/aibox-realtime/documents/modelDoStream/setModelDoStreamError";
@@ -14,24 +12,21 @@ export async function modelDoStreamWorker({
   token,
   workerIdentifier,
   capabilitiesChanged,
+  modelIdentifiers,
 }: {
   concurrency?: number;
   token: string;
   workerIdentifier: string;
   capabilitiesChanged?: EventTarget;
+  modelIdentifiers: () => string[];
 }) {
   const websocketProvider = new ServerRealtimeWebsocketProvider();
   const serverToken = ServerRealtimeProvider.getServerToken(token);
 
   const taskQueue = new TaskQueue("model-do-stream", {
-    concurrency,
+    capabilities: () => Promise.resolve([...modelIdentifiers()]),
     capabilitiesChanged,
-    capabilities: async (abortSignal) => [
-      ...(await getOllamaModelIdentifiers(
-        getEnvSafe("OLLAMA_URL"),
-        abortSignal,
-      )),
-    ],
+    concurrency,
     serverToken,
     websocketProvider,
     workerIdentifier,

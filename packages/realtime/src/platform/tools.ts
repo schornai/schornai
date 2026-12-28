@@ -118,22 +118,35 @@ export function createPlatformTools(
         (context.claims === "admin" &&
           context.level === "admin" &&
           (!context.approvals || context.approvals.admin === "auto"));
-      return (await getAIModels({ supabase })).map((model) => {
-        if (!isExternalAIModel(model)) return model;
-        const { provider, modelId, baseUrl, region } = model.config;
-        return {
-          ...model,
-          config: {
-            ...(model.type === "external_llm_v1" && {
-              contextSize: model.config.contextSize,
-            }),
-            ...(model.type === "external_embedding_v1" && {
-              embeddingVectorSize: model.config.embeddingVectorSize,
-            }),
-            ...(showConnection && { provider, modelId, baseUrl, region }),
-          },
-        };
-      });
+      const includeUnavailable =
+        context.level === "admin" && context.claims === "admin";
+      return (
+        await getAIModels({
+          supabase,
+          ...(includeUnavailable && { includeUnavailable }),
+        })
+      )
+        .filter(
+          (model) =>
+            !("availability" in model.config) ||
+            model.config.availability !== "missing",
+        )
+        .map((model) => {
+          if (!isExternalAIModel(model)) return model;
+          const { provider, modelId, baseUrl, region } = model.config;
+          return {
+            ...model,
+            config: {
+              ...(model.type === "external_llm_v1" && {
+                contextSize: model.config.contextSize,
+              }),
+              ...(model.type === "external_embedding_v1" && {
+                embeddingVectorSize: model.config.embeddingVectorSize,
+              }),
+              ...(showConnection && { provider, modelId, baseUrl, region }),
+            },
+          };
+        });
     },
   );
 

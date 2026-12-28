@@ -96,7 +96,8 @@ export function platformRegistry(
             // packages can export entire databases outside a role's grants.
             if (
               mode !== "off" &&
-              (name === "platform_automation_save" ||
+              (name === "platform_local_model_delete" ||
+                name === "platform_automation_save" ||
                 name === "platform_xrag_import" ||
                 name === "platform_xrag_import_admin" ||
                 name === "platform_automation_run" ||

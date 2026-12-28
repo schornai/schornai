@@ -3,32 +3,42 @@
 import type {
   CellValue,
   DatabaseColumn,
+  DatabaseRow,
 } from "@schornio/aibox-package-database/database/_types";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { lockRow } from "../_actions/lockRow";
 import { releaseRow } from "../_actions/releaseRow";
 import { useAction } from "next-safe-action/hooks";
 
-export type CellEdit = {
+type Lease = {
   rowId: string;
-  column: DatabaseColumn;
   lockToken: string;
+  recovery?: "waiting" | "checking" | "failed";
+};
+
+export type RowEdit = Lease & {
+  columns: DatabaseColumn[];
+  values: DatabaseRow["values"];
+  conflict?: boolean;
+};
+
+export type CellEdit = Lease & {
+  column: DatabaseColumn;
   value: CellValue;
   timeValue?: CellValue;
   focusTime?: boolean;
-  recovery?: "waiting" | "checking" | "failed";
   conflict?: { value: CellValue; timeValue?: CellValue };
 };
 
 /** Lives outside the hidden Activity. A refresh triggered by our own new
  * lock must neither start another request nor release the acquired lock. */
-export function useCellLease(
+export function useRowLease<T extends CellEdit | RowEdit>(
   target: { databaseId: string; tableId: string },
   userId: string,
-  columnChanged: (original: DatabaseColumn) => boolean,
+  schemaChanged: (edit: T) => boolean,
   suspended?: "interrupted" | "refresh",
 ) {
-  const [edit, setEdit] = useState<CellEdit>();
+  const [edit, setEdit] = useState<T>();
   const { executeAsync: resume } = useAction(lockRow);
   const release = useAction(releaseRow);
   // A save consumes its lease. A replacement retires the expired token.
@@ -54,22 +64,21 @@ export function useCellLease(
     setEdit({ ...edit, recovery: "checking" });
 
   const request =
-    edit?.recovery === "checking" && !columnChanged(edit.column)
-      ? edit
-      : undefined;
+    edit?.recovery === "checking" && !schemaChanged(edit) ? edit : undefined;
   const { databaseId, tableId } = target;
   useEffect(() => {
     if (!request) return;
     let active = true;
-    const { column, lockToken, rowId } = request;
+    const { lockToken, rowId } = request;
+    const column = "column" in request ? request.column : undefined;
     void resume({
-      columnId: column.id,
+      columnId: column?.id,
       databaseId,
       lockToken,
       resumeAs: userId,
       rowId,
       tableId,
-      timeColumnId: column.timeColumnId,
+      timeColumnId: column?.timeColumnId,
     })
       .catch(() => undefined)
       .then((result) => {
@@ -86,13 +95,41 @@ export function useCellLease(
         }
         const replaced = lease.lockToken !== lockToken;
         if (replaced) retired.current = lockToken;
+        if ("columns" in request) {
+          const values = "values" in lease && lease.values;
+          const changed =
+            !values ||
+            request.columns.some(
+              ({ id, type }) =>
+                JSON.stringify(request.values[id] ?? null) !==
+                  JSON.stringify(values[id] ?? null) ||
+                ((replaced || request.conflict) &&
+                  type === "link" &&
+                  values[id] == null),
+            );
+          setEdit({
+            ...request,
+            conflict: changed,
+            lockToken: lease.lockToken,
+            recovery: undefined,
+          });
+          return;
+        }
+        if (!("value" in lease)) {
+          setEdit({
+            ...request,
+            lockToken: lease.lockToken,
+            recovery: "failed",
+          });
+          return;
+        }
         // Compare the values read under the lock, including the paired time.
         // An inaccessible link can also be projected as an empty cell.
         const changed =
           JSON.stringify(request.value) !== JSON.stringify(lease.value) ||
           request.timeValue !== lease.timeValue ||
           ((replaced || request.conflict) &&
-            column.type === "link" &&
+            request.column.type === "link" &&
             lease.value === null);
         setEdit({
           ...request,
@@ -116,4 +153,43 @@ export function useCellLease(
     if (edit && !suspended) setEdit({ ...edit, recovery: "checking" });
   }
   return { close, edit, open: setEdit, release, retry };
+}
+
+export function useLeaseRenewal(
+  lease:
+    | {
+        databaseId: string;
+        tableId: string;
+        rowId: string;
+        lockToken: string;
+        columnId?: string;
+      }
+    | undefined,
+  recovery: Lease["recovery"],
+  saving: boolean,
+  columnChanged?: boolean,
+) {
+  const renew = useAction(lockRow);
+  const heartbeat = useEffectEvent(() => {
+    if (
+      lease &&
+      !columnChanged &&
+      !recovery &&
+      !renew.isPending &&
+      !saving &&
+      !renew.hasErrored
+    )
+      renew.execute(lease);
+  });
+  const resetRenewal = renew.reset;
+  const active = !!lease;
+  useEffect(() => {
+    if (recovery || !active) {
+      resetRenewal();
+      return;
+    }
+    const timer = setInterval(heartbeat, 20000);
+    return () => clearInterval(timer);
+  }, [active, recovery, resetRenewal]);
+  return recovery === "failed" || renew.hasErrored;
 }

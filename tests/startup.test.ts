@@ -1,6 +1,4 @@
 import { EventEmitter } from "node:events";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   serverConfig: undefined as any,
@@ -14,7 +12,9 @@ const mocks = vi.hoisted(() => ({
   externalTranscribe: vi.fn(),
   spawn: vi.fn(),
   mkdir: vi.fn(),
-  watchModels: vi.fn(),
+  syncModels: vi.fn(),
+  changes: new EventTarget(),
+  identifiers: vi.fn(),
   scheduler: vi.fn(),
 }));
 vi.mock("@hocuspocus/server", () => ({
@@ -50,8 +50,12 @@ vi.mock("../apps/realtime/src/transcription/worker", () => ({
 vi.mock("../apps/transcriber-mac/src/service/transcribeWorker", () => ({
   transcribeWorker: mocks.transcribe,
 }));
-vi.mock("../apps/realtime/src/_utils/watchOllamaModels", () => ({
-  watchOllamaModels: mocks.watchModels,
+vi.mock("@schornio/aibox-realtime/localModels/inventory", () => ({
+  createLocalModelInventory: () => ({
+    run: mocks.syncModels,
+    changes: mocks.changes,
+    identifiers: mocks.identifiers,
+  }),
 }));
 vi.mock("../apps/realtime/src/scheduler/startScheduler", () => ({
   startScheduler: mocks.scheduler,
@@ -75,7 +79,7 @@ beforeEach(() => {
   mocks.scheduler.mockReturnValue(new Promise(() => {}));
   mocks.listen.mockResolvedValue(undefined);
   mocks.mkdir.mockResolvedValue(undefined);
-  mocks.watchModels.mockReturnValue(new Promise(() => {}));
+  mocks.syncModels.mockResolvedValue(undefined);
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -118,34 +122,32 @@ describe("application startup and Python packaging", () => {
       }
     },
   );
-  it.each([undefined, "/mounted/ollama/models"])(
-    "watches the Box model directory or explicit override %s",
-    async (directory) => {
-      vi.stubEnv("OLLAMA_MODELS", directory);
-      await import("../apps/realtime/server");
-      expect(mocks.watchModels).toHaveBeenCalledWith(
-        expect.objectContaining({
-          directory: directory ?? join(homedir(), ".aibox/ollama/models"),
-        }),
-      );
-      const changes = mocks.watchModels.mock.lastCall![0].changes;
-      for (const worker of [
-        mocks.generate,
-        mocks.stream,
-        mocks.embed,
-        mocks.files,
-      ]) {
-        expect(worker.mock.lastCall![0].capabilitiesChanged).toBe(changes);
-      }
-    },
-  );
-  it("reports watcher failures instead of silently losing model updates", async () => {
+  it("shares one startup inventory and one change signal across workers", async () => {
+    await import("../apps/realtime/server");
+    expect(mocks.syncModels).toHaveBeenCalledExactlyOnceWith({
+      action: "refresh-local-models",
+    });
+    for (const worker of [
+      mocks.generate,
+      mocks.stream,
+      mocks.embed,
+      mocks.files,
+    ]) {
+      expect(worker.mock.lastCall![0]).toMatchObject({
+        capabilitiesChanged: mocks.changes,
+        modelIdentifiers: mocks.identifiers,
+      });
+    }
+  });
+  it("keeps the platform running when a local runtime is offline", async () => {
     const exit = vi
       .spyOn(process, "exit")
       .mockImplementation(() => undefined as never);
-    mocks.watchModels.mockRejectedValue(new Error("watch failed"));
+    mocks.syncModels.mockRejectedValue(new Error("offline"));
     await import("../apps/realtime/server");
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(exit).not.toHaveBeenCalled();
+    expect(mocks.chat).toHaveBeenCalledOnce();
+    expect(mocks.files).toHaveBeenCalledOnce();
   });
   it("reports server bind failures with a nonzero exit status", async () => {
     const exit = vi

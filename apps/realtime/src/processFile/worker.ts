@@ -10,8 +10,6 @@ import { withStorageFileLock } from "@schornio/aibox-database/storage/withStorag
 import { ServerRealtimeProvider } from "@schornio/aibox-realtime/server/ServerRealtimeProvider";
 import { ServerRealtimeWebsocketProvider } from "@schornio/aibox-realtime/server/ServerRealtimeWebsocketProvider";
 import { TaskQueue } from "@schornio/aibox-realtime/documents/taskQueue/TaskQueue";
-import { getEnvSafe } from "@schornio/aibox-package-utils/getEnvSafe";
-import { getOllamaModelIdentifiers } from "../_utils/getOllamaModelIdentifiers.ts";
 import { getDocumentBlob } from "@schornio/aibox-database/storage/getDocumentBlob";
 import { StorageRealtimeSession } from "@schornio/aibox-realtime/documents/storage/StorageRealtimeSession";
 import { createClientWithClaims } from "@schornio/aibox-database/auth/createClientWithClaims";
@@ -33,24 +31,20 @@ export async function processFileWorker({
   supabaseServiceRole,
   workerIdentifier,
   capabilitiesChanged,
+  modelIdentifiers,
 }: {
   token: string;
   supabaseServiceRole: SupabaseClient;
   workerIdentifier: string;
   capabilitiesChanged?: EventTarget;
+  modelIdentifiers: () => string[];
 }) {
   const websocketProvider = new ServerRealtimeWebsocketProvider();
   const serverToken = ServerRealtimeProvider.getServerToken(token);
 
   const taskQueue = new TaskQueue("process-file", {
+    capabilities: () => Promise.resolve([...modelIdentifiers(), "router-v1"]),
     capabilitiesChanged,
-    capabilities: async (abortSignal) => [
-      ...(await getOllamaModelIdentifiers(
-        getEnvSafe("OLLAMA_URL"),
-        abortSignal,
-      )),
-      "router-v1",
-    ],
     serverToken,
     websocketProvider,
     workerIdentifier,

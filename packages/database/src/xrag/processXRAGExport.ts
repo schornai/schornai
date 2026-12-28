@@ -98,7 +98,7 @@ export async function processXRAGExport({
     );
     for (const selection of selections) {
       if (selection.kind === "model")
-        await getXRAGPackageModel(selection.id, current);
+        await getXRAGPackageModel(selection.id, current, "packaged");
       else await getAuthorizedResource(selection.kind, selection.id, current);
     }
     clearInterval(timer);

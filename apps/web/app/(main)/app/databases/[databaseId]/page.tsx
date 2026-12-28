@@ -15,9 +15,9 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ databaseId: string }>;
-  searchParams: Promise<{ table?: string }>;
+  searchParams: Promise<{ table?: string; view?: string }>;
 }) {
-  const [{ databaseId }, { table }, supabase] = await Promise.all([
+  const [{ databaseId }, { table, view }, supabase] = await Promise.all([
     params,
     searchParams,
     createSupabaseServerClient(),
@@ -29,7 +29,11 @@ export default async function Page({
     const [{ claims, user }, signed, database] = await Promise.all([
       getAuthorizationUser(),
       getCurrentUserClaims({ supabaseAuth: supabase.auth }),
-      getDatabase(databaseId, { supabase }, { view: { tableId: table } }),
+      getDatabase(
+        databaseId,
+        { supabase },
+        { view: { tableId: table, viewId: view } },
+      ),
     ]);
     return { claims, database, revision, signed, user };
   });
@@ -58,6 +62,7 @@ export default async function Page({
       database={database}
       revision={revision}
       tableId={active?.id}
+      viewId={view}
       userId={user.id}
       canWrite={hasPermission({ claim, permission: "editor" })}
       canConfigure={canConfigure}

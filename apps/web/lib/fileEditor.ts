@@ -4,6 +4,7 @@ import "monaco-editor/editor/contrib/clipboard/browser/clipboard.js";
 import "monaco-editor/editor/contrib/comment/browser/comment.js";
 import "monaco-editor/editor/contrib/find/browser/findController.js";
 import "monaco-editor/features/codicon/register.js";
+import "monaco-editor/features/multicursor/register.js";
 import * as monaco from "monaco-editor/editor/editor.api.js";
 import { bundledLanguages, createHighlighter } from "shiki";
 import { shikiToMonaco } from "@shikijs/monaco";

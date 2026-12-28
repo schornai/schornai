@@ -1,5 +1,6 @@
 "use client";
 
+import { type CellEdit, useLeaseRenewal } from "./useRowLease";
 import type {
   CellValue,
   DatabaseAttachment,
@@ -41,8 +42,6 @@ import {
 import {
   type RefObject,
   useActionState,
-  useEffect,
-  useEffectEvent,
   useId,
   useRef,
   useState,
@@ -51,7 +50,6 @@ import {
 import { columnDisplay, isNumeric, linkOptions } from "./tableDisplay";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
-import type { CellEdit } from "./useCellLease";
 import { Checkbox } from "@schornio/aibox-package-ui/components/checkbox";
 import { DatabaseChoice } from "./DatabaseChoice";
 import { Input } from "@schornio/aibox-package-ui/components/input";
@@ -59,7 +57,6 @@ import { Textarea } from "@schornio/aibox-package-ui/components/textarea";
 import { addRow } from "../_actions/addRow";
 import { attachmentSchema } from "@schornio/aibox-package-database/database/_schema";
 import { cn } from "@schornio/aibox-package-ui/lib/utils";
-import { lockRow } from "../_actions/lockRow";
 import { updateRow } from "../_actions/updateRow";
 import { useAction } from "next-safe-action/hooks";
 import { useT } from "next-i18next/client";
@@ -531,31 +528,16 @@ export function DatabaseCellEditor({
 
   const lease = { databaseId: database.id, lockToken, rowId, tableId };
   const save = useAction(updateRow, { onSuccess: () => onClose(true) });
-  const renew = useAction(lockRow);
-  const heartbeat = useEffectEvent(() => {
-    if (
-      !columnChanged &&
-      !recovery &&
-      !renew.isPending &&
-      !save.isPending &&
-      !renew.hasErrored
-    )
-      renew.execute({ ...lease, columnId: column.id });
-  });
-  const resetRenewal = renew.reset;
-  useEffect(() => {
-    if (recovery) {
-      resetRenewal();
-      return;
-    }
-    const timer = setInterval(heartbeat, 20000);
-    return () => clearInterval(timer);
-  }, [recovery, resetRenewal]);
+  const lockedOut = useLeaseRenewal(
+    { ...lease, columnId: column.id },
+    recovery,
+    save.isPending,
+    columnChanged,
+  );
   const busy = save.isPending || uploading;
   const values = { [column.id]: draft };
   if (timeColumnId) values[timeColumnId] = time || null;
   const allowed = !acceptsValues || acceptsValues(values);
-  const lockedOut = recovery === "failed" || renew.hasErrored;
   const canSave =
     allowed &&
     !recovery &&
@@ -683,6 +665,66 @@ export function DatabaseCellEditor({
   );
 }
 
+export function DatabaseRowFields({
+  database,
+  tableId,
+  columns,
+  values,
+  original,
+  change,
+  busy,
+  startUpload,
+}: {
+  database: WorkspaceDatabase;
+  tableId: string;
+  columns: DatabaseColumn[];
+  values: Record<string, CellValue>;
+  original?: Record<string, CellValue>;
+  change: (id: string, next: CellValue) => void;
+  busy: boolean;
+  startUpload: ReturnType<typeof useTransition>[1];
+}) {
+  const fieldIds = new Set(columns.map(({ id }) => id));
+  return (
+    <FieldGroup className="wrap-anywhere [&_fieldset]:min-w-0">
+      {columns.map((column, index) => {
+        // Only fold the time into a date when it has no field of its own.
+        const field =
+          column.timeColumnId && fieldIds.has(column.timeColumnId)
+            ? { ...column, timeColumnId: undefined }
+            : column;
+        const timeId = field.timeColumnId;
+        const time = timeId && values[timeId];
+        const rating = column.type === "rating";
+        return (
+          <FieldSet key={column.id} disabled={busy} className="gap-2">
+            {rating && <FieldLegend variant="label">{column.name}</FieldLegend>}
+            <CellField
+              database={database}
+              tableId={tableId}
+              column={field}
+              value={original?.[column.id]}
+              label={column.name}
+              draft={values[column.id] ?? null}
+              setDraft={(value) => change(column.id, value)}
+              time={typeof time === "string" ? time : null}
+              setTime={(value) => {
+                if (timeId) change(timeId, value);
+              }}
+              busy={busy}
+              autoFocus={index === 0}
+              startUpload={startUpload}
+            />
+            {column.description && (
+              <FieldDescription>{column.description}</FieldDescription>
+            )}
+          </FieldSet>
+        );
+      })}
+    </FieldGroup>
+  );
+}
+
 /** A local draft has no row ID, lease or creation event until it is submitted. */
 export function DatabaseNewRow({
   database,
@@ -745,38 +787,15 @@ export function DatabaseNewRow({
             create.execute({ databaseId: database.id, tableId, values: cells });
           }}
         >
-          <FieldGroup>
-            {columns.map((column, index) => {
-              const timeId = column.timeColumnId;
-              const time = timeId && values[timeId];
-              const rating = column.type === "rating";
-              return (
-                <FieldSet key={column.id} disabled={busy} className="gap-2">
-                  {rating && (
-                    <FieldLegend variant="label">{column.name}</FieldLegend>
-                  )}
-                  <CellField
-                    database={database}
-                    tableId={tableId}
-                    column={column}
-                    label={column.name}
-                    draft={values[column.id] ?? null}
-                    setDraft={(value) => change(column.id, value)}
-                    time={typeof time === "string" ? time : null}
-                    setTime={(value) => {
-                      if (timeId) change(timeId, value);
-                    }}
-                    busy={busy}
-                    autoFocus={index === 0}
-                    startUpload={startUpload}
-                  />
-                  {column.description && (
-                    <FieldDescription>{column.description}</FieldDescription>
-                  )}
-                </FieldSet>
-              );
-            })}
-          </FieldGroup>
+          <DatabaseRowFields
+            database={database}
+            tableId={tableId}
+            columns={columns}
+            values={values}
+            change={change}
+            busy={busy}
+            startUpload={startUpload}
+          />
           {columnChanged && (
             <FieldError>{t("errorRowColumnChanged")}</FieldError>
           )}

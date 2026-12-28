@@ -4,6 +4,7 @@ import { externalMediaModel } from "../models/externalMediaModel.ts";
 import type { EmbeddingModelV4 } from "../documents/modelDoEmbed/_types.ts";
 import { ServerRealtimeProvider } from "../server/ServerRealtimeProvider.ts";
 import type { ServerRealtimeWebsocketProvider } from "../server/ServerRealtimeWebsocketProvider.ts";
+import { getAIModelByOllamaIdentifier } from "@schornio/aibox-database/aiModel/getAIModelByOllamaIdentifier";
 import { getModelDoEmbed } from "../documents/modelDoEmbed/getModelDoEmbed.ts";
 import { getModelDoEmbedDocumentName } from "../documents/modelDoEmbed/_utils.ts";
 import { runTask } from "../documents/taskQueue/runTask.ts";
@@ -79,6 +80,17 @@ export function aiboxModelEmbedding(
           throw new Error("EXTERNAL_EMBEDDING_FAILED");
         }
       }
+      // A missing model has no eligible worker. Fail before reserving a document
+      // or blocking the sole file-processing slot on an unclaimable task.
+      const model = await getAIModelByOllamaIdentifier(modelId, {
+        abortSignal,
+        supabase: supabaseServiceRole,
+      });
+      if (
+        model.type !== "ollama_embedding_v1" ||
+        (model.config.availability && model.config.availability !== "available")
+      )
+        throw new Error("LOCAL_MODEL_UNAVAILABLE");
       const modelDoEmbedDocumentId = crypto.randomUUID();
 
       await using modelDoEmbed = new ServerRealtimeProvider({

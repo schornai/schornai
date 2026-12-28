@@ -143,9 +143,12 @@ the Supabase role restores its configured hook destination.
 
 Development data, logs, model files, and the control socket live under
 `.service-dev`. MLX models go in
-`.service-dev/mlx/whisper/models/<fileSystemIdentifier>`; Ollama manifests go in
-`.service-dev/ollama/models`. With external Ollama and no shared model directory,
-restart realtime after model changes.
+`.service-dev/mlx/whisper/models/<fileSystemIdentifier>`; a managed development Ollama stores models in
+`.service-dev/ollama/models`. An already running Ollama keeps its existing
+store. An explicit `endpoints.ollama` or `OLLAMA_URL` selects an external
+runtime. Without either an endpoint or the `ollama` role, Core skips Ollama.
+After a CLI pull or removal, use the global administrator refresh in Models.
+This also refreshes worker capabilities on remote hosts.
 
 The older `npm run dev:web` Turbo command remains available. It starts all web
 services including the Mac transcriber, uses each workspace's environment, and
@@ -202,6 +205,21 @@ editor actions automatically, asks for approval for workspace administration,
 and has global administration tools disabled. The weekly automation is paused
 until you enable it under `/app/automation`. You can download a personal XRAG
 package without model archives under `/app/xrag/export`.
+
+Open **Filmabend** under `/app/databases` to try the shared views of
+**Vorschläge**. Drag a screening in **Filmkalender** on January 15–17, 2027
+to change its start, or move a card in **Filmstatus** to update its status.
+The **Saalbelegung** board groups the same films by their **Kinosaal** link.
+Drag **Hier ist noch frei** from **Ohne Zuordnung** to the empty **Saal 3**
+lane, then check the link in **Vorschläge**. Add a row in **Kinosäle** to
+create another lane.
+**Spielzeiten** shows the timeline based on each start and running time.
+**Ablaufplan** shows the same screenings as a Gantt chart with preparation
+progress. The **Vorgänger** column links the second screening to the first.
+Change that link in **Vorschläge** to see how the arrow changes in **Ablaufplan**.
+Two additional suggestions have no date yet. The **Filmabend planen**
+agent needs approval before editing suggestions. The **Filmvorschläge prüfen**
+automation starts paused.
 
 The additional Trello test agent points at `https://mcp.trello.com/v1`. Each user
 connects their own account when a tool call requests authorization. OAuth resumes

@@ -12,9 +12,11 @@ running the command again if you need to keep it.
 
 At **Model name**, enter a model and tag, such as `qwen3:0.6b`. The command also
 accepts a pasted `ollama run …` or `ollama pull …` command. An omitted tag uses
-`latest`.
+`latest`. The archive uses the same Ollama name and tag for installation.
+The display name and archive identifier both default to this name. Keep a custom
+archive identifier when updating a previously published model that uses it.
 
-Enter the display name, choose language or embedding model, and supply its
+Choose language or embedding model and supply its
 context size in thousands of tokens (`32` means 32,000). For a language model,
 select thinking, tools and vision only when the model supports them. For an
 embedding model, choose its vector dimension.

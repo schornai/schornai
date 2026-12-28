@@ -110,6 +110,7 @@ it("rejects missing, foreign or active jobs before removing files", async () => 
   expect(f.q.delete).not.toHaveBeenCalled();
 });
 it("authorizes every source before signing a fresh URL", async () => {
+  auth.model.mockResolvedValue({ config: {} });
   const f = fixture({
     name: "archive.tar",
     object_path: "owner/attempt/archive.tar",
@@ -123,9 +124,31 @@ it("authorizes every source before signing a fresh URL", async () => {
     url: "https://storage.test/download",
   });
   expect(auth.resource).toHaveBeenCalledWith("agent", "agent", f.options);
-  expect(auth.model).toHaveBeenCalledWith("model", f.options);
+  expect(auth.model).toHaveBeenCalledWith("model", f.options, "packaged");
   expect(f.signed).toHaveBeenCalledWith("owner/attempt/archive.tar", 600, {
     download: "archive.tar",
+  });
+});
+it("rechecks global access before signing a finished package containing private model weights", async () => {
+  const f = fixture({
+    name: "archive.tar",
+    object_path: "owner/attempt/archive.tar",
+    updated_at: new Date().toISOString(),
+    selections: [{ kind: "model", id: "model" }],
+  });
+  auth.model.mockResolvedValue({
+    config: { discovered: true, availability: "offline" },
+  });
+  auth.current.mockResolvedValueOnce([
+    { organization_id: "workspace", role: "workspace-admin" },
+  ]);
+  await expect(getXRAGExportDownload({ jobId }, f.options)).rejects.toThrow(
+    "NOT_AUTHORIZED",
+  );
+  expect(f.signed).not.toHaveBeenCalled();
+  auth.current.mockResolvedValueOnce("admin");
+  expect(await getXRAGExportDownload({ jobId }, f.options)).toMatchObject({
+    url: "https://storage.test/download",
   });
 });
 it.each([

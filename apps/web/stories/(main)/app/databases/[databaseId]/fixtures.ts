@@ -254,3 +254,64 @@ export const filmChanges: DatabaseChange[] = [
     columns: [],
   },
 ];
+
+export const planning: DatabaseTable = {
+  ...films,
+  name: "Filmprogramm",
+  columns: [
+    ...films.columns,
+    {
+      id: "status",
+      type: "select",
+      name: "Status",
+      options: ["Vorschlag", "Geplant", "Gezeigt"],
+    },
+    { id: "day", type: "date", name: "Beginn", timeColumnId: "time" },
+    { id: "time", type: "time", name: "Uhrzeit" },
+    { id: "duration", type: "duration", name: "Spielzeit" },
+    { id: "progress", type: "percent", name: "Fortschritt" },
+  ],
+  rows: films.rows.map((row, index) => ({
+    ...row,
+    values: {
+      ...row.values,
+      status: ["Vorschlag", "Geplant", "Gezeigt", null][index] ?? null,
+      day: ["2026-03-30", "2026-03-31", "2026-03-29", "2026-04-04"][index]!,
+      time: "19:30",
+      duration: 5400,
+    },
+  })),
+  views: [
+    {
+      id: "board",
+      name: "Filmstatus",
+      kind: "kanban",
+      groupColumnId: "status",
+    },
+    {
+      id: "dates",
+      name: "Vorstellungen",
+      kind: "calendar",
+      dateColumnId: "day",
+    },
+    {
+      id: "timeline",
+      name: "Spielzeiten",
+      kind: "timeline",
+      startColumnId: "day",
+      endColumnId: "duration",
+    },
+    {
+      id: "gantt",
+      name: "Ablauf",
+      kind: "gantt",
+      startColumnId: "day",
+      endColumnId: "duration",
+      progressColumnId: "progress",
+    },
+  ],
+};
+export const planningDatabase: WorkspaceDatabase = {
+  ...journal,
+  tables: [planning, reviews],
+};
