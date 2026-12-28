@@ -68,6 +68,13 @@ Tests and Storybook use fixtures and need no API keys or running AI services.
 To run the complete app, follow the [development guide](docs/development.md)
 for Docker, Supabase, private configuration, certificates, and optional models.
 Once configured, `npm run dev:service` starts the development services.
+The [local example data](docs/development.md#local-example-data) includes a
+**Filmabend** database. Try moving screenings in the calendar or on the
+**Filmstatus** Kanban board, then check the same records in the timeline and
+Gantt chart. The **Saalbelegung** board has a lane for each row in **Kinosäle**.
+Drag a film to the empty **Saal 3** lane to change its linked auditorium.
+In **Ablaufplan**, an arrow connects the first screening, **Ein Sommer in den
+Bergen**, to the next one, **Das letzte Kino**.
 
 ## Find your way around
 

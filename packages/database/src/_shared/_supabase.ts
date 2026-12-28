@@ -887,6 +887,7 @@ export type Database = {
           name: string;
           own_rows_only: boolean;
           row_access: Json | null;
+          views: NonNullable<Json>;
           xrag_origin_id: string | null;
         };
         ComputedFields: never;
@@ -900,6 +901,7 @@ export type Database = {
           name: string;
           own_rows_only?: boolean;
           row_access?: Json | null;
+          views?: NonNullable<Json>;
           xrag_origin_id?: string | null;
         };
         Update: {
@@ -912,6 +914,7 @@ export type Database = {
           name?: string;
           own_rows_only?: boolean;
           row_access?: Json | null;
+          views?: NonNullable<Json>;
           xrag_origin_id?: string | null;
         };
         Relationships: [
@@ -2406,6 +2409,7 @@ export type Database = {
           name: string | null;
           own_rows_only: boolean | null;
           row_access: Json | null;
+          views: Json | null;
         };
         ComputedFields: never;
         Relationships: [
@@ -2722,6 +2726,14 @@ export type Database = {
         Returns: string;
       };
       custom_access_token_hook: { Args: { event: Json }; Returns: Json };
+      database_kanban_columns: {
+        Args: { p_database_id: string; p_table_id: string; p_view_id: string };
+        Returns: Json;
+      };
+      database_kanban_order: {
+        Args: { p_database_id: string; p_table_id: string; p_view_id: string };
+        Returns: string[];
+      };
       database_session_deadline: {
         Args: Record<PropertyKey, never>;
         Returns: number;
@@ -2969,6 +2981,23 @@ export type Database = {
         };
         Returns: Record<string, unknown>[];
       };
+      move_database_kanban_card: {
+        Args: {
+          p_activity_id?: string;
+          p_agent_id?: string;
+          p_before_row_id?: string;
+          p_columns: Json;
+          p_database_id: string;
+          p_expected_values: Json;
+          p_row_id: string;
+          p_table_id: string;
+          p_user_id: string;
+          p_values: Json;
+          p_view_id: string;
+          p_workspace_admin: boolean;
+        };
+        Returns: undefined;
+      };
       prune_task_claim_snapshots: {
         Args: Record<PropertyKey, never>;
         Returns: number;
@@ -3094,6 +3123,27 @@ export type Database = {
       set_chat_expiration: {
         Args: { p_document_name: string; p_seconds: number; p_user_id: string };
         Returns: string;
+      };
+      set_database_kanban_columns: {
+        Args: {
+          p_database_id: string;
+          p_expected_order: Json;
+          p_group_column_id: string;
+          p_order: Json;
+          p_table_id: string;
+          p_view_id: string;
+        };
+        Returns: undefined;
+      };
+      set_database_views: {
+        Args: {
+          p_columns: Json;
+          p_database_id: string;
+          p_expected_views: Json;
+          p_table_id: string;
+          p_views: Json;
+        };
+        Returns: undefined;
       };
       set_xrag_import_plan: {
         Args: { p_id: string; p_plan: Json; p_token: string };

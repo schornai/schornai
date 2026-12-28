@@ -1,5 +1,9 @@
 import { databaseColumnSchema } from "../../packages/database/src/database/_schema";
 import {
+  databaseViewSchema,
+  resolveView,
+} from "../../packages/database/src/database/views";
+import {
   createRowReader,
   createRowWriter,
   rowAccessSchema,
@@ -104,6 +108,83 @@ describe("seed matches application schemas", () => {
   const columns = databaseColumnSchema
     .array()
     .parse(JSON.parse(sql.split("$columns$")[1]!));
+  const tableId = "a1b00000-0000-4000-8000-000000000051";
+  const roomTableId = "a1b00000-0000-4000-8000-000000000110";
+  it("binds the shared views to the film suggestions", () => {
+    const views = databaseViewSchema
+      .array()
+      .parse(JSON.parse(sql.split("$views$")[1]!));
+    expect(new Set(views.map((view) => view.id)).size).toBe(5);
+    const title = columns.find((column) => column.name === "Titel");
+    const date = columns.find((column) => column.name === "Beginn");
+    const duration = columns.find((column) => column.type === "duration");
+    expect(views.every((view) => view.titleColumnId === title?.id)).toBe(true);
+    expect(
+      views.map((view) => resolveView(columns, view, tableId)),
+    ).toMatchObject([
+      { kind: "calendar", dateColumn: date },
+      { kind: "kanban", groupColumn: { name: "Status" } },
+      { kind: "timeline", startColumn: date, endColumn: duration },
+      {
+        kind: "gantt",
+        startColumn: date,
+        endColumn: duration,
+        progressColumn: { name: "Vorbereitung" },
+        predecessorColumn: {
+          name: "Vorgänger",
+          type: "link",
+          targetTableId: tableId,
+        },
+      },
+      {
+        kind: "kanban",
+        groupColumn: {
+          name: "Kinosaal",
+          type: "link",
+          targetTableId: roomTableId,
+        },
+      },
+    ]);
+  });
+  it("includes occupied and empty linked lanes and unassigned screenings", () => {
+    const roomColumns = databaseColumnSchema
+      .array()
+      .parse(JSON.parse(sql.split("$room_columns$")[1]!));
+    validateColumnSet(roomColumns);
+    const roomName = roomColumns[0]!.id;
+    expect(sql).toContain(
+      `VALUES ('${roomTableId}', 'a1b00000-0000-4000-8000-000000000050', 'Kinosäle'`,
+    );
+    expect(sql).toContain(
+      `SELECT id, '${roomTableId}', jsonb_build_object('${roomName}', name)`,
+    );
+    const rooms: { id: string; name: string }[] = JSON.parse(
+      sql.split("$rooms$")[1]!,
+    );
+    for (const { name } of rooms) {
+      const values = { [roomName]: name };
+      expect(validateCells(roomColumns, values)).toEqual(values);
+    }
+    const room = columns.find((column) => column.name === "Kinosaal")!;
+    expect(sql).toContain(`'${room.id}', room`);
+    const first = JSON.parse(sql.split("$cells$")[1]!);
+    const others: { room?: string }[] = JSON.parse(
+      sql.split("$collection$")[1]!,
+    );
+    const assignments = [first[room.id], ...others.map(({ room }) => room)];
+    expect(
+      rooms.map(({ name, id }) => [
+        name,
+        assignments.filter((target) => target === id).length,
+      ]),
+    ).toEqual([
+      ["Saal 1", 2],
+      ["Saal 2", 2],
+      ["Saal 3", 0],
+    ]);
+    expect(new Set(rooms.map(({ id }) => id)).size).toBe(3);
+    expect(assignments.filter((target) => target == null)).toHaveLength(3);
+  });
   it("links a valid example table and row to a role requiring write approval", () => {
     columns.forEach(validateColumn);
     validateColumnSet(columns);
@@ -118,11 +199,16 @@ describe("seed matches application schemas", () => {
     expect(time.type).toBe("time");
     expect(values[start.id]).toBe("2027-01-15");
     expect(values[time.id]).toBe("19:30");
-    expect(Object.keys(values)).toEqual(columns.map((column) => column.id));
+    expect(Object.keys(values)).toEqual(
+      columns
+        .filter((column) => column.name !== "Vorgänger")
+        .map((column) => column.id),
+    );
     const role = agentConfigSchema.parse(
       JSON.parse(sql.match(/\$film\$([\s\S]*?)\$film\$/)![1]),
     ).roles[0]!;
     const mount = role.databaseMounts![0]!;
+    expect(mount.tableId).toBe(tableId);
     expect(mount.permission).toBe("confirm-write");
     expect(sql).toContain(
       `VALUES ('${mount.tableId}', '${mount.databaseId}', 'Vorschläge'`,
@@ -230,12 +316,47 @@ describe("seed matches application schemas", () => {
     const columnId = (name: string) => columns.find((c) => c.name === name)!.id;
     const suggestions = JSON.parse(sql.split("$collection$")[1]!);
     expect(suggestions).toHaveLength(6);
-    for (const { title, year, genres, watchlist, director } of suggestions) {
+    expect(
+      suggestions.filter((film: { screening?: string }) => film.screening),
+    ).toHaveLength(4);
+    const [second] = suggestions;
+    expect(second).toMatchObject({
+      title: "Das letzte Kino",
+      screening: "2027-01-15",
+      showtime: "21:30",
+    });
+    expect(sql).toContain(
+      `VALUES ('${second.predecessor}', '${tableId}',\n$cells$`,
+    );
+    expect(sql).toContain(`'${columnId("Vorgänger")}', predecessor`);
+    for (const {
+      title,
+      year,
+      genres,
+      watchlist,
+      director,
+      screening,
+      showtime,
+      seconds,
+      status,
+      progress,
+      predecessor,
+      room,
+    } of suggestions) {
       const values = {
         [columnId("Titel")]: title,
         [columnId("Watchlist")]: watchlist,
         ...(year != null && { [columnId("Jahr")]: year }),
         ...(genres != null && { [columnId("Genre")]: genres }),
+        ...(status != null && { [columnId("Status")]: status }),
+        ...(predecessor != null && { [columnId("Vorgänger")]: predecessor }),
+        ...(room != null && { [columnId("Kinosaal")]: room }),
+        ...(screening != null && {
+          [columnId("Beginn")]: screening,
+          [columnId("Uhrzeit")]: showtime,
+          [columnId("Laufzeit")]: seconds,
+          [columnId("Vorbereitung")]: progress,
+        }),
         ...(director != null && { [columnId("Regie")]: director }),
       };
       expect(validateCells(columns, values)).toEqual(values);

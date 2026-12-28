@@ -70,7 +70,7 @@ $agent${
 INSERT INTO public.workspace_databases (id, organization_id, name, description, color, icon)
 VALUES ('a1b00000-0000-4000-8000-000000000050', 'a1b00000-0000-4000-8000-000000000010', 'Filmabend', 'Vorschläge für einen gemeinsamen Filmabend', '{"type":"color-oklch-hue","oklchHue":260}', '{"type":"icon-lucide","iconName":"film"}');
 
-INSERT INTO public.database_tables (id, database_id, name, columns)
+INSERT INTO public.database_tables (id, database_id, name, columns, views)
 VALUES ('a1b00000-0000-4000-8000-000000000051', 'a1b00000-0000-4000-8000-000000000050', 'Vorschläge',
 $columns$[
   {"id":"a1b00000-0000-4000-8000-000000000052","type":"text","name":"Titel"},
@@ -79,13 +79,50 @@ $columns$[
   {"id":"a1b00000-0000-4000-8000-000000000054","type":"rating","name":"Bewertung","halfStars":true},
   {"id":"a1b00000-0000-4000-8000-000000000061","type":"date","name":"Beginn","timeColumnId":"a1b00000-0000-4000-8000-000000000062"},
   {"id":"a1b00000-0000-4000-8000-000000000062","type":"time","name":"Uhrzeit"},
+  {"id":"a1b00000-0000-4000-8000-000000000064","type":"duration","name":"Laufzeit"},
+  {"id":"a1b00000-0000-4000-8000-000000000065","type":"select","name":"Status","options":["Vorgeschlagen","Geplant","Bestätigt"]},
+  {"id":"a1b00000-0000-4000-8000-000000000066","type":"percent","name":"Vorbereitung","min":0,"max":100},
+  {"id":"a1b00000-0000-4000-8000-000000000067","type":"link","name":"Vorgänger","targetTableId":"a1b00000-0000-4000-8000-000000000051"},
   {"id":"a1b00000-0000-4000-8000-000000000068","type":"checkbox","name":"Watchlist"},
   {"id":"a1b00000-0000-4000-8000-000000000069","type":"text","name":"Regie"},
-  {"id":"a1b00000-0000-4000-8000-000000000070","type":"text","name":"Darsteller"}
-]$columns$::jsonb);
+  {"id":"a1b00000-0000-4000-8000-000000000070","type":"text","name":"Darsteller"},
+  {"id":"a1b00000-0000-4000-8000-000000000105","type":"link","name":"Kinosaal","targetTableId":"a1b00000-0000-4000-8000-000000000110"}
+]$columns$::jsonb,
+$views$[
+  {"id":"a1b00000-0000-4000-8000-000000000100","kind":"calendar","name":"Filmkalender",
+   "titleColumnId":"a1b00000-0000-4000-8000-000000000052","dateColumnId":"a1b00000-0000-4000-8000-000000000061"},
+  {"id":"a1b00000-0000-4000-8000-000000000101","kind":"kanban","name":"Filmstatus",
+   "titleColumnId":"a1b00000-0000-4000-8000-000000000052","groupColumnId":"a1b00000-0000-4000-8000-000000000065"},
+  {"id":"a1b00000-0000-4000-8000-000000000102","kind":"timeline","name":"Spielzeiten",
+   "titleColumnId":"a1b00000-0000-4000-8000-000000000052","startColumnId":"a1b00000-0000-4000-8000-000000000061",
+   "endColumnId":"a1b00000-0000-4000-8000-000000000064"},
+  {"id":"a1b00000-0000-4000-8000-000000000103","kind":"gantt","name":"Ablaufplan",
+   "titleColumnId":"a1b00000-0000-4000-8000-000000000052","startColumnId":"a1b00000-0000-4000-8000-000000000061",
+   "endColumnId":"a1b00000-0000-4000-8000-000000000064","progressColumnId":"a1b00000-0000-4000-8000-000000000066",
+   "predecessorColumnId":"a1b00000-0000-4000-8000-000000000067"},
+  {"id":"a1b00000-0000-4000-8000-000000000104","kind":"kanban","name":"Saalbelegung",
+   "titleColumnId":"a1b00000-0000-4000-8000-000000000052","groupColumnId":"a1b00000-0000-4000-8000-000000000105"}
+]$views$::jsonb);
+
+-- Each auditorium is a lane on Saalbelegung, including the empty third one.
+INSERT INTO public.database_tables (id, database_id, name, columns)
+VALUES ('a1b00000-0000-4000-8000-000000000110', 'a1b00000-0000-4000-8000-000000000050', 'Kinosäle',
+$room_columns$[{"id":"a1b00000-0000-4000-8000-000000000111","type":"text","name":"Saal"}]$room_columns$::jsonb);
+INSERT INTO public.database_rows (id, table_id, values)
+SELECT id, 'a1b00000-0000-4000-8000-000000000110', jsonb_build_object('a1b00000-0000-4000-8000-000000000111', name)
+FROM jsonb_to_recordset($rooms$[
+  {"id":"a1b00000-0000-4000-8000-000000000112","name":"Saal 1"},
+  {"id":"a1b00000-0000-4000-8000-000000000113","name":"Saal 2"},
+  {"id":"a1b00000-0000-4000-8000-000000000114","name":"Saal 3"}
+]$rooms$::jsonb) AS room(id uuid, name text);
+
 INSERT INTO public.database_rows (id, table_id, values)
 VALUES ('a1b00000-0000-4000-8000-000000000055', 'a1b00000-0000-4000-8000-000000000051',
-$cells${"a1b00000-0000-4000-8000-000000000052":"Ein Sommer in den Bergen","a1b00000-0000-4000-8000-000000000060":2025,"a1b00000-0000-4000-8000-000000000053":["Komödie","Abenteuer"],"a1b00000-0000-4000-8000-000000000054":4.5,"a1b00000-0000-4000-8000-000000000061":"2027-01-15","a1b00000-0000-4000-8000-000000000062":"19:30","a1b00000-0000-4000-8000-000000000068":true,"a1b00000-0000-4000-8000-000000000069":"Mira Huber","a1b00000-0000-4000-8000-000000000070":"Leni Falk, Tom Müller"}$cells$::jsonb);
+$cells${"a1b00000-0000-4000-8000-000000000052":"Ein Sommer in den Bergen","a1b00000-0000-4000-8000-000000000060":2025,"a1b00000-0000-4000-8000-000000000053":["Komödie","Abenteuer"],"a1b00000-0000-4000-8000-000000000054":4.5,
+  "a1b00000-0000-4000-8000-000000000061":"2027-01-15","a1b00000-0000-4000-8000-000000000062":"19:30",
+  "a1b00000-0000-4000-8000-000000000064":5880,"a1b00000-0000-4000-8000-000000000065":"Bestätigt","a1b00000-0000-4000-8000-000000000066":100,
+  "a1b00000-0000-4000-8000-000000000068":true,"a1b00000-0000-4000-8000-000000000069":"Mira Huber","a1b00000-0000-4000-8000-000000000070":"Leni Falk, Tom Müller",
+  "a1b00000-0000-4000-8000-000000000105":"a1b00000-0000-4000-8000-000000000112"}$cells$::jsonb);
 
 -- Additional suggestions with varied years and optional fields left empty.
 INSERT INTO public.database_rows (id, table_id, values)
@@ -93,17 +130,30 @@ SELECT id, 'a1b00000-0000-4000-8000-000000000051', jsonb_strip_nulls(jsonb_build
   'a1b00000-0000-4000-8000-000000000052', title,
   'a1b00000-0000-4000-8000-000000000060', year,
   'a1b00000-0000-4000-8000-000000000053', genres,
+  'a1b00000-0000-4000-8000-000000000061', screening,
+  'a1b00000-0000-4000-8000-000000000062', showtime,
+  'a1b00000-0000-4000-8000-000000000064', seconds,
+  'a1b00000-0000-4000-8000-000000000065', status,
+  'a1b00000-0000-4000-8000-000000000066', progress,
+  'a1b00000-0000-4000-8000-000000000067', predecessor,
   'a1b00000-0000-4000-8000-000000000068', watchlist,
-  'a1b00000-0000-4000-8000-000000000069', director
+  'a1b00000-0000-4000-8000-000000000069', director,
+  'a1b00000-0000-4000-8000-000000000105', room
 ))
 FROM jsonb_to_recordset($collection$[
-  {"id":"a1b00000-0000-4000-8000-000000000071","title":"Das letzte Kino","year":1983,"genres":["Drama"],"watchlist":false,"director":"Franz Müller"},
-  {"id":"a1b00000-0000-4000-8000-000000000072","title":"Am anderen Ufer","year":1997,"genres":["Abenteuer"],"watchlist":true},
-  {"id":"a1b00000-0000-4000-8000-000000000073","title":"Nachtzug nach Wien","year":2010,"genres":["Drama"],"watchlist":true},
-  {"id":"a1b00000-0000-4000-8000-000000000074","title":"Hier ist noch frei","year":2024,"genres":["Komödie"],"watchlist":false,"director":"Lea Berger"},
-  {"id":"a1b00000-0000-4000-8000-000000000075","title":"Die halbe Stadt","year":2025,"watchlist":true},
+  {"id":"a1b00000-0000-4000-8000-000000000071","title":"Das letzte Kino","year":1983,"genres":["Drama"],"watchlist":false,"director":"Franz Müller",
+   "screening":"2027-01-15","showtime":"21:30","seconds":6120,"status":"Bestätigt","progress":100,
+   "predecessor":"a1b00000-0000-4000-8000-000000000055","room":"a1b00000-0000-4000-8000-000000000112"},
+  {"id":"a1b00000-0000-4000-8000-000000000072","title":"Am anderen Ufer","year":1997,"genres":["Abenteuer"],"watchlist":true,
+   "screening":"2027-01-16","showtime":"19:00","seconds":6480,"status":"Geplant","progress":75,"room":"a1b00000-0000-4000-8000-000000000113"},
+  {"id":"a1b00000-0000-4000-8000-000000000073","title":"Nachtzug nach Wien","year":2010,"genres":["Drama"],"watchlist":true,
+   "screening":"2027-01-16","showtime":"22:30","seconds":7260,"status":"Geplant","progress":50,"room":"a1b00000-0000-4000-8000-000000000113"},
+  {"id":"a1b00000-0000-4000-8000-000000000074","title":"Hier ist noch frei","year":2024,"genres":["Komödie"],"watchlist":false,"director":"Lea Berger",
+   "screening":"2027-01-17","showtime":"18:00","seconds":5400,"status":"Vorgeschlagen","progress":25},
+  {"id":"a1b00000-0000-4000-8000-000000000075","title":"Die halbe Stadt","year":2025,"watchlist":true,"status":"Vorgeschlagen"},
   {"id":"a1b00000-0000-4000-8000-000000000076","title":"Am Fluss","watchlist":true}
-]$collection$::jsonb) AS film(id uuid, title text, year int, genres jsonb, watchlist boolean, director text);
+]$collection$::jsonb) AS film(id uuid, title text, year int, genres jsonb, watchlist boolean, director text,
+  screening text, showtime text, seconds int, status text, progress int, predecessor uuid, room uuid);
 
 -- A separate table demonstrates personal rows without changing the shared suggestions.
 INSERT INTO public.database_tables (id, database_id, name, own_rows_only, columns)

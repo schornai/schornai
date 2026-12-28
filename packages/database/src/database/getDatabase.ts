@@ -1,4 +1,7 @@
 import type { DatabaseReader, WorkspaceDatabase } from "./_types.ts";
+import { databaseViewSchema } from "./views.ts";
+import { getDatabaseKanbanColumns } from "./getDatabaseKanbanColumns.ts";
+import { getDatabaseKanbanOrder } from "./getDatabaseKanbanOrder.ts";
 import { getDatabaseRows } from "./getDatabaseRows.ts";
 import { getDatabases } from "./getDatabases.ts";
 import { linkLabelColumn } from "./linkLabelColumn.ts";
@@ -16,7 +19,7 @@ export async function getDatabase(
   }: {
     tableIds?: string[];
     schemaOnly?: boolean;
-    view?: { tableId?: string };
+    view?: { tableId?: string; viewId?: string };
   } = {},
 ): Promise<WorkspaceDatabase> {
   const [database] = await getDatabases(options, [id]);
@@ -25,14 +28,15 @@ export async function getDatabase(
   const query = options.supabase
     .from("visible_database_tables")
     .select(
-      "id,name,columns,own_rows_only,editors_read_only,row_access,access_modes",
+      "id,name,columns,views,own_rows_only,editors_read_only,row_access,access_modes",
     )
     .eq("database_id", id)
     .order("created_at")
     .order("id");
   if (tableIds) query.in("id", z.array(z.uuid()).parse(tableIds));
   const { data } = await query.throwOnError();
-  const definitions = data.map(({ id, name, ...definition }) => ({
+  const definitions = data.map(({ id, name, views, ...definition }) => ({
+    ...(views && { views: databaseViewSchema.array().parse(views) }),
     ...mapTableDefinition(definition),
     id: z.string().parse(id),
     name: z.string().parse(name),
@@ -50,10 +54,29 @@ export async function getDatabase(
       if (schemaOnly || (view && !visible.has(table.id)))
         return { ...table, rows: [] };
       const linkOnly = view && active?.id !== table.id;
-      const rows = await getDatabaseRows(table.id, options, {
-        includeOwner: !linkOnly && usesRowOwner(table),
-      });
-      if (!linkOnly) return { ...table, rows };
+      const board =
+        !linkOnly &&
+        table.views?.find(
+          (saved) => saved.id === view?.viewId && saved.kind === "kanban",
+        );
+      const target = board && {
+        databaseId: id,
+        tableId: table.id,
+        viewId: board.id,
+      };
+      const [rows, kanbanOrder, kanbanColumnOrder] = await Promise.all([
+        getDatabaseRows(table.id, options, {
+          includeOwner: !linkOnly && usesRowOwner(table),
+        }),
+        target ? getDatabaseKanbanOrder(target, options) : undefined,
+        target ? getDatabaseKanbanColumns(target, options) : undefined,
+      ]);
+      if (!linkOnly)
+        return {
+          ...table,
+          rows,
+          ...(target && { kanbanColumnOrder, kanbanOrder }),
+        };
       // Other tabs supply choices, not entire rows, identities or leases.
       const label = linkLabelColumn(table.columns);
       return {

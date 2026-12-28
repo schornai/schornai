@@ -42,6 +42,14 @@ Each table defines columns and stores one record per row. Links can refer to
 another record within the same database.
 _Avoid_: Document repository for structured data.
 
+**Database view**: A shared way to display the rows each person can read
+in one source table, such as a calendar or Kanban board. Each Kanban board
+has its own shared order for columns and cards.
+_Avoid_: Personal column layout for a shared database view.
+
+**Gantt predecessor**: A task linked from a dependent task in the same table.
+Several tasks can share a predecessor.
+
 **Row owner**: The person who created a row, including when a tool acted on
 their behalf. A row without a known owner does not count as anyone's own row.
 _Avoid_: Last editor or current lock holder for the row owner.

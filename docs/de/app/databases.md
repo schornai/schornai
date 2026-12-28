@@ -1,6 +1,6 @@
 ---
 title: "Datenbanken"
-description: "Tabellen gemeinsam bearbeiten, Zeilen filtern, Lese- und Schreibregeln pro Rolle festlegen, Datensätze verknüpfen und Agenten anbinden."
+description: "Tabellen als Kalender, Kanban-Board, Zeitleiste oder Gantt-Diagramm nutzen, Zeilen bearbeiten und filtern, Zugriffsregeln festlegen und Agenten anbinden."
 lang: de
 meta:
   app_urls:
@@ -9,11 +9,11 @@ meta:
     - "/app/databases/[databaseId]"
     - "/app/databases/[databaseId]/edit"
     - "/app/databases/[databaseId]/info"
-  required_role: "Ab Benutzer:in lesen, ab Bearbeiter:in freigegebene Zeilen ändern, ab Arbeitsplatzadministrator:in Datenbanken, Zugriffsregeln und Struktur verwalten."
+  required_role: "Ab Benutzer:in lesen, ab Bearbeiter:in freigegebene Zeilen ändern, ab Arbeitsplatzadministrator:in Datenbanken, gemeinsame Ansichten, Zugriffsregeln und Struktur verwalten."
   role_scope: "Arbeitsplatz der Datenbank"
   prerequisites: "Zugriff auf den Arbeitsplatz und eine Verbindung zum Webserver und zum Realtime-Dienst."
   status: "verfügbar"
-  last_verified: "2026-12-24"
+  last_verified: "2026-12-28"
   source_files:
     - "apps/web/app/(main)/app/databases/page.tsx"
     - "apps/web/app/(main)/app/databases/_components/DatabaseList.tsx"
@@ -40,6 +40,23 @@ meta:
     - "apps/web/app/(main)/app/databases/_actions/deleteDatabase.ts"
     - "apps/web/app/(main)/app/databases/[databaseId]/page.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseView.tsx"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseViewEditor.tsx"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseViewContent.tsx"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseRowDetails.tsx"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseDeleteDialog.tsx"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/useDragClickGuard.ts"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseCalendar.tsx"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/calendarDates.ts"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseKanban.tsx"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/kanbanOrder.ts"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseSchedule.tsx"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/useGanttDrag.ts"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/ganttDependencies.ts"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/scheduleRows.ts"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_actions/saveDatabaseView.ts"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteDatabaseView.ts"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_actions/moveDatabaseRow.ts"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_actions/setDatabaseKanbanColumns.ts"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseLoadState.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseHistory.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_actions/getDatabaseChanges.ts"
@@ -52,7 +69,12 @@ meta:
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseColumnView.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseColumnEditor.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseCellEditor.tsx"
-    - "apps/web/app/(main)/app/databases/[databaseId]/_components/useCellLease.ts"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseCellPreview.tsx"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/useRowLease.ts"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_actions/lockRow.ts"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_actions/releaseRow.ts"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_actions/updateRow.ts"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteRow.ts"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/tableDisplay.ts"
     - "apps/web/app/(main)/agent/_components/AgentEditorRoleDatabaseMounts.tsx"
     - "apps/web/app/_models/getDatabaseContext.ts"
@@ -61,12 +83,24 @@ meta:
     - "packages/database/src/database/_schema.ts"
     - "packages/database/src/database/_validation.ts"
     - "packages/database/src/database/getDatabase.ts"
+    - "packages/database/src/database/getDatabaseKanbanOrder.ts"
+    - "packages/database/src/database/getDatabaseKanbanColumns.ts"
+    - "packages/database/src/database/setDatabaseKanbanColumns.ts"
+    - "packages/database/src/database/views.ts"
+    - "packages/database/src/database/getDatabaseViewDefinition.ts"
+    - "packages/database/src/database/changeDatabaseView.ts"
+    - "packages/database/src/database/saveDatabaseView.ts"
+    - "packages/database/src/database/deleteDatabaseView.ts"
+    - "packages/database/src/database/moveDatabaseRow.ts"
+    - "packages/database/src/database/gantt.ts"
+    - "packages/database/src/database/linkLabelColumn.ts"
     - "packages/database/src/database/addTable.ts"
     - "packages/database/src/database/setTableRowAccess.ts"
     - "packages/database/src/database/getDatabaseRowPage.ts"
     - "packages/database/src/database/rowFilters.ts"
     - "packages/database/src/database/_history.ts"
     - "packages/database/src/database/changeDatabaseRow.ts"
+    - "packages/database/src/database/deleteRow.ts"
     - "packages/database/src/database/downloadDatabaseAttachmentChunk.ts"
     - "packages/database/src/database/saveColumn.ts"
     - "packages/database/src/database/replaceDatabaseColumns.ts"
@@ -96,6 +130,10 @@ meta:
     - "packages/realtime/src/documents/database/accessChanges.ts"
     - "packages/realtime/src/server/createRealtimeAuthentication.ts"
     - "supabase/migrations/20261225000000_database_hocuspocus.sql"
+    - "supabase/migrations/20261226092002_database_views.sql"
+    - "supabase/migrations/20261226101433_database_kanban_order.sql"
+    - "supabase/migrations/20261226105319_database_kanban_links.sql"
+    - "supabase/migrations/20261226120526_database_kanban_columns.sql"
     - "packages/database/src/database/getDatabaseSessionDeadline.ts"
     - "packages/database/src/realtime/getRealtimeDocumentPermission.ts"
     - "packages/realtime/src/server/createDatabaseExtension.ts"
@@ -115,18 +153,18 @@ Suche nach Name oder Beschreibung. Unter **Optionen** wechselst du zwischen **Ka
 
 ## Wer darf was?
 
-| Rolle im Arbeitsplatz        | Rechte                                                                                     |
-| ---------------------------- | ------------------------------------------------------------------------------------------ |
-| Benutzer:in                  | Freigegebene Zeilen und Anhänge lesen, Zeilen filtern, eigene Ansichten speichern.         |
-| Bearbeiter:in                | Je nach Tabellenregeln Zeilen lesen, anlegen, ändern und löschen sowie Dateien anhängen.   |
-| Arbeitsplatzadministrator:in | Datenbanken, Tabellen und Spalten verwalten, Zugriff festlegen und alle Zeilen bearbeiten. |
-| Globale:r Administrator:in   | Dieselben Verwaltungsrechte in allen Arbeitsplätzen.                                       |
+| Rolle im Arbeitsplatz        | Rechte                                                                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Benutzer:in                  | Freigegebene Zeilen und Anhänge lesen, Zeilen filtern, persönliche Tabelleneinstellungen speichern.              |
+| Bearbeiter:in                | Je nach Tabellenregeln Zeilen lesen, anlegen, ändern und löschen sowie Dateien anhängen.                         |
+| Arbeitsplatzadministrator:in | Datenbanken, Tabellen, Spalten und gemeinsame Ansichten verwalten, Zugriff festlegen und alle Zeilen bearbeiten. |
+| Globale:r Administrator:in   | Dieselben Verwaltungsrechte in allen Arbeitsplätzen.                                                             |
 
 ## Datenbank einrichten
 
 1. Wähle **Neue Datenbank** und öffne **Einstellungen**. Gib einen Namen ein und prüfe den Arbeitsplatz. **Nach dem Anlegen bleibt der Arbeitsplatz fest.**
 2. Ergänze bei Bedarf Beschreibung, Farbe und Symbol. Über **Weitere Icons** findest du auch Symbole außerhalb der Vorauswahl. Prüfe unter **Übersicht** die Vorschau und wähle **Datenbank anlegen**.
-3. Lege die erste Tabelle an und prüfe den [Zeilenzugriff](#den-zeilenzugriff-festlegen). Über das **Plus neben den Tabellenreitern** erstellst du weitere Tabellen.
+3. Lege die erste Tabelle an und prüfe den [Zeilenzugriff](#den-zeilenzugriff-festlegen). Über das **Plus neben den Tabellenreitern** wählst du anschließend **Neue Tabelle** oder [**Neue Ansicht**](#gemeinsame-ansichten-anlegen).
 4. Über das **Plus rechts in der Kopfzeile** öffnest du **Neue Spalte**. Wähle einen eindeutigen Namen und den [Spaltentyp](#den-passenden-spaltentyp-wählen). Eine kurze Beschreibung hilft beim Ausfüllen.
 5. Wähle **Neue Zeile** unter der Tabelle. Fülle im Dialog mindestens ein Feld aus oder übernimm einen Standardwert. Mit **Erstellen** speicherst du alle Angaben zusammen. **Abbrechen** verwirft den Entwurf und löst keine Automation aus.
 6. Klicke zum nachträglichen Bearbeiten in eine Zelle, ändere den Wert und wähle **Speichern**.
@@ -136,6 +174,100 @@ Wird eine Spalte in einem Zugriffsfilter verwendet, passe die Regel an, bevor du
 Um die Einstellungen einer Spalte zu ändern, klicke auf die Spaltenüberschrift und wähle **Spalte bearbeiten** unter der Trennlinie. Diesen Eintrag siehst du nur mit Administrationsrechten. Vorhandene Werte müssen weiterhin zu den Regeln passen. Sind bereits Werte gespeichert, bleiben Spaltentyp, Zieltabelle und bei einer Auswahl der Wechsel zwischen Einzel- und Mehrfachauswahl gesperrt.
 
 Hat jemand die Spalte inzwischen geändert, bricht die App das Speichern oder Löschen ab. Öffne die Spalte erneut und prüfe die aktuellen Einstellungen.
+
+## Gemeinsame Ansichten anlegen
+
+Eine gemeinsame Ansicht zeigt die Zeilen einer Tabelle in einem eigenen Reiter. Du kannst zum Beispiel dieselben Aufgaben nach Fälligkeit im Kalender und nach Status auf einem Kanban-Board sehen. Für alle Reiter gelten die [Zugriffsregeln der Quelltabelle](#den-zeilenzugriff-festlegen). Deine [persönlichen Filter und Spalteneinstellungen](#tabellenansicht-anpassen) gelten nur im Tabellenreiter.
+
+1. Klicke als Arbeitsplatzadministrator:in auf das **Plus neben den Tabellenreitern** und wähle **Neue Ansicht**.
+2. Wähle die **Quelltabelle** und gib der Ansicht einen Namen, der für diese Tabelle noch frei ist. Wähle den **Ansichtstyp** und die passenden Spalten. Fehlt eine benötigte Spalte, [lege sie zuerst in der Tabelle an](#datenbank-einrichten).
+3. Unter **Titel der Einträge** kannst du eine Spalte für die Beschriftung auswählen. **Automatisch** bevorzugt die erste einzeilige Textspalte. Ist der Titel leer, erscheint die Zeilennummer.
+4. Wähle **Erstellen**. Alle mit Zugriff auf die Datenbank können die Ansicht öffnen. Über den Tabellennamen in der Ansicht gelangst du zur Quelltabelle.
+
+| Ansichtstyp        | Benötigte Spalten                                                                                                         | Anzeige                                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Kalender**       | Ein **Datum**, bei Bedarf mit [verknüpfter Uhrzeit](#datum-und-uhrzeit-gemeinsam-bearbeiten)                              | Wechsle zwischen **Tag**, **Woche**, **Monat** und **Jahr**. Unter **Ohne Datum** findest du noch nicht terminierte Einträge. |
+| **Kanban-Board**   | Eine **Auswahl** ohne Mehrfachauswahl oder eine **Verknüpfung zu einem Datensatz**                                        | Jede Option oder jede für dich sichtbare Zeile der Zieltabelle wird zu einer Spalte.                                          |
+| **Zeitleiste**     | Ein Startdatum und ein zweites **Datum** oder eine **Dauer**                                                              | Die Einträge sind zeitlich sortiert und nach Starttag gruppiert.                                                              |
+| **Gantt-Diagramm** | Wie bei der Zeitleiste. Optional wählst du eine Prozentspalte für **Fortschritt** und eine Verknüpfung für **Vorgänger**. | Balken zeigen Zeiträume. Eine Raute markiert einen Meilenstein mit der Dauer 0. Mit den Lupen veränderst du die Zeitskala.    |
+
+Die **Zeitleiste** und das **Gantt-Diagramm** berücksichtigen verknüpfte Uhrzeiten. Fehlt die Startzeit, beginnt der Zeitraum um Mitternacht. Ein Enddatum ohne Uhrzeit schließt den gesamten letzten Tag ein. Eine **Dauer** zählt ab dem Start in Sekunden. Fehlt ein Wert oder liegt das Ende vor dem Start, findest du die Zeile unter **Nicht eingeplant**.
+
+Über **Ansicht bearbeiten** kannst du Name, Typ und Spalten ändern. Die Quelltabelle bleibt fest. Wurde eine ausgewählte Spalte gelöscht oder ihr Typ geändert, wähle hier eine passende Spalte aus.
+
+Mit **Ansicht löschen** entfernst du die gemeinsame Ansicht. Die Quelltabelle und ihre Daten bleiben erhalten. Änderungen an der Ansicht selbst kannst du über den Tabellenverlauf nicht zurücknehmen.
+
+### Einträge öffnen und bearbeiten
+
+Klicke auf einen Termin im **Kalender**, eine Karte auf dem **Kanban-Board** oder einen Eintrag in der **Zeitleiste**. Im **Gantt-Diagramm** kannst du auf den Aufgabennamen, die Balkenmitte oder die Raute klicken. Mit der Tastatur erreichst du den Eintrag über **Tab** und öffnest ihn mit **Enter** oder der **Leertaste**. Das geht auch unter **Ohne Datum** und **Nicht eingeplant**.
+
+Die Detailkarte zeigt zu jedem Wert den Spaltennamen. Du siehst alle Spalten der Quelltabelle, auch die im Tabellenreiter ausgeblendeten. Anhänge kannst du über den Dateinamen herunterladen. Zum Öffnen genügen Leserechte. Beim Lesen sperrst du die Zeile nicht.
+
+1. Wähle **Bearbeiten**. Dafür brauchst du mindestens die Rolle **Bearbeiter:in** und Schreibrechte für die Zeile. Bearbeitet gerade jemand anderes den Eintrag, warte, bis die [Zeilensperre](#gemeinsam-arbeiten) aufgehoben ist.
+2. Ändere ein oder mehrere Felder, zum Beispiel Datum, Uhrzeit und Ort eines Termins. Datum und Uhrzeit haben in der Detailkarte auch dann eigene Felder, wenn sie im Tabellenreiter zusammenstehen.
+3. Mit **Speichern** übernimmst du alle geänderten Felder gemeinsam in die Quelltabelle. Die Änderungen gelten für alle Ansichten dieser Tabelle. Mit **Abbrechen** verwirfst du deinen Entwurf.
+
+### Einen Eintrag löschen
+
+Wähle in der [Detailkarte](#einträge-öffnen-und-bearbeiten) **Zeile löschen** oder klicke in der Tabelle auf das Kreuz am Zeilenende. In beiden Fällen öffnet sich derselbe Dialog. Mit **Löschen** entfernst du den Datensatz aus der Quelltabelle und allen ihren Ansichten.
+
+Dafür brauchst du mindestens die Rolle **Bearbeiter:in** und Schreibrechte für die Zeile. Ist die Zeile [gesperrt](#gemeinsam-arbeiten), warte bis zum Ende der Bearbeitung. Löse zuerst Verknüpfungen, die aus anderen Zeilen auf den Datensatz zeigen. Verweist ein Zugriffsfilter auf die Zeile, muss die Administration zuerst den Filter anpassen.
+
+### Kanban-Karten nach verknüpften Datensätzen gruppieren
+
+Auf einem Board für die Saalbelegung entspricht jede Karte einer Filmvorstellung und jede Spalte einem Kinosaal.
+
+1. Lege in der Tabelle **Kinosäle** für jeden Saal eine Zeile an.
+2. Erstelle in der Tabelle der Vorstellungen eine Spalte **Kinosaal** vom Typ **Verknüpfung zu einem Datensatz** mit **Kinosäle** als Zieltabelle.
+3. Wähle beim Anlegen oder Bearbeiten des Kanban-Boards unter **Gruppieren nach** die Spalte **Kinosaal**.
+
+Jeder für dich sichtbare Saal hat eine eigene Spalte, auch wenn dort noch keine Vorstellung eingeplant ist. Fügst du einen Saal in **Kinosäle** hinzu, erscheint er auf dem Board. Du kannst auch eine Verknüpfung verwenden, die auf die Quelltabelle selbst zeigt.
+
+Unter **Ohne Zuordnung** stehen Karten ohne Auswahl oder ohne sichtbare Verknüpfung. Wenn dir der Zugriff auf eine verknüpfte Zeile fehlt, bleibt die Verknüpfung beim Umsortieren innerhalb dieser Spalte erhalten. Verschiebst du die Karte in eine andere Spalte, ersetzt du die bisherige Verknüpfung. Für die Zielzeile genügen Leserechte.
+
+### Kanban-Spalten verschieben
+
+Ziehe als Arbeitsplatzadministrator:in eine Spalte am Griff neben der Überschrift nach links oder rechts. Das geht auch mit leeren Spalten und **Ohne Zuordnung**. Mit der Tastatur erreichst du den Griff über **Tab**. Drücke die **Leertaste**, verschiebe die Spalte mit **←** oder **→** und drücke erneut die **Leertaste**. Mit **Esc** brichst du ab.
+
+Das Board speichert die **Spaltenreihenfolge** für alle. Andere Boards und die Reihenfolge der Karten bleiben unverändert. Wechselst du unter **Gruppieren nach** zu einer anderen Spalte, übernimmt das Board zunächst die Reihenfolge der Auswahloptionen oder der verknüpften Zeilen.
+
+### Abhängigkeiten im Gantt-Diagramm anzeigen
+
+1. Lege in der Quelltabelle eine Spalte vom Typ **Verknüpfung zu einem Datensatz** an. Wähle als Zieltabelle dieselbe Tabelle.
+2. Wähle beim Anlegen oder Bearbeiten des Gantt-Diagramms unter **Vorgänger** diese Spalte.
+3. Öffne die [Detailkarte](#einträge-öffnen-und-bearbeiten) der nachfolgenden Aufgabe und wähle **Bearbeiten**. Wähle in der Verknüpfung die Aufgabe aus, die zuerst erledigt werden soll, und speichere die Änderung.
+
+Der Pfeil führt vom Vorgänger zur nachfolgenden Aufgabe. Er erscheint, wenn beide Aufgaben für dich sichtbar und eingeplant sind. Eine Aufgabe kann einen Vorgänger haben und selbst Vorgänger mehrerer Aufgaben sein. Verknüpfungen einer Aufgabe mit sich selbst bleiben ausgeblendet.
+
+### Gantt-Balken verschieben und die Dauer ändern
+
+Ab der Rolle **Bearbeiter:in** kannst du eine ungesperrte Aufgabe direkt im Diagramm bearbeiten. Du brauchst vor und nach der Änderung Lese- und Schreibrechte für die Zeile.
+
+| Ziehe an dieser Stelle | Wirkung                                                      |
+| ---------------------- | ------------------------------------------------------------ |
+| Mitte des Balkens      | Die ganze Aufgabe verschiebt sich. Ihre Dauer bleibt gleich. |
+| Linker Rand            | Der Beginn ändert sich, das Ende bleibt fest.                |
+| Rechter Rand           | Das Ende ändert sich, der Beginn bleibt fest.                |
+| Raute                  | Der Meilenstein verschiebt sich. Seine Dauer bleibt 0.       |
+
+Mit **Esc** brichst du das Ziehen ab. Mit **Tab** erreichst du den Balken, seine Ränder oder die Raute. Drücke **←** oder **→**, um die gewählte Stelle zu verschieben.
+
+Ganztägige Aufgaben verschiebst du in ganzen Tagen. Mit Uhrzeit beträgt ein Schritt 15 Minuten ab der bisherigen Zeit, zum Beispiel von 09:10 Uhr auf 09:25 Uhr. Hat nur eines von zwei Datumsfeldern eine Uhrzeit, lässt sich dieser Rand in Viertelstunden verschieben. Der andere Rand und der ganze Balken bewegen sich dann in Tagen.
+
+Verwendet die Ansicht eine **Dauer**, passt sich diese beim Ziehen an einem Rand an. So kannst du eine einstündige Aufgabe auch ohne Startzeit am rechten Rand um 15 Minuten verlängern. Beim Kürzen bleibt mindestens ein Tag für ganztägige Aufgaben oder eine Viertelstunde für Aufgaben mit Uhrzeit. Kürzere Zeiträume gibst du in der [Detailkarte](#einträge-öffnen-und-bearbeiten) ein.
+
+Beim Loslassen speicherst du die Änderung in der Quelltabelle. Fortschritt und Verknüpfungen bleiben erhalten. Abhängige Aufgaben behalten ihre Termine.
+
+### Termine und Karten verschieben
+
+Zum Verschieben brauchst du Schreibrechte für die ungesperrte Zeile. Als Bearbeiter:in musst du die Zeile vor und nach der Änderung lesen und bearbeiten dürfen.
+
+- Ziehe im **Kalender** einen Eintrag in der Monats- oder Jahresansicht auf einen Tag. Die Uhrzeit bleibt erhalten. Bei verknüpfter Uhrzeit kannst du den Eintrag in der Tages- oder Wochenansicht auf eine andere Stunde ziehen. Minuten und Sekunden bleiben erhalten. Ziehst du den Eintrag auf **Ganztägig**, löschst du die Uhrzeit. Um Datum und Uhrzeit genau einzugeben, öffne die [Detailkarte](#einträge-öffnen-und-bearbeiten) des Termins und wähle **Bearbeiten**.
+- Ziehe auf dem **Kanban-Board** eine Karte an die gewünschte Stelle in derselben oder einer anderen Spalte. Die Lücke zeigt dir, wo du die Karte ablegst. Über das Pfeilsymbol auf der Karte verschiebst du sie mit **Nach oben** oder **Nach unten** um einen Platz. Wählst du im Menü eine andere Spalte, landet die Karte dort am Ende. Verschiebst du eine Karte nach **Ohne Zuordnung**, leerst du die Auswahl oder löst die Verknüpfung.
+
+Die **Kartenreihenfolge** wird für alle auf diesem Board gespeichert. Die Reihenfolge in der Quelltabelle und auf anderen Boards bleibt gleich. Reines Umsortieren löst keine Automation aus und lässt sich über den Tabellenverlauf nicht rückgängig machen.
+
+Verschiebst du eine Karte in eine andere Spalte, ändert sich die Auswahl oder die Verknüpfung in der Quelltabelle. Änderungen an Terminen im Kalender oder im Gantt-Diagramm betreffen Datum, Uhrzeit oder Dauer. Solche Änderungen erscheinen im [Änderungsverlauf](#eine-änderung-rückgängig-machen) und können eine [Automation](automation.md#zeilenereignisse) auslösen.
 
 ## Den Zeilenzugriff festlegen
 
@@ -160,7 +292,7 @@ Beim Anlegen einer Zeile müssen die neuen Werte sowohl die Lese- als auch die S
 
 ### Wem gehört eine Zeile?
 
-Berücksichtigt eine Regel die Eigentümerschaft, siehst du direkt nach **#** die schreibgeschützte Spalte **Eigentümer:in**. schorn.ai ordnet jede neue Zeile automatisch dem Konto zu, das sie anlegt. Das gilt auch bei geteilten Tabellen und bei der Arbeit mit einem Agenten, dem HTML-SDK oder MCP. Eine spätere Bearbeitung durch eine andere Person ändert diese Zuordnung nicht.
+Berücksichtigt eine Regel die Eigentümerschaft, siehst du die schreibgeschützte Angabe **Eigentümer:in** in der Tabelle direkt nach **#** und in der [Detailkarte](#einträge-öffnen-und-bearbeiten) über den Spaltenwerten. schorn.ai ordnet jede neue Zeile automatisch dem Konto zu, das sie anlegt. Das gilt auch bei geteilten Tabellen und bei der Arbeit mit einem Agenten, dem HTML-SDK oder MCP. Eine spätere Bearbeitung durch eine andere Person ändert diese Zuordnung nicht.
 
 ![Adminansicht einer eingeschränkten Tabelle mit der Spalte „Eigentümer:in“ und einer nicht zugeordneten Zeile](../assets/datenbank-zeilenzugriff.png)
 
@@ -239,7 +371,7 @@ Mit **Ansicht speichern** speicherst du Filter, Sortierung, Gruppierung, Sichtba
 
 ## Gemeinsam arbeiten
 
-Die App lädt Änderungen automatisch nach. Der Realtime-Dienst schickt deiner offenen Ansicht nur dann eine Aktualisierung, wenn sich der für dein Konto sichtbare Stand oder dein Zugriff geändert hat. Die Nachricht enthält keine Zeileninhalte. Änderungen und Sperren an verborgenen Zeilen lösen keine Meldung aus.
+Änderungen anderer Personen erscheinen automatisch in der geöffneten Ansicht. Während die App neue Daten lädt, bleibt die Ansicht sichtbar. Der Realtime-Dienst schickt deiner offenen Ansicht nur dann eine Aktualisierung, wenn sich der für dein Konto sichtbare Stand oder dein Zugriff geändert hat. Die Nachricht enthält keine Zeileninhalte. Änderungen und Sperren an verborgenen Zeilen lösen keine Meldung aus.
 
 Wenn du den Browser-Tab wechselst oder die Verbindung abbricht, blendet die App die Tabelle aus. Nach deiner Rückkehr prüft sie den Zugriff erneut und lädt verpasste Änderungen nach. Erst dann zeigt sie die Tabelle und deine Eingaben wieder an.
 
@@ -247,13 +379,16 @@ Kann die App die Tabelle nach zehn Sekunden noch nicht anzeigen, wähle **Erneut
 
 Offene Entwürfe gehen verloren, wenn du den Tab schließt, die Seite neu lädst, das Konto wechselst oder Zugriffsrechte verlierst. Auch wenn jemand in derselben Datenbank eine Tabelle anlegt, entfernt oder ihre Zugriffsregeln ändert, können Entwürfe in anderen Tabellen verloren gehen.
 
-Sobald du eine Zelle zum Bearbeiten öffnest, sperrt die App die ganze Zeile. Schloss und Profilbild zeigen anderen, wer sie gerade bearbeitet. Andere Zeilen bleiben frei. **Speichern** oder **Abbrechen** gibt die Zeile wieder frei. Der aktive Editor erneuert die Sperre alle 20 Sekunden. In einem pausierten Tab oder bei einem Verbindungsabbruch läuft sie 60 Sekunden nach der letzten Erneuerung aus.
+Sobald du eine Zelle zum Bearbeiten öffnest oder in der [Detailkarte](#einträge-öffnen-und-bearbeiten) **Bearbeiten** wählst, sperrt die App die ganze Zeile. Schloss und Profilbild zeigen anderen in der Tabelle, wer sie gerade bearbeitet. Andere Zeilen bleiben frei. **Speichern** oder **Abbrechen** gibt die Zeile wieder frei. Der aktive Editor erneuert die Sperre alle 20 Sekunden. In einem pausierten Tab oder bei einem Verbindungsabbruch läuft sie 60 Sekunden nach der letzten Erneuerung aus.
 
-Beim Fortsetzen prüft die App die Sperre und fordert bei Bedarf eine neue an. Bis dahin bleibt **Speichern** gesperrt. Bearbeitet gerade jemand anderes die Zeile, behältst du deinen Entwurf und kannst später **Erneut versuchen** wählen. Hat sich der Wert der Zelle oder die zugehörige Uhrzeit geändert, zeigt die App den aktuellen Wert an. Zum Überschreiben musst du **Aktuellen Wert mit meinem Entwurf überschreiben** bestätigen und anschließend **Speichern** wählen. Mit **Abbrechen** behältst du den gespeicherten Wert.
+Beim Fortsetzen prüft die App die Sperre und fordert bei Bedarf eine neue an. Bis dahin bleibt **Speichern** gesperrt. Bearbeitet gerade jemand anderes die Zeile, behältst du deinen Entwurf und kannst später **Erneut versuchen** wählen.
 
-Hat sich eine Spalte während der Eingabe geändert oder wurde sie entfernt, kann die App das Speichern einer Zelle oder das Anlegen einer Zeile blockieren. Kopiere deine Eingaben, bevor du den Dialog schließt. Öffne die Zelle oder das Formular für die neue Zeile erneut und prüfe, welche Eingaben noch zu den aktuellen Spalten passen.
+- **Einzelne Zelle** – Hat sich der Wert der Zelle oder die zugehörige Uhrzeit geändert, zeigt die App den aktuellen Wert an. Zum Überschreiben musst du **Aktuellen Wert mit meinem Entwurf überschreiben** bestätigen und anschließend **Speichern** wählen. Mit **Abbrechen** behältst du den gespeicherten Wert.
+- **Detailkarte** – Hat sich die Zeile inzwischen geändert, bleibt **Speichern** gesperrt. Kopiere deine Eingaben, bevor du den Entwurf abbrichst. Öffne den Eintrag erneut und prüfe die aktuellen Werte, bevor du deine Änderungen übernimmst.
 
-Über das Kreuz am Zeilenende entfernst du den Datensatz. Löse zuerst Verknüpfungen, die aus anderen Zeilen auf ihn zeigen. Verweist ein Zugriffsfilter auf die Zeile, muss die Administration zuerst den Filter anpassen. **Spalte löschen** entfernt auch alle Werte dieser Spalte. Warte bei gesperrten Zeilen, bis die Bearbeitung beendet ist.
+Hat sich eine Spalte während der Eingabe geändert oder wurde sie entfernt, kann die App das Speichern blockieren. Kopiere deine Eingaben, bevor du den Dialog schließt. Öffne ihn erneut und prüfe, welche Eingaben noch zu den aktuellen Spalten passen.
+
+Gesperrte Zeilen kannst du erst nach der Bearbeitung [löschen](#einen-eintrag-löschen). **Spalte löschen** entfernt auch alle Werte dieser Spalte.
 
 ## Eine Änderung rückgängig machen
 
@@ -295,7 +430,7 @@ Auch Änderungen durch Agenten zählen. Ausgenommen sind XRAG-Importe und Änder
 
 ## Datenbank als XRAG übertragen
 
-Als Arbeitsplatzadministrator:in kannst du über das Infosymbol **XRAG exportieren** wählen. Das Archiv enthält die gesamte Datenbank mit allen aktuellen Tabellen, Zeilen, Verknüpfungen und gespeicherten Anhängen. Der Änderungsverlauf, laufende Zeilensperren und persönliche Ansichten bleiben am bisherigen Arbeitsplatz. Die globale ID findest du unter **Datenbank bearbeiten → Einstellungen**.
+Als Arbeitsplatzadministrator:in kannst du über das Infosymbol **XRAG exportieren** wählen. Das Archiv enthält die gesamte Datenbank mit allen aktuellen Tabellen, gemeinsamen Ansichten, Zeilen, Verknüpfungen und gespeicherten Anhängen. Der Änderungsverlauf, laufende Zeilensperren und persönliche Tabelleneinstellungen bleiben am bisherigen Arbeitsplatz. Die globale ID findest du unter **Datenbank bearbeiten → Einstellungen**.
 
 Wähle **Zu XRAG-Paket hinzufügen**, um auch verbundene Agenten auszuwählen. Eine eigene Automation kannst du über ihre Infoansicht ergänzen. Beim [Import in einen gemeinsamen Arbeitsplatz](../settings/xrag.md#datenbanken-mit-agenten-und-automationen-übertragen) bleiben die Verbindungen und die Tabellenfreigaben erhalten. Importierst du einen Agenten oder eine Automation separat, müssen die zugehörige Datenbank und die ausgewählten Tabellen bereits am Ziel vorhanden sein.
 
@@ -311,22 +446,27 @@ Der [Plattformzugriff](../agent/edit/plattformzugriff.md) über `/mcp` erfordert
 
 | Werkzeug                                                                                                                   | Mindeststufe | Zweck und Grenzen                                                                                                                                                       |
 | -------------------------------------------------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `platform_databases_list`, `platform_database_read`                                                                        | `user`       | Zugängliche Datenbanken auflisten und Tabellen, Spalten und IDs einer Datenbank lesen.                                                                                  |
+| `platform_databases_list`, `platform_database_read`                                                                        | `user`       | Zugängliche Datenbanken auflisten und Tabellen, Spalten, gemeinsame Ansichten und IDs einer Datenbank lesen.                                                            |
 | `platform_database_rows`                                                                                                   | `user`       | Zeilen lesen, filtern, per ID auswählen oder nach Text suchen. Standardmäßig 25, höchstens 100 Zeilen pro Seite. Mit `nextOffset` fortsetzen.                           |
+| `platform_database_kanban_order`                                                                                           | `user`       | Reihenfolge der sichtbaren Spalten und Karten eines Boards lesen. Höchstens 100 Karten pro Seite.                                                                       |
 | `platform_database_attachment_download`                                                                                    | `user`       | Noch verknüpften Anhang in Blöcken von bis zu 48 KiB laden. Jeden Block aus Base64 dekodieren und mit `nextOffset` in Bytes fortfahren.                                 |
 | `platform_database_attachment_upload`                                                                                      | `editor`     | Bis 1 MiB pro Datei hochladen. Die zurückgegebenen Dateiangaben anschließend mit einem Zeilenwerkzeug speichern.                                                        |
 | `platform_database_row_add`, `platform_database_row_update`, `platform_database_row_delete`                                | `editor`     | Eine Zeile anlegen, angegebene Zellen ändern oder die Zeile löschen. Sperren und Verknüpfungen gelten auch hier.                                                        |
+| `platform_database_kanban_move`                                                                                            | `editor`     | Eine Karte innerhalb der Spalte oder in eine andere Spalte verschieben. Erfordert eine ungesperrte Zeile und Schreibrechte vor und nach dem Verschieben.                |
+| `platform_database_gantt_move`                                                                                             | `editor`     | Eingeplante Aufgabe im Gantt-Diagramm verschieben oder ihre Dauer ändern. Erfordert eine ungesperrte Zeile und Schreibrechte vor und nach der Änderung.                 |
 | `platform_database_changes`                                                                                                | `editor`     | Verlauf einer Tabelle mit früheren Werten, Person und ggf. Agent lesen. Standardmäßig 50, höchstens 100 Einträge pro Aufruf. Mit `offset` weiterblättern.               |
 | `platform_database_row_undo`                                                                                               | `editor`     | Einen Zeilenvorgang über die `changeId` aus dem Verlauf zurücknehmen. Spätere Änderungen an anderen Zellen bleiben erhalten.                                            |
 | `platform_database_column_undo`                                                                                            | `workspace`  | Einen Spaltenvorgang über die `changeId` zurücknehmen. Die wiederhergestellte Struktur muss zu den vorhandenen Daten passen.                                            |
 | `platform_database_save`, `platform_database_delete`                                                                       | `workspace`  | Datenbank anlegen, Einstellungen ändern oder die Datenbank samt Inhalt löschen. Der Arbeitsplatz bleibt fest.                                                           |
 | `platform_database_table_add`                                                                                              | `workspace`  | Leere Tabelle anlegen. Ohne Einschränkungen gelten alle Zeilen als freigegeben.                                                                                         |
+| `platform_database_view_save`, `platform_database_view_delete`                                                             | `workspace`  | Gemeinsame Ansicht einer Tabelle anlegen, bearbeiten oder für alle löschen. Erfordert Administrationsrechte im Arbeitsplatz der Datenbank.                              |
+| `platform_database_kanban_columns`                                                                                         | `workspace`  | Spalten eines Kanban-Boards für alle neu anordnen. Erfordert Administrationsrechte im Arbeitsplatz der Datenbank und die bisherige Reihenfolge.                         |
 | `platform_database_table_row_access`                                                                                       | `workspace`  | Leseregeln beider Rollen und die Schreibregel für Bearbeiter:innen setzen.                                                                                              |
 | `platform_database_column_save`, `platform_database_column_delete`                                                         | `workspace`  | Spalten anlegen, kompatible Änderungen speichern oder die Spalte samt Werten löschen.                                                                                   |
 | `platform_chat_send`, `platform_chat_voice_send`, `platform_chat_submit_batch`, `platform_chat_retry`                      | `user`       | Text, Sprache oder einen Stapel an einen zugänglichen Agenten senden oder einen eigenen Chat erneut starten. Rollen mit Datenbankverbindung brauchen deine Bestätigung. |
 | `platform_agent_get`                                                                                                       | `user`       | Konfiguration eines zugänglichen Agenten einsehen.                                                                                                                      |
 | `platform_agent_create`, `platform_agent_update`                                                                           | `workspace`  | Verbindungen unter `roles[].databaseMounts` konfigurieren. Erfordert Administrationsrechte im Agenten-Arbeitsplatz und Zugriff auf die ausgewählten Tabellen.           |
-| `platform_favorites_get`, `platform_favorites_update`, `platform_view_preferences_get`, `platform_view_preferences_update` | `user`       | Eigene Favoriten und Ansichten lesen oder speichern. Dadurch entstehen keine zusätzlichen Rechte.                                                                       |
+| `platform_favorites_get`, `platform_favorites_update`, `platform_view_preferences_get`, `platform_view_preferences_update` | `user`       | Eigene Favoriten und persönliche Tabelleneinstellungen lesen oder speichern. Dadurch entstehen keine zusätzlichen Rechte.                                               |
 
 Mit `platform_database_read` siehst du bei Rollenregeln die Zugriffsarten unter `accessModes`. Die vollständigen Bedingungen unter `rowAccess` erhältst du nur mit Administrationsrechten und der passenden Werkzeugstufe. Übergib bei `platform_database_table_row_access` die `databaseId`, die `tableId` und alle drei Regeln in `rowAccess`. Du kannst die Regeln auch beim Anlegen mit `platform_database_table_add` setzen. Filter dürfen dann nur `$owner` verwenden, da die Tabelle noch keine Spalten hat. Das folgende Beispiel lässt Benutzer:innen alle Zeilen lesen und beschränkt Bearbeiter:innen beim Schreiben auf ihre eigenen Zeilen.
 
@@ -365,13 +505,48 @@ Bei `platform_database_column_save` blendet `column.useGrouping: false` die Taus
 
 Für eine Datumsspalte verknüpft `platform_database_column_save` über `column.timeColumnId` eine freie Uhrzeitspalte derselben Tabelle. Alternativ legt `newTimeColumnName` auf der obersten Ebene die Uhrzeitspalte im selben Vorgang an. Lass beim Speichern der Datumsspalte beide Angaben weg, um die Verknüpfung zu lösen. Die Zeilenwerkzeuge lesen und schreiben weiterhin zwei Werte unter eigenen Spalten-IDs. Übergib Änderungen an beiden Werten in einem Aufruf. Mit `null` leerst du die jeweilige Zelle.
 
-Für Links liefern `platform_databases_list` und `platform_database_read` das Feld `appUrl`. Jede Tabelle hat einen eigenen Link mit `?table={tableId}`. Auch `platform_database_rows` und die Zeilenwerkzeuge zum Anlegen, Ändern und Löschen verlinken die Tabelle. Übernimm diesen Pfad unverändert. Eine einzelne Zeile hat keine eigene Seite.
+Bei [gemeinsamen Ansichten](#gemeinsame-ansichten-anlegen) liefert `platform_database_read` unter `tables[].views[]` die Definitionen samt `id` und `appUrl`. Zum Anlegen übergibst du an `platform_database_view_save` die `databaseId`, die `tableId` und ein Objekt `view` mit `name`, `kind` und den Spalten-IDs der Quelltabelle. Für den Titel ist `titleColumnId` optional.
+
+| `kind`              | Felder in `view`                                                                              |
+| ------------------- | --------------------------------------------------------------------------------------------- |
+| `calendar`          | `dateColumnId` für das Datum. Eine verknüpfte Uhrzeit wird automatisch berücksichtigt.        |
+| `kanban`            | `groupColumnId` für eine Einfachauswahl oder eine Verknüpfung zu einem Datensatz.             |
+| `timeline`, `gantt` | `startColumnId` für den Start und `endColumnId` für eine andere Datumsspalte oder eine Dauer. |
+
+Für `gantt` kannst du zusätzlich `progressColumnId` für den Fortschritt in Prozent und `predecessorColumnId` für eine Verknüpfung zur selben Tabelle angeben. Um eine [Abhängigkeit](#abhängigkeiten-im-gantt-diagramm-anzeigen) zu setzen, übergib an `platform_database_row_update` die Zeilen-ID der nachfolgenden Aufgabe als `rowId`. Setze in `values` unter der ID der Verknüpfungsspalte die Zeilen-ID des Vorgängers. Mit `null` löst du die Verknüpfung. Die Termine bleiben dabei unverändert.
+
+Beim Ändern sendest du zusätzlich die bisherige Definition mit `id` und ohne den Link `appUrl` als `expectedView`. In `view` stehen die vollständigen neuen Einstellungen. Zum Löschen mit `platform_database_view_delete` genügen `databaseId`, `tableId` und `expectedView`. Bei einem Konflikt lies die Ansicht erneut und prüfe die Änderungen.
+
+Mit `platform_database_kanban_order` liest du über `databaseId`, `tableId` und `viewId` die Spalten (`columnOrder`) und Karten (`rowIds`) in der gespeicherten Reihenfolge. Übergib bei Bedarf `nextOffset` als `offset` für die nächste Seite der Karten. Gruppiere die Karten in dieser Reihenfolge nach dem Wert von `groupColumnId` aus `platform_database_rows`.
+
+`columnOrder` enthält alle sichtbaren Spalten einschließlich leerer Spalten. Bei einer Auswahl stehen darin die Optionstexte, bei einer [Gruppierung nach verknüpften Datensätzen](#kanban-karten-nach-verknüpften-datensätzen-gruppieren) die Zeilen-IDs der Zieltabelle. Die zugehörigen Datensätze liest du mit `platform_database_rows` über `targetTableId` aus der Spaltendefinition. `null` steht für **Ohne Zuordnung**.
+
+Zum [Verschieben von Spalten](#kanban-spalten-verschieben) übergibst du an `platform_database_kanban_columns` die `databaseId`, `tableId`, `viewId` und `groupColumnId`. Sende die gelesene `columnOrder` als `expectedOrder` und dieselben Werte einschließlich `null` jeweils einmal in der gewünschten Reihenfolge als `order`. Bei einem Konflikt lies die Reihenfolge erneut.
+
+Zum Verschieben mit `platform_database_kanban_move` gib zusätzlich die `rowId` der Karte an. Verwende die Spalten-ID aus `groupColumnId` als einzigen Schlüssel in `expectedValues` und `values`. In `expectedValues` steht die bisherige Zuordnung, in `values` die neue. Bei einer Auswahl verwendest du den Optionstext, bei einer Verknüpfung die Zeilen-ID des sichtbaren Ziels. Für **Ohne Zuordnung** verwende `null`. Beim Umsortieren innerhalb einer Spalte sind beide Werte gleich. Setze `beforeRowId` auf die ID der sichtbaren Karte, vor der die verschobene Karte stehen soll, oder auf `null` für das Spaltenende.
+
+Für eine [Änderung im Gantt-Diagramm](#gantt-balken-verschieben-und-die-dauer-ändern) übergibst du an `platform_database_gantt_move` die `databaseId`, `tableId`, `viewId` und `rowId`. Lies die Zeile zuerst mit `platform_database_rows`. Verwende in `expectedValues` und `values` die Spalten-IDs als Schlüssel.
+
+- `expectedValues` enthält die bisherigen Werte für `startColumnId`, `endColumnId` und jede verknüpfte `timeColumnId`. Für leere Zellen gibst du `null` an.
+- `values` enthält nur die zu ändernden Zeitangaben. Verwende `YYYY-MM-DD` für das Datum, `HH:mm` oder `HH:mm:ss` für die Uhrzeit und eine ganze Zahl ab 0 für die Dauer in Sekunden. Mit `null` leerst du eine Uhrzeit. Das Ende darf nicht vor dem Beginn liegen.
+
+Um einen Balken mit zwei Datumsfeldern zu verschieben, ändere Beginn und Ende um denselben Zeitraum. Bei einer Dauer genügt es, den Beginn zu ändern. Soll das Ende dabei fest bleiben, passe die Dauer im selben Aufruf an. Bei einem Konflikt lies die Zeile erneut und prüfe die Änderungen.
+
+Die Daten einer [Detailkarte](#einträge-öffnen-und-bearbeiten) liest du mit `platform_database_rows` über `databaseId`, `tableId` und `rowId`. In `columns` findest du die Spaltennamen und IDs, unter `rows[].values` die Werte nach Spalten-ID.
+
+Mit `platform_database_row_update` änderst du eine ungesperrte Zeile. Übergib dieselben drei IDs und unter `values` nur die Felder, die du ändern möchtest. Schicke zusammengehörige Änderungen wie Datum und Uhrzeit eines Kalendertermins in einem Aufruf. Als Bearbeiter:in brauchst du vor und nach der Änderung Lese- und Schreibrechte für die Zeile.
+
+Mit `platform_database_row_delete` und denselben drei IDs [löschst du den Eintrag](#einen-eintrag-löschen) aus der Quelltabelle und allen ihren Ansichten. Dafür brauchst du Lese- und Schreibrechte für die ungesperrte Zeile.
+
+Die geöffnete Detailkarte, das Ziehen mit der Maus, der sichtbare Kalenderzeitraum und die Vergrößerung des Gantt-Diagramms gehören zur lokalen Browseransicht. MCP hat keinen Zugriff auf diese Darstellung.
+
+Für Links liefern `platform_databases_list` und `platform_database_read` das Feld `appUrl`. Jede Tabelle hat einen eigenen Link mit `?table={tableId}`. Bei einer gemeinsamen Ansicht kommt `&view={viewId}` hinzu. Auch `platform_database_rows` und die Zeilenwerkzeuge zum Anlegen, Ändern und Löschen verlinken die Tabelle. Übernimm diesen Pfad unverändert. Eine einzelne Zeile hat keine eigene Seite.
 
 Nur für `platform_view_preferences_get` und `platform_view_preferences_update` verwendest du `/app/databases/{databaseId}/{tableId}` als internen Schlüssel der Tabellenansicht. Das Feld `columns` enthält je Spalte `id` und `hidden` in der gewünschten Reihenfolge. Mit `separateTime: true` am Eintrag der Datumsspalte erscheint die verknüpfte Uhrzeit separat. Andernfalls gilt die Sichtbarkeit der Datumsspalte für beide Werte. Fehlende eigenständige Spalten erscheinen rechts und sichtbar. Mit `columns: []` stellst du die ursprüngliche Spaltenansicht wieder her.
 
 Unter `preferences.filters` speicherst du dieselben Bedingungen für deine Tabellenansicht. Mit `filters: []` entfernst du sie. Nicht angegebene Einstellungen bleiben erhalten. Gespeicherte Filter wirken nur in deiner Ansicht. Werkzeuge und HTML-Dashboards lesen die für das Konto freigegebenen Zeilen unabhängig davon.
 
-In einer verbundenen Agentenrolle lesen `database-list` und `database-read` ab **Benutzer:in** die freigegebene Struktur und Zeilen. Ab **Bearbeiter:in** können `database-add-row`, `database-update-row` und `database-delete-row` je nach Regel Zeilen anlegen, ändern oder löschen. Bei **Vor Änderungen nachfragen** ist pro Schreibvorgang eine [Freigabe](../agent/chat/freigaben.md#datenbankzeilen) nötig. Diese Werkzeuge übertragen keine Dateien und ändern keine Tabellenstruktur. Die Rollenverbindung gibt nur aktuelle Zeilen frei. Frühere und gelöschte Werte bleiben damit geschützt. Die Änderungen des Agenten kannst du im Verlauf der App zurücknehmen.
+In einer verbundenen Agentenrolle lesen `database-list` und `database-read` ab **Benutzer:in** die freigegebene Struktur und Zeilen. Ab **Bearbeiter:in** können `database-add-row`, `database-update-row` und `database-delete-row` je nach Regel Zeilen anlegen, ändern oder löschen. Bei **Vor Änderungen nachfragen** ist pro Schreibvorgang eine [Freigabe](../agent/chat/freigaben.md#datenbankzeilen) nötig. Diese Werkzeuge übertragen keine Dateien und ändern weder Tabellenstruktur noch gemeinsame Ansichten. Die Rollenverbindung gibt nur aktuelle Zeilen frei. Frühere und gelöschte Werte bleiben damit geschützt. Die Änderungen des Agenten kannst du im Verlauf der App zurücknehmen.
 
 Die Zeilensperre und ungespeicherte Entwürfe gehören zur Bearbeitungssitzung im Browser. Werkzeuge haben keinen Zugriff auf lokale Entwürfe. Sie schreiben jeweils in einem Vorgang und können fremde Sperren weder übernehmen noch freigeben. Der Realtime-Dienst benachrichtigt nur verbundene Ansichten. [SDK-Abonnements und Freigabedialoge](documents/sdk.md#zugehörige-mcp-werkzeuge) benötigen eine geöffnete HTML-Vorschau. Externe MCP-Clients können Zeilen erneut abrufen, aber derzeit keine Änderungen abonnieren.
 
@@ -380,5 +555,5 @@ Mit `platform_automation_save` richtest du [Zeilenereignisse](automation.md#plat
 Für den [XRAG-Transfer](../settings/xrag.md#zugehörige-mcp-werkzeuge) brauchst du die Stufe `workspace` und Administrationsrechte im jeweiligen Arbeitsplatz. Verwende `kind: "database"` und die lokale Datenbank-ID.
 
 - `platform_xrag_identity_get` und `platform_xrag_identity_set` lesen bzw. ändern die globale ID. Beim Ändern muss die bisherige ID übereinstimmen.
-- `platform_xrag_export` exportiert die gesamte Datenbank. `platform_xrag_related_objects` zeigt verbundene Agenten. `platform_xrag_saved_package_add` nimmt die Auswahl und ausdrücklich ausgewählte Verbindungen in ein eigenes Paket auf. `platform_xrag_saved_package_export` startet den Export, `platform_xrag_export_download` liefert nach Abschluss einen Downloadlink. Rollen mit direkter Datenbankverbindung können keine Datenbanken einzeln exportieren, ihre globale ID verwalten oder sie zu Paketen hinzufügen. Beim Export und Download gespeicherter Pakete brauchen sie deine Bestätigung.
+- `platform_xrag_export` exportiert die gesamte Datenbank samt gemeinsamen Ansichten. `platform_xrag_related_objects` zeigt verbundene Agenten. `platform_xrag_saved_package_add` nimmt die Auswahl und ausdrücklich ausgewählte Verbindungen in ein eigenes Paket auf. `platform_xrag_saved_package_export` startet den Export, `platform_xrag_export_download` liefert nach Abschluss einen Downloadlink. Rollen mit direkter Datenbankverbindung können keine Datenbanken einzeln exportieren, ihre globale ID verwalten oder sie zu Paketen hinzufügen. Beim Export und Download gespeicherter Pakete brauchen sie deine Bestätigung.
 - `platform_xrag_preview` prüft die Auswahl. `platform_xrag_import` übernimmt sie mit bestätigten Ersetzungen in einen administrierten Arbeitsplatz. Ein neuer Arbeitsplatz oder Pakete mit Modellen erfordern `platform_xrag_import_admin` mit globalen Administrationsrechten und der Stufe `admin`. Agenten brauchen für beide Importwerkzeuge deine Bestätigung.
