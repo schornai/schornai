@@ -13,6 +13,7 @@ meta:
       "/api/xrag/download/[...path]",
       "/api/xrag/upload/[...path]",
       "/api/storage/upload/resumable/[[...path]]",
+      "/api/service/ollama",
       "/api/service/artifacts",
       "/api/service/artifacts/[id]",
     ]
@@ -20,7 +21,7 @@ meta:
   role_scope: "Jeweiliger Arbeitsplatz für Ressourcen; gesamte Instanz für Modelle und Plattformupdates."
   prerequisites: "Vertrauenswürdiges XRAG-Paket; Service mit passender Dienstkonfiguration und Freigabetoken."
   status: "verfügbar"
-  last_verified: "2026-12-24"
+  last_verified: "2026-12-26"
   source_files:
     [
       "apps/web/app/(main)/app/xrag/page.tsx",
@@ -52,6 +53,10 @@ meta:
       "packages/database/src/xrag/getDatabaseTableOrigins.ts",
       "packages/database/src/database/stageDatabaseAttachment.ts",
       "packages/database/src/xrag/_databaseSnapshot.ts",
+      "packages/database/src/database/views.ts",
+      "supabase/migrations/20261226092002_database_views.sql",
+      "supabase/migrations/20261226101433_database_kanban_order.sql",
+      "supabase/migrations/20261226120526_database_kanban_columns.sql",
       "packages/database/src/xrag/withTransferArchives.ts",
       "packages/database/src/xrag/exportResource.ts",
       "packages/database/src/xrag/resolveDatabaseReferences.ts",
@@ -95,6 +100,9 @@ meta:
       "apps/web/app/(settings)/settings/xrag/_components/XRAGPublicationStatus.tsx",
       "apps/web/lib/resumeUpload.ts",
       "apps/web/app/(settings)/settings/xrag/_actions/submitXRAG.ts",
+      "apps/web/app/api/service/ollama/route.ts",
+      "packages/service/src/ollamaModels.ts",
+      "packages/database/src/xrag/_modelAccess.ts",
       "apps/web/app/api/service/artifacts/route.ts",
       "apps/web/app/api/service/artifacts/[id]/route.ts",
       "packages/database/src/xrag/publishArtifact.ts",
@@ -142,7 +150,7 @@ Mit **XRAG exportieren** lädst du das Objekt als `.xrag.tar` herunter. Bei eine
 
 - Eine **Dokumentenablage** enthält ihre Konfiguration und alle aktuellen Dateien einschließlich vorhandener Text- und Transkriptdateien. Frühere Versionen und der Papierkorb bleiben auf der Quellinstanz.
 - Der [Datenbankexport](#datenbanken-mit-agenten-und-automationen-übertragen) umfasst alle Tabellen einschließlich privater Zeilen und ihrer Anhänge. Gib Archiv und Downloadlink nur an Personen weiter, die diese Daten sehen dürfen.
-- Bei **lokalen Modellen** liest der Export die installierten Gewichte und die Konfiguration von Whisper oder das Manifest und die darin genannten Blobs von Ollama auf dem Core-Host. Das Archiv entsteht beim Herunterladen. Läuft das Modell ausschließlich auf einem anderen Rechner, kann der Core-Host ein veröffentlichtes Modellarchiv aus dem Dateikatalog verwenden. Unterstützt dein Browser Teilabrufe, kannst du den Download fortsetzen, solange du Zugriff hast und dieselbe Modellversion verfügbar ist.
+- Bei **lokalen Modellen** brauchen automatisch erkannte, nicht veröffentlichte Ollama-Modelle für den Export und die Paketauswahl globale Administratorrechte. Der Export liest die installierten Gewichte und die Konfiguration von Whisper oder das Manifest und die darin genannten Blobs von Ollama auf dem Core-Host. Das Archiv entsteht beim Herunterladen. Läuft das Modell ausschließlich auf einem anderen Rechner, kann der Core-Host ein veröffentlichtes Modellarchiv aus dem Dateikatalog verwenden. Unterstützt dein Browser Teilabrufe, kannst du den Download fortsetzen, solange du Zugriff hast und dieselbe Modellversion verfügbar ist.
 
 Externe Modelle werden über **Anbieter und Modellkennung** mit bereits
 eingerichteten Modellen auf der Zielinstanz verbunden. Ein eindeutiger Treffer
@@ -297,7 +305,7 @@ Einzeln exportierte Agenten und Automationen enthalten nur Verweise auf Datenban
 
 Beim [Import](#xrag-importieren) wählst du die zusammengehörigen Objekte und einen gemeinsamen Zielarbeitsplatz. Alternativ importierst du die Datenbank zuerst. Sie muss im Zielarbeitsplatz unter derselben globalen ID vorhanden sein, wenn du den Agenten oder die Automation importierst. Für einzelne Tabellenfreigaben und Zeilenauslöser muss auch die verknüpfte Tabelle vorhanden sein. Eine gleichnamige neue Tabelle genügt nicht. Fehlt das Ziel, bricht der Import ab.
 
-Der Export umfasst unabhängig von den Freigaben eines Agenten alle Tabellen, Spalten, Zeilen, Verknüpfungen und gespeicherten Anhänge. Verlauf, Zeilensperren und persönliche Ansichten bleiben auf der Quellinstanz. Für alle Datenbanken in einem Paket gelten folgende Grenzen und Zugriffsregeln.
+Der Export umfasst unabhängig von den Freigaben eines Agenten alle Tabellen mit ihren [gemeinsamen Ansichten](../app/databases.md#gemeinsame-ansichten-anlegen), Spalten, Zeilen, Verknüpfungen und gespeicherten Anhängen. Der Import übernimmt die Zuordnung der Ansichten zu den Spalten und die gespeicherte Spalten- und Kartenreihenfolge jedes Kanban-Boards. Verlauf, Zeilensperren und persönliche Tabelleneinstellungen bleiben auf der Quellinstanz. Für alle Datenbanken in einem Paket gelten folgende Grenzen und Zugriffsregeln.
 
 - Tabellendaten und Struktur dürfen als JSON beim Einzelexport und im Sammelpaket insgesamt **64 MiB** belegen. Dasselbe Limit gilt beim Import. Teile zu große Pakete auf und importiere die Datenbanken zuerst. Anhänge zählen separat zum Archivlimit. Während des Imports bleiben vorbereitete Anhänge auch über eine Stunde hinaus reserviert.
 - Der Import übernimmt die [Lese- und Schreibregeln](../app/databases.md#den-zeilenzugriff-festlegen) aus dem Archiv. Fehlt in einem älteren Archiv die Einschränkung auf eigene Zeilen oder der Schreibschutz für Bearbeiter:innen, bleibt die jeweilige Einschränkung ausgeschaltet. Unterstützt die Zielinstanz die enthaltenen Regeln noch nicht, lehnt sie den Import ab. Aktualisiere sie in diesem Fall vorab.
@@ -305,7 +313,7 @@ Der Export umfasst unabhängig von den Freigaben eines Agenten alle Tabellen, Sp
 - XRAG passt die Zielzeilen-IDs in Zugriffsfiltern für Verknüpfungen an. Prüfe vor dem Export, ob alle referenzierten Zeilen vorhanden sind. Fehlt eine davon, schlägt die Übertragung fehl.
 - [Tabellenfreigaben und Plattformzugriff der Rollen](../agent/edit/rollen.md#datenbank-anbinden) bleiben erhalten. Es gelten die Arbeitsplatzrechte der ausführenden Person am Ziel. Der Import löst keine Zeilenautomationen aus.
 
-**Eine bestätigte Ersetzung überschreibt die gesamte Zieldatenbank einschließlich aller Tabellen, Zeilen und Anhänge. Der bisherige Änderungsverlauf geht verloren.** Sichere vorab den aktuellen Stand mit **XRAG exportieren**. Ist eine Zeile gesperrt oder hat sich die Datenbank seit der Vorschau geändert, warte bis zum Ende der Bearbeitung und prüfe den Import erneut. Die App prüft die Administrationsrechte beim Start und beim Speichern. Fehlen die Rechte, bricht sie die Ersetzung ab. Kontrolliere nach dem Import die Verbindungen bereits vorhandener Agenten und Automationen.
+**Eine bestätigte Ersetzung überschreibt die gesamte Zieldatenbank einschließlich aller Tabellen, gemeinsamen Ansichten, Zeilen und Anhänge. Der bisherige Änderungsverlauf geht verloren.** Enthält ein älteres Archiv keine gemeinsamen Ansichten, hat die ersetzte Datenbank anschließend nur Tabellenreiter. Sichere vorab den aktuellen Stand mit **XRAG exportieren**. Ist eine Zeile gesperrt oder hat sich die Datenbank seit der Vorschau geändert, warte bis zum Ende der Bearbeitung und prüfe den Import erneut. Die App prüft die Administrationsrechte beim Start und beim Speichern. Fehlen die Rechte, bricht sie die Ersetzung ab. Kontrolliere nach dem Import die Verbindungen bereits vorhandener Agenten und Automationen.
 
 ## Paket veröffentlichen
 
@@ -365,9 +373,9 @@ unterstützt werden.
 Wähle ein veröffentlichtes Modell anschließend im Agenten, Transkriptor oder
 Suchindex aus. Transcriber erhalten Aufträge erst, wenn die benötigten Gewichte
 und die Konfiguration lokal vorhanden sind. Ein entfernter Ollama-Dienst kann
-über `endpoints.ollama` angebunden werden. Nach Änderungen an seinen Modellen muss
-der Realtime-Dienst seine Fähigkeiten neu ermitteln, gegebenenfalls durch einen
-Neustart.
+über `endpoints.ollama` angebunden werden. Nach der Installation meldet der Service die Änderung mit seinem Freigabetoken an Core. Wenn die Meldung fehlschlägt oder du selbst Modelle installierst, wähle **Ollama-Modelle aktualisieren** in der [Modellverwaltung](models.md). Ein Neustart ist nicht erforderlich.
+
+Neue Modellpakete behalten den Ollama-Namen samt Tag. Ältere Archive mit der bisherigen Registry-Kennung bleiben lesbar. Ein bereits vorhandener gleichnamiger Tag mit abweichendem Inhalt verhindert die Übernahme. Prüfe den Bestand, bevor du einen Tag für einen Versionswechsel entfernst. Für die lokale Installation braucht die Maschine einen [überprüfbaren Modellordner](../box-admin/index.md#ollama-auf-dem-mac).
 
 ### Setup-Updates
 
@@ -450,7 +458,7 @@ Updates. Siehe [Sicherheit und Betrieb](../hilfe/sicherheit-und-betrieb.md).
 - `platform_xrag_preview`: Gesamtes Paket und Ziel prüfen; liefert Prüfsumme und Revisionen bestehender Objekte. Mindeststufe: **Arbeitsplatzadministrator:in**; neue Arbeitsplätze und Plattforminhalte erfordern globale Rechte und entsprechende Zugriffsstufe.
 - `platform_xrag_import`: Ressourcen in einen administrierten bestehenden Arbeitsplatz importieren. Mindeststufe: **Arbeitsplatzadministrator:in**. Modelle und Plattforminhalte werden vollständig abgewiesen, auch bei globalen Administrator:innen.
 - `platform_xrag_import_admin`: Auch Modell-/Plattforminhalte importieren und optional einen Arbeitsplatz anlegen. Mindeststufe: **Globale:r Administrator:in**. Schorn.ai-Agenten benötigen für beide Importwerkzeuge eine Bestätigung, da Pakete aktive Automationen enthalten können. Beide Importwerkzeuge benötigen die Prüfsumme der Vorschau und ausdrücklich bestätigte Revisionen für Ersetzungen; Dateien werden vor dem gemeinsamen Abschluss mit dauerhafter Wiederherstellung übernommen; die Dokumentverarbeitung bleibt asynchron. Der Rückgabewert `documentFileCount` kennzeichnet importierte Dokumentdateien. Die Bereinigung entfernt abgewählte Inhalte. Erfolgreich importierte Modell- und Plattformpakete bleiben am bisherigen Speicherort als Artefakte erhalten.
-- `platform_xrag_export` exportiert ein Objekt. Bei [Datenbanken](#datenbanken-mit-agenten-und-automationen-übertragen) enthält der Export auch private Zeilen und Anhänge. Die Kontozuordnung der Zeilen bleibt auf der Quellinstanz. Mit `includeModels: true` enthält der Download auch direkt verwendete lokale Modellarchive. Externe Modelle bleiben Verweise auf Anbieter und Modellkennung. Mindeststufe **Arbeitsplatzadministrator:in** mit Administratorrechten im Arbeitsplatz des Objekts. Für lokale Modelle genügen die installierten Dateien auf dem Core-Host. Alternativ kann der Export ein veröffentlichtes Archiv verwenden.
+- `platform_xrag_export` exportiert ein Objekt. Bei [Datenbanken](#datenbanken-mit-agenten-und-automationen-übertragen) enthält der Export auch gemeinsame Ansichten, private Zeilen und Anhänge. Die Kontozuordnung der Zeilen bleibt auf der Quellinstanz. Mit `includeModels: true` enthält der Download auch direkt verwendete lokale Modellarchive. Externe Modelle bleiben Verweise auf Anbieter und Modellkennung. Mindeststufe **Arbeitsplatzadministrator:in** mit Administratorrechten im Arbeitsplatz des Objekts. Für lokale Modelle genügen die installierten Dateien auf dem Core-Host. Alternativ kann der Export ein veröffentlichtes Archiv verwenden.
 - `platform_xrag_identity_get` / `platform_xrag_identity_set` lesen bzw. initialisieren die globale Ressourcen-ID oder ändern sie nach Prüfung der bisherigen ID. Mindeststufe **Arbeitsplatzadministrator:in** mit Administratorrechten im Arbeitsplatz des Objekts. Gilt für Agenten, Transkriptoren, Datenbanken, Dokumentenablagen und eigene Automatisierungen.
 
 - `platform_asset_upload`: Profilbild, Logo oder XRAG-Paket bis 10 MiB hochladen. Mindeststufe: **Benutzer:in**.
@@ -495,3 +503,5 @@ Die Werkzeuge `platform_xrag_preview`, `platform_xrag_import` und `platform_xrag
 dieselben Arbeitsplatzadministratorrechte; exportiert werden ausschließlich eigene
 Automatisierungen. Die Importwerkzeuge übernehmen sie atomar mit den übrigen
 Objekten und verhindern beim Überschreiben die Übernahme fremder Automatisierungen.
+
+Bei automatisch erkannten Ollama-Modellen erfordern `platform_xrag_export`, `platform_xrag_related_objects` und `platform_xrag_saved_package_add` für die Modellgewichte globale Administratorrechte und die Stufe **Globale Administration**. `platform_local_models_refresh` aktualisiert mit denselben Rechten die Modellliste. Die Installationsmeldung des Maschinendienstes ist ein interner Vorgang und kann über MCP keine Modelldateien schreiben.

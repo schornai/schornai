@@ -79,7 +79,7 @@ export const getCurrentUserConfigFavorites = cache(
         }
       : favoritesWithLegacySupportConfig;
 
-    const favoriteIds = favorites?.map((favorite) => favorite.id);
+    const favoriteIds = [...new Set(favorites.map((favorite) => favorite.id))];
 
     const [agents, documentRepositories, transcribers, automations, databases] =
       await Promise.all([

@@ -55,6 +55,7 @@ function fixture(role = "workspace-admin", artifactType = "ollamaModel") {
     error: null,
   });
   return {
+    model,
     runtimeIdentifier,
     sourceIdentifier,
     artifact,
@@ -90,6 +91,51 @@ it("lets workspace admins export the exact model, using its publication identity
     expect.objectContaining({ supabase: options.supabaseServiceRole }),
   );
   expect(result).not.toHaveProperty("object_path");
+});
+
+it("blocks workspace admins from exporting a model discovered on a user's Mac", async () => {
+  const { options, model } = fixture();
+  Object.assign(model.config, {
+    discovered: true,
+    availability: "available",
+    digest: "current",
+  });
+  await expect(getModelExport("model", options as any)).rejects.toThrow(
+    "XRAG_MODEL_ARCHIVE_UNAVAILABLE",
+  );
+  expect(options.supabaseServiceRole.from).not.toHaveBeenCalled();
+  expect(stream).not.toHaveBeenCalled();
+});
+
+it.each(["offline", "unsupported", "missing"])(
+  "allows a published fallback but never exports private %s weights",
+  async (availability) => {
+    const { options, model } = fixture();
+    Object.assign(model.config, { availability });
+    const published = await getModelExportSource("model", options as any);
+    expect(published.id).toBe("a".repeat(64));
+    options.supabaseServiceRole.from.mockClear();
+    Object.assign(model.config, { discovered: true, digest: "current" });
+    const admin = {
+      ...options,
+      authenticated: { userId: "owner", claims: "admin" },
+    };
+    await expect(getModelExportSource("model", admin as any)).rejects.toThrow(
+      "XRAG_MODEL_ARCHIVE_UNAVAILABLE",
+    );
+    expect(options.supabaseServiceRole.from).not.toHaveBeenCalled();
+  },
+);
+
+it("uses the last published archive identifier when the original model row kept a different id", async () => {
+  const { options, model, sourceIdentifier, artifact } = fixture();
+  Object.assign(model.config, { publishedIdentifier: sourceIdentifier });
+  model.identifier = "old-identifier";
+  await getModelExportSource("model", options as any);
+  expect(artifact.eq).toHaveBeenCalledWith(
+    "metadata->xrag->meta->>identifier",
+    sourceIdentifier,
+  );
 });
 
 it("does not let a reader reach the private artifact catalog", async () => {

@@ -8,10 +8,12 @@ meta:
   role_scope: "Anmeldung"
   prerequisites: "Bestehendes lokales Konto oder freigeschalteter SSO-Zugang."
   status: "verfügbar"
-  last_verified: "2026-10-15"
+  last_verified: "2026-12-25"
   source_files:
     [
       "apps/web/app/signin/page.tsx",
+      "apps/web/app/signin/_components/AlreadySignedIn.tsx",
+      "apps/web/app/signin/_actions/signInWithPassword.ts",
       "apps/web/app/signin/_components/PasswordSignIn.tsx",
       "apps/web/lib/supabase/proxy.ts",
     ]
@@ -25,7 +27,7 @@ meta:
 
 1. Trage im Bereich **E-Mail** deine E-Mail-Adresse und dein Passwort ein.
 2. Wähle **Mit E-Mail anmelden**.
-3. Nach erfolgreicher Anmeldung öffnet sich die App beziehungsweise die zuvor aufgerufene Seite.
+3. Nach erfolgreicher Anmeldung öffnet sich deine [Startseite](../me/start-page.md) oder die zuvor aufgerufene Seite.
 
 ![Formular für die Anmeldung mit E-Mail und Passwort](../assets/anmeldung.png)
 
@@ -43,6 +45,6 @@ Prüfe [Profil → Berechtigungen](../me/permissions.md) und bitte deine Adminis
 
 ## Abmelden
 
-Öffne das Kontomenü im unteren Bereich der Seitenleiste und wähle **Abmelden**. Wenn du die Anmeldeseite mit einer bestehenden Sitzung öffnest, zeigt sie stattdessen dein bereits angemeldetes Konto. Auf gemeinsam genutzten Geräten solltest du dich nach der Arbeit abmelden.
+Öffne das Kontomenü im unteren Bereich der Seitenleiste und wähle **Abmelden**. Wenn du die Anmeldeseite mit einer bestehenden Sitzung öffnest, zeigt sie dein bereits angemeldetes Konto. Dort kannst du **Zur Startseite** oder **Abmelden** wählen. Auf gemeinsam genutzten Geräten solltest du dich nach der Arbeit abmelden.
 
 Weiter: [Passwort festlegen](reset.md) · [Erste Schritte](../index.md) · [Anmeldeprobleme](../hilfe/fehlerbehebung.md)

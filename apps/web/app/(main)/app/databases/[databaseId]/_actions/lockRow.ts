@@ -13,7 +13,7 @@ import { z } from "zod";
 export const lockRow = serverActionClient
   .inputSchema(
     lockRowSchema.extend({
-      columnId: databaseColumnTargetSchema.shape.columnId,
+      columnId: databaseColumnTargetSchema.shape.columnId.optional(),
       resumeAs: z.uuid().optional(),
       timeColumnId: databaseColumnTargetSchema.shape.columnId.optional(),
     }),
@@ -40,6 +40,12 @@ export const lockRow = serverActionClient
     });
     if (row.lockToken !== result.lockToken)
       revalidatePath(`/app/databases/${parsedInput.databaseId}`);
+    // The row editor needs the caller-visible values read under the lock.
+    // Renewals only need the token. Cell edits keep their narrower response.
+    if (!columnId) {
+      if (row.lockToken && !resumeAs) return { lockToken: result.lockToken };
+      return { lockToken: result.lockToken, values: result.values };
+    }
     return {
       lockToken: result.lockToken,
       value: result.values[columnId] ?? null,

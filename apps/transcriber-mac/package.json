@@ -12,7 +12,7 @@
   },
   "devDependencies": {
     "@schornio/aibox-eslint-config": "*",
-    "eslint": "^10.14.0"
+    "eslint": "10.17.0"
   },
   "dependencies": {
     "@schornio/aibox-database": "file:../../packages/database",

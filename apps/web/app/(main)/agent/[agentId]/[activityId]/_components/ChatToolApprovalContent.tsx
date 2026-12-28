@@ -7,7 +7,7 @@ export function ChatToolApprovalContent({
   title,
 }: {
   children?: ReactNode;
-  description: string;
+  description: ReactNode;
   icon: ReactNode;
   title: string;
 }) {

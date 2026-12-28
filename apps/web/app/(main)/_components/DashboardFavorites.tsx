@@ -19,6 +19,7 @@ import { TranscriberCard } from "../app/transcribe/_components/TranscriberCard";
 import type { Transcriber_new } from "@schornio/aibox-package-database/transcriber/_types";
 import { WorkspaceCard } from "../workspace/_components/WorkspaceCard";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
+import { favoriteKey } from "@schornio/aibox-package-database/config/favoritesSchema";
 import { getAIModels } from "../../_models/getAIModels";
 import { getCurrentUserConfigFavorites } from "../../_models/currentUserConfigFavorites";
 import { getDocumentRepositories } from "../../_models/getDocumentRepositories";
@@ -96,7 +97,7 @@ export default async function DashboardFavorites() {
       ) : (
         <ContainerMain className="flex flex-wrap justify-center gap-3">
           {favorites.favorites.map((favorite) => (
-            <Fragment key={`${favorite.type}:${favorite.id}`}>
+            <Fragment key={favoriteKey(favorite)}>
               {favorite.type === "database" && databaseMap.has(favorite.id) && (
                 <DatabaseCard
                   favorites={favorites}
@@ -150,9 +151,11 @@ export default async function DashboardFavorites() {
                 />
               ) : undefined}
 
-              {favorite.type === "documentRepository" ? (
+              {favorite.type === "documentRepository" &&
+              documentRepositoryMap.has(favorite.id) ? (
                 <DocumentRepositoryCard
                   favorites={favorites}
+                  target={favorite}
                   embeddingModel={modelMap.get(
                     documentRepositoryMap.get(favorite.id)?.index?.embedding
                       ?.modelIdentifier ?? "",

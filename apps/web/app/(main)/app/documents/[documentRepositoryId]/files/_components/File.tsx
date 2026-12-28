@@ -12,6 +12,7 @@ import { StorageFilePreview } from "../../../../../../_components/StorageFilePre
 import type { StorageObject } from "@schornio/aibox-package-database/storage/_types";
 import { StorageSession } from "@schornio/aibox-package-database/storage/_utils/StorageSession";
 import { createSupabaseServerClient } from "@/lib/supabase/createSupabaseServerClient";
+import { getCurrentUserConfigFavorites } from "../../../../../../_models/currentUserConfigFavorites";
 import { loadStorageFile } from "../../../../../../_models/loadStorageFile";
 import { tryAsync } from "@schornio/aibox-package-utils/tryAsync";
 
@@ -22,9 +23,12 @@ export async function File({
   file: StorageObject;
   repository: DocumentRepository;
 }) {
-  const [supabase] = await Promise.all([createSupabaseServerClient()]);
-
-  const workspaceClaims = await getWorkspaceClaims();
+  const [supabase, workspaceClaims, { favorites, showInSidebar, version }] =
+    await Promise.all([
+      createSupabaseServerClient(),
+      getWorkspaceClaims(),
+      getCurrentUserConfigFavorites(),
+    ]);
   const canWrite =
     workspaceClaims.isAdmin ||
     workspaceClaims.claims.some(
@@ -60,6 +64,7 @@ export async function File({
           {file.file && (
             <StorageFileActions
               file={file}
+              favorites={{ favorites, showInSidebar, version }}
               hasTextSource={data.source !== undefined}
               storage={storage}
               canWrite={canWrite}

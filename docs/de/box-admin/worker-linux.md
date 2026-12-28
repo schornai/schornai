@@ -8,12 +8,13 @@ meta:
   role_scope: "Ein Worker-Rechner"
   prerequisites: "64-Bit-Linux mit systemd; Node.js 24+; für Container Docker Compose 2.24.4+."
   status: "verfügbar"
-  last_verified: "2026-10-25"
+  last_verified: "2026-12-26"
   source_files:
     - "packages/service/src/cli.ts"
     - "packages/service/src/installer.ts"
     - "packages/service/src/services.ts"
     - "packages/service/src/serviceCommands.ts"
+    - "packages/service/src/ollama.ts"
     - "packages/xrag/update/bundleUpdate.mts"
     - "packages/xrag/update/container/document-extractor/docker-compose.yml"
 ---
@@ -172,16 +173,16 @@ wieder starten; automatische Service-Updates übernimmt die Unit selbst.
 ## Optional: Ollama oder Core
 
 Ollama nach der [offiziellen Linux-Anleitung](https://docs.ollama.com/linux) samt
-passenden GPU-Treibern installieren. Wenn Service `ollama` verwalten soll, einen
-eventuell vom Installer eingerichteten `ollama.service` vorher mit
-`sudo systemctl disable --now ollama` stoppen. `ollama` zu `services` hinzufügen;
-Service startet `ollama serve` und speichert Modelle unter `~/.aibox/ollama/models`.
+passenden GPU-Treibern installieren. Mit der Rolle `ollama` verwendet der Service eine laufende Instanz. Ist der Anschluss frei, startet er `ollama serve` und speichert Modelle standardmäßig unter `~/.aibox/ollama/models`. Für die XRAG-Installation mit einer laufenden Instanz muss der aktive Modellordner für das Betriebskonto zugänglich und überprüfbar sein. Gib ihn bei Bedarf mit `OLLAMA_MODELS` an.
 Für Zugriff von Core `OLLAMA_HOST=10.0.0.5:11434` in der Worker-Umgebung und
 `endpoints.ollama=http://10.0.0.5:11434` auf Core setzen. Auch diesen Port privat
-halten. Modelle über passende XRAG-Pakete bereitstellen. Ein entfernter Core ohne
-gemeinsames Modellverzeichnis benötigt nach Modelländerungen einen Neustart.
+halten. Modelle über passende XRAG-Pakete bereitstellen. Nach Änderungen am Host genügt **Ollama-Modelle aktualisieren** in der [Modellverwaltung](../settings/models.md).
 
 Für `core` zusätzlich TLS-Zertifikate, Realtime-/Service-Token und die
 [Supabase-Verbindung](supabase.md) konfigurieren. `supabase` nur auswählen, wenn
 dieser Rechner die Datenbank tatsächlich selbst betreiben soll. Weder ein Core-
 noch ein Worker-Start installiert das Anwendungsschema in einer fremden Instanz.
+
+## Plattform-MCP
+
+`platform_local_models_refresh` führt den Abgleich ab Stufe **Globale Administration** mit globalen Administratorrechten aus. Den Linux-Dienst selbst steuerst du mit dem Betriebskonto auf dem Host. [Weitere Modellwerkzeuge](../settings/models.md#zugehörige-mcp-werkzeuge).

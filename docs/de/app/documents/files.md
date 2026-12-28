@@ -8,12 +8,20 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Zugriff auf die Ablage. Für Uploads, Änderungen, Versionsverlauf und Papierkorb brauchst du Schreibrechte, für den Vergleich zwei gespeicherte Stände derselben Datei."
   status: "verfügbar"
-  last_verified: "2026-12-24"
+  last_verified: "2026-12-26"
   source_files:
     [
       "apps/realtime/src/processFile/readFileContent.ts",
       "apps/web/app/_components/StorageView.tsx",
       "apps/web/app/_components/StorageViewOptionsDropdown.tsx",
+      "apps/web/app/_components/StorageViewProvider.tsx",
+      "apps/web/app/(main)/_actions/updateFavorite.ts",
+      "apps/web/app/(main)/app/documents/_components/DocumentRepositoryIconGroupActionFavorite.tsx",
+      "apps/web/app/(main)/_components/ResourceActions.tsx",
+      "packages/database/src/config/favoritesSchema.ts",
+      "packages/database/src/config/saveFavorites.ts",
+      "packages/database/src/storage/getHtmlFileTitle.ts",
+      "packages/realtime/src/platform/profileTools.ts",
       "apps/web/app/_components/StorageViewTable.tsx",
       "apps/web/app/_components/StorageViewTiles.tsx",
       "apps/web/app/_components/StorageViewColumns.tsx",
@@ -122,11 +130,25 @@ In einer gemeinsamen Ablage benötigst du für Änderungen mindestens die Bearbe
 
 **In diesem Ordner suchen…** filtert die angezeigten Einträge. Für Text _innerhalb_ der Dateien und über die gesamte Ablage hinweg verwendest du die [Volltextsuche](search.md).
 
-![Optionen für Ansicht, Sortierung, Gruppierung, den aktuellen Ordner und den Papierkorb](../../assets/datei-optionen.png)
+![Optionsmenü einer Dokumentenablage mit „Ordner als Favorit speichern“ unter „Dieser Ordner“](../../assets/datei-optionen.png)
 
 Unter **Optionen** wählst du Spalten, Tabelle oder kleine, mittlere beziehungsweise große Kacheln. In der Spaltenansicht wählst du eine Datei aus und klickst auf **Öffnen**. Sortierung ist nach Name, Größe, Erstellungs- und Änderungsdatum möglich. Gruppieren kannst du unter anderem nach Anfangsbuchstaben, Dateityp oder Datum. **Ansicht speichern** merkt sich deine Auswahl für diese Ansicht.
 
 Ein Rechtsklick auf eine freie Fläche der Dateiansicht öffnet dieselben Aktionen wie **Optionen**. Die Ordneraktionen beziehen sich auf den aktuell geöffneten Ordner, auch in der Spaltenansicht.
+
+### Dateien und Ordner als Favoriten speichern
+
+Mit Leserechten kannst du in einer Dokumentenablage mehrere Dateien und Ordner unabhängig voneinander als Favoriten speichern.
+
+- **In der Dateiliste** öffnest du das **…**-Menü des gewünschten Eintrags oder klickst mit der rechten Maustaste darauf. Wähle **Datei als Favorit speichern** oder **Ordner als Favorit speichern**.
+- **Im geöffneten Ordner** wählst du oben rechts **Optionen → Ordner als Favorit speichern**. Im Hauptverzeichnis entspricht das dem Stern an der Ablagekarte.
+- **In der geöffneten Datei** wählst du oben rechts **Optionen → Datei als Favorit speichern**. Auch bei einer [automatischen HTML-Vorschau](#html-seiten-und-startdateien) speicherst du damit die angezeigte Datei.
+
+Auf dem Dashboard und in der Seitenleiste führt ein Dateifavorit direkt zum gespeicherten Dateipfad, etwa `Berichte/index.html`. Ein Favorit für den Ordner `Berichte` öffnet dessen aktuelle Startdatei, sofern eine eingerichtet und vorhanden ist. Andernfalls siehst du die Dateiliste.
+
+Bei HTML-Dateien (`.html`, `.htm`) übernimmt der Favorit beim Speichern bis zu 256 Zeichen aus dem Seitentitel (`<title>`). Enthalten die ersten 128 KiB der Datei keinen lesbaren Titel, siehst du den Dateinamen. Wenn du den Seitentitel später änderst, entferne den Favoriten und füge ihn erneut hinzu, um den neuen Titel zu übernehmen.
+
+Mit **Datei aus Favoriten entfernen** oder **Ordner aus Favoriten entfernen** entfernst du nur den jeweiligen Favoriten. Ist der Pfad nach dem Verschieben oder Umbenennen nicht mehr verfügbar, entferne den alten Eintrag unter [Profil → Favoriten](../../me/index.md#favoriten-und-ansichten) und speichere den neuen Pfad.
 
 ## Vorschau und Dateitypen
 
@@ -174,7 +196,7 @@ Im [SDK-Protokoll](sdk.md#sdk-protokoll-öffnen) neben **Neu laden** kannst du d
 
 Bei Links zu Ablagen, Ordnern, Dateien, Datenbanken oder Tabellen derselben Installation zeigt die App den Zielpfad an. Prüfe ihn und wähle **In neuem Tab öffnen** oder **Abbrechen**. Am Ziel gelten deine eigenen Zugriffsrechte. Die Vorschau selbst kann keine neuen Tabs öffnen.
 
-Verwende für eigene Links den Pfad aus `appUrl`, etwa `/app/databases/{databaseId}?table={tableId}`. Die Vorschau erkennt auch ältere Links mit `/app/databases/{databaseId}/{tableId}` und zeigt den korrigierten Pfad an. Der HTML-Quelltext bleibt unverändert.
+Verwende für eigene Links den Pfad aus `appUrl`, etwa `/app/databases/{databaseId}?table={tableId}`. Bei [gemeinsamen Datenbankansichten](../databases.md#gemeinsame-ansichten-anlegen) gehört auch `&view={viewId}` zum Link. Die Vorschau erkennt auch ältere Links mit `/app/databases/{databaseId}/{tableId}` und zeigt den korrigierten Pfad an. Der HTML-Quelltext bleibt unverändert.
 
 ## Neue Datei und Text bearbeiten
 
@@ -187,6 +209,8 @@ Bei unbekannter oder fehlender Endung prüft die App den vorhandenen Inhalt. Du 
 1. Öffne eine Datei und wähle **Quelltext**. Über einen Dateilink mit `?view=source` gelangst du direkt dorthin. Ältere Links mit `?view=edit` funktionieren ebenfalls.
 2. Mit Schreibrechten kannst du das Original im Editor ändern. Das gilt auch für HTML, XHTML, CSV und SVG. Mit Leserechten kannst du den Quelltext einsehen. Für unterstützte Sprachen hebt der Editor die Syntax hervor. Falls der Editor nicht lädt, steht ein einfaches Textfeld zur Verfügung.
 3. Wähle **Speichern** in der Leiste über dem Editor oder drücke im Code-Editor `Strg+S` bzw. auf dem Mac `⌘+S`. **Verwerfen** setzt den Entwurf zurück. Der Entwurf bleibt beim Wechsel zwischen den Dateireitern erhalten. Die HTML-Vorschau zeigt die zuletzt gespeicherte Fassung.
+
+Um **mehrere Stellen gleichzeitig zu bearbeiten**, setze den Cursor in ein Wort und drücke `Strg+D` (Mac `⌘+D`). Das markiert das Wort. Ist bereits Text markiert, fügt jeder Tastendruck den nächsten Treffer zur Auswahl hinzu. Mit `Strg+Umschalt+L` (Mac `⌘+⇧+L`) wählst du alle Treffer aus. Was du jetzt tippst, ersetzt alle markierten Stellen. Mit `Esc` kehrst du zu einem Cursor zurück.
 
 ![Quelltext von index.html mit ungespeicherter Änderung und den Schaltflächen Verwerfen und Speichern](../../assets/datei-quelltexteditor.png)
 
@@ -274,9 +298,12 @@ Kopieren und Verschieben sind nur für einzelne Dateien möglich. In der Dateian
 
 ## Zugehörige MCP-Werkzeuge
 
+Für Links auf gemeinsame Datenbankansichten liefert `platform_database_read` ab Stufe `user` mit Lesezugriff im Arbeitsplatz die `appUrl` der Ansicht unter `tables[].views[]`. Beim Öffnen gelten die Zugriffsregeln der Tabelle.
+
 Bei Ablagedateien liefern etwa `platform_files_list`, `platform_file_read`, `platform_documents_search` und `platform_file_write` den App-Pfad in `appUrl`. Übernimm diesen Wert unverändert in Links. Bei `platform_file_download` führt `appUrl` zur Datei in der App, während `url` das Original nur für kurze Zeit zum Download bereitstellt. Das Bestätigen eines Links in der HTML-Vorschau ist eine persönliche Entscheidung im Browser und steht als Werkzeug nicht zur Verfügung.
 
 - `platform_files_list`: Dateien und Ordner auflisten. Mindeststufe: **Benutzer:in**.
+- Ab **Benutzer:in** liest `platform_favorites_get` deine Favoriten und die Einstellung für die Seitenleiste. `platform_favorites_update` ersetzt beides für dein eigenes Konto. Verwende `type: "documentRepository"` und die Ablage-ID als `id`. Übernimm den relativen Pfad aus `platform_files_list` entweder als `filePath` für eine Datei oder als `folderPath` für einen Ordner. Pro Ablage darf jeder Pfad nur einmal vorkommen. Für das Hauptverzeichnis lässt du beide Felder weg. Bei HTML-Dateien wird `fileTitle` automatisch ermittelt und kann nur gelesen werden. Favoriten gewähren keine Zugriffsrechte.
 - `platform_file_upload`: Datei bis 1 MiB als Base64 hochladen und verarbeiten. Mindeststufe: **Bearbeiter:in**.
 - `platform_file_upload_url`: Uploadadresse für größere Dateien erhalten. Mindeststufe: **Bearbeiter:in**.
 - `platform_file_download` liefert ab **Benutzer:in** mit Leserechten eine 60 Sekunden gültige Downloadadresse für das Original.
@@ -291,6 +318,6 @@ Bei Ablagedateien liefern etwa `platform_files_list`, `platform_file_read`, `pla
 
 Mit `platform_repository_update` verwaltest du ab **Arbeitsplatzadministrator:in** mit Administrationsrechten die [Startdateien der Ablage](edit.md#zugehörige-mcp-werkzeuge). HTML-Dateien und `schornai-manifest.json` speicherst du mit `platform_file_write`.
 
-Dateireiter, Editor, Mediaplayer, Vollbild und die interaktive HTML-Vorschau mit [SDK-Dialogen und Live-Abonnements](sdk.md#zugehörige-mcp-werkzeuge) gehören zur persönlichen Browsersitzung. MCP hat darauf und auf lokal gespeicherte Anzeigeeinstellungen wie Lesebreite und Vergleichsansicht keinen Zugriff.
+Dateireiter, Editor einschließlich Cursor und Textauswahl, Mediaplayer, Vollbild und die interaktive HTML-Vorschau mit [SDK-Dialogen und Live-Abonnements](sdk.md#zugehörige-mcp-werkzeuge) gehören zur persönlichen Browsersitzung. MCP hat darauf und auf lokal gespeicherte Anzeigeeinstellungen wie Lesebreite und Vergleichsansicht keinen Zugriff.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).

@@ -19,7 +19,11 @@ import {
   FieldLabel,
   FieldError,
 } from "@schornio/aibox-package-ui/components/field";
-import type { SettingFavorites } from "@schornio/aibox-package-database/config/favoritesSchema";
+import {
+  type SettingFavorites,
+  favoriteKey,
+} from "@schornio/aibox-package-database/config/favoritesSchema";
+import { documentFavoriteLabel } from "@/lib/documentRepositoryFavorite";
 import { updateFavorite } from "../../../../(main)/_actions/updateFavorite";
 
 type FavoriteAppearance = Pick<Agent, "name"> &
@@ -28,21 +32,29 @@ type FavoriteAppearance = Pick<Agent, "name"> &
 function FavoriteRow({
   id,
   index,
-  name,
+  favorite,
   appearance,
-  type,
   disabled,
   onRemove,
 }: {
   id: string;
   index: number;
-  name: string;
+  favorite: SettingFavorites["favorites"][number];
   appearance?: FavoriteAppearance;
-  type: SettingFavorites["favorites"][number]["type"];
   disabled: boolean;
   onRemove: () => void;
 }) {
   const { t } = useT("me", { keyPrefix: "favorites" });
+  const { type, filePath, folderPath } = favorite;
+  const resourceName = appearance?.name || t("labelUnavailable");
+  const path = filePath ?? folderPath;
+  const label = path
+    ? documentFavoriteLabel(resourceName, path, favorite.fileTitle)
+    : undefined;
+  const name = label?.tooltip ?? resourceName;
+  const icon = filePath
+    ? ({ iconName: "file", type: "icon-lucide" } as const)
+    : appearance?.icon;
   const [element, setElement] = useState<Element | null>(null);
   const handle = useRef<HTMLButtonElement | null>(null);
   useSortable({ id, index, element, handle, disabled });
@@ -63,12 +75,12 @@ function FavoriteRow({
         <Grip />
       </Button>
       {type === "automation" ? (
-        <AutomationAvatar icon={appearance?.icon} fallback={name} />
+        <AutomationAvatar icon={icon} fallback={name} />
       ) : (
         <AvatarApp
           fallback={name}
           icon={
-            appearance?.icon ?? {
+            icon ?? {
               type: "icon-lucide",
               iconName: {
                 agent: "bot-message-square",
@@ -82,10 +94,10 @@ function FavoriteRow({
           }
         />
       )}
-      <div className="min-w-0 flex-1">
-        <div className="truncate">{name}</div>
-        <div className="text-muted-foreground text-sm">
-          {t(`types.${type}`)}
+      <div className="min-w-0 flex-1" title={label?.tooltip}>
+        <div className="truncate">{label?.name ?? name}</div>
+        <div className="text-muted-foreground truncate text-sm">
+          {label?.parent ?? t(`types.${type}`)}
         </div>
       </div>
       <Button
@@ -117,8 +129,6 @@ export function FavoritesEditor({
   const dirty =
     showInSidebar !== config.showInSidebar ||
     JSON.stringify(favorites) !== JSON.stringify(config.favorites);
-  const nameFor = (key: string) =>
-    appearances[key]?.name || t("labelUnavailable");
   return (
     <div className="flex flex-col gap-3">
       <p className="text-muted-foreground">{t("description")}</p>
@@ -137,30 +147,25 @@ export function FavoritesEditor({
           if (!event.canceled && !action.isPending)
             setFavorites((items) =>
               move(
-                items.map((item) => ({
-                  ...item,
-                  id: `${item.type}:${item.id}`,
-                  favoriteId: item.id,
-                })),
+                items.map((item) => ({ id: favoriteKey(item), item })),
                 event,
-              ).map(({ favoriteId, type }) => ({ id: favoriteId, type })),
+              ).map(({ item }) => item),
             );
         }}
       >
         {favorites.map((favorite, index) => {
-          const key = `${favorite.type}:${favorite.id}`;
+          const key = favoriteKey(favorite);
           return (
             <FavoriteRow
               key={key}
               id={key}
               index={index}
-              name={nameFor(key)}
-              appearance={appearances[key]}
-              type={favorite.type}
+              favorite={favorite}
+              appearance={appearances[`${favorite.type}:${favorite.id}`]}
               disabled={action.isPending}
               onRemove={() =>
                 setFavorites((items) =>
-                  items.filter((item) => `${item.type}:${item.id}` !== key),
+                  items.filter((item) => favoriteKey(item) !== key),
                 )
               }
             />

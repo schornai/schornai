@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { Doc } from "yjs";
 const mocks = vi.hoisted(() => ({
   permission: vi.fn(),
+  agent: vi.fn(),
   docs: new Map<string, any>(),
   user: { id: "alice" } as { id: string } | null,
 }));
@@ -14,6 +15,9 @@ vi.mock(
     queueChat: (await import("./helpers/chat-admission")).queueChatInMemory,
   }),
 );
+vi.mock("@schornio/aibox-database/agent/getAgentById", () => ({
+  getAgentById: mocks.agent,
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/createSupabaseServerClient", () => ({
   createSupabaseServerClient: async () => ({
@@ -138,4 +142,50 @@ it("submits the exact approval and queues automatic continuation once", async ()
 it("does not resume after cancellation", async () => {
   chat.getMap("cancellations").set("request", true);
   await expect(pendingMCPApproval(context, true)).rejects.toThrow("CHAT_BUSY");
+});
+
+it("authorizes the delegated OAuth connection but resumes the original chat", async () => {
+  chat.getArray("messages").insert(0, [
+    {
+      id: "main",
+      role: "assistant",
+      metadata: { roleId: "coordinator" },
+      parts: [
+        {
+          type: "data-agentHandoff",
+          data: {
+            agentId: "expert",
+            agentName: "Planner",
+            context: "Check bookings.",
+          },
+        },
+      ],
+    },
+  ]);
+  const main = {
+    id: "agent",
+    workspaceId: "workspace",
+    roles: [
+      {
+        id: "coordinator",
+        toolDelegation: { active: true, scope: "workspace" },
+      },
+    ],
+  };
+  const expert = { id: "expert", workspaceId: "workspace" };
+  mocks.agent.mockImplementation(async (id) =>
+    id === "agent" ? main : expert,
+  );
+  await expect(pendingMCPApproval(context)).resolves.toBe("expert");
+  mocks.agent
+    .mockResolvedValueOnce(main)
+    .mockResolvedValueOnce({ ...expert, workspaceId: "moved" });
+  await expect(pendingMCPApproval(context, true)).rejects.toThrow(
+    "AGENT_HANDOFF_UNAVAILABLE",
+  );
+  expect(mocks.docs.get("taskQueue").getArray("tasks").length).toBe(0);
+  await expect(pendingMCPApproval(context, true)).resolves.toBe("expert");
+  expect(mocks.docs.get("taskQueue").getArray("tasks").toArray()).toMatchObject(
+    [{ parameters: { agentId: "agent", activityId: "activity" } }],
+  );
 });

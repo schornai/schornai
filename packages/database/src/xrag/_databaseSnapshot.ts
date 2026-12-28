@@ -10,6 +10,11 @@ import {
   databaseColumnSchema,
 } from "../database/_schema.ts";
 import {
+  databaseViewSchema,
+  kanbanColumnOrderSchema,
+  viewFields,
+} from "../database/views.ts";
+import {
   validateCells,
   validateColumn,
   validateColumnSet,
@@ -53,7 +58,7 @@ export function databaseManifest<T extends { path: string; size: number }>(
       !attachmentSchema.shape.size.safeParse(file.size).success
     )
       throw new Error("XRAG_INVALID_RESOURCE_PAYLOAD");
-  return { payload, attachments: manifest };
+  return { attachments: manifest, payload };
 }
 
 const uuid = z.uuid().lowercase();
@@ -61,12 +66,18 @@ export const tableIdentity = z.object({ id: uuid, originId: uuid });
 const snapshotTable = tableIdentity.extend({
   columns: z.array(databaseColumnSchema),
   editorsReadOnly: z.boolean(),
+  kanbanColumnOrders: z.record(uuid, kanbanColumnOrderSchema).optional(),
+  kanbanOrders: z.record(uuid, z.array(uuid)).optional(),
   name: addTableSchema.shape.name,
   ownRowsOnly: z.boolean(),
   rowAccess: z.never().optional(),
   // Only row and origin IDs are portable. Never transfer local account IDs,
   // owner names, or locks, even if an archive supplies them.
   rows: z.array(tableIdentity.extend({ values: addRowSchema.shape.values })),
+  // Saved views reference local column IDs. Older archives have no views.
+  views: z
+    .array(databaseViewSchema.refine((view) => uuid.safeParse(view.id).success))
+    .default([]),
 });
 const legacyTable = snapshotTable.extend({
   editorsReadOnly: snapshotTable.shape.editorsReadOnly.default(false),
@@ -134,6 +145,21 @@ export function* policyLinks(table: Tables[number], columnId: string) {
   }
 }
 
+/** A select option can look exactly like a row ID. Resolve the grouping
+ * column before validating or remapping a board's column values. */
+export function* kanbanColumnOrders(table: Tables[number]) {
+  if (!table.kanbanColumnOrders) return;
+  const views = new Map(table.views.map((view) => [view.id, view]));
+  const columns = new Map(table.columns.map((column) => [column.id, column]));
+  for (const [viewId, order] of Object.entries(table.kanbanColumnOrders)) {
+    const view = views.get(viewId);
+    const group = view?.kind === "kanban" && columns.get(view.groupColumnId);
+    if (!group || !viewFields.group(group))
+      throw new Error("XRAG_INVALID_RESOURCE_PAYLOAD");
+    yield { group, order };
+  }
+}
+
 type Attachment = {
   tableId: string;
   columnId: string;
@@ -158,6 +184,25 @@ export function validateSnapshot(tables: Tables) {
     unique(table.rows.map((row) => row.id));
     unique(table.rows.map((row) => row.originId));
     unique(table.columns.map((c) => c.id));
+    // Keep stale bindings repairable after a column removal, just as on the
+    // source. A view has no permissions or row data of its own.
+    unique(table.views.map((view) => view.id));
+    unique(table.views.map((view) => view.name));
+    const boards = new Set(
+      table.views
+        .filter((view) => view.kind === "kanban")
+        .map((view) => view.id),
+    );
+    const ownRows = rows.get(table.id)!;
+    for (const [viewId, order] of Object.entries(table.kanbanOrders ?? {})) {
+      unique(order);
+      if (
+        !boards.has(viewId) ||
+        order.length !== ownRows.size ||
+        order.some((id) => !ownRows.has(id))
+      )
+        throw new Error("XRAG_INVALID_RESOURCE_PAYLOAD");
+    }
     validateColumnSet(table.columns);
     if (table.rowAccess) validateRowAccess(table.columns, table.rowAccess);
     for (const column of table.columns) {
@@ -167,6 +212,18 @@ export function validateSnapshot(tables: Tables) {
       if (!targets) throw new Error("DATABASE_INVALID_LINK");
       for (const { value } of policyLinks(table, column.id))
         if (!targets.has(value)) throw new Error("DATABASE_INVALID_LINK");
+    }
+    for (const { group, order } of kanbanColumnOrders(table)) {
+      const choices =
+        group.type === "link"
+          ? rows.get(group.targetTableId!)!
+          : new Set(group.options);
+      // The order schema already requires distinct entries and one null.
+      if (
+        order.length !== choices.size + 1 ||
+        order.some((value) => value !== null && !choices.has(value))
+      )
+        throw new Error("XRAG_INVALID_RESOURCE_PAYLOAD");
     }
     const columns = new Map(table.columns.map((c) => [c.id, c]));
     for (const row of table.rows) {
@@ -181,7 +238,7 @@ export function validateSnapshot(tables: Tables) {
           throw new Error("DATABASE_INVALID_LINK");
         if (column.type === "attachment")
           for (const file of value as DatabaseAttachment[])
-            files.push({ file, tableId: table.id, columnId });
+            files.push({ columnId, file, tableId: table.id });
       }
     }
   }

@@ -12,6 +12,9 @@ _Avoid_: Organization in new domain descriptions; repository for a workspace.
 **Agent**: A configured assistant with a default model and one or more agent roles.
 _Avoid_: Chatbot in new domain descriptions; worker for the assistant.
 
+**Default agent**: The agent selected for a new chat when a person opens the
+start page. The selection can be instance-wide or personal.
+
 **Agent role**: A named part of an agent's behavior, with instructions, model
 overrides, and available tools.
 _Avoid_: Unqualified role when access permissions are also being discussed.
@@ -41,6 +44,14 @@ _Avoid_: Archive for removed files.
 Each table defines columns and stores one record per row. Links can refer to
 another record within the same database.
 _Avoid_: Document repository for structured data.
+
+**Database view**: A shared way to display the rows each person can read
+in one source table, such as a calendar or Kanban board. Each Kanban board
+has its own shared order for columns and cards.
+_Avoid_: Personal column layout for a shared database view.
+
+**Gantt predecessor**: A task linked from a dependent task in the same table.
+Several tasks can share a predecessor.
 
 **Row owner**: The person who created a row, including when a tool acted on
 their behalf. A row without a known owner does not count as anyone's own row.
@@ -72,6 +83,12 @@ _Avoid_: Task for a history entry; chat for every kind of activity.
 
 **Chat**: A conversation with an agent, associated with an activity and containing
 the exchanged messages and tool interactions.
+
+**Delegation**: An agent role's permission to hand off a reply to another agent
+the user can access. The role may limit handoffs to the same workspace.
+
+**Handoff**: A transfer of responsibility for the current reply to another agent
+in the same chat. The main agent provides the context and handles the next user message.
 
 **Chat input**: A prepared message or tool-approval response awaiting processing.
 A message batch can contain several inputs for the same chat.

@@ -7,9 +7,13 @@ import { z } from "zod";
 import type { PlatformContext, platformRegistry } from "./registry.ts";
 import { requirePlatformAccess } from "@schornio/aibox-database/mcp/platformAccess";
 import { getUserById } from "@schornio/aibox-database/user/getUserById";
+import { saveFavorites } from "@schornio/aibox-database/config/saveFavorites";
 import { updateUserProfileName } from "@schornio/aibox-database/user/updateUserProfileName";
 import { saveUserAvatar } from "@schornio/aibox-database/user/saveUserAvatar";
 import { settingFavoritesSchema } from "@schornio/aibox-database/config/favoritesSchema";
+import { getStartPageSettings } from "@schornio/aibox-database/config/getStartPageSettings";
+import { personalStartPageSchema } from "@schornio/aibox-database/config/startPage";
+import { savePersonalStartPage } from "@schornio/aibox-database/config/savePersonalStartPage";
 import { getCurrentUserConfig } from "@schornio/aibox-database/config/getCurrentUserConfig";
 import { setUserConfig } from "@schornio/aibox-database/config/setUserConfig";
 import { listMCPOAuthConnections } from "@schornio/aibox-database/mcp/listMCPOAuthConnections";
@@ -79,7 +83,7 @@ export function addProfileTools(
   );
   add(
     "platform_favorites_get",
-    "Read your saved favorites and sidebar visibility.",
+    "Read your saved favorites and sidebar visibility. A documentRepository favorite may include a relative folderPath or filePath. HTML files may include a saved page title (fileTitle).",
     "user",
     true,
     z.object({}),
@@ -87,13 +91,36 @@ export function addProfileTools(
   );
   add(
     "platform_favorites_update",
-    "Replace your favorites and sidebar visibility. Does not grant access to the referenced resources; automation favorites still require editor access and ownership.",
+    "Replace your favorites and sidebar visibility. For documentRepository entries, use the relative path from platform_files_list in either folderPath or filePath. Omit both for the repository root. Save each path once per repository. fileTitle is read-only and derived when adding an HTML file. Favorites grant no resource access. Automation favorites require editor access and ownership.",
     "user",
     false,
     settingFavoritesSchema,
     async (input) => {
-      await setUserConfig(context.userId, "favorites", input, {
+      await saveFavorites(input, {
         supabase: context.supabase,
+        userId: context.userId,
+      });
+      return { saved: true };
+    },
+  );
+  add(
+    "platform_start_page_get",
+    "Read your start page, the system default and accessible agents. While system.allowUserOverride is false, personal.mode is system and your saved choice is hidden.",
+    "user",
+    true,
+    z.object({}),
+    () => getStartPageSettings({ supabase: context.supabase }),
+  );
+  add(
+    "platform_start_page_update",
+    "Change your own start page if system.allowUserOverride is true. Set personal.mode to agent with an agentId from platform_start_page_get to open a new chat, or use dashboard or system with agentId null.",
+    "user",
+    false,
+    z.strictObject({ personal: personalStartPageSchema }),
+    async ({ personal }) => {
+      await savePersonalStartPage(personal, {
+        supabase: context.supabase,
+        userId: context.userId,
       });
       return { saved: true };
     },

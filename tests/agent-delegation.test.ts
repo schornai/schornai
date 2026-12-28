@@ -1,0 +1,477 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { agentSchema } from "../packages/database/src/agent/_schemas";
+import type { ChatMessage } from "../packages/database/src/chat/_types";
+import { validateChatMessages } from "../packages/database/src/chat/_schema";
+import {
+  createDelegationTools,
+  finishHandoff,
+} from "../apps/realtime/src/chat/agentDelegation";
+import { getChatAgentStyles } from "../packages/database/src/agent/getChatAgentStyles";
+import { resolveChatAgent } from "../packages/realtime/src/documents/chat/resolveChatAgent";
+import { getChatInteraction } from "../packages/realtime/src/documents/chat/getChatInteraction";
+import { finalizeInterruptedToolInputs } from "../packages/realtime/src/documents/chat/finalizeInterruptedToolInputs";
+import { getResponseSuggestions } from "../packages/realtime/src/documents/chat/getResponseSuggestions";
+import { contextBudget } from "../packages/realtime/src/models/withContextCompression";
+
+const getAgentById = vi.hoisted(() => vi.fn());
+vi.mock("@schornio/aibox-database/agent/getAgentById", () => ({
+  getAgentById,
+}));
+
+const source = agentSchema.parse({
+  id: "source",
+  name: "Guide",
+  description: "",
+  workspaceId: "home",
+  version: "agent-config-version-4",
+  modelIdentifier: "test",
+  modelThinking: "mandatory-off",
+  additionalFunctions: {},
+  color: { type: "color-oklch-hue", oklchHue: 200 },
+  icon: { type: "icon-lucide", iconName: "bot" },
+  documentation: "",
+  recommendedMessages: [],
+  roles: [
+    {
+      id: "sender",
+      prompt: "Guide",
+      documentRepositoryMounts: [],
+      toolDelegation: { active: true, scope: "workspace" },
+    },
+  ],
+});
+const expert = agentSchema.parse({
+  ...source,
+  id: "expert",
+  name: "Planner",
+  description: "Plans trips",
+  roles: [
+    {
+      id: "planner",
+      name: "Planner",
+      prompt: "Plan",
+      documentRepositoryMounts: [],
+    },
+  ],
+});
+const outside = {
+  ...expert,
+  id: "outside",
+  name: "Other",
+  workspaceId: "another",
+};
+const onHandoff = vi.fn();
+const query = {
+  select: vi.fn().mockReturnThis(),
+  order: vi.fn().mockReturnThis(),
+  gt: vi.fn().mockReturnThis(),
+  limit: vi.fn().mockReturnThis(),
+  neq: vi.fn().mockReturnThis(),
+  range: vi.fn().mockReturnThis(),
+  or: vi.fn().mockReturnThis(),
+  eq: vi.fn().mockReturnThis(),
+  abortSignal: vi.fn().mockReturnThis(),
+  throwOnError: vi.fn(),
+};
+const supabase = { from: vi.fn(() => query) } as any;
+let controller: AbortController;
+function delegation(
+  scope: "workspace" | "user" = "workspace",
+  allow = true,
+  active = true,
+) {
+  return createDelegationTools(
+    source,
+    { ...source.roles[0]!, toolDelegation: { active, scope } },
+    {
+      getInputBudget: async () => contextBudget(4096).inputBudget,
+      authorizeTools: async () => ({
+        claims: "admin",
+        supabase,
+        level: "admin",
+      }),
+      supabase,
+      abortSignal: controller.signal,
+      onHandoff: allow ? onHandoff : undefined,
+    },
+  );
+}
+const input = { agentId: "expert", context: "Plan a trip to Vienna" };
+const call = { toolCallId: "handoff", messages: [], context: {} };
+const handoff: ChatMessage = {
+  id: "marker",
+  role: "assistant",
+  metadata: { roleId: "sender", thinking: true },
+  parts: [
+    {
+      type: "tool-agent-handoff",
+      state: "output-available",
+      input,
+      toolCallId: call.toolCallId,
+      output: { ok: true, agentName: expert.name },
+    },
+  ],
+};
+beforeEach(() => {
+  vi.clearAllMocks();
+  controller = new AbortController();
+  query.throwOnError.mockResolvedValue({ data: [source, expert, outside] });
+  getAgentById.mockImplementation(async (id: string) =>
+    [source, expert, outside].find((agent) => agent.id === id),
+  );
+});
+
+describe("role delegation", () => {
+  it("keeps handoff cards and colors beyond the first 1000 agents without loading their configurations", async () => {
+    const icon = { type: "icon-lucide", iconName: "bot" };
+    const color = { type: "color-oklch-hue", oklchHue: 42 };
+    const rows = Array.from({ length: 1001 }, (_, index) => ({
+      id: String(index).padStart(4, "0"),
+      icon,
+      color,
+    }));
+    query.throwOnError
+      .mockResolvedValueOnce({ data: rows.slice(0, 500) })
+      .mockResolvedValueOnce({ data: rows.slice(500, 1000) })
+      .mockResolvedValueOnce({ data: rows.slice(1000) });
+    const styles = await getChatAgentStyles({ supabase, workspaceId: "home" });
+    expect(query.select).toHaveBeenCalledWith(
+      "id, icon:config->icon, color:config->color",
+    );
+    expect(query.eq).toHaveBeenCalledTimes(3);
+    expect(query.gt.mock.calls).toEqual([
+      ["id", "0499"],
+      ["id", "0999"],
+    ]);
+    expect(styles).toHaveLength(1001);
+    expect(styles.at(-1)).toEqual(rows.at(-1));
+  });
+
+  it("skips discovery when disabled or already handed off and hides tools without a target", async () => {
+    expect(await delegation("workspace", true, false)).toEqual({ tools: {} });
+    expect(await delegation("user", false)).toEqual({ tools: {} });
+    expect(supabase.from).not.toHaveBeenCalled();
+    query.throwOnError.mockResolvedValueOnce({ data: [source] });
+    expect(await delegation()).toEqual({ tools: {} });
+  });
+
+  it("lists only eligible metadata and checks the caller's current access on every call", async () => {
+    const { tools: available, directory } = await delegation();
+    expect(query.eq).toHaveBeenCalledWith("organization_id", "home");
+    expect(query.select.mock.calls[0]![0]).not.toMatch(
+      /(?:^|,\s*)(?:config|roles|\*)(?:,|$)/,
+    );
+    expect(query.abortSignal).toHaveBeenCalledWith(controller.signal);
+    expect(directory).toContain("Plans trips");
+    expect(directory).not.toContain("outside");
+    expect(directory).not.toContain("Guide");
+    expect(Object.keys(available)).toEqual(["agent-handoff"]);
+    const transfer = available["agent-handoff"]!;
+    expect(
+      (transfer.inputSchema as any).safeParse({ ...input, context: "  " })
+        .success,
+    ).toBe(false);
+    const unavailable = { ok: false, error: "AGENT_HANDOFF_UNAVAILABLE" };
+    expect(
+      await transfer.execute!({ ...input, agentId: outside.id }, call),
+    ).toEqual(unavailable);
+    expect(getAgentById).not.toHaveBeenCalled();
+    getAgentById.mockResolvedValueOnce({ ...expert, workspaceId: "moved" });
+    expect(await transfer.execute!(input, call)).toEqual(unavailable);
+    getAgentById.mockResolvedValueOnce({ ...expert, roles: [] });
+    expect(await transfer.execute!(input, call)).toEqual(unavailable);
+    getAgentById.mockRejectedValueOnce(new Error("secret"));
+    expect(await transfer.execute!(input, call)).toEqual(unavailable);
+    expect(onHandoff).not.toHaveBeenCalled();
+  });
+
+  it("pages a large directory, scopes each lookup and rechecks the selected target", async () => {
+    const choices = Array.from({ length: 9 }, (_, i) => ({
+      ...expert,
+      id: "agent-" + i,
+      description: "Plans trips".repeat(10),
+    }));
+    query.throwOnError.mockImplementation(async () => {
+      const [start, end] = query.range.mock.lastCall!;
+      return { data: choices.slice(start, end + 1) };
+    });
+    const { tools: available, directory } = await delegation();
+    const search = available["agent-search"]!;
+    expect(directory).toBeUndefined();
+    const first = await search.execute!({}, call);
+    expect(first.nextOffset).toBe(first.agents.length);
+    const last = await search.execute!({ offset: first.nextOffset }, call);
+    expect(last.nextOffset).toBeUndefined();
+    expect([...first.agents, ...last.agents]).toEqual(
+      choices.map(({ id, name, description }) => ({
+        agentId: id,
+        name,
+        description,
+      })),
+    );
+    expect(query.neq).toHaveBeenLastCalledWith("id", source.id);
+    expect(query.eq).toHaveBeenCalledTimes(3);
+    expect(query.range).toHaveBeenLastCalledWith(
+      first.nextOffset,
+      expect.any(Number),
+    );
+    expect(query.order).toHaveBeenLastCalledWith("id");
+    expect(
+      await available["agent-handoff"]!.execute!(
+        { ...input, agentId: outside.id },
+        call,
+      ),
+    ).toMatchObject({ ok: false });
+    expect(
+      await available["agent-handoff"]!.execute!(input, call),
+    ).toMatchObject({ ok: true });
+  });
+
+  it("keeps Unicode search results bounded and never forwards query errors", async () => {
+    const long = {
+      ...expert,
+      name: "旅".repeat(100),
+      description: "🧾".repeat(200),
+    };
+    const data = [long, { ...long, id: "other" }];
+    query.throwOnError
+      .mockResolvedValueOnce({ data })
+      .mockResolvedValueOnce({ data })
+      .mockRejectedValueOnce(new Error("internal"));
+    const search = (await delegation()).tools["agent-search"]!;
+    expect(
+      await search.execute!({ query: 'Reise*, "東京" (2)' }, call),
+    ).toEqual({
+      ok: true,
+      agents: [
+        {
+          agentId: expert.id,
+          name: "旅".repeat(64),
+          description: "🧾".repeat(140),
+        },
+      ],
+      nextOffset: 1,
+    });
+    const term = JSON.stringify('***=Reise*, "東京" (2)');
+    expect(query.or).toHaveBeenCalledWith(
+      `name.imatch.${term},description.imatch.${term}`,
+    );
+    expect(await search.execute!({}, call)).toEqual({
+      ok: false,
+      error: "AGENT_SEARCH_FAILED",
+    });
+    controller.abort();
+    await expect(search.execute!({}, call)).rejects.toMatchObject({
+      name: "AbortError",
+    });
+  });
+
+  it("hands off across workspaces when the role allows all accessible agents", async () => {
+    const { tools, directory } = await delegation("user");
+    expect(query.eq).not.toHaveBeenCalled();
+    expect(directory).toContain(outside.id);
+    expect(
+      await tools["agent-handoff"]!.execute!(
+        { ...input, agentId: outside.id },
+        call,
+      ),
+    ).toEqual({ ok: true, agentName: outside.name });
+    expect(getAgentById).toHaveBeenCalledWith(outside.id, {
+      supabase,
+      abortSignal: controller.signal,
+    });
+    expect(onHandoff).toHaveBeenCalledExactlyOnceWith(call.toolCallId);
+  });
+
+  it("does not reserve a handoff if cancelled during the target lookup", async () => {
+    const { tools } = await delegation();
+    getAgentById.mockImplementationOnce(async () => {
+      controller.abort();
+      return expert;
+    });
+    await expect(
+      tools["agent-handoff"]!.execute!(input, call),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(onHandoff).not.toHaveBeenCalled();
+  });
+
+  it("takes only one successful handoff and prevents another in the same turn", async () => {
+    const { tools: available } = await delegation();
+    const transfer = available["agent-handoff"]!;
+    expect(await transfer.execute!(input, call)).toEqual({
+      ok: true,
+      agentName: "Planner",
+    });
+    expect(
+      await transfer.execute!(input, { ...call, toolCallId: "second" }),
+    ).toEqual({ ok: false, error: "AGENT_HANDOFF_CONFLICT" });
+    expect(onHandoff).toHaveBeenCalledExactlyOnceWith(call.toolCallId);
+  });
+
+  it("keeps all visible history but resumes only from the last completed handoff", async () => {
+    const before: ChatMessage = {
+      id: "secret",
+      role: "user",
+      parts: [{ type: "text", text: "private" }],
+    };
+    const marker = finishHandoff(handoff, call.toolCallId);
+    const history = await validateChatMessages([before, marker]);
+    const current = await resolveChatAgent("source", history, { supabase });
+    expect(current.agent.id).toBe("expert");
+    expect(current.allowHandoff).toBe(false);
+    expect(current.messages).toEqual([
+      {
+        id: "marker",
+        role: "user",
+        metadata: { thinking: true },
+        parts: [{ type: "text", text: input.context }],
+      },
+    ]);
+    expect(history[0]).toEqual(before);
+    expect(history[1]?.parts).toEqual([
+      {
+        type: "data-agentHandoff",
+        id: "handoff",
+        data: { ...input, agentName: "Planner" },
+      },
+    ]);
+    const followUp: ChatMessage = {
+      id: "follow",
+      role: "user",
+      parts: [{ type: "text", text: "follow up" }],
+    };
+    const reply: ChatMessage = {
+      id: "expert-reply",
+      role: "assistant",
+      parts: [
+        { type: "reasoning", text: "hidden" },
+        {
+          type: "text",
+          text: "Three days",
+          providerMetadata: { other: { itemId: "private" } },
+        },
+      ],
+    };
+    getAgentById.mockClear();
+    const next = await resolveChatAgent(
+      "source",
+      [...history, reply, followUp],
+      { supabase },
+    );
+    expect(getAgentById).toHaveBeenCalledTimes(1);
+    expect(next.agent).toBe(source);
+    expect(next.messages[0]).toEqual(before);
+    expect(next.messages.at(-2)).toEqual({
+      id: reply.id,
+      role: "assistant",
+      parts: [{ type: "text", text: "Three days" }],
+    });
+    expect(next.messages.at(-1)).toEqual(followUp);
+    expect(next.allowHandoff).toBe(true);
+    expect(reply.parts).toHaveLength(2);
+  });
+
+  it("rechecks the original role and user access before resuming or retrying", async () => {
+    const marker = finishHandoff(handoff, call.toolCallId);
+    for (const changed of [
+      { ...source, roles: [] },
+      { ...source, roles: [{ id: "sender" }] },
+    ]) {
+      getAgentById.mockResolvedValueOnce(changed);
+      await expect(
+        resolveChatAgent("source", [marker], { supabase }),
+      ).rejects.toThrow("AGENT_HANDOFF_UNAVAILABLE");
+    }
+    getAgentById
+      .mockResolvedValueOnce(source)
+      .mockRejectedValueOnce(new Error("secret"));
+    await expect(
+      resolveChatAgent("source", [marker], { supabase }),
+    ).rejects.toThrow("AGENT_HANDOFF_UNAVAILABLE");
+    expect(
+      (await resolveChatAgent("source", [handoff], { supabase })).agent,
+    ).toBe(source);
+    expect(() => finishHandoff(handoff, "not-the-call")).toThrow(
+      "AGENT_HANDOFF_UNAVAILABLE",
+    );
+  });
+
+  it("ends interrupted searches and uncommitted transfers without replaying either", async () => {
+    const aborted = finalizeInterruptedToolInputs({
+      ...handoff,
+      parts: [
+        { type: "reasoning", text: "unfinished" },
+        {
+          type: "tool-agent-search",
+          state: "input-available",
+          toolCallId: "search",
+          input: { query: "trip" },
+        },
+        {
+          type: "tool-agent-handoff",
+          state: "input-available",
+          toolCallId: "queued",
+          input,
+        },
+        ...handoff.parts,
+      ],
+    });
+    expect(aborted.parts.map((part) => "state" in part && part.state)).toEqual([
+      "output-error",
+      "output-error",
+      "output-error",
+    ]);
+    expect(finalizeInterruptedToolInputs(aborted)).toBe(aborted);
+    expect(
+      (await resolveChatAgent("source", [aborted], { supabase })).agent.id,
+    ).toBe("source");
+    const committed = finishHandoff(handoff, call.toolCallId);
+    expect(finalizeInterruptedToolInputs(committed)).toBe(committed);
+  });
+
+  it("preserves an outstanding approval on the requesting role and clears old suggestions on transfer", () => {
+    const mcpServers = [{ id: "service", host: "example.org" }];
+    const pending = finishHandoff(
+      {
+        ...handoff,
+        metadata: { ...handoff.metadata, mcpServers },
+        parts: [
+          ...handoff.parts,
+          {
+            type: "tool-mcp",
+            state: "approval-requested",
+            toolCallId: "pending",
+            approval: { id: "oauth" },
+            input: { serverId: "service" },
+          },
+        ],
+      },
+      call.toolCallId,
+    );
+    expect(pending.parts[0]).toMatchObject({
+      output: { ok: false, error: "AGENT_HANDOFF_CONFLICT" },
+    });
+    expect(getChatInteraction([pending])).toMatchObject({
+      type: "tool-approval",
+      request: { mcpServers, approvalId: "oauth" },
+    });
+    expect(
+      getResponseSuggestions([
+        {
+          role: "assistant",
+          id: "previous",
+          parts: [
+            {
+              type: "tool-chat-response-suggestions",
+              state: "output-available",
+              toolCallId: "suggest",
+              input: { suggestions: ["Old"] },
+              output: { ok: true, suggestions: ["Old"] },
+            },
+          ],
+        },
+        finishHandoff(handoff, call.toolCallId),
+      ]),
+    ).toEqual([]);
+  });
+});

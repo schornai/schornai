@@ -221,6 +221,20 @@ describe("user configuration models", () => {
       showInSidebar: false,
     });
   });
+  it("loads a repository once for all of its favorite destinations", async () => {
+    const repository = { id: "repo", type: "documentRepository" };
+    mocks.configs.favorites = {
+      favorites: [repository, { ...repository, folderPath: "Reports/2026" }],
+      showInSidebar: false,
+      version: "favorites-v2",
+    };
+    expect(await getCurrentUserConfigFavorites()).toMatchObject(
+      mocks.configs.favorites,
+    );
+    expect(mocks.repositories).toHaveBeenCalledExactlyOnceWith(["repo"], {
+      supabase: {},
+    });
+  });
   it("reads and validates list preferences using the scoped settings key", async () => {
     expect(await getGroupSortViewPreferences("agents")).toBeUndefined();
     mocks.configs["groupSortView-agents"] = {

@@ -243,6 +243,12 @@ export const agentConfigSchema = z.object({
           updateChatLabel: z.optional(z.boolean()),
         }),
       ),
+      toolDelegation: z.optional(
+        z.object({
+          active: z.boolean(),
+          scope: z.enum(["workspace", "user"]),
+        }),
+      ),
       toolPlatformAccess: z.optional(
         z.object({
           active: z.boolean(),

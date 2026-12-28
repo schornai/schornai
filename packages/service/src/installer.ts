@@ -215,7 +215,11 @@ export async function installUpdate(bundle: string) {
       ...(hasDocker
         ? ["docker", ...(config.docker.manageColima ? ["colima", "lima"] : [])]
         : []),
-      ...(config.services.includes("ollama") ? ["ollama"] : []),
+      // The Mac admin can enable local inference after setup. Always keep
+      // the bundled server current, even when it won't be launched.
+      ...(process.platform === "darwin" || config.services.includes("ollama")
+        ? ["ollama"]
+        : []),
       ...(config.services.includes("transcriber-mlx") ? ["ffmpeg"] : []),
     ]);
     for (const name of bins) {

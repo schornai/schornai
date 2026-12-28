@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { getXRAGRelatedObjects } from "../packages/database/src/xrag/getXRAGRelatedObjects.ts";
+import { getXRAGPackageModel } from "../packages/database/src/xrag/getXRAGPackageModel.ts";
 const calls = vi.hoisted(() => ({
   root: vi.fn(),
   agents: vi.fn(),
@@ -98,12 +99,19 @@ beforeEach(() => {
   calls.repositories.mockResolvedValue([repository()]);
   calls.transcribers.mockResolvedValue([transcriber]);
   calls.models.mockResolvedValue([
-    { id: "model-llm", identifier: "llm", name: "LLM", type: "ollama_llm_v1" },
+    {
+      id: "model-llm",
+      identifier: "llm",
+      name: "LLM",
+      type: "ollama_llm_v1",
+      config: {},
+    },
     {
       id: "model-embedding",
       identifier: "embedding",
       name: "Embedding",
       type: "ollama_embedding_v1",
+      config: {},
     },
     {
       id: "model-whisper",
@@ -211,6 +219,63 @@ it("does not offer missing references or external API models as portable archive
     await getXRAGRelatedObjects({ kind: "agent", id: "agent" }, options),
   ).toEqual([]);
 });
+it("offers private discovered weights only to global admins in direct and related selections", async () => {
+  const model = {
+    id: "local",
+    identifier: "llm:latest",
+    type: "ollama_llm_v1",
+    name: "Private",
+    config: { discovered: true, availability: "available", digest: "current" },
+  };
+  calls.model.mockResolvedValue(model);
+  calls.models.mockResolvedValue([model]);
+  const direct = { kind: "model" as const, id: "local" };
+  const selection = { kind: "agent" as const, id: "agent" };
+  await expect(getXRAGRelatedObjects(direct, options)).rejects.toThrow(
+    "XRAG_MODEL_ARCHIVE_UNAVAILABLE",
+  );
+  expect(await getXRAGRelatedObjects(selection, options)).not.toContainEqual({
+    ...direct,
+    name: "Private",
+  });
+  const admin = {
+    ...options,
+    authenticated: { userId: "owner", claims: "admin" },
+  };
+  expect(await getXRAGRelatedObjects(direct, admin)).toEqual([]);
+  expect(await getXRAGRelatedObjects(selection, admin)).toContainEqual({
+    ...direct,
+    name: "Private",
+  });
+});
+it.each(["offline", "unsupported", "missing"])(
+  "keeps a private %s tag out of new packages without invalidating a finished download",
+  async (availability) => {
+    const model = {
+      id: "local",
+      identifier: "llm:latest",
+      type: "ollama_llm_v1",
+      name: "Private",
+      config: { discovered: true, availability, digest: "current" },
+    };
+    calls.model.mockResolvedValue(model);
+    calls.models.mockResolvedValue([model]);
+    const admin = {
+      ...options,
+      authenticated: { userId: "owner", claims: "admin" },
+    };
+    await expect(getXRAGPackageModel(model.id, admin)).rejects.toThrow(
+      "XRAG_MODEL_ARCHIVE_UNAVAILABLE",
+    );
+    expect(
+      await getXRAGRelatedObjects({ kind: "agent", id: "agent" }, admin),
+    ).not.toContainEqual({ kind: "model", id: model.id, name: model.name });
+    expect(await getXRAGPackageModel(model.id, admin, "packaged")).toBe(model);
+    await expect(
+      getXRAGPackageModel(model.id, options, "packaged"),
+    ).rejects.toThrow("XRAG_MODEL_ARCHIVE_UNAVAILABLE");
+  },
+);
 it("finds repository and transcriber connections without requiring an agent", async () => {
   calls.root.mockResolvedValueOnce(repository());
   expect(
@@ -227,7 +292,7 @@ it("finds repository and transcriber connections without requiring an agent", as
   ).toEqual([{ kind: "model", id: "model-whisper", name: "Whisper" }]);
 });
 it("returns no dependencies for an authorized model and rejects insufficient roles first", async () => {
-  calls.model.mockResolvedValue({ id: "model" });
+  calls.model.mockResolvedValue({ id: "model", type: "mlx_whisper_v1" });
   expect(
     await getXRAGRelatedObjects({ kind: "model", id: "model" }, options),
   ).toEqual([]);

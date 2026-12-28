@@ -12,6 +12,48 @@ function open(part: Part) {
   fireEvent.click(screen.getByRole("button"));
 }
 
+it("shows agent search results without the internal agent IDs", () => {
+  open({
+    type: "tool-agent-search",
+    toolCallId: "find",
+    state: "output-available",
+    input: { query: "trips" },
+    output: {
+      ok: true,
+      agents: [
+        { agentId: "internal-id", name: "Planner", description: "Plans trips" },
+      ],
+    },
+  });
+  expect(screen.getByText("Planner")).toBeTruthy();
+  expect(screen.getByText("Plans trips")).toBeTruthy();
+  expect(screen.queryByText("internal-id")).toBeNull();
+});
+
+it("shows an empty result when the agent search finds no matches", () => {
+  open({
+    type: "tool-agent-search",
+    toolCallId: "find",
+    state: "output-available",
+    input: {},
+    output: { ok: true, agents: [] },
+  });
+  expect(screen.getByText("labelNoAgentsFound")).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("shows the translated agent search error without the internal error code", () => {
+  open({
+    type: "tool-agent-search",
+    toolCallId: "find",
+    state: "output-available",
+    input: { query: "trips" },
+    output: { ok: false, error: "AGENT_SEARCH_FAILED" },
+  });
+  expect(screen.getByRole("alert").textContent).toBe("errorAgentSearch");
+  expect(screen.queryByText("labelNoAgentsFound")).toBeNull();
+});
+
 it("shows the calculated result when expanded", () => {
   open({
     type: "tool-calculator",

@@ -8,7 +8,7 @@ meta:
   role_scope: "Eigenes Konto, berechtigte Arbeitsplätze oder ganze Instanz."
   prerequisites: "Aktuelle Datenbankmigrationen und SUPABASE_JWT_SECRET im Webserver; für Chats und Dateioperationen ein erreichbarer Realtime-Dienst und passende Worker. Externe Clients benötigen Streamable HTTP und OAuth mit PKCE (S256)."
   status: "verfügbar"
-  last_verified: "2026-12-26"
+  last_verified: "2026-12-27"
   source_files:
     - "apps/web/app/(main)/agent/_components/AgentEditorRolePlatformAccess.tsx"
     - "apps/web/app/(main)/agent/_components/AgentEditorRoleTools.tsx"
@@ -25,6 +25,7 @@ meta:
     - "packages/database/src/mcp/platformAgentPolicy.ts"
     - "packages/database/src/auth/getWorkerClaims.ts"
     - "packages/database/src/auth/getWorkerAuthorization.ts"
+    - "apps/realtime/src/chat/agentDelegation.ts"
     - "apps/realtime/src/chat/worker.ts"
     - "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/PlatformToolPreview.tsx"
     - "packages/realtime/src/platform/tools.ts"
@@ -39,8 +40,23 @@ meta:
     - "packages/database/src/database/getDatabaseChanges.ts"
     - "packages/database/src/database/rowFilters.ts"
     - "packages/database/src/config/viewPreferences.ts"
+    - "packages/database/src/config/getStartPageSettings.ts"
+    - "packages/database/src/config/savePersonalStartPage.ts"
+    - "packages/database/src/config/saveSystemStartPage.ts"
+    - "supabase/migrations/20261225182312_start_page_settings.sql"
     - "packages/database/src/database/undoDatabaseChange.ts"
     - "packages/realtime/src/platform/databaseTools.ts"
+    - "packages/database/src/database/views.ts"
+    - "packages/database/src/database/getDatabaseKanbanOrder.ts"
+    - "packages/database/src/database/getDatabaseKanbanColumns.ts"
+    - "packages/database/src/database/setDatabaseKanbanColumns.ts"
+    - "packages/database/src/database/moveDatabaseRow.ts"
+    - "packages/database/src/database/gantt.ts"
+    - "supabase/migrations/20261226101433_database_kanban_order.sql"
+    - "supabase/migrations/20261226120526_database_kanban_columns.sql"
+    - "packages/database/src/database/changeDatabaseView.ts"
+    - "packages/database/src/database/saveDatabaseView.ts"
+    - "packages/database/src/database/deleteDatabaseView.ts"
     - "packages/database/src/database/setTableRowAccess.ts"
     - "supabase/migrations/20261221172441_database_row_ownership.sql"
     - "supabase/migrations/20261221175316_database_editor_write_protection.sql"
@@ -52,10 +68,13 @@ meta:
     - "packages/realtime/src/tools/readDatabaseRows.ts"
     - "apps/realtime/src/chat/AgentToolSession.ts"
     - "packages/realtime/src/platform/chatTools.ts"
+    - "packages/realtime/src/platform/getChatTaskAuthorization.ts"
+    - "packages/realtime/src/platform/sendChatMessage.ts"
     - "packages/realtime/src/platform/adminTools.ts"
     - "packages/realtime/src/documents/database/accessChanges.ts"
     - "packages/realtime/src/platform/settingsTools.ts"
     - "packages/realtime/src/platform/profileTools.ts"
+    - "packages/database/src/config/favoritesSchema.ts"
     - "packages/realtime/src/platform/workflowTools.ts"
     - "packages/realtime/src/platform/monitoringTools.ts"
     - "tests/fixtures/platform-mcp-coverage.json"
@@ -91,28 +110,36 @@ Du legst die Regel für jede Stufe unabhängig fest.
 
 Für ältere Agenten ohne eigene Regeln gilt **Freigabe erforderlich** bis zur bisherigen Zugriffsgrenze. Höhere Stufen bleiben ausgeschaltet.
 
+Für `platform_local_model_delete` braucht ein Agent auch bei **Automatisch** deine persönliche Freigabe. Die Löschung entfernt den Modell-Tag aus der verbundenen Ollama-Instanz und betrifft auch andere Apps.
+
 Bei kombinierten Werkzeugen zählt die angeforderte Aktion. Für einen Theme-Upload gilt die Regel für globale Administrator:innen, für das eigene Profilbild die Regel für Benutzer:innen. Wenn der Agent über `platform_chat_tool_approval` eine Werkzeuganfrage in einem anderen Chat freigibt, musst du das auch bei **Automatisch** bestätigen. Ablehnungen dürfen automatisch erfolgen.
 
-schorn.ai prüft bei jedem Aufruf die Rechte des ausführenden Kontos für die jeweilige Ressource. Eine Freigabe erweitert diese Rechte nicht. Bei wartenden Nachrichten prüft schorn.ai das Konto und die Arbeitsplatzrechte vor der Verarbeitung erneut. Entzogene Rechte entfallen. Die beim Auftrag geltenden Rechte und die Zugriffsstufe bleiben die Obergrenze.
+schorn.ai prüft bei jedem Aufruf die Rechte des ausführenden Kontos für die jeweilige Ressource. Eine Freigabe erweitert diese Rechte nicht. Bei wartenden Nachrichten prüft schorn.ai das Konto und die Arbeitsplatzrechte vor der Verarbeitung erneut. Entzogene Rechte entfallen. Die beim Start des Auftrags geltenden Benutzerrechte und die Zugriffsstufe eines externen MCP-Clients oder einer Automation bleiben auch bei der Weitergabe die Obergrenze.
 
 Das Speichern und Starten von Automationen über `platform_automation_save` und `platform_automation_run` benötigt bei schorn.ai-Agenten immer deine Bestätigung, auch bei automatischen Aktionen der Stufe **Bearbeiter:in**. Diese Werkzeuge delegieren spätere Ausführungen an den Zielagenten mit dessen eigenen Werkzeugregeln. Die Bestätigung hebt keine deaktivierte Stufe auf. Auch die XRAG-Importwerkzeuge verlangen eine Bestätigung, da sie aktive Automationen übernehmen können. Für externe MCP-Clients gilt ihre OAuth-Freigabe.
 
 Vor dem Löschen eines [Kontos](../../settings/user/details.md#konto-löschen) oder eines [Arbeitsplatzes mit allen Inhalten](../../settings/workspace/details.md#arbeitsplatz-löschen) fragen schorn.ai-Agenten auch bei **Automatisch** nach. Prüfe die ID vor der Freigabe. Beide Werkzeuge verlangen `confirmDeletion: true` und prüfen unmittelbar vor dem Löschen erneut, ob du globale Administrationsrechte hast.
 
-Eine [direkte Datenbankverbindung](rollen.md#datenbank-anbinden) ersetzt für diese Rolle alle Datenbankwerkzeuge des Plattformzugriffs. Nach Entfernen der letzten Verbindung gelten wieder die allgemeinen Plattformregeln. Die OAuth-Freigabe externer MCP-Clients bleibt davon unabhängig. Mit direkter Verbindung erfordern `platform_chat_send`, `platform_chat_voice_send`, `platform_chat_submit_batch` und `platform_chat_retry` deine Bestätigung, weil der Zielagent andere Tabellenrechte haben kann.
+Eine [direkte Datenbankverbindung](rollen.md#datenbank-anbinden) ersetzt für diese Rolle alle Datenbankwerkzeuge des Plattformzugriffs. Nach Entfernen der letzten Verbindung gelten wieder die allgemeinen Plattformregeln. Die OAuth-Freigabe externer MCP-Clients bleibt davon unabhängig.
+
+Für `platform_chat_send`, `platform_chat_voice_send`, `platform_chat_submit_batch` und `platform_chat_retry` gilt beim Absenden die Regel der sendenden Rolle für **Benutzer:in**. Eine Datenbankverbindung löst keine zusätzliche Rückfrage aus.
+
+Der beauftragte Agent verwendet seine eigenen Werkzeuge, Zugriffsstufen und Freigaberegeln wie im direkten Chat. Ein Hauptagent mit Plattformzugriff nur auf Stufe **Benutzer:in** kann so eine Tabellenänderung weitergeben. Darfst du die Zeile bearbeiten, kann der Zielagent sie je nach seiner Konfiguration automatisch oder nach deiner Bestätigung ändern.
 
 Im Chat zeigen [aufklappbare Vorschauen](../chat/freigaben.md#plattformaktionen) vor der Freigabe die geplante Aktion und danach das Ergebnis. Agenten- und Ablagekarten dienen der Information. Für Dateiaktionen gelten die jeweiligen Zugriffsrechte. Zur interaktiven HTML-Ansicht und zum Bearbeiten des Quelltexts öffne die [Datei in der Ablage](../../app/documents/files.md#vorschau-und-dateitypen). Passwörter und Zugangsdaten sind in den Vorschauen ausgeblendet. Einmalige Reset-Schlüssel und Zugangsmails bleiben zur Übergabe sichtbar.
+
+Für die Übergabe einer einzelnen Antwort im selben Chat genügt das Rollenwerkzeug [Agenten einbinden](rollen.md#agenten-einbinden). Es funktioniert unabhängig vom Plattformzugriff. `platform_chat_send` ohne `activityId` beginnt einen eigenen Chat. Innerhalb eines bestehenden Chats erhält der Hauptagent jede neue Nachricht.
 
 ## Externe KI-Anwendung verbinden
 
 Trage in deinem MCP-Client `https://DEINE-BOX/mcp` mit der Domain deiner Instanz ein. Die Zugriffsstufe wählst du anschließend bei der OAuth-Freigabe:
 
-| Zugriffsstufe                | Verfügbare Funktionen (kumulativ)                                                                                                               |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Benutzer:in                  | Eigene Chats, Agenten, Ablagen und Datenbanken lesen, Profil und persönliche Verbindungen verwalten                                             |
-| Bearbeiter:in                | Zusätzlich Dateien und Datenbankzeilen bearbeiten, den Verlauf lesen, Dateien wiederherstellen und Zeilenänderungen rückgängig machen           |
-| Arbeitsplatzadministrator:in | Zusätzlich Agenten, Ablagen, Datenbanken, Tabellen, Spalten und Transkriptoren verwalten, Arbeitsplatzbeschreibung und Dokumentation bearbeiten |
-| Globale:r Administrator:in   | Zusätzlich Arbeitsplätze anlegen, Benutzerrechte, Modelle, Provider-Verbindungen und Artefakte verwalten                                        |
+| Zugriffsstufe                | Verfügbare Funktionen (kumulativ)                                                                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Benutzer:in                  | Eigene Chats, Agenten, Ablagen und Datenbanken lesen, Profil und persönliche Verbindungen verwalten                                                                |
+| Bearbeiter:in                | Zusätzlich Dateien und Datenbankzeilen bearbeiten, den Verlauf lesen, Dateien wiederherstellen und Zeilenänderungen rückgängig machen                              |
+| Arbeitsplatzadministrator:in | Zusätzlich Agenten, Ablagen, Datenbanken mit Tabellen, Spalten und Ansichten sowie Transkriptoren verwalten, Arbeitsplatzbeschreibung und Dokumentation bearbeiten |
+| Globale:r Administrator:in   | Zusätzlich Arbeitsplätze anlegen, Benutzerrechte, Modelle, Provider-Verbindungen und Artefakte verwalten                                                           |
 
 Der Client erkennt über die MCP-Antwort die OAuth-Anmeldung. Melde dich mit deinem schorn.ai-Konto an und prüfe auf der Freigabeseite den Namen der Anwendung, die Zugriffsstufe, den MCP-Endpunkt und die Rückleitungsadresse. **Ablehnen** erteilt keinen Zugriff. **Freigeben** erlaubt der Anwendung die Werkzeuge dieser Stufe innerhalb deiner bestehenden Berechtigungen.
 
@@ -138,7 +165,9 @@ Externe Clients entscheiden selbst, wann sie zusätzlich vor einzelnen Werkzeuga
 
 Werkzeuge wie `platform_repositories_list`, `platform_files_list`, `platform_databases_list` und `platform_database_read` liefern in `appUrl` den passenden Pfad ab dem Stamm der Installation. Übernimm den Pfad in Chatnachrichten und HTML-Dateien unverändert. Ein externer MCP-Client kann ihn mit der Adresse der Installation kombinieren. Die App prüft beim Öffnen die Rechte der angemeldeten Person.
 
-Für Tabellen enthält der Link bereits die Auswahl über `?table=…`. Der Schlüssel für [Ansichtseinstellungen](../../app/databases.md#plattform-mcp-und-agentenwerkzeuge) dient ausschließlich dem Speichern und Lesen der persönlichen Ansicht.
+Für [Datei- und Ordnerfavoriten](../../app/documents/files.md#dateien-und-ordner-als-favoriten-speichern) verwende bei `platform_favorites_update` den relativen Pfad aus `platform_files_list`. Gib bei `type: "documentRepository"` die Ablage-ID als `id` und entweder `filePath` oder `folderPath` an. Jeder Pfad darf pro Ablage nur einmal vorkommen. Für das Hauptverzeichnis lässt du beide Pfadfelder weg. Bei HTML-Dateien kann `platform_favorites_get` den automatisch gespeicherten Seitentitel als `fileTitle` zurückgeben. Dieser Wert ist schreibgeschützt.
+
+Für Tabellen enthält der Link bereits die Auswahl über `?table=…`. Für [gemeinsame Ansichten](../../app/databases.md#gemeinsame-ansichten-anlegen) liefert `platform_database_read` unter `tables[].views[].appUrl` den Link mit `?table=…&view=…`. Der Schlüssel für [persönliche Tabelleneinstellungen](../../app/databases.md#plattform-mcp-und-agentenwerkzeuge) gilt nur für das eigene Konto.
 
 ## Voraussetzungen und Grenzen
 
@@ -162,6 +191,8 @@ Für Tabellen enthält der Link bereits die Auswahl über `?table=…`. Der Schl
 - Anmeldung und OAuth-Zustimmung bleiben Protokollschritte vor dem Werkzeugzugriff. Zum Abmelden einer MCP-Verbindung verwendet der Client den OAuth-Widerrufsendpunkt; eine Browsersitzung ist davon unabhängig.
 
 ## Zugehörige Werkzeuge
+
+`platform_agent_create` und `platform_agent_update` legen über `roles[].toolDelegation` fest, welche Agenten der Hauptagent suchen und für eine Übergabe auswählen darf. Es gelten die in der Tabelle angegebenen Administratorrechte. `agent-search` und `agent-handoff` sind Teil der Modellantwort des Hauptagenten und können von externen Clients nicht direkt aufgerufen werden. `platform_chat_read` liefert Suchergebnisse und Übergaben im Verlauf des zugänglichen Chats.
 
 Die folgenden Namen sind die tatsächlichen MCP-Werkzeugnamen. Jede höhere Stufe enthält auch alle Werkzeuge der niedrigeren Stufen. Der jeweilige Arbeitsplatz muss zusätzlich zugänglich sein.
 
@@ -199,8 +230,8 @@ Die folgenden Namen sind die tatsächlichen MCP-Werkzeugnamen. Jede höhere Stuf
 | `platform_chat_submit_batch`                     | Benutzer:in                  | Pausierte Nachrichten als Stapel absenden                                                | Eigenes Konto bzw. Zugriff auf die betroffene Ressource                                                                                                                          |
 | `platform_chat_tool_approval`                    | Benutzer:in                  | Exakte offene Werkzeuganfrage freigeben oder ablehnen                                    | Eigenes Konto bzw. Zugriff auf die betroffene Ressource                                                                                                                          |
 | `platform_documents_search`                      | Benutzer:in                  | Volltext- und semantische Suche                                                          | Eigenes Konto bzw. Zugriff auf die betroffene Ressource                                                                                                                          |
-| `platform_favorites_get`                         | Benutzer:in                  | Eigene Favoriten lesen                                                                   | Eigenes Konto bzw. Zugriff auf die betroffene Ressource                                                                                                                          |
-| `platform_favorites_update`                      | Benutzer:in                  | Favoriten und Sidebar-Sichtbarkeit speichern                                             | Eigenes Konto bzw. Zugriff auf die betroffene Ressource                                                                                                                          |
+| `platform_favorites_get`                         | Benutzer:in                  | Favoriten mit Datei- und Ordnerpfaden sowie Sichtbarkeit in der Seitenleiste lesen       | Nur eigenes Konto                                                                                                                                                                |
+| `platform_favorites_update`                      | Benutzer:in                  | Eigene Favoritenliste und Sichtbarkeit in der Seitenleiste ersetzen                      | Nur eigenes Konto. [Datei- und Ordnerpfade](#links-zu-dokumenten-und-datenbanken) bleiben nur erhalten, wenn du sie erneut angibst. Vergibt keine Zugriffsrechte.                |
 | `platform_file_download`                         | Benutzer:in                  | 60 Sekunden gültige Downloadadresse für das Original erhalten                            | Eigenes Konto bzw. Zugriff auf die betroffene Ressource                                                                                                                          |
 | `platform_file_read`                             | Benutzer:in                  | Aktuellen Text, extrahiertes Markdown oder Transkript lesen                              | Eigenes Konto bzw. Zugriff auf die betroffene Ressource                                                                                                                          |
 | `platform_files_list`                            | Benutzer:in                  | Dateien und Ordner auflisten                                                             | Eigenes Konto bzw. Zugriff auf die betroffene Ressource                                                                                                                          |
@@ -215,10 +246,13 @@ Die folgenden Namen sind die tatsächlichen MCP-Werkzeugnamen. Jede höhere Stuf
 | `platform_profile_name_update`                   | Benutzer:in                  | Eigenen Profilnamen ändern                                                               | Eigenes Konto bzw. Zugriff auf die betroffene Ressource                                                                                                                          |
 | `platform_profile_password_reset`                | Benutzer:in                  | Passwort mit gültigem Reset-Schlüssel setzen                                             | Eigenes E-Mail-Konto; fremdes Konto zusätzlich Adminstufe und globale Adminrechte. Immer gültiger Reset-Schlüssel; kein SSO                                                      |
 | `platform_databases_list`                        | Benutzer:in                  | Datenbanken auflisten                                                                    | Lesezugriff im jeweiligen Arbeitsplatz                                                                                                                                           |
-| `platform_database_read`                         | Benutzer:in                  | Tabellen, Zugriffsarten und Spalten lesen                                                | Lesezugriff im Arbeitsplatz. Vollständige Regeln nur für die Administration. Inhalte über `platform_database_rows` lesen.                                                        |
+| `platform_database_read`                         | Benutzer:in                  | Tabellen, Zugriffsarten, Spalten und gemeinsame Ansichten lesen                          | Lesezugriff im Arbeitsplatz. Vollständige Regeln nur für die Administration. Inhalte über `platform_database_rows` lesen.                                                        |
 | `platform_database_rows`                         | Benutzer:in                  | Zeilen lesen, filtern und nach Inhalt oder Zeilen-ID suchen                              | Lesezugriff im Arbeitsplatz der Datenbank. Bis zu 20 Bedingungen mit UND, ODER und Klammern in `filters`. 25 Zeilen pro Seite, höchstens 100. Mit `nextOffset` fortsetzen.       |
+| `platform_database_kanban_order`                 | Benutzer:in                  | Spalten- und Kartenreihenfolge des Kanban-Boards lesen                                   | Lesezugriff im Arbeitsplatz der Datenbank. Nur sichtbare Spalten und Karten, höchstens 100 Karten pro Seite. Mit `nextOffset` fortsetzen.                                        |
 | `platform_database_attachment_download`          | Benutzer:in                  | Gespeicherten Anhang aus einer Tabelle herunterladen                                     | Lesezugriff im Arbeitsplatz der Datenbank. Nur verknüpfte Dateien. Jeden Base64-Abschnitt separat dekodieren und mit `nextOffset` in Bytes fortsetzen.                           |
 | `platform_repositories_list`                     | Benutzer:in                  | Dokumentenablagen und Einstellungen der HTML-Vorschau lesen                              | Lesezugriff im Arbeitsplatz der Ablage. Das Werkzeug liefert die Konfiguration. Die Vorschau läuft nur im Browser.                                                               |
+| `platform_start_page_get`                        | Benutzer:in                  | Persönliche Startseite, Systemvorgabe und verfügbare Agenten lesen                       | Eigenes Konto und zugängliche Arbeitsplätze. Bei gesperrter Auswahl zeigt `personal.mode` den Wert `system`. Die gespeicherte Auswahl bleibt verborgen.                          |
+| `platform_start_page_update`                     | Benutzer:in                  | Systemvorgabe, Dashboard oder eigenen Standardagenten wählen                             | Nur für das eigene Konto und bei erlaubter persönlicher Auswahl. Ein Standardagent erfordert Zugriff auf seinen Arbeitsplatz.                                                    |
 | `platform_transcribers_list`                     | Benutzer:in                  | Transkriptoren lesen                                                                     | Eigenes Konto bzw. Zugriff auf die betroffene Ressource                                                                                                                          |
 | `platform_view_preferences_get`                  | Benutzer:in                  | Gruppierung, Sortierung, Tabellenfilter und Ansicht lesen                                | Eigenes Konto. Persönliche Filter samt Verknüpfungen und Klammern gelten nur für die Tabellenansicht.                                                                            |
 | `platform_view_preferences_update`               | Benutzer:in                  | Gruppierung, Sortierung, Tabellenfilter und Ansicht speichern                            | Eigenes Konto. Ändert nur angegebene Einstellungen. `filters` wie bei `platform_database_rows` verwenden. Mit `filters: []` entfernst du alle Tabellenfilter.                    |
@@ -234,7 +268,9 @@ Die folgenden Namen sind die tatsächlichen MCP-Werkzeugnamen. Jede höhere Stuf
 | `platform_database_changes`                      | Bearbeiter:in                | Änderungen einer Tabelle samt Bearbeiter:innen und beteiligten Agenten anzeigen          | Bearbeitungsrechte im Arbeitsplatz der Datenbank. Mit `offset` und `limit` blättern, maximal 100 Einträge pro Aufruf.                                                            |
 | `platform_database_row_undo`                     | Bearbeiter:in                | Eine einzelne Zeilenänderung rückgängig machen                                           | Bearbeitungsrechte im Arbeitsplatz der Datenbank. Die betroffenen Zellen müssen zum protokollierten Stand passen. Sperren und Verknüpfungen werden geprüft.                      |
 | `platform_database_row_add`                      | Bearbeiter:in                | Zeile anlegen                                                                            | Bearbeitungsrechte im Arbeitsplatz der Datenbank. Für ausgelassene Spalten gelten die Standardwerte.                                                                             |
-| `platform_database_row_update`                   | Bearbeiter:in                | Einzelne Zellen einer Zeile ändern                                                       | Bearbeitungsrechte im Arbeitsplatz der Datenbank. Nur ungesperrte Zeilen. Spalten-IDs als Schlüssel verwenden, `null` leert die Zelle.                                           |
+| `platform_database_row_update`                   | Bearbeiter:in                | Zellen ändern und Termine im Kalender verschieben                                        | Bearbeitungsrechte im Arbeitsplatz der Datenbank. Nur ungesperrte Zeilen. Spalten-IDs als Schlüssel verwenden, `null` leert die Zelle.                                           |
+| `platform_database_kanban_move`                  | Bearbeiter:in                | Kanban-Karte innerhalb einer Spalte oder in eine andere Spalte verschieben               | Schreibrechte für die ungesperrte Zeile vor und nach dem Verschieben. [Zielposition](../../app/databases.md#plattform-mcp-und-agentenwerkzeuge) mit `beforeRowId` angeben.       |
+| `platform_database_gantt_move`                   | Bearbeiter:in                | Gantt-Aufgabe verschieben oder ihre Dauer ändern                                         | Schreibrechte für die ungesperrte Zeile vor und nach der Änderung. [Zeitangaben](../../app/databases.md#plattform-mcp-und-agentenwerkzeuge) in `expectedValues` und `values`.    |
 | `platform_database_row_delete`                   | Bearbeiter:in                | Zeile löschen                                                                            | Bearbeitungsrechte im Arbeitsplatz der Datenbank. Nur ungesperrte Zeilen. Eingehende Verknüpfungen zuerst entfernen.                                                             |
 | `platform_database_attachment_upload`            | Bearbeiter:in                | Anhang für eine Spalte hochladen                                                         | Bearbeitungsrechte im Arbeitsplatz der Datenbank. Maximal 1 MiB pro Datei. Die zurückgegebenen Dateiangaben anschließend in der Zeile speichern.                                 |
 | `platform_file_write`                            | Bearbeiter:in                | Text- oder Codeoriginal anlegen oder mit Konfliktprüfung ändern                          | Bearbeitungsrechte im betroffenen Arbeitsplatz. Bis 1 MiB UTF-8. Bei HTML, XHTML, SVG und CSV den Quelltext aus `platform_file_download` als `expectedText` verwenden.           |
@@ -246,6 +282,9 @@ Die folgenden Namen sind die tatsächlichen MCP-Werkzeugnamen. Jede höhere Stuf
 | `platform_database_save`                         | Arbeitsplatzadministrator:in | Datenbank anlegen oder Einstellungen mit `id` ändern                                     | Administratorrechte im Arbeitsplatz der Datenbank. Der Arbeitsplatz bleibt nach dem Anlegen fest.                                                                                |
 | `platform_database_delete`                       | Arbeitsplatzadministrator:in | Datenbank samt Tabellen und Zeilen löschen                                               | Administratorrechte im Arbeitsplatz der Datenbank. Endgültige Löschung.                                                                                                          |
 | `platform_database_table_add`                    | Arbeitsplatzadministrator:in | Leere Tabelle hinzufügen                                                                 | Administrationsrechte im Arbeitsplatz der Datenbank. Ohne Zugriffsbeschränkung dürfen alle Mitglieder lesen und Bearbeiter:innen schreiben.                                      |
+| `platform_database_view_save`                    | Arbeitsplatzadministrator:in | Gemeinsame Ansicht anlegen oder bearbeiten                                               | Administrationsrechte im Arbeitsplatz der Datenbank. [Passende Spalten](../../app/databases.md#gemeinsame-ansichten-anlegen) und bei Änderungen `expectedView` angeben.          |
+| `platform_database_view_delete`                  | Arbeitsplatzadministrator:in | Gemeinsame Ansicht für alle entfernen, Tabelleninhalte behalten                          | Administrationsrechte im Arbeitsplatz der Datenbank. Bisherige Definition aus `platform_database_read` als `expectedView` mitsenden.                                             |
+| `platform_database_kanban_columns`               | Arbeitsplatzadministrator:in | Spalten eines Kanban-Boards für alle neu anordnen                                        | Administrationsrechte im Arbeitsplatz der Datenbank. [Bisherige und neue Reihenfolge](../../app/databases.md#plattform-mcp-und-agentenwerkzeuge) vollständig angeben.            |
 | `platform_database_table_row_access`             | Arbeitsplatzadministrator:in | Lese- und Schreibregeln ersetzen                                                         | Administrationsrechte im Arbeitsplatz. `databaseId`, `tableId` und alle drei [Regeln in `rowAccess`](../../app/databases.md#plattform-mcp-und-agentenwerkzeuge) angeben.         |
 | `platform_database_column_save`                  | Arbeitsplatzadministrator:in | Spalte anlegen oder über `column.id` bearbeiten                                          | Administratorrechte im Arbeitsplatz der Datenbank. Beim Bearbeiten die bisherige Definition aus `platform_database_read` als `expectedColumn` mitsenden.                         |
 | `platform_database_column_delete`                | Arbeitsplatzadministrator:in | Spalte mitsamt Zellwerten entfernen                                                      | Administratorrechte im Arbeitsplatz der Datenbank. Die bisherige Definition aus `platform_database_read` als `expectedColumn` mitsenden. Die Änderung erscheint im Verlauf.      |
@@ -267,7 +306,10 @@ Die folgenden Namen sind die tatsächlichen MCP-Werkzeugnamen. Jede höhere Stuf
 | `platform_connections_list`                      | Globale:r Administrator:in   | Gemeinsame Verbindungen ohne Geheimnisse lesen                                           | Globale Administratorrechte                                                                                                                                                      |
 | `platform_model_connection_update`               | Globale:r Administrator:in   | Modellverbindung ändern                                                                  | Globale Administratorrechte                                                                                                                                                      |
 | `platform_model_create`                          | Globale:r Administrator:in   | Externes Modell registrieren                                                             | Globale Administratorrechte                                                                                                                                                      |
-| `platform_model_delete`                          | Globale:r Administrator:in   | Modellregistrierung löschen                                                              | Globale Administratorrechte                                                                                                                                                      |
+| `platform_local_models_refresh`                  | Globale:r Administrator:in   | Lokale Modelle und Worker aktualisieren                                                  | Globale Administratorrechte. Keine Installation.                                                                                                                                 |
+| `platform_local_model_usage`                     | Globale:r Administrator:in   | Betroffene Agenten und Indizes ermitteln                                                 | Globale Administratorrechte und Ollama-Modell-ID.                                                                                                                                |
+| `platform_local_model_delete`                    | Globale:r Administrator:in   | Tag direkt aus Ollama entfernen                                                          | Globale Administratorrechte, `id`, aktueller `digest` und `confirm: true`. Auch andere Apps verlieren den Zugriff. Agenten benötigen eine Freigabe.                              |
+| `platform_model_delete`                          | Globale:r Administrator:in   | Externe oder MLX-Modellregistrierung löschen                                             | Globale Administratorrechte                                                                                                                                                      |
 | `platform_model_metadata_update`                 | Globale:r Administrator:in   | Modellname und Beschreibung ändern                                                       | Globale Administratorrechte                                                                                                                                                      |
 | `platform_models_discover`                       | Globale:r Administrator:in   | Verfügbare Modelle eines Providers ermitteln                                             | Globale Administratorrechte                                                                                                                                                      |
 | `platform_services_status`                       | Globale:r Administrator:in   | Maschinen, Dienstzustand und Auslastung lesen                                            | Globale Administratorrechte                                                                                                                                                      |
@@ -276,6 +318,7 @@ Die folgenden Namen sind die tatsächlichen MCP-Werkzeugnamen. Jede höhere Stuf
 | `platform_sso_get`                               | Globale:r Administrator:in   | SAML-Anbieter und Attributzuordnung lesen                                                | Globale Administratorrechte                                                                                                                                                      |
 | `platform_sso_mapping_update`                    | Globale:r Administrator:in   | SAML-Attribute zuordnen                                                                  | Globale Administratorrechte                                                                                                                                                      |
 | `platform_sso_metadata`                          | Globale:r Administrator:in   | Service-Provider-Metadaten als XML abrufen                                               | Globale Administratorrechte                                                                                                                                                      |
+| `platform_system_start_page_update`              | Globale:r Administrator:in   | Standardagent oder Dashboard vorgeben und persönliche Auswahl erlauben oder sperren      | Globale Administratorrechte. Wer keinen Zugriff auf den Standardagenten hat, sieht bei dieser Vorgabe das Dashboard.                                                             |
 | `platform_tasks_list`                            | Globale:r Administrator:in   | Aufgabentypen und Zustände lesen                                                         | Globale Administratorrechte                                                                                                                                                      |
 | `platform_theme_get`                             | Globale:r Administrator:in   | Farben, Logos, Design, Vorlagen und Standardsprachen lesen                               | Globale Administratorrechte                                                                                                                                                      |
 | `platform_theme_update`                          | Globale:r Administrator:in   | Theme, Begrüßung, Zugangsvorlagen und Standardsprachen gemeinsam speichern               | Globale Administratorrechte                                                                                                                                                      |
@@ -321,9 +364,9 @@ Ab Zugriffsstufe **Bearbeiter:in** stehen `platform_automations_list`, `platform
 
 `platform_models_list` liefert ab Stufe **Benutzer:in** öffentliche Modellinformationen. Mit `includeConnectionDetails: true` können globale Administrator:innen mit MCP-Stufe **Globale:r Administrator:in** zusätzlich Anbieter, Anbieter-Modellkennung, Basis-URL und Region abrufen. Steht diese Stufe beim Agenten auf **Freigabe erforderlich**, liest er die Details mit diesem Parameter ohne Rückfrage. Ohne den Parameter erhält er dann nur öffentliche Modellinformationen. **Aus** sperrt den Zugriff auf die Verbindungsdetails. API-Schlüssel und HTTP-Header werden auf keiner Stufe ausgegeben.
 
-Für ein lokales Modell verwendest du dessen `id` aus `platform_models_list`. Mit `kind: "model"` liefert `platform_xrag_export` einen Downloadlink für das einzelne Archiv. Mit derselben Objektauswahl nimmt `platform_xrag_saved_package_add` das Modell in ein persönliches Paket auf. Der anschließende Paketexport liefert eine Datei mit allen ausgewählten Objekten. Für Export und Paketauswahl gilt mindestens **Arbeitsplatzadministrator:in**. Externe API-Modelle können beim Ressourcenimport über die Modellkennung mit einer eingerichteten Verbindung verknüpft werden.
+Für ein lokales Modell verwendest du dessen `id` aus `platform_models_list`. Mit `kind: "model"` liefert `platform_xrag_export` einen Downloadlink für das einzelne Archiv. Mit derselben Objektauswahl nimmt `platform_xrag_saved_package_add` das Modell in ein persönliches Paket auf. Der anschließende Paketexport liefert eine Datei mit allen ausgewählten Objekten. Für Export und Paketauswahl gilt mindestens **Arbeitsplatzadministrator:in**. Bei automatisch erkannten Ollama-Modellen brauchst du globale Administratorrechte und die Stufe **Globale:r Administrator:in**. Externe API-Modelle können beim Ressourcenimport über die Modellkennung mit einer eingerichteten Verbindung verknüpft werden.
 
-Für [Datenbanken](../../settings/xrag.md#datenbanken-mit-agenten-und-automationen-übertragen) verwendest du `kind: "database"` und die lokale `id` aus `platform_databases_list`. Der Export enthält alle Tabellen einschließlich privater Zeilen und ihrer Anhänge. Der Import übernimmt die Zugriffsregeln, importierte Zeilen haben keine Kontozuordnung. Ersetzt du eine Datenbank, gehen ihr bisheriger Inhalt und Änderungsverlauf verloren. Einzeln exportierte Agenten und Automationen enthalten nur Verweise. Fehlen die Datenbank oder benötigte Tabellen am Ziel, nimm die Datenbank ins Paket auf.
+Für [Datenbanken](../../settings/xrag.md#datenbanken-mit-agenten-und-automationen-übertragen) verwendest du `kind: "database"` und die lokale `id` aus `platform_databases_list`. Der Export enthält alle Tabellen mit gemeinsamen Ansichten, privaten Zeilen und Anhängen. Der Import übernimmt die Zugriffsregeln, importierte Zeilen haben keine Kontozuordnung. Ersetzt du eine Datenbank, gehen ihr bisheriger Inhalt und Änderungsverlauf verloren. Einzeln exportierte Agenten und Automationen enthalten nur Verweise. Fehlen die Datenbank oder benötigte Tabellen am Ziel, nimm die Datenbank ins Paket auf.
 
 Rollen mit direkter Datenbankverbindung können Datenbanken weder über `platform_xrag_export` einzeln exportieren noch deren IDs verwalten oder sie zu Paketen hinzufügen. Weil gespeicherte Pakete vollständige Datenbanken enthalten können, erfordern `platform_xrag_saved_package_export` und `platform_xrag_export_download` bei diesen Rollen immer deine Bestätigung.
 

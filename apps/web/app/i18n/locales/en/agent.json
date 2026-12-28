@@ -259,6 +259,7 @@
       "labelToolCalculator": "Tool: Calculator",
       "labelSystem": "System",
       "labelToolPlatformAccess": "Tool: schorn.ai platform access",
+      "labelToolDelegation": "Involve other agents",
       "labelConnectDatabase": "Connect a database"
     },
     "AgentEditorOverview": {
@@ -330,6 +331,7 @@
       "tabPlatform": "Platform access",
       "tabCalculator": "Calculator",
       "tabChatSupport": "Chat Support",
+      "tabDelegation": "Involve other agents",
       "tabDatabases": "Databases"
     },
     "AgentEditorDiscardAllChanges": {
@@ -389,6 +391,8 @@
       "labelSelectFile": "Choose an existing file"
     },
     "ChatToolApproval": {
+      "labelLoadingTable": "Loading database and table…",
+      "errorLoadTable": "Could not load the database and table.",
       "labelTitle": "Allow this action?",
       "descriptionAction": "The agent needs your approval to continue.",
       "labelApprove": "Allow",
@@ -473,7 +477,8 @@
       "labelApproval": "Awaiting approval",
       "labelDenied": "Declined",
       "labelDone": "Completed",
-      "errorRequest": "Request failed"
+      "errorRequest": "Request failed",
+      "errorAgentSearch": "Could not search for agents."
     },
     "ChatMessagePartToolWebSearch": {
       "labelSearch": "Web search",
@@ -595,6 +600,12 @@
         "description": "Description",
         "id": "ID",
         "agent": "Agent",
+        "agents": "Agents",
+        "workspaceName": "Workspace",
+        "personal": "Personal choice",
+        "system": "System default",
+        "allowUserOverride": "Allow personal start pages",
+        "mode": "Mode",
         "repository": "Document repository",
         "workspaceId": "Workspace",
         "repositoryId": "Document repository",
@@ -740,6 +751,9 @@
         "platform_model_create": "Create model",
         "platform_model_connection_update": "Update model connection",
         "platform_model_metadata_update": "Update model metadata",
+        "platform_local_models_refresh": "Refresh local models",
+        "platform_local_model_usage": "Check local model usage",
+        "platform_local_model_delete": "Delete model from Ollama",
         "platform_model_delete": "Delete model",
         "platform_workspace_autojoin_update": "Update workspace autojoin",
         "platform_workspace_sso_mapping_update": "Update workspace sso mapping",
@@ -752,6 +766,7 @@
         "platform_artifact_publish": "Publish artifact",
         "platform_theme_get": "View theme",
         "platform_theme_update": "Update theme",
+        "platform_system_start_page_update": "Set the system-wide start page",
         "platform_sso_get": "View sso",
         "platform_sso_create": "Create sso",
         "platform_sso_delete": "Delete sso",
@@ -769,6 +784,8 @@
         "platform_user_avatar_update": "Update user avatar",
         "platform_favorites_get": "View favorites",
         "platform_favorites_update": "Update favorites",
+        "platform_start_page_get": "View start page settings and available agents",
+        "platform_start_page_update": "Change your start page",
         "platform_personal_mcp_connections": "View personal MCP connections",
         "platform_personal_mcp_disconnect": "Disconnect MCP connection",
         "platform_asset_upload_url": "Create asset upload link",
@@ -828,12 +845,18 @@
         "platform_databases_list": "List databases",
         "platform_database_read": "Read database schema",
         "platform_database_rows": "Read database rows",
+        "platform_database_kanban_order": "Read Kanban column and card order",
+        "platform_database_kanban_columns": "Reorder Kanban columns",
+        "platform_database_kanban_move": "Move Kanban card",
+        "platform_database_gantt_move": "Move a Gantt task or change its duration",
         "platform_database_changes": "Read table history",
         "platform_database_row_undo": "Undo row change",
         "platform_database_column_undo": "Undo column change",
         "platform_database_save": "Save database",
         "platform_database_delete": "Delete database",
         "platform_database_table_add": "Create table",
+        "platform_database_view_save": "Save database view",
+        "platform_database_view_delete": "Delete database view",
         "platform_database_table_row_access": "Change table row access",
         "platform_database_column_save": "Save column",
         "platform_database_column_delete": "Delete column",
@@ -883,7 +906,8 @@
       "errorFileProcessing": "An attachment could not be processed. Check the file and restart its processing if needed.",
       "errorVoiceTranscription": "Could not transcribe the recording. Check the transcriber and try again.",
       "errorVoiceTimeout": "The transcription service did not return a result within ten minutes. Check that the transcription worker can reach the selected model and try again.",
-      "errorVoiceEmpty": "No speech was detected in the recording."
+      "errorVoiceEmpty": "No speech was detected in the recording.",
+      "errorHandoffUnavailable": "The receiving agent is no longer available for this reply. Check access and the role settings or send a new message to the main agent."
     },
     "AgentEditorRoleSupport": {
       "labelCalculator": "Calculator",
@@ -900,7 +924,10 @@
       "tool-chat-current-date-time": "Date and time",
       "tool-chat-response-suggestions": "Reply suggestions",
       "labelInput": "Input",
-      "labelManualTitlePreserved": "Manual title preserved"
+      "labelManualTitlePreserved": "Manual title preserved",
+      "tool-agent-search": "Search for agents",
+      "labelBrowseAgents": "Available agents",
+      "labelNoAgentsFound": "No matching agents found."
     },
     "AgentEditorRoleRemoveTool": {
       "labelRemove": "Remove tool",
@@ -943,6 +970,23 @@
       "errorTranscriberCheck": "Could not check the transcriber. Reload the chat to try again.",
       "errorPlayback": "The recording could not be played.",
       "errorSend": "Could not queue the message. Check your connection and try again when the chat is available."
+    },
+    "AgentEditorRoleDelegation": {
+      "labelTitle": "Involve other agents",
+      "labelEdit": "Edit agent delegation",
+      "description": "The main agent can hand off the current reply to another agent. It chooses which context to share. Your next message goes back to the main agent.",
+      "labelScope": "Available agents",
+      "scope": {
+        "workspace": "Same workspace only",
+        "user": "All agents available to the user"
+      },
+      "descriptionScope": "Access depends on the person using the chat. Selecting all agents allows context to be shared across workspaces."
+    },
+    "ChatMessagePartHandoff": {
+      "labelClose": "Close",
+      "errorInfo": "Could not load the agent details.",
+      "labelPending": "Handing off this reply",
+      "errorHandoff": "Handoff failed"
     },
     "AgentEditorRoleDatabaseMounts": {
       "labelTitle": "Databases",

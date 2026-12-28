@@ -105,6 +105,36 @@ adds to the draft; normal submission retains its authorization and queue checks.
 See [behavior tests](../tests/chat-support-calculator.test.ts) and
 [tool-session tests](../tests/agent-tools.test.ts).
 
+## Delegation within one chat
+
+[Role settings](<../apps/web/app/(main)/agent/_components/AgentEditorRoleDelegation.tsx>)
+define which agents can receive a handoff. [Agent choices](../packages/database/src/agent/getAgentChoices.ts)
+use the caller's row-level permissions. The worker includes the entire directory of IDs,
+names and short descriptions once in the role's instructions when it fits 10% of the
+[selected model's input budget](../packages/realtime/src/models/withContextCompression.ts).
+Otherwise, `agent-search` supports browsing and substring search with pages sized to that
+budget. When the model's limit is unknown, discovery sizes the directory and search
+pages for a 131,072-token context. Compression stays disabled in that case.
+[Context budget tests](../tests/agent-directory.test.ts)
+cover direct selection, browsing, and search with up to 2000 agents across context sizes.
+[`agent-handoff`](../apps/realtime/src/chat/agentDelegation.ts) rechecks the caller's
+access to the target and the sending role's scope before reserving the handoff.
+
+The [worker](../apps/realtime/src/chat/worker.ts) commits a successful handoff at the end of
+the sending message and continues the same task and activity. [Agent resolution](../packages/realtime/src/documents/chat/resolveChatAgent.ts)
+uses that marker only until the next user message. The recipient starts with the
+prepared context and [selects its own role and model](../apps/realtime/src/chat/prepareAgentRun.ts).
+Only the main agent receives the directory or `agent-search` and can use `agent-handoff`.
+The recipient keeps its own tools and credentials during approval or retry. A subsequent
+user input restores the main agent with the visible reply text. The [handoff marker](<../apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartHandoff.tsx>)
+uses [icons and colors](../packages/database/src/agent/getChatAgentStyles.ts) loaded in pages and
+loads [current details](<../apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadAgentInfo.ts>) on demand.
+[Approval previews](<../apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApproval.tsx>)
+[resolve missing table names](<../apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadApprovalTable.ts>)
+with the viewer's database permissions after a handoff.
+See [permission and recovery tests](../tests/agent-delegation.test.ts),
+[worker tests](../tests/chat-worker.test.ts) and [chat rendering tests](../tests/web/chat-rendering.test.tsx).
+
 ## Agent credentials
 
 Agent creation and updates authorize the saved source and requested target
@@ -479,6 +509,33 @@ The automation worker updates that document when an execution changes state.
 The browser reloads its authorized server snapshot on changes and reconnects,
 preserving search and grouping. No additional realtime service is required.
 
+## Local model inventory
+
+[Runtime selection](../packages/service/src/ollama.ts) chooses the endpoint and
+process ownership. A managed Ollama uses the service model directory by default.
+An existing server keeps its own store. Startup never copies models between
+stores. [Model storage](../packages/service/src/ollamaModels.ts) verifies the
+directory of a running local server before exposing it to Core or installing
+XRAG weights. Discovery and inference use the API independently of file access.
+
+The [provider interface](../packages/realtime/src/localModels/provider.ts)
+scopes identifiers and optional operations to one configured runtime. The
+[Ollama adapter](../packages/realtime/src/localModels/ollama.ts) is the only
+implementation. It recognizes tagged names, default-tag aliases and revisions.
+The [inventory](../packages/realtime/src/localModels/inventory.ts) reconciles
+availability in the existing model configs, keeps missing references and
+publishes a shared worker snapshot. The database row ID remains stable when a
+tag changes. Only the provider interprets its names. Future providers need their
+own model types and routing identity before accepting overlapping names.
+
+[Web actions](<../apps/web/app/(settings)/models/_actions>) and
+[admin tools](../packages/realtime/src/platform/adminTools.ts) authorize global
+administrators before [requesting an inventory change](../packages/realtime/src/server/manageLocalModels.ts)
+through the authenticated task coordinator. The [machine callback](../apps/web/app/api/service/ollama/route.ts)
+can request only a refresh after installation. Tests cover [discovery and deletion](../tests/local-models.test.ts),
+[service startup and model storage](../tests/service-ollama.test.ts) and
+[command transport](../tests/task-coordinator-transport.test.ts).
+
 ## Follow XRAG publication
 
 [`collection.ts`](../packages/xrag/src/collection.ts) owns the version-2 collection
@@ -610,7 +667,13 @@ catalog for the web application's single [MCP route](../apps/web/app/mcp/route.t
 and handlers authorize the exact workspace before privileged operations.
 [Chat queueing](../packages/realtime/src/documents/chat/queueChat.ts) is shared
 with the existing web submission and OAuth-resumption entry points through their
-compatibility export. Delegated chats receive claims limited to the tool's level.
+compatibility export. [Chat task authorization](../packages/realtime/src/platform/getChatTaskAuthorization.ts)
+uses the [worker's rechecked job grants](../packages/database/src/auth/getWorkerAuthorization.ts)
+when a native agent dispatches a chat. The sender's platform level controls its own
+operations, including sending. The recipient applies its own tool and approval
+rules within the user's current permissions and the original job's OAuth or
+automation ceiling. See [chat dispatch tests](../tests/platform-chat-operations.test.ts)
+and [worker authorization tests](../tests/chat-worker.test.ts).
 
 [Platform OAuth](../apps/web/lib/platformMcp/oauth.ts) uses separate opaque tokens,
 S256 PKCE and exact resource binding. [Database operations](../packages/database/src/platformMcp)

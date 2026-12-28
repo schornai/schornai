@@ -48,8 +48,28 @@
     "apps/web/.storybook/server-mocks/app/_models/currentUserConfigFavorites.ts"
   ],
   [
+    "apps/web/app/_models/getStartPageSettings.ts",
+    "apps/web/.storybook/server-mocks/app/_models/getStartPageSettings.ts"
+  ],
+  [
+    "apps/web/app/(settings)/me/start-page/_actions/savePersonalStartPage.ts",
+    "apps/web/.storybook/server-mocks/app/(settings)/me/start-page/_actions/savePersonalStartPage.ts"
+  ],
+  [
+    "apps/web/app/(settings)/settings/start-page/_actions/saveSystemStartPage.ts",
+    "apps/web/.storybook/server-mocks/app/(settings)/settings/start-page/_actions/saveSystemStartPage.ts"
+  ],
+  [
     "apps/web/app/(main)/_actions/updateFavorite.ts",
     "apps/web/.storybook/server-mocks/app/(main)/_actions/updateFavorite.ts"
+  ],
+  [
+    "apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadAgentInfo.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/agent/[agentId]/[activityId]/_actions/loadAgentInfo.ts"
+  ],
+  [
+    "apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadApprovalTable.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/agent/[agentId]/[activityId]/_actions/loadApprovalTable.ts"
   ],
   [
     "apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/submitCurrentMessage.ts",
@@ -328,6 +348,14 @@
     "apps/web/.storybook/server-mocks/app/(settings)/models/_actions/deleteModel.ts"
   ],
   [
+    "apps/web/app/(settings)/models/_actions/deleteOllamaModel.ts",
+    "apps/web/.storybook/server-mocks/app/(settings)/models/_actions/deleteOllamaModel.ts"
+  ],
+  [
+    "apps/web/app/(settings)/models/_actions/refreshOllamaModels.ts",
+    "apps/web/.storybook/server-mocks/app/(settings)/models/_actions/refreshOllamaModels.ts"
+  ],
+  [
     "apps/web/lib/supabase/getWorkspaceAdminContext.ts",
     "apps/web/.storybook/server-mocks/lib/supabase/getWorkspaceAdminContext.ts"
   ],
@@ -474,6 +502,22 @@
   [
     "apps/web/app/(main)/app/xrag/_actions/getXRAGExportDownload.ts",
     "apps/web/.storybook/server-mocks/app/(main)/app/xrag/_actions/getXRAGExportDownload.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/saveDatabaseView.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/saveDatabaseView.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteDatabaseView.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/deleteDatabaseView.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/setDatabaseKanbanColumns.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/setDatabaseKanbanColumns.ts"
+  ],
+  [
+    "apps/web/app/(main)/app/databases/[databaseId]/_actions/moveDatabaseRow.ts",
+    "apps/web/.storybook/server-mocks/app/(main)/app/databases/[databaseId]/_actions/moveDatabaseRow.ts"
   ],
   [
     "apps/web/app/(main)/app/databases/[databaseId]/_actions/addTable.ts",

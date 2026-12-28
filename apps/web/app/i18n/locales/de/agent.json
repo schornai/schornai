@@ -259,6 +259,7 @@
       "labelToolCalculator": "Werkzeug: Taschenrechner",
       "labelSystem": "System",
       "labelToolPlatformAccess": "Werkzeug: schorn.ai Plattform Zugang",
+      "labelToolDelegation": "Agenten einbinden",
       "labelConnectDatabase": "Datenbank anbinden"
     },
     "AgentEditorOverview": {
@@ -330,6 +331,7 @@
       "tabPlatform": "Plattformzugriff",
       "tabCalculator": "Taschenrechner",
       "tabChatSupport": "Chat Support",
+      "tabDelegation": "Agenten einbinden",
       "tabDatabases": "Datenbanken"
     },
     "AgentInfoMCPs": {
@@ -360,6 +362,8 @@
       "labelSelectFile": "Vorhandene Datei auswählen"
     },
     "ChatToolApproval": {
+      "labelLoadingTable": "Datenbank und Tabelle werden geladen …",
+      "errorLoadTable": "Datenbank und Tabelle konnten nicht geladen werden.",
       "labelTitle": "Aktion erlauben?",
       "descriptionAction": "Der Agent benötigt deine Freigabe, um fortzufahren.",
       "labelApprove": "Erlauben",
@@ -444,7 +448,8 @@
       "labelApproval": "Wartet auf Freigabe",
       "labelDenied": "Abgelehnt",
       "labelDone": "Abgeschlossen",
-      "errorRequest": "Anfrage fehlgeschlagen"
+      "errorRequest": "Anfrage fehlgeschlagen",
+      "errorAgentSearch": "Die Agentensuche ist fehlgeschlagen."
     },
     "ChatMessagePartToolWebSearch": {
       "labelSearch": "Websuche",
@@ -595,6 +600,12 @@
         "description": "Beschreibung",
         "id": "Kennung",
         "agent": "Agent",
+        "agents": "Agenten",
+        "workspaceName": "Arbeitsplatz",
+        "personal": "Persönliche Auswahl",
+        "system": "Systemvorgabe",
+        "allowUserOverride": "Persönliche Startseite erlauben",
+        "mode": "Modus",
         "repository": "Dokumentenablage",
         "workspaceId": "Arbeitsplatz",
         "repositoryId": "Dokumentenablage",
@@ -740,6 +751,9 @@
         "platform_model_create": "Modell anlegen",
         "platform_model_connection_update": "Modellverbindung ändern",
         "platform_model_metadata_update": "Modellinformationen ändern",
+        "platform_local_models_refresh": "Lokale Modelle aktualisieren",
+        "platform_local_model_usage": "Verwendung eines lokalen Modells prüfen",
+        "platform_local_model_delete": "Modell aus Ollama löschen",
         "platform_model_delete": "Modell löschen",
         "platform_workspace_autojoin_update": "Automatischen Beitritt zum Arbeitsplatz ändern",
         "platform_workspace_sso_mapping_update": "SSO-Zuordnung des Arbeitsplatzes ändern",
@@ -752,6 +766,7 @@
         "platform_artifact_publish": "Artefakt veröffentlichen",
         "platform_theme_get": "Design und Vorlagen anzeigen",
         "platform_theme_update": "Design und Vorlagen ändern",
+        "platform_system_start_page_update": "Systemweite Startseite festlegen",
         "platform_sso_get": "SSO-Anbieter anzeigen",
         "platform_sso_create": "SSO-Anbieter anlegen",
         "platform_sso_delete": "SSO-Anbieter löschen",
@@ -769,6 +784,8 @@
         "platform_user_avatar_update": "Profilbild ändern",
         "platform_favorites_get": "Favoriten anzeigen",
         "platform_favorites_update": "Favoriten ändern",
+        "platform_start_page_get": "Startseite und verfügbare Agenten anzeigen",
+        "platform_start_page_update": "Eigene Startseite ändern",
         "platform_personal_mcp_connections": "Eigene MCP-Verbindungen anzeigen",
         "platform_personal_mcp_disconnect": "MCP-Verbindung trennen",
         "platform_asset_upload_url": "Upload-Link für eine Datei erstellen",
@@ -828,12 +845,18 @@
         "platform_databases_list": "Datenbanken auflisten",
         "platform_database_read": "Datenbankstruktur lesen",
         "platform_database_rows": "Datenbankzeilen lesen",
+        "platform_database_kanban_order": "Reihenfolge der Spalten und Karten im Kanban-Board lesen",
+        "platform_database_kanban_columns": "Spalten im Kanban-Board sortieren",
+        "platform_database_kanban_move": "Kanban-Karte verschieben",
+        "platform_database_gantt_move": "Gantt-Aufgabe verschieben oder Dauer ändern",
         "platform_database_changes": "Tabellenverlauf lesen",
         "platform_database_row_undo": "Zeilenänderung rückgängig machen",
         "platform_database_column_undo": "Spaltenänderung rückgängig machen",
         "platform_database_save": "Datenbank speichern",
         "platform_database_delete": "Datenbank löschen",
         "platform_database_table_add": "Tabelle anlegen",
+        "platform_database_view_save": "Datenbankansicht speichern",
+        "platform_database_view_delete": "Datenbankansicht löschen",
         "platform_database_table_row_access": "Zugriff auf Tabellenzeilen ändern",
         "platform_database_column_save": "Spalte speichern",
         "platform_database_column_delete": "Spalte löschen",
@@ -883,7 +906,8 @@
       "errorFileProcessing": "Ein Anhang konnte nicht verarbeitet werden. Prüfe die Datei und starte ihre Verarbeitung bei Bedarf erneut.",
       "errorVoiceTranscription": "Die Aufnahme konnte nicht transkribiert werden. Prüfe den Transkriptor und versuche es erneut.",
       "errorVoiceTimeout": "Der Transkriptionsdienst hat innerhalb von zehn Minuten kein Ergebnis geliefert. Prüfe, ob der Transkriptionsdienst das ausgewählte Modell erreicht, und versuche es erneut.",
-      "errorVoiceEmpty": "In der Aufnahme wurde keine Sprache erkannt."
+      "errorVoiceEmpty": "In der Aufnahme wurde keine Sprache erkannt.",
+      "errorHandoffUnavailable": "Der übernehmende Agent ist für diese Antwort nicht mehr verfügbar. Prüfe den Zugriff und die Einstellungen der Rolle oder sende eine neue Nachricht an den Hauptagenten."
     },
     "AgentEditorRoleSupport": {
       "labelCalculator": "Taschenrechner",
@@ -900,7 +924,10 @@
       "tool-chat-current-date-time": "Datum und Uhrzeit",
       "tool-chat-response-suggestions": "Antwortvorschläge",
       "labelInput": "Eingabe",
-      "labelManualTitlePreserved": "Manueller Titel beibehalten"
+      "labelManualTitlePreserved": "Manueller Titel beibehalten",
+      "tool-agent-search": "Agenten suchen",
+      "labelBrowseAgents": "Verfügbare Agenten",
+      "labelNoAgentsFound": "Keine passenden Agenten gefunden."
     },
     "AgentEditorRoleRemoveTool": {
       "labelRemove": "Werkzeug entfernen",
@@ -943,6 +970,23 @@
       "errorTranscriberCheck": "Der Transkriptor konnte nicht geprüft werden. Lade den Chat erneut.",
       "errorPlayback": "Die Aufnahme konnte nicht abgespielt werden.",
       "errorSend": "Der Versand konnte nicht gestartet werden. Prüfe die Verbindung und versuche es erneut, sobald der Chat frei ist."
+    },
+    "AgentEditorRoleDelegation": {
+      "labelTitle": "Agenten einbinden",
+      "labelEdit": "Einstellungen für andere Agenten bearbeiten",
+      "description": "Der Hauptagent kann die aktuelle Antwort an einen anderen Agenten übergeben. Er wählt aus, welchen Kontext der andere Agent erhält. Deine nächste Nachricht geht wieder an den Hauptagenten.",
+      "labelScope": "Verfügbare Agenten",
+      "scope": {
+        "workspace": "Nur im selben Arbeitsplatz",
+        "user": "Alle Agenten des Benutzers"
+      },
+      "descriptionScope": "Es gelten die Zugriffsrechte der Person, die den Chat verwendet. Bei der Auswahl aller Agenten kann der Kontext auch an einen anderen Arbeitsplatz weitergegeben werden."
+    },
+    "ChatMessagePartHandoff": {
+      "labelClose": "Schließen",
+      "errorInfo": "Die Agenteninformationen konnten nicht geladen werden.",
+      "labelPending": "Antwort wird übergeben",
+      "errorHandoff": "Übergabe fehlgeschlagen"
     },
     "AgentEditorRoleDatabaseMounts": {
       "labelTitle": "Datenbanken",

@@ -2,33 +2,27 @@ import { ServerRealtimeProvider } from "@schornio/aibox-realtime/server/ServerRe
 import { ServerRealtimeWebsocketProvider } from "@schornio/aibox-realtime/server/ServerRealtimeWebsocketProvider";
 import { TaskQueue } from "@schornio/aibox-realtime/documents/taskQueue/TaskQueue";
 import { createTaskOllama } from "../_utils/createTaskOllama.ts";
-import { getEnvSafe } from "@schornio/aibox-package-utils/getEnvSafe";
-import { getOllamaModelIdentifiers } from "../_utils/getOllamaModelIdentifiers.ts";
 
 export async function modelDoGenerateWorker({
   concurrency,
   token,
   workerIdentifier,
   capabilitiesChanged,
+  modelIdentifiers,
 }: {
   concurrency?: number;
   token: string;
   workerIdentifier: string;
   capabilitiesChanged?: EventTarget;
+  modelIdentifiers: () => string[];
 }) {
   const websocketProvider = new ServerRealtimeWebsocketProvider();
   const serverToken = ServerRealtimeProvider.getServerToken(token);
 
   const taskQueue = new TaskQueue("model-do-generate", {
-    concurrency,
+    capabilities: () => Promise.resolve([...modelIdentifiers(), "router-v1"]),
     capabilitiesChanged,
-    capabilities: async (abortSignal) => [
-      ...(await getOllamaModelIdentifiers(
-        getEnvSafe("OLLAMA_URL"),
-        abortSignal,
-      )),
-      "router-v1",
-    ],
+    concurrency,
     serverToken,
     websocketProvider,
     workerIdentifier,

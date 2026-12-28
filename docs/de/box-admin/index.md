@@ -35,6 +35,8 @@ meta:
       "packages/service/src/realtimeWatchdog.ts",
       "packages/service/src/docker.ts",
       "packages/service/src/serviceCommands.ts",
+      "packages/service/src/ollama.ts",
+      "packages/service/src/ollamaModels.ts",
       "packages/service/src/installer.ts",
       "packages/xrag/update/bundleUpdate.mts",
       "packages/xrag/update/build/workspace.mts",
@@ -98,7 +100,7 @@ Vordergrund, beispielsweise unter systemd oder launchd.
 | `supabase`           | Lokaler Supabase-Stack als eine Dienstgruppe, einschließlich Datenbank und Anwendungsmigrationen. |
 | `document-extractor` | Separat betreibbarer HTTP-Dienst zur Dokumentextraktion, derzeit Apache Tika.                     |
 | `transcriber-mlx`    | MLX-Transcriber auf einem Apple-Silicon-Mac.                                                      |
-| `ollama`             | Lokaler Ollama-Prozess.                                                                           |
+| `ollama`             | Lokales Ollama verwenden oder starten.                                                            |
 
 Core kann Supabase auf demselben Rechner, auf einem anderen Service-Rechner oder
 bei Supabase Cloud verwenden. Die [Supabase-Anleitung](supabase.md) beschreibt
@@ -175,7 +177,7 @@ Die Umschaltung gilt für alle Anmeldungen und Token-Erneuerungen dieser Instanz
 Modelle, Logs und sonstige lokale Daten liegen im Ordner der Dev-Konfiguration.
 Bestehende Produktionsdaten werden nicht übernommen. Whisper-Dateien gehören
 nach `.service-dev/mlx/whisper/models/<fileSystemIdentifier>`, Ollama-Modelle
-nach `.service-dev/ollama/models`. Modellpakete können auch über einen explizit
+bei selbst gestartetem Ollama nach `.service-dev/ollama/models`. Ein bereits laufendes Ollama verwendet seinen bisherigen Bestand auch in der Entwicklung. Modellpakete können auch über einen explizit
 konfigurierten Test-Dateikatalog verteilt werden. Der Proxy nutzt standardmäßig
 die bisherigen Zertifikate aus `~/.aibox/docker/volumes/api/cert`; mit
 `AIBOX_CERT_DIR` wird ein anderes Zertifikatsverzeichnis ausgewählt. Mit
@@ -250,6 +252,19 @@ Supabase-API auf Port 8085 und den nur lokal erreichbaren Realtime-Port 9001.
 Explizite Endpunkte und `caFile` haben Vorrang. Container behalten ihre internen
 Dienstadressen.
 
+## Ollama auf dem Mac
+
+Ohne die Rolle `ollama` und ohne konfigurierten Ollama-Endpunkt betreibt Core nur die übrigen Anbieter. Ein explizites `endpoints.ollama` oder `OLLAMA_URL` hat Vorrang. Bei einem Ausfall dieses Ziels startet der Service keinen Ersatzprozess.
+
+Mit der Rolle `ollama` prüft der Service beim Start den lokalen Anschluss. Welche Modelle du siehst, hängt davon ab, welche Instanz antwortet.
+
+- **Ollama läuft bereits.** schorn.ai verwendet diese Instanz mit ihrem eigenen Modellbestand. Sie läuft weiter, wenn du den Service beendest. Die Mac-App weist dich auf eine ältere oder unbekannte Version hin. Der Service aktualisiert Ollama nicht automatisch.
+- **Der Anschluss ist frei.** Der Service startet das mitgelieferte Ollama mit dem bisherigen Modellordner `~/.aibox/ollama/models`. Mit `OLLAMA_MODELS` in `docker.env` kannst du einen anderen Ordner festlegen.
+
+Beim Start kopiert der Service keine Modelle zwischen Ordnern. Wenn nach einem Wechsel Modelle fehlen, prüfe, welche Instanz läuft. Die [Modellverwaltung](../settings/models.md#ollama-modelle-aktualisieren) zeigt den letzten Abgleich. Löschst du dort ein Modell, betrifft das auch andere Apps, die dieselbe Instanz verwenden.
+
+Für die lokale Installation von XRAG-Modellen muss der Service den Modellordner der laufenden Instanz prüfen können. Standardmäßig prüft er `~/.ollama/models`. Verwendet die Instanz einen anderen Ordner oder ist der Bestand leer, gib den aktiven Pfad mit `OLLAMA_MODELS` in `docker.env` an und starte den Service neu. Auch wenn die Prüfung fehlschlägt, kannst du die Modelle über die Ollama-Verbindung verwenden.
+
 ## Getrennte Supabase- und Core-Maschinen
 
 Auf der Core-Maschine zeigt `endpoints.supabase` auf die erreichbare Supabase-API.
@@ -258,12 +273,7 @@ Supabase-Maschine muss `AUTH_HOOK_URL` in `docker.env` auf die Web-App zeigen.
 Beide Seiten brauchen denselben `SUPABASE_AUTH_HOOK_SECRET`; Web-App, Realtime und
 Transcriber brauchen denselben `REALTIME_SERVER_SECRET`.
 
-Der Service legt das vom Realtime-Dienst beobachtete Modellverzeichnis auch
-auf reinen Core-Maschinen an. Ein entfernter Ollama-Host muss über seine private
-Netzwerkschnittstelle erreichbar sein; dafür kann `OLLAMA_HOST` in dessen
-`docker.env` gesetzt werden. Nach Modelländerungen auf einem entfernten Ollama-Host
-benötigt der Realtime-Dienst weiterhin einen Neustart, sofern kein gemeinsames
-Dateisystem mit Änderungsbenachrichtigungen verwendet wird.
+Ein entfernter Ollama-Host muss über seine private Netzwerkschnittstelle erreichbar sein. Dafür kann `OLLAMA_HOST` in dessen `docker.env` gesetzt werden. Nach Modelländerungen genügt **Ollama-Modelle aktualisieren**. Ein gemeinsames Dateisystem ist für die Modellabfrage und die Ausführung nicht erforderlich.
 
 Supabase-API und Postgres-Ports sind zunächst nur an Loopback gebunden.
 `SUPABASE_BIND_ADDRESS` beziehungsweise `POSTGRES_BIND_ADDRESS` wählen bei Bedarf
@@ -578,3 +588,5 @@ Chat-Teilnahme; bereits begonnene Löschungen sind unumkehrbar.
 einen Arbeitsplatz mit allen Inhalten. Beide erfordern die Stufe
 **Globale:r Administrator:in**, aktuelle globale Administrationsrechte und
 `confirmDeletion: true`. Die Hintergrundbereinigung startet automatisch.
+
+`platform_local_models_refresh` aktualisiert die Modellliste der verbundenen Laufzeit. `platform_local_model_usage` und `platform_local_model_delete` prüfen die Verwendung und löschen einen bestätigten Tag. Alle drei erfordern globale Administratorrechte und die Stufe **Globale Administration**. [Voraussetzungen und Folgen](../settings/models.md#zugehörige-mcp-werkzeuge). Die Auswahl des Modellordners und der Start von Ollama erfordern Zugriff auf den Rechner und sind über MCP nicht steuerbar.

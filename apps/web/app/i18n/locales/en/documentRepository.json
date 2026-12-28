@@ -5,6 +5,8 @@
   },
   "_components": {
     "DocumentRepositoryCard": {
+      "labelFile": "File",
+      "labelFolder": "Folder",
       "labelType": "Document repository"
     },
     "DocumentRepositoryList": {
@@ -49,11 +51,17 @@
       "labelUnknownWorkspace": "Unknown workspace"
     },
     "DocumentRepositoryIconGroupActions": {
+      "tooltipFile": "Open file",
+      "tooltipFolder": "Open folder",
       "tooltipFiles": "Root folder",
       "tooltipEdit": "Edit",
       "tooltipInfo": "Info"
     },
     "DocumentRepositoryIconGroupActionFavorite": {
+      "tooltipAddFileFavorite": "Add file to favorites",
+      "tooltipRemoveFileFavorite": "Remove file from favorites",
+      "tooltipAddFolderFavorite": "Add folder to favorites",
+      "tooltipRemoveFolderFavorite": "Remove folder from favorites",
       "tooltipRemoveFavorite": "Remove favorite",
       "tooltipAddFavorite": "Add to favorites"
     },

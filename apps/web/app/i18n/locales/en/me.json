@@ -36,6 +36,8 @@
   },
   "page": {
     "title": "Profile",
+    "cardStartPageLabel": "Start page",
+    "cardStartPageDescription": "Settings for your default agent and dashboard.",
     "cardFavoritesLabel": "Favorites",
     "cardFavoritesDescription": "Sort, remove and show favorites in the sidebar.",
     "cardPermissionsLabel": "Permissions",
@@ -46,7 +48,7 @@
   "resetPasswordSuccess.page": {
     "title": "New password set",
     "description": "You are signed in with your new password.",
-    "buttonBackToDashboard": "To the dashboard"
+    "labelBackToStartPage": "Go to start page"
   },
   "connections": {
     "page": {

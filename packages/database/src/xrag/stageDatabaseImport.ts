@@ -1,18 +1,19 @@
-import { readFile } from "node:fs/promises";
-import { z } from "zod";
-import { importedDatabaseId } from "xrag/identity";
-import { saveDatabaseSchema } from "../database/_schema.ts";
-import { stageDatabaseAttachment } from "../database/stageDatabaseAttachment.ts";
-import type { XRAGOptions } from "./authentication.ts";
 import {
   type databaseManifest,
+  kanbanColumnOrders,
   parseTables,
   policyLinks,
   tableIdentity,
   validateSnapshot,
 } from "./_databaseSnapshot.ts";
-import { PREPARED_BUCKET } from "./preparedUpload.ts";
 import type { ImportDocumentFile } from "./readPreparedResource.ts";
+import { PREPARED_BUCKET } from "./preparedUpload.ts";
+import type { XRAGOptions } from "./authentication.ts";
+import { importedDatabaseId } from "xrag/identity";
+import { readFile } from "node:fs/promises";
+import { saveDatabaseSchema } from "../database/_schema.ts";
+import { stageDatabaseAttachment } from "../database/stageDatabaseAttachment.ts";
+import { z } from "zod";
 
 const destination = saveDatabaseSchema
   .pick({ color: true, icon: true })
@@ -91,13 +92,19 @@ export async function stageDatabaseImport(
       file,
       new File([content], file.name, { type: file.type }),
       {
+        importId: options.importId,
         supabaseServiceRole: options.supabaseServiceRole,
         userId: null,
-        importId: options.importId,
       },
     );
   }
   for (const table of tables) {
+    for (const { group, order } of kanbanColumnOrders(table)) {
+      if (group.type !== "link") continue;
+      const targets = rowIds.get(group.targetTableId!)!;
+      for (const [index, id] of order.entries())
+        if (id !== null) order[index] = targets.get(id)!;
+    }
     for (const column of table.columns) {
       if (column.type !== "link") continue;
       const targets = rowIds.get(column.targetTableId!)!;
@@ -111,6 +118,9 @@ export async function stageDatabaseImport(
       column.targetTableId = ids.get(column.targetTableId!)!;
     }
     const rows = rowIds.get(table.id)!;
+    // View IDs stay local to the table. Row IDs change with the destination.
+    for (const order of Object.values(table.kanbanOrders ?? {}))
+      for (const [index, id] of order.entries()) order[index] = rows.get(id)!;
     for (const row of table.rows) row.id = rows.get(row.id)!;
     table.id = ids.get(table.id)!;
   }

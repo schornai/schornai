@@ -44,7 +44,11 @@ type AuthorizeTools = (
 ) => Promise<
   Pick<
     PlatformContext,
-    "claims" | "level" | "supabase" | "databaseEditorWorkspaces"
+    | "claims"
+    | "level"
+    | "supabase"
+    | "databaseEditorWorkspaces"
+    | "chatTaskAuthorization"
   >
 >;
 
@@ -71,6 +75,7 @@ export class AgentToolSession {
     role: AgentRole,
     {
       abortSignal,
+      actingAgentId = agentId,
       userId,
       userClaims,
       authorizeTools,
@@ -80,6 +85,8 @@ export class AgentToolSession {
       websocketProvider,
     }: {
       abortSignal: AbortSignal;
+      // Files stay on the original activity. Credentials belong to the acting role.
+      actingAgentId?: string;
       userId: string;
       userClaims: UserClaims;
       authorizeTools: AuthorizeTools;
@@ -104,7 +111,7 @@ export class AgentToolSession {
       role.mcps ?? [],
       userId,
       supabaseServiceRole,
-      agentId,
+      actingAgentId,
       abortSignal,
       role.id,
     );

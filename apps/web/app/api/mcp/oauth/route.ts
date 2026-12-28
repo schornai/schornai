@@ -19,10 +19,15 @@ export async function POST(request: Request) {
     const form = await request.formData();
     const agentId = String(form.get("agentId") ?? "");
     const mcpId = String(form.get("mcpId") ?? "");
-    const { user, mcp } = await authorizeMCP(agentId, mcpId);
     const activityId = String(form.get("activityId") ?? "");
     const approvalId = String(form.get("approvalId") ?? "");
-    await pendingMCPApproval({ agentId, activityId, approvalId, mcpId });
+    const actingAgentId = await pendingMCPApproval({
+      agentId,
+      activityId,
+      approvalId,
+      mcpId,
+    });
+    const { user, mcp } = await authorizeMCP(actingAgentId, mcpId);
     const fallback = `/agent/${encodeURIComponent(agentId)}`;
     const candidate = new URL(String(form.get("returnTo") ?? fallback), origin);
     const returnTo =
@@ -34,7 +39,7 @@ export async function POST(request: Request) {
       supabase: createSupabaseServiceRoleClient(),
       mcpId,
       interactive: true,
-      agentId,
+      agentId: actingAgentId,
     });
     await provider.prepareLogin({
       redirectUrl: `${origin}/api/mcp/oauth/callback`,

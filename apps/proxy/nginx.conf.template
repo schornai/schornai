@@ -64,6 +64,13 @@ server {
         proxy_redirect ${WEB_ENV_URL} /;
     }
 
+    # Post-install discovery waits up to 10 s for realtime and 120 s for inventory.
+    location = /api/service/ollama {
+        proxy_read_timeout 140s;
+        proxy_pass ${WEB_ENV_URL};
+        proxy_redirect ${WEB_ENV_URL} /;
+    }
+
     # Preview paths contain an expiring read grant for one repository folder.
     location ^~ /api/storage-file/preview/ {
         access_log off;

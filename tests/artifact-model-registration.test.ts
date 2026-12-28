@@ -33,6 +33,14 @@ const embedding: XRAG = {
     embeddingVectorSize: 768,
   },
 };
+const manifest = Buffer.from(
+  JSON.stringify({
+    config: { digest: "sha256:" + "a".repeat(64), size: 12 },
+    layers: [],
+  }),
+);
+const digest = createHash("sha256").update(manifest).digest("hex");
+const metadata = new Map([["manifest.json", manifest]]);
 let query: any;
 let bucket: any;
 let supabase: any;
@@ -40,6 +48,10 @@ beforeEach(() => {
   query = {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
+    in: vi.fn().mockReturnThis(),
+    update: vi.fn().mockReturnThis(),
+    single: vi.fn().mockResolvedValue({ data: { id: "local" }, error: null }),
+    insert: vi.fn().mockResolvedValue({ error: null }),
     maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
     upsert: vi.fn().mockResolvedValue({ error: null }),
   };
@@ -114,19 +126,172 @@ it.each([
   "registers Ollama capabilities according to the model type",
   async ({ xrag, config }) => {
     await expect(
-      registerArtifactModel(xrag, new Map(), { supabase }),
+      registerArtifactModel(xrag, metadata, { supabase }),
     ).resolves.toBeUndefined();
-    expect(query.upsert).toHaveBeenCalledWith(
-      {
-        identifier: xrag.meta.identifier,
-        name: xrag.meta.name,
-        type: xrag.meta.type,
-        config,
+    expect(query.insert).toHaveBeenCalledWith({
+      identifier: xrag.meta.identifier,
+      name: xrag.meta.name,
+      type: xrag.meta.type,
+      config: {
+        ...config,
+        digest,
+        publishedDigest: digest,
+        availability: "missing",
       },
-      { onConflict: "identifier" },
-    );
+    });
   },
 );
+
+const native: XRAG = {
+  ...llm,
+  modelTag: "latest",
+  ollamaIdentifier: "example:latest",
+  meta: { ...llm.meta, identifier: "example:latest" },
+};
+
+it("registers new archives under the native tag and keeps their catalog id across a reinstall", async () => {
+  await registerArtifactModel(native, metadata, { supabase });
+  const [values] = query.insert.mock.calls[0];
+  expect(values.identifier).toBe("example:latest");
+  expect(values.config.ollamaIdentifier).toBe("example:latest");
+  expect(values.config).not.toHaveProperty("publishedIdentifier");
+  const existing = {
+    ...values,
+    id: "original",
+    config: { ...values.config, digest: "old", availability: "available" },
+  };
+  query.maybeSingle.mockResolvedValue({ data: existing });
+  await expect(
+    registerArtifactModel(native, metadata, { supabase }),
+  ).rejects.toThrow("XRAG_MODEL_DIGEST_CONFLICT");
+  expect(query.update).not.toHaveBeenCalled();
+  existing.config.availability = "missing";
+  await registerArtifactModel(native, metadata, { supabase });
+  expect(query.insert).toHaveBeenCalledTimes(1);
+  expect(query.update).toHaveBeenCalledWith(values);
+  expect(query.eq).toHaveBeenCalledWith("id", "original");
+});
+
+it("uses the discovery key for a new custom publication and preserves the archive identifier", async () => {
+  await registerArtifactModel(
+    { ...native, meta: { ...native.meta, identifier: "custom" } },
+    metadata,
+    { supabase },
+  );
+  expect(query.insert.mock.calls[0][0]).toMatchObject({
+    identifier: "example:latest",
+    config: {
+      ollamaIdentifier: "example:latest",
+      publishedIdentifier: "custom",
+    },
+  });
+});
+
+it("publishes the matching discovered revision without replacing legacy identities or creating a second registration", async () => {
+  const config = {
+    ollamaIdentifier: "example",
+    discovered: true,
+    digest,
+    availability: "available",
+  };
+  query.maybeSingle
+    .mockResolvedValueOnce({ data: null })
+    .mockResolvedValueOnce({
+      data: {
+        id: "local",
+        type: llm.meta.type,
+        identifier: "custom-legacy-id",
+        config,
+      },
+    });
+  await registerArtifactModel(native, metadata, { supabase });
+  expect(query.in).toHaveBeenCalledWith("config->>ollamaIdentifier", [
+    "example:latest",
+    "example",
+  ]);
+  expect(query.update).toHaveBeenCalledWith(
+    expect.objectContaining({
+      identifier: "custom-legacy-id",
+      config: expect.objectContaining({
+        ollamaIdentifier: "example",
+        availability: "available",
+        digest,
+        publishedDigest: digest,
+        publishedIdentifier: native.meta.identifier,
+      }),
+    }),
+  );
+  expect(query.update.mock.calls[0][0].config).not.toHaveProperty("discovered");
+  expect(query.eq).toHaveBeenCalledWith("id", "local");
+  expect(query.eq).toHaveBeenCalledWith("config", JSON.stringify(config));
+  expect(query.insert).not.toHaveBeenCalled();
+});
+
+it.each([
+  {
+    existing: { id: "other", type: llm.meta.type },
+    match: { data: null },
+    error: "XRAG_MODEL_IDENTIFIER_CONFLICT",
+  },
+  {
+    existing: null,
+    match: {
+      data: {
+        id: "local",
+        type: embedding.meta.type,
+        config: { ollamaIdentifier: "example:latest" },
+      },
+    },
+    error: "XRAG_MODEL_TYPE_CONFLICT",
+  },
+  {
+    existing: null,
+    match: {
+      data: {
+        id: "local",
+        type: llm.meta.type,
+        config: {
+          ollamaIdentifier: "example:latest",
+          discovered: true,
+          digest: "other",
+        },
+      },
+    },
+    error: "XRAG_MODEL_DIGEST_CONFLICT",
+  },
+  {
+    existing: null,
+    match: { error: { message: "private details" } },
+    error: "MODEL_READ_FAILED",
+  },
+])(
+  "rejects a conflicting or ambiguous publication before any write ($error)",
+  async ({ existing, match, error }) => {
+    query.maybeSingle
+      .mockResolvedValueOnce({ data: existing })
+      .mockResolvedValueOnce(match);
+    await expect(
+      registerArtifactModel(native, metadata, { supabase }),
+    ).rejects.toThrow(error);
+    expect(query.insert).not.toHaveBeenCalled();
+    expect(query.update).not.toHaveBeenCalled();
+    expect(query.upsert).not.toHaveBeenCalled();
+  },
+);
+
+it("does not install an archive with a missing or malformed Ollama manifest", async () => {
+  await expect(
+    registerArtifactModel(native, new Map(), { supabase }),
+  ).rejects.toThrow("XRAG_MISSING_PAYLOAD");
+  await expect(
+    registerArtifactModel(
+      native,
+      new Map([["manifest.json", Buffer.from("{}")]]),
+      { supabase },
+    ),
+  ).rejects.toThrow();
+  expect(query.insert).not.toHaveBeenCalled();
+});
 
 it.each(["png", "jpg", "gif", "webp"])(
   "stores optional %s images with content-derived paths and the correct media type",

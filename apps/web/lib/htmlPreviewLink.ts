@@ -47,15 +47,20 @@ export function previewLinkPath(data: unknown, origin: string) {
   const path = href.startsWith(origin + "/") ? href.slice(origin.length) : href;
 
   // Older dashboards used a table's preferences key as the link.
-  const table = /^\/app\/databases\/([^/?]+)(?:(?:\?table=|\/)([^/?]+))?$/.exec(
-    path,
-  );
-  if (
-    table &&
-    id.safeParse(table[1]).success &&
-    (!table[2] || id.safeParse(table[2]).success)
-  ) {
-    return databaseAppPath(table[1]!, table[2]);
+  const table =
+    /^\/app\/databases\/([^/?]+)(?:\?table=([^/?&]+)(?:&view=([^/?&]+))?|\/([^/?]+))?$/.exec(
+      path,
+    );
+  if (table) {
+    const [, databaseId, current, viewId, legacy] = table;
+    const tableId = current ?? legacy;
+    if (
+      id.safeParse(databaseId).success &&
+      (!tableId || id.safeParse(tableId).success) &&
+      (!viewId || id.safeParse(viewId).success)
+    )
+      return databaseAppPath(databaseId!, tableId, viewId);
+    return;
   }
 
   const file =

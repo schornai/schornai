@@ -4,6 +4,7 @@ import { finished, pipeline } from "node:stream/promises";
 import { Transform } from "node:stream";
 import { createWriteStream } from "node:fs";
 import { randomUUID } from "node:crypto";
+import { registryOllamaModel } from "../src/ollamaModelLocation.ts";
 import { spawn } from "node:child_process";
 
 type OllamaBlob = {
@@ -25,17 +26,11 @@ async function collectMeta() {
     output: process.stdout,
   });
 
-  const ollamaInput = await rl.question("Model name: ");
-  const [modelName, modelTagInput] = ollamaInput
-    .replace("ollama run ", "")
-    .replace("ollama pull ", "")
-    .split(":");
-
-  if (!modelName) {
-    throw new Error("Invalid model name");
-  }
-
-  const name = await rl.question("Name: ");
+  const model = registryOllamaModel(await rl.question("Model name: "));
+  const name =
+    (
+      await rl.question(`Display name (default "${model.ollamaIdentifier}"): `)
+    ).trim() || model.ollamaIdentifier;
 
   const includeDescriptionInput = await rl.question(
     "Include description (y/n): ",
@@ -46,16 +41,10 @@ async function collectMeta() {
   const imageUrl =
     imageUrlInput.trim().length > 0 ? imageUrlInput.trim() : undefined;
 
-  const modelTag = modelTagInput ?? "latest";
-
-  const defaultModelIndentifier = `ai.schorn__ollama__${modelName}:${modelTag}`;
   const identifierInput = await rl.question(
-    `Custom intentifier (leave empty for default "${defaultModelIndentifier}")`,
+    `Archive identifier (default "${model.ollamaIdentifier}"): `,
   );
-  const identifier =
-    identifierInput.trim().length > 0
-      ? identifierInput.trim()
-      : defaultModelIndentifier;
+  const identifier = identifierInput.trim() || model.ollamaIdentifier;
 
   const modelTypeInput = await rl.question("Model type (1-llm, 2-embedding): ");
 
@@ -84,8 +73,7 @@ async function collectMeta() {
         identifier,
         imageUrl,
         includeDescription,
-        modelName,
-        modelTag,
+        ...model,
         name,
         type: "ollama_llm_v1",
       };
@@ -108,8 +96,7 @@ async function collectMeta() {
             identifier,
             imageUrl,
             includeDescription,
-            modelName,
-            modelTag,
+            ...model,
             name,
             type: "ollama_embedding_v1",
           };
@@ -121,8 +108,7 @@ async function collectMeta() {
             identifier,
             imageUrl,
             includeDescription,
-            modelName,
-            modelTag,
+            ...model,
             name,
             type: "ollama_embedding_v1",
           };
@@ -134,8 +120,7 @@ async function collectMeta() {
             identifier,
             imageUrl,
             includeDescription,
-            modelName,
-            modelTag,
+            ...model,
             name,
             type: "ollama_embedding_v1",
           };
@@ -147,8 +132,7 @@ async function collectMeta() {
             identifier,
             imageUrl,
             includeDescription,
-            modelName,
-            modelTag,
+            ...model,
             name,
             type: "ollama_embedding_v1",
           };
@@ -221,13 +205,20 @@ await mkdir(tmpDir, { recursive: true });
 await mkdir(blobsDir, { recursive: true });
 
 try {
-  const { modelName, modelTag, imageUrl, includeDescription, ...meta } =
-    await collectMeta();
+  const {
+    modelName,
+    modelTag,
+    ollamaIdentifier,
+    imageUrl,
+    includeDescription,
+    ...meta
+  } = await collectMeta();
 
   const xrag = {
     meta,
     modelName,
     modelTag,
+    ollamaIdentifier,
     xrag_type: "ollamaModel",
     xrag_version: 1,
   };
