@@ -20,13 +20,20 @@ const test = base.extend({
           // 1x1. Do not let that capture-only artifact remount responsive UI.
           // Real viewport changes outside capture (including mobile) still fire.
           // https://github.com/schloerke/chrome-devtools-protocol-screenshot-bug
+          const isCaptureResize = () =>
+            window.__visualCapturing && innerWidth === 1 && innerHeight === 1;
           const ignoreCaptureEvent = (event) => {
-            if (
-              window.__visualCapturing &&
-              innerWidth === 1 &&
-              innerHeight === 1
-            )
-              event.stopImmediatePropagation();
+            if (isCaptureResize()) event.stopImmediatePropagation();
+          };
+          // ResizeObserver bypasses window events. Monaco would reflow at the
+          // temporary width and reveal its scrollbar during the screenshot.
+          window.ResizeObserver = class extends ResizeObserver {
+            constructor(callback) {
+              super((entries, observer) => {
+                if (!isCaptureResize())
+                  callback.call(observer, entries, observer);
+              });
+            }
           };
           // That transient viewport also emits synthetic pointer exits, which
           // would close otherwise visible hover tooltips during capture.
