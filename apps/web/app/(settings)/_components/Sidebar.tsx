@@ -46,6 +46,13 @@ export async function Sidebar() {
               <SidebarMenuSubItem>
                 <SidebarMenuSubButton
                   render={
+                    <Link href="/me/start-page">{t("labelStartPage")}</Link>
+                  }
+                />
+              </SidebarMenuSubItem>
+              <SidebarMenuSubItem>
+                <SidebarMenuSubButton
+                  render={
                     <Link href="/me/favorites">{t("labelFavorites")}</Link>
                   }
                 />
@@ -165,6 +172,15 @@ export async function Sidebar() {
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton
                     render={
+                      <Link href="/settings/start-page">
+                        {t("labelStartPage")}
+                      </Link>
+                    }
+                  />
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton
+                    render={
                       <Link href="/settings/connections">
                         {t("labelProviderConnections")}
                       </Link>
@@ -185,15 +201,6 @@ export async function Sidebar() {
                     }
                   />
                 </SidebarMenuSubItem>
-                {/* <SidebarMenuSubItem>
-                <SidebarMenuSubButton
-                  render={
-                    <Link href="/settings/system-model">
-                      {t("labelSystemModel")}
-                    </Link>
-                  }
-                />
-              </SidebarMenuSubItem> */}
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton
                     render={
@@ -214,11 +221,11 @@ export async function Sidebar() {
                 render={
                   <Link href="/">
                     <CircleArrowLeft className="rtl:rotate-180" />{" "}
-                    {t("labelBackToDashboard")}
+                    {t("labelBackToStartPage")}
                   </Link>
                 }
                 tooltip={{
-                  children: t("labelBackToDashboard"),
+                  children: t("labelBackToStartPage"),
                   side: "inline-end",
                 }}
               />

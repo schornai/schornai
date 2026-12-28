@@ -133,7 +133,7 @@ Unter **Einstellungen** vergibst du einen Namen und eine eigene Beschreibung fü
 
 In der Infoansicht stehen unter der Karte die Aktionen für deine gespeicherte Automation. Hier kannst du sie ausführen, als Favorit markieren, bearbeiten oder nach Bestätigung löschen. Wenn du den Arbeitsplatz ihres Agenten administrierst, findest du dort auch die beiden XRAG-Aktionen.
 
-Über den Stern in Karte oder Tabelle fügst du eine Automation zu deinen Favoriten hinzu. Sie erscheint auch auf der Startseite und – wenn eingeschaltet – in der Seitenleiste. Unter **Meine Favoriten** kannst du sie wie andere Favoriten sortieren oder entfernen. Die Liste lässt sich nach Favoriten gruppieren. Favoriten erweitern keine Berechtigungen.
+Über den Stern in Karte oder Tabelle fügst du eine Automation zu deinen Favoriten hinzu. Sie erscheint auch auf dem Dashboard und – wenn eingeschaltet – in der Seitenleiste. Unter [Profil → Favoriten](../me/index.md#favoriten-und-ansichten) kannst du sie wie andere Favoriten sortieren oder entfernen. Die Liste lässt sich nach Favoriten gruppieren. Favoriten erweitern keine Berechtigungen.
 
 Die Karte oder der Name in der Tabelle öffnet **Info**. Dort siehst du Status, Auslöser, Agent und Nachricht. Die Bearbeiten-Symbole führen direkt zum passenden Editor-Reiter. **Ausführungen** hat einen eigenen Reiter. Alte Links mit `?edit=` oder `?runs=` werden auf die neuen Seiten weitergeleitet.
 

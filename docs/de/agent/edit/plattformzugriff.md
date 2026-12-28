@@ -8,7 +8,7 @@ meta:
   role_scope: "Eigenes Konto, berechtigte Arbeitsplätze oder ganze Instanz."
   prerequisites: "Aktuelle Datenbankmigrationen und SUPABASE_JWT_SECRET im Webserver; für Chats und Dateioperationen ein erreichbarer Realtime-Dienst und passende Worker. Externe Clients benötigen Streamable HTTP und OAuth mit PKCE (S256)."
   status: "verfügbar"
-  last_verified: "2026-12-26"
+  last_verified: "2026-12-27"
   source_files:
     - "apps/web/app/(main)/agent/_components/AgentEditorRolePlatformAccess.tsx"
     - "apps/web/app/(main)/agent/_components/AgentEditorRoleTools.tsx"
@@ -25,6 +25,7 @@ meta:
     - "packages/database/src/mcp/platformAgentPolicy.ts"
     - "packages/database/src/auth/getWorkerClaims.ts"
     - "packages/database/src/auth/getWorkerAuthorization.ts"
+    - "apps/realtime/src/chat/agentDelegation.ts"
     - "apps/realtime/src/chat/worker.ts"
     - "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/PlatformToolPreview.tsx"
     - "packages/realtime/src/platform/tools.ts"
@@ -39,6 +40,10 @@ meta:
     - "packages/database/src/database/getDatabaseChanges.ts"
     - "packages/database/src/database/rowFilters.ts"
     - "packages/database/src/config/viewPreferences.ts"
+    - "packages/database/src/config/getStartPageSettings.ts"
+    - "packages/database/src/config/savePersonalStartPage.ts"
+    - "packages/database/src/config/saveSystemStartPage.ts"
+    - "supabase/migrations/20261225182312_start_page_settings.sql"
     - "packages/database/src/database/undoDatabaseChange.ts"
     - "packages/realtime/src/platform/databaseTools.ts"
     - "packages/database/src/database/views.ts"
@@ -63,9 +68,12 @@ meta:
     - "packages/realtime/src/tools/readDatabaseRows.ts"
     - "apps/realtime/src/chat/AgentToolSession.ts"
     - "packages/realtime/src/platform/chatTools.ts"
+    - "packages/realtime/src/platform/getChatTaskAuthorization.ts"
+    - "packages/realtime/src/platform/sendChatMessage.ts"
     - "packages/realtime/src/platform/adminTools.ts"
     - "packages/realtime/src/platform/settingsTools.ts"
     - "packages/realtime/src/platform/profileTools.ts"
+    - "packages/database/src/config/favoritesSchema.ts"
     - "packages/realtime/src/platform/workflowTools.ts"
     - "packages/realtime/src/platform/monitoringTools.ts"
     - "tests/fixtures/platform-mcp-coverage.json"
@@ -105,13 +113,19 @@ Für `platform_local_model_delete` braucht ein Agent auch bei **Automatisch** de
 
 Bei kombinierten Werkzeugen zählt die angeforderte Aktion. Für einen Theme-Upload gilt die Regel für globale Administrator:innen, für das eigene Profilbild die Regel für Benutzer:innen. Wenn der Agent über `platform_chat_tool_approval` eine Werkzeuganfrage in einem anderen Chat freigibt, musst du das auch bei **Automatisch** bestätigen. Ablehnungen dürfen automatisch erfolgen.
 
-schorn.ai prüft bei jedem Aufruf die Rechte des ausführenden Kontos für die jeweilige Ressource. Eine Freigabe erweitert diese Rechte nicht. Bei wartenden Nachrichten prüft schorn.ai das Konto und die Arbeitsplatzrechte vor der Verarbeitung erneut. Entzogene Rechte entfallen. Die beim Auftrag geltenden Rechte und die Zugriffsstufe bleiben die Obergrenze.
+schorn.ai prüft bei jedem Aufruf die Rechte des ausführenden Kontos für die jeweilige Ressource. Eine Freigabe erweitert diese Rechte nicht. Bei wartenden Nachrichten prüft schorn.ai das Konto und die Arbeitsplatzrechte vor der Verarbeitung erneut. Entzogene Rechte entfallen. Die beim Start des Auftrags geltenden Benutzerrechte und die Zugriffsstufe eines externen MCP-Clients oder einer Automation bleiben auch bei der Weitergabe die Obergrenze.
 
 Das Speichern und Starten von Automationen über `platform_automation_save` und `platform_automation_run` benötigt bei schorn.ai-Agenten immer deine Bestätigung, auch bei automatischen Aktionen der Stufe **Bearbeiter:in**. Diese Werkzeuge delegieren spätere Ausführungen an den Zielagenten mit dessen eigenen Werkzeugregeln. Die Bestätigung hebt keine deaktivierte Stufe auf. Auch die XRAG-Importwerkzeuge verlangen eine Bestätigung, da sie aktive Automationen übernehmen können. Für externe MCP-Clients gilt ihre OAuth-Freigabe.
 
-Eine [direkte Datenbankverbindung](rollen.md#datenbank-anbinden) ersetzt für diese Rolle alle Datenbankwerkzeuge des Plattformzugriffs. Nach Entfernen der letzten Verbindung gelten wieder die allgemeinen Plattformregeln. Die OAuth-Freigabe externer MCP-Clients bleibt davon unabhängig. Mit direkter Verbindung erfordern `platform_chat_send`, `platform_chat_voice_send`, `platform_chat_submit_batch` und `platform_chat_retry` deine Bestätigung, weil der Zielagent andere Tabellenrechte haben kann.
+Eine [direkte Datenbankverbindung](rollen.md#datenbank-anbinden) ersetzt für diese Rolle alle Datenbankwerkzeuge des Plattformzugriffs. Nach Entfernen der letzten Verbindung gelten wieder die allgemeinen Plattformregeln. Die OAuth-Freigabe externer MCP-Clients bleibt davon unabhängig.
+
+Für `platform_chat_send`, `platform_chat_voice_send`, `platform_chat_submit_batch` und `platform_chat_retry` gilt beim Absenden die Regel der sendenden Rolle für **Benutzer:in**. Eine Datenbankverbindung löst keine zusätzliche Rückfrage aus.
+
+Der beauftragte Agent verwendet seine eigenen Werkzeuge, Zugriffsstufen und Freigaberegeln wie im direkten Chat. Ein Hauptagent mit Plattformzugriff nur auf Stufe **Benutzer:in** kann so eine Tabellenänderung weitergeben. Darfst du die Zeile bearbeiten, kann der Zielagent sie je nach seiner Konfiguration automatisch oder nach deiner Bestätigung ändern.
 
 Im Chat zeigen [aufklappbare Vorschauen](../chat/freigaben.md#plattformaktionen) vor der Freigabe die geplante Aktion und danach das Ergebnis. Agenten- und Ablagekarten dienen der Information. Für Dateiaktionen gelten die jeweiligen Zugriffsrechte. Zur interaktiven HTML-Ansicht und zum Bearbeiten des Quelltexts öffne die [Datei in der Ablage](../../app/documents/files.md#vorschau-und-dateitypen). Passwörter und Zugangsdaten sind in den Vorschauen ausgeblendet. Einmalige Reset-Schlüssel und Zugangsmails bleiben zur Übergabe sichtbar.
+
+Für die Übergabe einer einzelnen Antwort im selben Chat genügt das Rollenwerkzeug [Agenten einbinden](rollen.md#agenten-einbinden). Es funktioniert unabhängig vom Plattformzugriff. `platform_chat_send` ohne `activityId` beginnt einen eigenen Chat. Innerhalb eines bestehenden Chats erhält der Hauptagent jede neue Nachricht.
 
 ## Externe KI-Anwendung verbinden
 
@@ -148,6 +162,8 @@ Externe Clients entscheiden selbst, wann sie zusätzlich vor einzelnen Werkzeuga
 
 Werkzeuge wie `platform_repositories_list`, `platform_files_list`, `platform_databases_list` und `platform_database_read` liefern in `appUrl` den passenden Pfad ab dem Stamm der Installation. Übernimm den Pfad in Chatnachrichten und HTML-Dateien unverändert. Ein externer MCP-Client kann ihn mit der Adresse der Installation kombinieren. Die App prüft beim Öffnen die Rechte der angemeldeten Person.
 
+Für [Datei- und Ordnerfavoriten](../../app/documents/files.md#dateien-und-ordner-als-favoriten-speichern) verwende bei `platform_favorites_update` den relativen Pfad aus `platform_files_list`. Gib bei `type: "documentRepository"` die Ablage-ID als `id` und entweder `filePath` oder `folderPath` an. Jeder Pfad darf pro Ablage nur einmal vorkommen. Für das Hauptverzeichnis lässt du beide Pfadfelder weg. Bei HTML-Dateien kann `platform_favorites_get` den automatisch gespeicherten Seitentitel als `fileTitle` zurückgeben. Dieser Wert ist schreibgeschützt.
+
 Für Tabellen enthält der Link bereits die Auswahl über `?table=…`. Für [gemeinsame Ansichten](../../app/databases.md#gemeinsame-ansichten-anlegen) liefert `platform_database_read` unter `tables[].views[].appUrl` den Link mit `?table=…&view=…`. Der Schlüssel für [persönliche Tabelleneinstellungen](../../app/databases.md#plattform-mcp-und-agentenwerkzeuge) gilt nur für das eigene Konto.
 
 ## Voraussetzungen und Grenzen
@@ -172,6 +188,8 @@ Für Tabellen enthält der Link bereits die Auswahl über `?table=…`. Für [ge
 - Anmeldung und OAuth-Zustimmung bleiben Protokollschritte vor dem Werkzeugzugriff. Zum Abmelden einer MCP-Verbindung verwendet der Client den OAuth-Widerrufsendpunkt; eine Browsersitzung ist davon unabhängig.
 
 ## Zugehörige Werkzeuge
+
+`platform_agent_create` und `platform_agent_update` legen über `roles[].toolDelegation` fest, welche Agenten der Hauptagent suchen und für eine Übergabe auswählen darf. Es gelten die in der Tabelle angegebenen Administratorrechte. `agent-search` und `agent-handoff` sind Teil der Modellantwort des Hauptagenten und können von externen Clients nicht direkt aufgerufen werden. `platform_chat_read` liefert Suchergebnisse und Übergaben im Verlauf des zugänglichen Chats.
 
 Die folgenden Namen sind die tatsächlichen MCP-Werkzeugnamen. Jede höhere Stufe enthält auch alle Werkzeuge der niedrigeren Stufen. Der jeweilige Arbeitsplatz muss zusätzlich zugänglich sein.
 
@@ -209,8 +227,8 @@ Die folgenden Namen sind die tatsächlichen MCP-Werkzeugnamen. Jede höhere Stuf
 | `platform_chat_submit_batch`                     | Benutzer:in                  | Pausierte Nachrichten als Stapel absenden                                                | Eigenes Konto bzw. Zugriff auf die betroffene Ressource                                                                                                                          |
 | `platform_chat_tool_approval`                    | Benutzer:in                  | Exakte offene Werkzeuganfrage freigeben oder ablehnen                                    | Eigenes Konto bzw. Zugriff auf die betroffene Ressource                                                                                                                          |
 | `platform_documents_search`                      | Benutzer:in                  | Volltext- und semantische Suche                                                          | Eigenes Konto bzw. Zugriff auf die betroffene Ressource                                                                                                                          |
-| `platform_favorites_get`                         | Benutzer:in                  | Eigene Favoriten lesen                                                                   | Eigenes Konto bzw. Zugriff auf die betroffene Ressource                                                                                                                          |
-| `platform_favorites_update`                      | Benutzer:in                  | Favoriten und Sidebar-Sichtbarkeit speichern                                             | Eigenes Konto bzw. Zugriff auf die betroffene Ressource                                                                                                                          |
+| `platform_favorites_get`                         | Benutzer:in                  | Favoriten mit Datei- und Ordnerpfaden sowie Sichtbarkeit in der Seitenleiste lesen       | Nur eigenes Konto                                                                                                                                                                |
+| `platform_favorites_update`                      | Benutzer:in                  | Eigene Favoritenliste und Sichtbarkeit in der Seitenleiste ersetzen                      | Nur eigenes Konto. [Datei- und Ordnerpfade](#links-zu-dokumenten-und-datenbanken) bleiben nur erhalten, wenn du sie erneut angibst. Vergibt keine Zugriffsrechte.                |
 | `platform_file_download`                         | Benutzer:in                  | 60 Sekunden gültige Downloadadresse für das Original erhalten                            | Eigenes Konto bzw. Zugriff auf die betroffene Ressource                                                                                                                          |
 | `platform_file_read`                             | Benutzer:in                  | Aktuellen Text, extrahiertes Markdown oder Transkript lesen                              | Eigenes Konto bzw. Zugriff auf die betroffene Ressource                                                                                                                          |
 | `platform_files_list`                            | Benutzer:in                  | Dateien und Ordner auflisten                                                             | Eigenes Konto bzw. Zugriff auf die betroffene Ressource                                                                                                                          |
@@ -230,6 +248,8 @@ Die folgenden Namen sind die tatsächlichen MCP-Werkzeugnamen. Jede höhere Stuf
 | `platform_database_kanban_order`                 | Benutzer:in                  | Spalten- und Kartenreihenfolge des Kanban-Boards lesen                                   | Lesezugriff im Arbeitsplatz der Datenbank. Nur sichtbare Spalten und Karten, höchstens 100 Karten pro Seite. Mit `nextOffset` fortsetzen.                                        |
 | `platform_database_attachment_download`          | Benutzer:in                  | Gespeicherten Anhang aus einer Tabelle herunterladen                                     | Lesezugriff im Arbeitsplatz der Datenbank. Nur verknüpfte Dateien. Jeden Base64-Abschnitt separat dekodieren und mit `nextOffset` in Bytes fortsetzen.                           |
 | `platform_repositories_list`                     | Benutzer:in                  | Dokumentenablagen und Einstellungen der HTML-Vorschau lesen                              | Lesezugriff im Arbeitsplatz der Ablage. Das Werkzeug liefert die Konfiguration. Die Vorschau läuft nur im Browser.                                                               |
+| `platform_start_page_get`                        | Benutzer:in                  | Persönliche Startseite, Systemvorgabe und verfügbare Agenten lesen                       | Eigenes Konto und zugängliche Arbeitsplätze. Bei gesperrter Auswahl zeigt `personal.mode` den Wert `system`. Die gespeicherte Auswahl bleibt verborgen.                          |
+| `platform_start_page_update`                     | Benutzer:in                  | Systemvorgabe, Dashboard oder eigenen Standardagenten wählen                             | Nur für das eigene Konto und bei erlaubter persönlicher Auswahl. Ein Standardagent erfordert Zugriff auf seinen Arbeitsplatz.                                                    |
 | `platform_transcribers_list`                     | Benutzer:in                  | Transkriptoren lesen                                                                     | Eigenes Konto bzw. Zugriff auf die betroffene Ressource                                                                                                                          |
 | `platform_view_preferences_get`                  | Benutzer:in                  | Gruppierung, Sortierung, Tabellenfilter und Ansicht lesen                                | Eigenes Konto. Persönliche Filter samt Verknüpfungen und Klammern gelten nur für die Tabellenansicht.                                                                            |
 | `platform_view_preferences_update`               | Benutzer:in                  | Gruppierung, Sortierung, Tabellenfilter und Ansicht speichern                            | Eigenes Konto. Ändert nur angegebene Einstellungen. `filters` wie bei `platform_database_rows` verwenden. Mit `filters: []` entfernst du alle Tabellenfilter.                    |
@@ -295,6 +315,7 @@ Die folgenden Namen sind die tatsächlichen MCP-Werkzeugnamen. Jede höhere Stuf
 | `platform_sso_get`                               | Globale:r Administrator:in   | SAML-Anbieter und Attributzuordnung lesen                                                | Globale Administratorrechte                                                                                                                                                      |
 | `platform_sso_mapping_update`                    | Globale:r Administrator:in   | SAML-Attribute zuordnen                                                                  | Globale Administratorrechte                                                                                                                                                      |
 | `platform_sso_metadata`                          | Globale:r Administrator:in   | Service-Provider-Metadaten als XML abrufen                                               | Globale Administratorrechte                                                                                                                                                      |
+| `platform_system_start_page_update`              | Globale:r Administrator:in   | Standardagent oder Dashboard vorgeben und persönliche Auswahl erlauben oder sperren      | Globale Administratorrechte. Wer keinen Zugriff auf den Standardagenten hat, sieht bei dieser Vorgabe das Dashboard.                                                             |
 | `platform_tasks_list`                            | Globale:r Administrator:in   | Aufgabentypen und Zustände lesen                                                         | Globale Administratorrechte                                                                                                                                                      |
 | `platform_theme_get`                             | Globale:r Administrator:in   | Farben, Logos, Design, Vorlagen und Standardsprachen lesen                               | Globale Administratorrechte                                                                                                                                                      |
 | `platform_theme_update`                          | Globale:r Administrator:in   | Theme, Begrüßung, Zugangsvorlagen und Standardsprachen gemeinsam speichern               | Globale Administratorrechte                                                                                                                                                      |

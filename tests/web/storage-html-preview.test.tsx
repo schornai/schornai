@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { client } from "./client-setup";
 import { Activity, cloneElement } from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { redirect } from "next/navigation";
@@ -9,6 +9,7 @@ import { SidebarProvider } from "@schornio/aibox-package-ui/components/sidebar";
 import { createSupabaseServerClient } from "../../apps/web/lib/supabase/createSupabaseServerClient";
 import { htmlFile } from "../../apps/web/.storybook/storage-html-preview-fixtures";
 import { Folder } from "../../apps/web/app/(main)/app/documents/[documentRepositoryId]/files/_components/Folder";
+import { File } from "../../apps/web/app/(main)/app/documents/[documentRepositoryId]/files/_components/File";
 import { TabsDocumentRepository } from "../../apps/web/app/(main)/app/documents/[documentRepositoryId]/_components/TabsDocumentRepository";
 import { StorageBreadcrumbs } from "../../apps/web/app/_components/StorageBreadcrumbs";
 import { StorageViewProvider } from "../../apps/web/app/_components/StorageViewProvider";
@@ -27,6 +28,22 @@ vi.mock("@/lib/supabase/createSupabaseServerClient", () => ({
 }));
 vi.mock("../../apps/web/app/_models/getWorkspaceClaims", () => ({
   getWorkspaceClaims: mock.claims,
+}));
+vi.mock("../../apps/web/app/_models/currentUserConfigFavorites", () => ({
+  getCurrentUserConfigFavorites: async () => ({
+    version: "favorites-v2",
+    favorites: [{ id: "repo", type: "documentRepository" }],
+    showInSidebar: false,
+  }),
+}));
+vi.mock("../../apps/web/app/(main)/_actions/updateFavorite", () => ({
+  updateFavorite: vi.fn(),
+}));
+vi.mock("../../apps/web/app/_models/loadStorageFile", () => ({
+  loadStorageFile: async () => ({ source: "<html></html>" }),
+}));
+vi.mock("../../apps/web/app/_components/StorageFilePreview", () => ({
+  StorageFilePreview: () => null,
 }));
 vi.mock("@schornio/aibox-package-database/storage/list", () => ({
   list: mock.list,
@@ -81,6 +98,81 @@ it("redirects to the first matching file in configuration order, escaping each s
   expect(mock.list).toHaveBeenCalledTimes(1);
   expect(mock.claims).not.toHaveBeenCalled();
 });
+
+it.each([
+  "first.html",
+  "Filme/A & B/index.html",
+  "Filme/other.html",
+  "Filme/report #1.pdf",
+])(
+  "favorites %s directly regardless of the folder's preview configuration",
+  async (path) => {
+    const file = {
+      ...htmlFile,
+      name: path.split("/").at(-1)!,
+      path,
+      type: path.endsWith(".pdf") ? "application/pdf" : "text/html",
+    };
+    render(
+      await File({
+        file,
+        repository: path.endsWith(".pdf")
+          ? { ...repository, htmlPreview: undefined }
+          : repository,
+      }),
+      { wrapper: SidebarProvider },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "labelOptions" }));
+    const favorite = await screen.findByRole("menuitem", {
+      name: "tooltipAddFileFavorite",
+    });
+    expect(
+      screen.queryByRole("menuitem", { name: /FolderFavorite/ }),
+    ).toBeNull();
+    fireEvent.click(favorite);
+    expect(client.execute).toHaveBeenCalledWith({
+      version: "favorites-v2",
+      favorites: [
+        { type: "documentRepository", id: "repo" },
+        { type: "documentRepository", id: "repo", filePath: file.path },
+      ],
+      showInSidebar: false,
+    });
+    expect(mock.list).not.toHaveBeenCalled();
+  },
+);
+
+it.each([
+  [htmlFile, "tooltipAddFileFavorite", { filePath: htmlFile.path }],
+  [
+    { folder: true, name: "Reports", path: "Filme/Reports" },
+    "tooltipAddFolderFavorite",
+    { folderPath: "Filme/Reports" },
+  ],
+] as const)(
+  "lets readers favorite a listed item via %s",
+  async (item, action, target) => {
+    mock.list.mockResolvedValueOnce([item]);
+    render(await Folder({ path: "Filme", repository, filesOnly: true }), {
+      wrapper: SidebarProvider,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "labelActions" }));
+    const favorite = await screen.findByRole("menuitem", { name: action });
+    expect(screen.getAllByRole("menuitem", { name: /Favorite/ })).toHaveLength(
+      1,
+    );
+    expect(screen.queryByRole("menuitem", { name: "labelTrash" })).toBeNull();
+    fireEvent.click(favorite);
+    expect(client.execute).toHaveBeenCalledWith({
+      version: "favorites-v2",
+      favorites: [
+        { type: "documentRepository", id: "repo" },
+        { type: "documentRepository", id: "repo", ...target },
+      ],
+      showInSidebar: false,
+    });
+  },
+);
 
 it("redirects a direct server request for the root despite a saved list preference", async () => {
   mock.list.mockResolvedValueOnce([rootFile]);
@@ -160,6 +252,29 @@ it("offers the file as the first repository tab when the list is explicitly requ
   expect(href("labelRoot")).toBe(`${files}?preview=off`);
   expect(href("index.html")).toBe(`${files}/Filme/index.html`);
   expect(screen.queryByRole("tab")).toBeNull();
+});
+
+it("lets readers favorite the open folder from Options without replacing the root", async () => {
+  mock.list.mockResolvedValueOnce([htmlFile]);
+  render(await Folder({ path: "Filme/A & B", repository, filesOnly: true }), {
+    wrapper: SidebarProvider,
+  });
+  fireEvent.click(screen.getByRole("button", { name: "labelOptions" }));
+  const add = await screen.findByRole("menuitem", {
+    name: "tooltipAddFolderFavorite",
+  });
+  expect(
+    screen.queryByRole("menuitem", { name: "labelUploadFile" }),
+  ).toBeNull();
+  fireEvent.click(add);
+  expect(client.execute).toHaveBeenCalledWith({
+    version: "favorites-v2",
+    favorites: [
+      { type: "documentRepository", id: "repo" },
+      { type: "documentRepository", id: "repo", folderPath: "Filme/A & B" },
+    ],
+    showInSidebar: false,
+  });
 });
 
 it("keeps explicitly selected columns and sorting across repository and breadcrumb links", async () => {

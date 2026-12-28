@@ -5,6 +5,11 @@ import type { ReactNode } from "react";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
 import {
+  type DocumentFavoriteTarget,
+  type SettingFavorites,
+  favoriteKey,
+} from "@schornio/aibox-package-database/config/favoritesSchema";
+import {
   DropdownMenuItem,
   DropdownMenuGroup,
 } from "@schornio/aibox-package-ui/components/dropdown-menu";
@@ -18,7 +23,6 @@ import { Star, StarX } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useDecayActionState } from "@schornio/aibox-package-ui/hooks/use-decay-action-state";
 import { updateFavorite } from "../_actions/updateFavorite";
-import type { SettingFavorites } from "../../_models/currentUserConfigFavorites";
 
 export type ResourceActionDisplay = "icons" | "menu" | "buttons";
 
@@ -110,6 +114,7 @@ export function ResourceFavorite({
   display = "icons",
   id,
   type,
+  target,
   favorites,
   addLabel,
   removeLabel,
@@ -117,6 +122,7 @@ export function ResourceFavorite({
   display?: ResourceActionDisplay;
   id?: string;
   type: SettingFavorites["favorites"][number]["type"];
+  target?: DocumentFavoriteTarget;
   favorites?: SettingFavorites;
   addLabel: string;
   removeLabel: string;
@@ -124,24 +130,33 @@ export function ResourceFavorite({
   const { actionUtils, hasErrored, hasSucceeded } = useDecayActionState();
   const { execute, isPending } = useAction(updateFavorite, actionUtils);
   const entries = favorites?.favorites ?? [];
+  const favorite = id
+    ? {
+        id,
+        type,
+        ...(target?.filePath && { filePath: target.filePath }),
+        ...(target?.folderPath && { folderPath: target.folderPath }),
+      }
+    : undefined;
+  const targetKey = favorite && favoriteKey(favorite);
   const matches = (entry: SettingFavorites["favorites"][number]) =>
-    entry.id === id && entry.type === type;
+    favoriteKey(entry) === targetKey;
   const selected = entries.some(matches);
   const label = selected ? removeLabel : addLabel;
   const icon = selected ? <StarX /> : <Star />;
   const props = {
-    disabled: !id,
+    disabled: !favorite,
     hasErrored,
     hasSucceeded,
     isPending,
     onClick: () => {
-      if (id)
+      if (favorite)
         execute({
-          version: "favorites-v2",
-          showInSidebar: favorites?.showInSidebar ?? false,
           favorites: selected
             ? entries.filter((entry) => !matches(entry))
-            : [...entries, { id, type }],
+            : [...entries, favorite],
+          showInSidebar: favorites?.showInSidebar ?? false,
+          version: "favorites-v2",
         });
     },
   };

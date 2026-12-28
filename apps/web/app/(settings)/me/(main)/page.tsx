@@ -4,7 +4,7 @@ import {
   HeaderMain,
   HeaderMainContent,
 } from "@schornio/aibox-package-ui/components/header-main";
-import { UserRound, Star, Shield, Plug } from "lucide-react";
+import { House, UserRound, Star, Shield, Plug } from "lucide-react";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
 import { EditorAvatar } from "../../_components/EditorAvatar";
 import { EditorName } from "../../_components/EditorName";
@@ -50,6 +50,12 @@ export default async function Page() {
 
       <ContainerMain className="flex flex-wrap justify-around gap-3">
         {[
+          {
+            href: "/me/start-page",
+            Icon: House,
+            label: "cardStartPageLabel",
+            description: "cardStartPageDescription",
+          },
           {
             href: "/me/favorites",
             Icon: Star,

@@ -12,6 +12,7 @@ import {
   AudioLines,
   BotMessageSquare,
   Database,
+  File,
   FolderOpen,
   Library,
 } from "lucide-react";
@@ -25,12 +26,17 @@ import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ContainerStyled } from "@schornio/aibox-package-ui/components/container-styled";
 import { DatabaseIconGroupActions } from "../app/databases/_components/DatabaseIconGroupActions";
 import type { DatabaseSummary } from "@schornio/aibox-package-database/database/_types";
+import type {
+  DocumentFavoriteTarget,
+  SettingFavorites,
+} from "@schornio/aibox-package-database/config/favoritesSchema";
 import type { DocumentRepository } from "@schornio/aibox-package-database/documentRepositories/_types";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Transcriber_new as Transcriber } from "@schornio/aibox-package-database/transcriber/_types";
 import type { WorkspaceClaim } from "../../_models/getWorkspaceClaims";
-import type { SettingFavorites } from "../../_models/currentUserConfigFavorites";
+import { documentAppPath } from "@schornio/aibox-package-utils/appPaths";
+import { documentFavoriteLabel } from "@/lib/documentRepositoryFavorite";
 import { useT } from "next-i18next/client";
 import {
   DropdownMenu,
@@ -63,6 +69,7 @@ function SidebarFavoriteItem({
   icon,
   image,
   name,
+  pathLabel,
   onClick,
 }: {
   typeIcon: ReactNode;
@@ -73,6 +80,7 @@ function SidebarFavoriteItem({
   image?: Image;
   link?: string;
   name?: string;
+  pathLabel?: ReturnType<typeof documentFavoriteLabel>;
   onClick?: () => void;
 }) {
   const { t } = useT("common", {
@@ -93,7 +101,10 @@ function SidebarFavoriteItem({
             onClick={onClick}
             render={link ? <Link href={link} /> : <button type="button" />}
             size="lg"
-            tooltip={{ children: name, side: "inline-end" }}
+            tooltip={{
+              children: pathLabel?.tooltip ?? name,
+              side: "inline-end",
+            }}
           >
             {avatar ?? (
               <AvatarApp
@@ -103,7 +114,16 @@ function SidebarFavoriteItem({
                 image={image}
               />
             )}
-            <span className="truncate">{name}</span>
+            {pathLabel ? (
+              <span className="grid min-w-0" title={pathLabel.tooltip}>
+                <span className="truncate">{pathLabel.name}</span>
+                <span className="truncate text-xs opacity-75">
+                  {pathLabel.parent}
+                </span>
+              </span>
+            ) : (
+              <span className="truncate">{name}</span>
+            )}
           </SidebarMenuButton>
         }
       />
@@ -113,7 +133,7 @@ function SidebarFavoriteItem({
           className="absolute end-2 group-data-[collapsible=icon]:hidden"
           variant="ghost"
           size="icon-sm"
-          aria-label={t("labelActions", { name })}
+          aria-label={t("labelActions", { name: pathLabel?.tooltip ?? name })}
         >
           {typeIcon}
         </Button>
@@ -189,28 +209,43 @@ export function SidebarFavoriteItemTranscriber({
 
 export function SidebarFavoriteItemDocumentRepository({
   documentRepository,
+  target,
   workspace,
   favorites,
-}: FavoriteItemProps & { documentRepository?: DocumentRepository }) {
+}: FavoriteItemProps & {
+  documentRepository?: DocumentRepository;
+  target?: DocumentFavoriteTarget;
+}) {
   if (!documentRepository) {
     return undefined;
   }
 
+  const path = target?.filePath ?? target?.folderPath;
   return (
     <SidebarFavoriteItem
-      typeIcon={<FolderOpen />}
+      typeIcon={target?.filePath ? <File /> : <FolderOpen />}
       actions={
         <DocumentRepositoryIconGroupActions
           display="menu"
           favorites={favorites}
+          target={target}
           workspace={workspace}
           documentRepository={documentRepository}
         />
       }
       color={documentRepository.color}
       icon={documentRepository.icon}
-      link={`/app/documents/${documentRepository.id}/files`}
+      link={documentAppPath(documentRepository.id, path)}
       name={documentRepository.name}
+      pathLabel={
+        path
+          ? documentFavoriteLabel(
+              documentRepository.name,
+              path,
+              target?.fileTitle,
+            )
+          : undefined
+      }
     />
   );
 }

@@ -22,7 +22,11 @@ export function AgentEditorRoleRemoveTool({
   tool,
 }: {
   roleId: string;
-  tool: "toolCalculator" | "toolChatAwareness" | "toolPlatformAccess";
+  tool:
+    | "toolCalculator"
+    | "toolChatAwareness"
+    | "toolPlatformAccess"
+    | "toolDelegation";
 }) {
   const { setAgentRole } = useAgentEditor();
   const router = useRouter();

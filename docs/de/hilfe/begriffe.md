@@ -8,7 +8,7 @@ meta:
   role_scope: "Allgemeines Nachschlagewerk"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-10-15"
+  last_verified: "2026-12-25"
   source_files:
     [
       "apps/web/app/i18n/locales/de/common.json",
@@ -28,6 +28,7 @@ meta:
 | **Instanz / Box**                 | Die schorn.ai-Umgebung deiner Organisation mit eigener Adresse, Konfiguration und verfügbaren Ressourcen.          |
 | **Arbeitsplatz / Workspace**      | Organisatorischer Bereich für Agenten, Ablagen, Datenbanken und Transkriptoren samt Rollen. Früher „Organisation“. |
 | **Agent**                         | Konfigurierter KI-Assistent für eine oder mehrere Aufgaben. Früher „Chatbot“.                                      |
+| **Standardagent**                 | Agent, mit dem sich beim Aufruf der [Startseite](../me/start-page.md) ein neuer Chat öffnet.                       |
 | **Agentenrolle**                  | Teilkonfiguration eines Agenten mit Prompt, Modelloptionen und Werkzeugen.                                         |
 | **Arbeitsplatzrolle**             | Zugriffsrecht einer Person: Benutzer:in, Bearbeiter:in oder Arbeitsplatzadministrator:in.                          |
 | **Administrator:in**              | Globale Verwaltungsrolle für die gesamte Instanz.                                                                  |

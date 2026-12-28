@@ -342,6 +342,50 @@ describe("workspace and favorites actions", () => {
     );
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
+  it("uses the current account and rechecks the system lock when saving the personal start page", async () => {
+    const { savePersonalStartPage } =
+      await import("../../apps/web/app/(settings)/me/start-page/_actions/savePersonalStartPage");
+    const input = { mode: "agent", agentId: "team" } as const;
+    await savePersonalStartPage(input);
+    expect(builders.settings_user.insert).toHaveBeenCalledWith({
+      key: "startPage",
+      user_id: authUser.id,
+      value: input,
+    });
+    expect(builders.chatbots.eq).toHaveBeenCalledWith("id", "team");
+    expect(revalidatePath).toHaveBeenCalledWith("/");
+    expect(revalidatePath).toHaveBeenCalledWith("/me/start-page");
+    vi.mocked(revalidatePath).mockClear();
+    const locked = database({
+      system_settings: {
+        data: {
+          value: JSON.stringify({ agentId: null, allowUserOverride: false }),
+        },
+      },
+    });
+    state.db = { ...locked.supabase, auth: state.db.auth };
+    await expect(savePersonalStartPage(input)).rejects.toThrow(
+      "START_PAGE_LOCKED",
+    );
+    expect(locked.builders.settings_user).toBeUndefined();
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+  it("uses the privileged admin client for both parts of the system start page", async () => {
+    const { saveSystemStartPage } =
+      await import("../../apps/web/app/(settings)/settings/start-page/_actions/saveSystemStartPage");
+    const admin = database({ chatbots: { data: { organization_id: "team" } } });
+    state.service = admin.supabase;
+    const input = { agentId: "support", allowUserOverride: false };
+    await saveSystemStartPage(input);
+    expect(admin.builders.chatbots!.eq).toHaveBeenCalledWith("id", "support");
+    expect(admin.builders.system_settings!.upsert).toHaveBeenCalledWith(
+      [{ key: "startPage", value: JSON.stringify(input) }],
+      { onConflict: "key" },
+    );
+    expect(state.db.from).not.toHaveBeenCalled();
+    for (const path of ["/", "/me/start-page", "/settings/start-page"])
+      expect(revalidatePath).toHaveBeenCalledWith(path);
+  });
 });
 
 describe("SSO avatar overrides", () => {

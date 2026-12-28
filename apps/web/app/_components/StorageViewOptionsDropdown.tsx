@@ -26,13 +26,13 @@ import {
 import { type ReactElement, useId, useState } from "react";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
+import { DocumentRepositoryIconGroupActionFavorite } from "../(main)/app/documents/_components/DocumentRepositoryIconGroupActionFavorite";
 import { DropdownMenuItemAction } from "@schornio/aibox-package-ui/components/dropdown-menu-item-action";
+import { StorageActionMenu } from "./StorageActionMenu";
 import { StorageDialogCreateFolder } from "./StorageDialogCreateFolder";
 import { useFileUpload } from "./FileUploadProvider";
 import { useStorageView } from "./StorageViewProvider";
 import { useT } from "next-i18next/client";
-
-import { StorageActionMenu } from "./StorageActionMenu";
 
 export function StorageViewOptionsDropdown({
   children,
@@ -50,6 +50,7 @@ export function StorageViewOptionsDropdown({
   const {
     basePathStorage,
     canWrite,
+    favorites,
     group,
     isUserPreferences,
     resetPreferences,
@@ -66,6 +67,14 @@ export function StorageViewOptionsDropdown({
   } = useStorageView();
 
   const { queueFileUploadsByFileList } = useFileUpload();
+  const favoriteAction = storage.type === "documentRepository" && favorites && (
+    <DocumentRepositoryIconGroupActionFavorite
+      display="menu"
+      documentRepository={{ id: storage.documentRepositoryId }}
+      target={{ folderPath: basePathStorage }}
+      favorites={favorites}
+    />
+  );
 
   const { t } = useT("common", {
     keyPrefix: "_components.StorageViewOptionsDropdown",
@@ -227,43 +236,52 @@ export function StorageViewOptionsDropdown({
                 </div>
               )}
             </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            {canWrite && (
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>{t("labelThisFolder")}</DropdownMenuLabel>
-                <DropdownMenuItem render={<label htmlFor={uploadInputId} />}>
-                  <Paperclip /> {t("labelUploadFile")}
-                </DropdownMenuItem>
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger>
-                    {t("labelNew")}
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuPortal>
-                    <DropdownMenuSubContent>
-                      <DropdownMenuGroup>
-                        <DropdownMenuItem
-                          onClick={() => setCreateTextDialogOpen(true)}
-                        >
-                          <FileText />
-                          {t("labelNewTextFile")}
-                        </DropdownMenuItem>
-                        {audioRecorder.enabled ? (
-                          <DropdownMenuItem
-                            onClick={() => audioRecorder.open()}
-                          >
-                            <Mic /> {t("labelNewRecording")}
-                          </DropdownMenuItem>
-                        ) : null}
-                        <DropdownMenuItemAction
-                          onClick={() => setCreateFolderDialogOpen(true)}
-                        >
-                          <Folder /> {t("labelNewFolder")}
-                        </DropdownMenuItemAction>
-                      </DropdownMenuGroup>
-                    </DropdownMenuSubContent>
-                  </DropdownMenuPortal>
-                </DropdownMenuSub>
-              </DropdownMenuGroup>
+            {(canWrite || favoriteAction) && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>{t("labelThisFolder")}</DropdownMenuLabel>
+                  {favoriteAction}
+                  {canWrite && (
+                    <>
+                      <DropdownMenuItem
+                        render={<label htmlFor={uploadInputId} />}
+                      >
+                        <Paperclip /> {t("labelUploadFile")}
+                      </DropdownMenuItem>
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>
+                          {t("labelNew")}
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuPortal>
+                          <DropdownMenuSubContent>
+                            <DropdownMenuGroup>
+                              <DropdownMenuItem
+                                onClick={() => setCreateTextDialogOpen(true)}
+                              >
+                                <FileText />
+                                {t("labelNewTextFile")}
+                              </DropdownMenuItem>
+                              {audioRecorder.enabled ? (
+                                <DropdownMenuItem
+                                  onClick={() => audioRecorder.open()}
+                                >
+                                  <Mic /> {t("labelNewRecording")}
+                                </DropdownMenuItem>
+                              ) : null}
+                              <DropdownMenuItemAction
+                                onClick={() => setCreateFolderDialogOpen(true)}
+                              >
+                                <Folder /> {t("labelNewFolder")}
+                              </DropdownMenuItemAction>
+                            </DropdownMenuGroup>
+                          </DropdownMenuSubContent>
+                        </DropdownMenuPortal>
+                      </DropdownMenuSub>
+                    </>
+                  )}
+                </DropdownMenuGroup>
+              </>
             )}
             {canWrite && storage.type === "documentRepository" && (
               <>

@@ -8,7 +8,7 @@ meta:
   role_scope: "Dokumentation"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-12-11"
+  last_verified: "2026-12-25"
   source_files: []
 ---
 
@@ -75,6 +75,7 @@ meta:
 ## Profil
 
 - [Profil und persönliche Einstellungen](me/index.md)
+- [Persönliche Startseite wählen](me/start-page.md)
 - [Rollen und Berechtigungen](me/permissions.md)
 - [Persönliche Verbindungen](me/connections.md)
 - [Neues Passwort gesetzt](me/reset-password-success.md)
@@ -86,13 +87,14 @@ meta:
 - [Cluster → Service: Maschinen und Dienste](service/index.md)
 - [Cluster → Artefakte](artifacts/index.md)
 - [Modelle verwalten](settings/models.md)
-- [OAuth-Apps und Suchverbindungen](settings/connections.md)
 - [Benutzer:innen verwalten](settings/user/index.md)
 - [Ein lokales Benutzerkonto anlegen](settings/user/new.md)
 - [Benutzerprofil und Rechte verwalten](settings/user/details.md)
 - [Arbeitsplätze administrieren](settings/workspace/index.md)
 - [Einen Arbeitsplatz anlegen](settings/workspace/new.md)
 - [Arbeitsplatzbeschreibung und Mitgliedschaften verwalten](settings/workspace/details.md)
+- [Startseite festlegen](settings/start-page.md)
+- [OAuth-Apps und Suchverbindungen](settings/connections.md)
 - [Single Sign-on einrichten](settings/sso.md)
 - [XRAG-Pakete hochladen](settings/xrag.md)
 - [Darstellung und Farbvorlagen](settings/theme.md)
@@ -129,6 +131,8 @@ meta:
 
 ## Zugehörige MCP-Werkzeuge
 
+- `platform_start_page_get` und `platform_start_page_update` lesen und ändern ab Stufe **Benutzer:in** die eigene Startseite. Änderungen setzen eine Freigabe für persönliche Startseiten und Zugriff auf den gewählten Agenten voraus.
+- `platform_system_start_page_update` legt die Systemvorgabe und die Freigabe persönlicher Startseiten fest. Nur mit globaler Administratorrolle und Stufe **Globale:r Administrator:in**. Die Arbeitsplatzrechte bleiben unverändert.
 - `platform_favorites_get`: Eigene Favoriten lesen. Mindeststufe: **Benutzer:in**.
 - `platform_favorites_update`: Favoriten und Sidebar-Sichtbarkeit speichern. Mindeststufe: **Benutzer:in**.
 - `platform_view_preferences_get`: Gruppierung, Sortierung und Ansicht lesen. Mindeststufe: **Benutzer:in**.

@@ -22,6 +22,22 @@ vi.mock("@/lib/supabase/createSupabaseServiceRoleClient", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+import { loadApprovalTable } from "../../apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadApprovalTable";
+import { loadAgentInfo } from "../../apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadAgentInfo";
+vi.mock("../../apps/web/app/_models/getWorkspaceClaims", () => ({
+  getWorkspaceClaims: async () => ({
+    claims: state.claims.map((entry: any) => ({
+      id: entry.organization_id,
+      claim: entry.role,
+    })),
+  }),
+}));
+vi.mock("../../apps/web/app/_models/getAIModels", () => ({
+  getAIModels: async () => [
+    { identifier: "model" },
+    { identifier: "unrelated" },
+  ],
+}));
 import { createAgent } from "../../apps/web/app/(main)/agent/_actions/createAgent";
 import { updateAgent } from "../../apps/web/app/(main)/agent/_actions/updateAgent";
 import { mapAgent } from "../../packages/database/src/agent/_mappers";
@@ -167,4 +183,63 @@ it("fails closed without forwarding database errors or accepting missing saved v
       }),
     ).rejects.toThrow(/^MCP_CREDENTIALS_UNAVAILABLE$/);
   }
+});
+
+it("loads only the selected agent's authorized details without secret headers or unrelated models", async () => {
+  const read = () => loadAgentInfo({ agentId: saved.id });
+  expect(await read()).toMatchObject({
+    agent: {
+      id: saved.id,
+      roles: [{ mcps: [{ headers: { Authorization: null } }] }],
+    },
+    editable: true,
+    databases: [],
+    modelMap: new Map([["model", { identifier: "model" }]]),
+  });
+  state.claims = [{ organization_id: saved.organization_id, role: "user" }];
+  expect(await read()).toMatchObject({ editable: false });
+  state.claims = [];
+  await expect(read()).rejects.toThrow("NOT_AUTHORIZED");
+  expect(state.elevate).not.toHaveBeenCalled();
+});
+
+it("exposes only the requested table's display names with the viewer's workspace permissions", async () => {
+  const databaseId = "11111111-1111-4111-8111-111111111111";
+  const tableId = "22222222-2222-4222-8222-222222222222";
+  const { supabase, builders } = database({
+    workspace_databases: {
+      data: [
+        {
+          id: databaseId,
+          organization_id: "target-workspace",
+          name: "Filmabend",
+          description: "Internal",
+          database_tables: [
+            { id: tableId, name: "Vorschläge" },
+            { id: crypto.randomUUID(), name: "Other" },
+          ],
+        },
+      ],
+    },
+  });
+  state.db = supabase;
+  state.claims = [{ organization_id: "target-workspace", role: "user" }];
+  const read = () => loadApprovalTable({ databaseId, tableId });
+  expect(await read()).toEqual({
+    databaseName: "Filmabend",
+    tableName: "Vorschläge",
+  });
+  expect(builders.workspace_databases!.in).toHaveBeenCalledWith("id", [
+    databaseId,
+  ]);
+  expect(
+    await loadApprovalTable({ databaseId, tableId: crypto.randomUUID() }),
+  ).toBeNull();
+  state.claims = [
+    { organization_id: "source-workspace", role: "workspace-admin" },
+  ];
+  expect(await read()).toBeNull();
+  state.db = database().supabase;
+  expect(await read()).toBeNull();
+  expect(state.elevate).not.toHaveBeenCalled();
 });

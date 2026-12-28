@@ -13,6 +13,7 @@ import { useRealtimeArray } from "@/lib/useRealtimeArray";
 import { useRealtimeMap } from "@/lib/useRealtimeMap";
 import { useRealtimeTypedMap } from "@/lib/useRealtimeTypedMap";
 
+import { ChatAgentsContext, type ChatAgents } from "./chatAgents";
 import { useRouter } from "next/navigation";
 
 const context = createContext<{
@@ -40,15 +41,19 @@ function HocuspocusContext({ children }: { children: ReactNode }) {
 export function ChatContext({
   activityId,
   agentId,
+  agents,
   children,
 }: {
   activityId: string;
   agentId: string;
+  agents?: ChatAgents;
   children?: ReactNode;
 }) {
   return (
     <RealtimeRoom name={getChatDocumentName({ activityId, agentId })}>
-      <HocuspocusContext>{children}</HocuspocusContext>
+      <ChatAgentsContext value={agents}>
+        <HocuspocusContext>{children}</HocuspocusContext>
+      </ChatAgentsContext>
     </RealtimeRoom>
   );
 }

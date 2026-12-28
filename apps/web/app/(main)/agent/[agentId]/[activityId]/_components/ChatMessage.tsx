@@ -21,7 +21,16 @@ function groupMessageParts(parts: ChatMessagePart[]) {
   const partGroups: (
     | [
         "standalone",
-        Extract<ChatMessagePart, { type: "text" | "data-contextCompression" }>,
+        Extract<
+          ChatMessagePart,
+          {
+            type:
+              | "text"
+              | "data-contextCompression"
+              | "data-agentHandoff"
+              | "tool-agent-handoff";
+          }
+        >,
       ]
     | ["grouped", ChatMessagePart[]]
   )[] = [];
@@ -29,7 +38,12 @@ function groupMessageParts(parts: ChatMessagePart[]) {
   let currentGroup: ["grouped", ChatMessagePart[]] | undefined = undefined;
 
   for (const part of visibleParts) {
-    if (part.type === "text" || part.type === "data-contextCompression") {
+    if (
+      part.type === "text" ||
+      part.type === "data-contextCompression" ||
+      part.type === "data-agentHandoff" ||
+      part.type === "tool-agent-handoff"
+    ) {
       if (currentGroup) {
         partGroups.push(currentGroup);
         currentGroup = undefined;
@@ -60,8 +74,15 @@ export function ChatMessage({
   generationPending?: boolean;
   message: ChatMessageType;
 }) {
+  const last = message.role === "assistant" ? message.parts.at(-1) : undefined;
+  const handoff =
+    last?.type === "data-agentHandoff" || last?.type === "tool-agent-handoff"
+      ? last
+      : undefined;
   const groups =
-    message.role === "assistant" ? groupMessageParts(message.parts) : [];
+    message.role === "assistant"
+      ? groupMessageParts(handoff ? message.parts.slice(0, -1) : message.parts)
+      : [];
   return (
     <MessageScrollerItem scrollAnchor={message.role === "user"}>
       <Message align={message.role === "user" ? "end" : undefined}>
@@ -84,7 +105,11 @@ export function ChatMessage({
                     <ChatMessageStep
                       agentColor={agentColor}
                       parts={content}
-                      active={generationPending && index === groups.length - 1}
+                      active={
+                        generationPending &&
+                        !handoff &&
+                        index === groups.length - 1
+                      }
                     />
                   ) : undefined}
                 </Fragment>
@@ -95,6 +120,7 @@ export function ChatMessage({
             message.role === "user" &&
             message.parts.some((part) => part.type === "data-voice")
           ) && <ChatMessageFooter message={message} />}
+          {handoff && <ChatMessagePart part={handoff} />}
         </MessageContent>
       </Message>
     </MessageScrollerItem>

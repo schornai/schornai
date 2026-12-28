@@ -1,3 +1,8 @@
+import { ChatAgentsContext } from "../../../../../../app/(main)/agent/[agentId]/[activityId]/_components/chatAgents";
+import {
+  chatAgents,
+  handoffInfo,
+} from "../../../../../../.storybook/chat-agent-fixtures";
 import { useState, type ComponentProps } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "@schornio/aibox-package-ui/components/button";
@@ -314,5 +319,49 @@ export const LiveToolCalls: Story = {
     await userEvent.click(
       canvas.getByRole("button", { name: "Erneut abspielen" }),
     );
+  },
+};
+
+export const HandoffAfterAgentSearch: Story = {
+  decorators: [
+    (Story) => (
+      <ChatAgentsContext value={chatAgents}>
+        <Story />
+      </ChatAgentsContext>
+    ),
+  ],
+  args: {
+    message: {
+      id: "handoff",
+      role: "assistant",
+      metadata: meta.args.message.metadata,
+      parts: [
+        { type: "text", text: "Ich suche einen Agenten für deine Wien-Reise." },
+        {
+          type: "tool-agent-search",
+          toolCallId: "search",
+          state: "output-available",
+          input: { query: "Reise" },
+          output: {
+            ok: true,
+            agents: [
+              {
+                agentId: handoffInfo.agent.id,
+                name: handoffInfo.agent.name,
+                description: handoffInfo.agent.description,
+              },
+            ],
+          },
+        },
+        {
+          type: "data-agentHandoff",
+          data: {
+            agentId: handoffInfo.agent.id,
+            agentName: handoffInfo.agent.name,
+            context: "Plane drei Tage in Wien.",
+          },
+        },
+      ],
+    },
   },
 };
