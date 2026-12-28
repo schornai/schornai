@@ -13,7 +13,7 @@ meta:
   role_scope: "Arbeitsplatz der Datenbank"
   prerequisites: "Zugriff auf den Arbeitsplatz und eine Verbindung zum Webserver und zum Realtime-Dienst."
   status: "verfügbar"
-  last_verified: "2026-12-27"
+  last_verified: "2026-12-28"
   source_files:
     - "apps/web/app/(main)/app/databases/page.tsx"
     - "apps/web/app/(main)/app/databases/_components/DatabaseList.tsx"
@@ -43,6 +43,7 @@ meta:
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseViewEditor.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseViewContent.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseRowDetails.tsx"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseDeleteDialog.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/useDragClickGuard.ts"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/DatabaseCalendar.tsx"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/calendarDates.ts"
@@ -73,6 +74,7 @@ meta:
     - "apps/web/app/(main)/app/databases/[databaseId]/_actions/lockRow.ts"
     - "apps/web/app/(main)/app/databases/[databaseId]/_actions/releaseRow.ts"
     - "apps/web/app/(main)/app/databases/[databaseId]/_actions/updateRow.ts"
+    - "apps/web/app/(main)/app/databases/[databaseId]/_actions/deleteRow.ts"
     - "apps/web/app/(main)/app/databases/[databaseId]/_components/tableDisplay.ts"
     - "apps/web/app/(main)/agent/_components/AgentEditorRoleDatabaseMounts.tsx"
     - "apps/web/app/_models/getDatabaseContext.ts"
@@ -98,6 +100,7 @@ meta:
     - "packages/database/src/database/rowFilters.ts"
     - "packages/database/src/database/_history.ts"
     - "packages/database/src/database/changeDatabaseRow.ts"
+    - "packages/database/src/database/deleteRow.ts"
     - "packages/database/src/database/downloadDatabaseAttachmentChunk.ts"
     - "packages/database/src/database/saveColumn.ts"
     - "packages/database/src/database/replaceDatabaseColumns.ts"
@@ -203,6 +206,12 @@ Die Detailkarte zeigt zu jedem Wert den Spaltennamen. Du siehst alle Spalten der
 1. Wähle **Bearbeiten**. Dafür brauchst du mindestens die Rolle **Bearbeiter:in** und Schreibrechte für die Zeile. Bearbeitet gerade jemand anderes den Eintrag, warte, bis die [Zeilensperre](#gemeinsam-arbeiten) aufgehoben ist.
 2. Ändere ein oder mehrere Felder, zum Beispiel Datum, Uhrzeit und Ort eines Termins. Datum und Uhrzeit haben in der Detailkarte auch dann eigene Felder, wenn sie im Tabellenreiter zusammenstehen.
 3. Mit **Speichern** übernimmst du alle geänderten Felder gemeinsam in die Quelltabelle. Die Änderungen gelten für alle Ansichten dieser Tabelle. Mit **Abbrechen** verwirfst du deinen Entwurf.
+
+### Einen Eintrag löschen
+
+Wähle in der [Detailkarte](#einträge-öffnen-und-bearbeiten) **Zeile löschen** oder klicke in der Tabelle auf das Kreuz am Zeilenende. In beiden Fällen öffnet sich derselbe Dialog. Mit **Löschen** entfernst du den Datensatz aus der Quelltabelle und allen ihren Ansichten.
+
+Dafür brauchst du mindestens die Rolle **Bearbeiter:in** und Schreibrechte für die Zeile. Ist die Zeile [gesperrt](#gemeinsam-arbeiten), warte bis zum Ende der Bearbeitung. Löse zuerst Verknüpfungen, die aus anderen Zeilen auf den Datensatz zeigen. Verweist ein Zugriffsfilter auf die Zeile, muss die Administration zuerst den Filter anpassen.
 
 ### Kanban-Karten nach verknüpften Datensätzen gruppieren
 
@@ -379,7 +388,7 @@ Beim Fortsetzen prüft die App die Sperre und fordert bei Bedarf eine neue an. B
 
 Hat sich eine Spalte während der Eingabe geändert oder wurde sie entfernt, kann die App das Speichern blockieren. Kopiere deine Eingaben, bevor du den Dialog schließt. Öffne ihn erneut und prüfe, welche Eingaben noch zu den aktuellen Spalten passen.
 
-Über das Kreuz am Zeilenende entfernst du den Datensatz. Löse zuerst Verknüpfungen, die aus anderen Zeilen auf ihn zeigen. Verweist ein Zugriffsfilter auf die Zeile, muss die Administration zuerst den Filter anpassen. **Spalte löschen** entfernt auch alle Werte dieser Spalte. Warte bei gesperrten Zeilen, bis die Bearbeitung beendet ist.
+Gesperrte Zeilen kannst du erst nach der Bearbeitung [löschen](#einen-eintrag-löschen). **Spalte löschen** entfernt auch alle Werte dieser Spalte.
 
 ## Eine Änderung rückgängig machen
 
@@ -526,6 +535,8 @@ Um einen Balken mit zwei Datumsfeldern zu verschieben, ändere Beginn und Ende u
 Die Daten einer [Detailkarte](#einträge-öffnen-und-bearbeiten) liest du mit `platform_database_rows` über `databaseId`, `tableId` und `rowId`. In `columns` findest du die Spaltennamen und IDs, unter `rows[].values` die Werte nach Spalten-ID.
 
 Mit `platform_database_row_update` änderst du eine ungesperrte Zeile. Übergib dieselben drei IDs und unter `values` nur die Felder, die du ändern möchtest. Schicke zusammengehörige Änderungen wie Datum und Uhrzeit eines Kalendertermins in einem Aufruf. Als Bearbeiter:in brauchst du vor und nach der Änderung Lese- und Schreibrechte für die Zeile.
+
+Mit `platform_database_row_delete` und denselben drei IDs [löschst du den Eintrag](#einen-eintrag-löschen) aus der Quelltabelle und allen ihren Ansichten. Dafür brauchst du Lese- und Schreibrechte für die ungesperrte Zeile.
 
 Die geöffnete Detailkarte, das Ziehen mit der Maus, der sichtbare Kalenderzeitraum und die Vergrößerung des Gantt-Diagramms gehören zur lokalen Browseransicht. MCP hat keinen Zugriff auf diese Darstellung.
 

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { DatabaseRowDetails } from "../../../../../app/(main)/app/databases/[databaseId]/_components/DatabaseRowDetails";
 import { tableDisplay } from "../../../../../app/(main)/app/databases/[databaseId]/_components/tableDisplay";
 import { planning, planningDatabase } from "./fixtures";
-import { expect, fn, within } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 
 const row = planning.rows[0]!;
 const meta = {
@@ -41,8 +41,35 @@ export const ReadOnly: Story = {
     await expect(
       dialog.queryByRole("button", { name: "Bearbeiten" }),
     ).toBeNull();
+    await expect(
+      dialog.queryByRole("button", { name: "Zeile löschen" }),
+    ).toBeNull();
   },
 };
+export const ConfirmDelete: Story = {
+  play: async ({ args, canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = within(await body.findByRole("dialog"));
+    const remove = dialog.getByRole("button", { name: "Zeile löschen" });
+    async function openPrompt() {
+      await userEvent.click(remove);
+      const prompt = within(
+        await body.findByRole("alertdialog", { name: "Zeile löschen" }),
+      );
+      const cancel = prompt.getByRole("button", { name: "Abbrechen" });
+      await waitFor(() => expect(cancel).toHaveFocus());
+      await expect(
+        prompt.getByRole("button", { name: "Löschen" }),
+      ).toBeEnabled();
+    }
+    await openPrompt();
+    await userEvent.keyboard("{Escape}");
+    await expect(body.queryByRole("alertdialog")).toBeNull();
+    await expect(args.onClose).not.toHaveBeenCalled();
+    await openPrompt();
+  },
+};
+
 export const Edit: Story = {
   play: async ({ canvasElement, userEvent }) => {
     const dialog = within(

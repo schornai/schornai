@@ -6,15 +6,6 @@ import {
   AlertDescription,
 } from "@schornio/aibox-package-ui/components/alert";
 import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@schornio/aibox-package-ui/components/alert-dialog";
-import {
   ArrowDown,
   ArrowUp,
   CalendarClock,
@@ -30,6 +21,10 @@ import {
 import { type CellEdit, useRowLease } from "./useRowLease";
 import { DatabaseCellEditor, DatabaseNewRow } from "./DatabaseCellEditor";
 import { DatabaseCellPreview, columnIcons } from "./DatabaseCellPreview";
+import {
+  DatabaseDeleteDialog,
+  type DatabaseRemoval,
+} from "./DatabaseDeleteDialog";
 import type {
   DatabaseColumn,
   DatabaseRow,
@@ -88,8 +83,6 @@ import { DatabaseFilters } from "./DatabaseFilters";
 import { DatabaseRowAccess } from "./DatabaseRowAccess";
 import type { Preferences } from "@/lib/groupSortView/types";
 import { cn } from "@schornio/aibox-package-ui/lib/utils";
-import { deleteColumn } from "../_actions/deleteColumn";
-import { deleteRow } from "../_actions/deleteRow";
 import { lockRow } from "../_actions/lockRow";
 import { useAction } from "next-safe-action/hooks";
 import { useT } from "next-i18next/client";
@@ -196,9 +189,6 @@ function ColumnHeader({
   );
 }
 
-type Removal =
-  { rowId: string } | { columnId: string; expectedColumn: DatabaseColumn };
-
 const defaultView = { group: "none", sort: "none:asc" };
 
 export function DatabaseGrid({
@@ -285,20 +275,9 @@ export function DatabaseGrid({
     ({ id, type }) => id === list.group && canGroupColumn(type),
   );
   const [column, setColumn] = useState<DatabaseColumn | "new">();
-  const [removal, setRemoval] = useState<Removal>();
+  const [removal, setRemoval] = useState<DatabaseRemoval>();
   const target = { databaseId: database.id, tableId: table.id };
   const [newRow, setNewRow] = useState<DatabaseColumn[]>();
-  const removeRow = useAction(deleteRow, {
-    onSuccess: () => setRemoval(undefined),
-  });
-  const removeColumn = useAction(deleteColumn, {
-    onSuccess: () => {
-      setRemoval(undefined);
-      setColumn(undefined);
-    },
-  });
-  const removingRow = removal && "rowId" in removal;
-  const remove = removingRow ? removeRow : removeColumn;
   const columnChanged = (original: DatabaseColumn) =>
     JSON.stringify(byId.get(original.id)) !== JSON.stringify(original);
   const { edit, open, close, retry, release } = useRowLease<CellEdit>(
@@ -335,7 +314,12 @@ export function DatabaseGrid({
   const pending = lock.isPending ? lock.input : undefined;
   const editingRow = edit && writableRows.get(edit.rowId);
   if (edit && !editingRow) close(false);
-  if (removingRow && !writableRows.has(removal.rowId)) setRemoval(undefined);
+  if (
+    removal &&
+    "rowId" in removal &&
+    (!writableRows.has(removal.rowId) || writableRows.get(removal.rowId)?.lock)
+  )
+    setRemoval(undefined);
   const canEditRow = (row: DatabaseRow) =>
     writableRows.has(row.id) && !row.lock;
   const showActions =
@@ -615,10 +599,9 @@ export function DatabaseGrid({
                             variant="destructive"
                             title={t("labelDeleteRow")}
                             aria-label={t("labelDeleteRow")}
-                            onClick={() => {
-                              removeRow.reset();
-                              setRemoval({ rowId: row.id });
-                            }}
+                            onClick={() =>
+                              setRemoval({ ...target, rowId: row.id })
+                            }
                           >
                             <X />
                           </Button>
@@ -684,8 +667,11 @@ export function DatabaseGrid({
           onClose={() => setColumn(undefined)}
           onRemove={() => {
             if (column !== "new") {
-              removeColumn.reset();
-              setRemoval({ columnId: column.id, expectedColumn: column });
+              setRemoval({
+                ...target,
+                columnId: column.id,
+                expectedColumn: column,
+              });
             }
           }}
         />
@@ -709,58 +695,14 @@ export function DatabaseGrid({
         />
       )}
       {canWrite && removal && (
-        <AlertDialog
-          open
-          onOpenChange={(open) => {
-            if (!open && !remove.isPending) setRemoval(undefined);
+        <DatabaseDeleteDialog
+          target={removal}
+          onCancel={() => setRemoval(undefined)}
+          onDeleted={() => {
+            setRemoval(undefined);
+            if ("columnId" in removal) setColumn(undefined);
           }}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {t(removingRow ? "labelDeleteRow" : "labelDeleteColumn")}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {t(
-                  removingRow
-                    ? "descriptionDeleteRow"
-                    : "descriptionDeleteColumn",
-                )}
-              </AlertDialogDescription>
-              {remove.hasErrored && (
-                <p role="alert" className="text-destructive text-sm">
-                  {t(
-                    removingRow
-                      ? "errorDeleteRow"
-                      : removeColumn.result.validationErrors?.expectedColumn?._errors?.includes(
-                            "DATABASE_CHANGED",
-                          )
-                        ? "errorColumnChanged"
-                        : "errorDeleteColumn",
-                  )}
-                </p>
-              )}
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={remove.isPending}>
-                {t("labelCancel")}
-              </AlertDialogCancel>
-              <ButtonAction
-                variant="destructive"
-                isPending={remove.isPending}
-                hasErrored={remove.hasErrored}
-                onClick={() => {
-                  if ("rowId" in removal)
-                    removeRow.execute({ ...target, ...removal });
-                  else removeColumn.execute({ ...target, ...removal });
-                }}
-              >
-                <X />
-                {t("labelDelete")}
-              </ButtonAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        />
       )}
     </ContainerMain>
   );

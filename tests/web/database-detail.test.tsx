@@ -3134,6 +3134,9 @@ describe("shared table views", () => {
       expect(dialog.getByText("Science-Fiction")).toBeTruthy();
       expect(dialog.getByText("labelEmpty")).toBeTruthy();
       expect(dialog.queryByText("labelEditRow")).toBeNull();
+      expect(
+        dialog.queryByRole("button", { name: "labelDeleteRow" }),
+      ).toBeNull();
       fireEvent.click(dialog.getByText("labelClose"));
       expect(screen.queryByRole("dialog")).toBeNull();
       expect(client.execute).not.toHaveBeenCalled();
@@ -3149,6 +3152,84 @@ describe("shared table views", () => {
     expect(dialog.getByText("labelLocked")).toBeTruthy();
     expect(dialog.getByText("1927")).toBeTruthy();
     expect(dialog.queryByText("labelEditRow")).toBeNull();
+    expect(dialog.queryByRole("button", { name: "labelDeleteRow" })).toBeNull();
+    expect(client.execute).not.toHaveBeenCalled();
+  });
+  it.each(["board", "dates", "timeline", "gantt"])(
+    "lets an editor delete the source row from %s only after confirmation",
+    (viewId) => {
+      renderView({ viewId, database: single, canConfigure: false });
+      fireEvent.click(screen.getByText(moon));
+      const dialog = within(screen.getByRole("dialog"));
+      fireEvent.click(dialog.getByRole("button", { name: "labelDeleteRow" }));
+      const prompt = within(
+        screen.getByRole("alertdialog", { name: "labelDeleteRow" }),
+      );
+      expect(prompt.getByText("descriptionDeleteRow")).toBeTruthy();
+      expect(client.execute).not.toHaveBeenCalled();
+      fireEvent.click(prompt.getByText("labelDelete"));
+      expect(client.execute).toHaveBeenCalledExactlyOnceWith(record);
+      act(() => client.actionOptionsByAction.get(deleteRow).onSuccess());
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(screen.queryByRole("dialog")).toBeNull();
+    },
+  );
+  it("keeps the card open on cancellation or failure and blocks duplicate deletion", () => {
+    const { rerender } = renderView();
+    fireEvent.click(screen.getByText("Der General"));
+    const dialog = screen.getByRole("dialog");
+    const remove = within(dialog).getByRole("button", {
+      name: "labelDeleteRow",
+    });
+    fireEvent.click(remove);
+    fireEvent.click(
+      within(screen.getByRole("alertdialog")).getByText("labelCancel"),
+    );
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByRole("dialog")).toBe(dialog);
+    expect(client.execute).not.toHaveBeenCalled();
+    fireEvent.click(remove);
+    const prompt = within(screen.getByRole("alertdialog"));
+    const confirm = prompt.getByRole("button", { name: "labelDelete" });
+    fireEvent.click(confirm);
+    client.pending = true;
+    rerender(<DatabaseView {...props} />);
+    expect((confirm as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(confirm);
+    expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+      ...target,
+      rowId: planning.rows[2]!.id,
+    });
+    client.pending = false;
+    client.actionErrored = true;
+    rerender(<DatabaseView {...props} />);
+    expect(prompt.getByText("errorDeleteRow")).toBeTruthy();
+    expect((confirm as HTMLButtonElement).disabled).toBe(false);
+  });
+  it.each([
+    ["the editor loses write access", { canWrite: false }],
+    ["another editor locks the row", { lock: planning.rows[1]!.lock }],
+  ] as const)("discards a stale confirmation when %s", (_, change) => {
+    const { rerender } = renderView({ canConfigure: false });
+    fireEvent.click(screen.getByText(moon));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "labelDeleteRow" }),
+    );
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    const restricted = {
+      ...planningDatabase,
+      tables: [{ ...planning, rows: [{ ...first, ...change }] }],
+    };
+    rerender(
+      <DatabaseView {...props} canConfigure={false} database={restricted} />,
+    );
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(
+      within(dialog).queryByRole("button", { name: "labelDeleteRow" }),
+    ).toBeNull();
+    rerender(<DatabaseView {...props} canConfigure={false} />);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(client.execute).not.toHaveBeenCalled();
   });
   it("edits a calendar record from its locked snapshot and saves only the changes together", () => {

@@ -12,7 +12,12 @@ export async function requestTaskCoordinator(
   abortSignal?: AbortSignal,
 ) {
   const signal = AbortSignal.any([
-    AbortSignal.timeout(10_000),
+    AbortSignal.timeout(
+      command.action === "refresh-local-models" ||
+        command.action === "delete-local-model"
+        ? 120_000
+        : 10_000,
+    ),
     ...(abortSignal ? [abortSignal] : []),
   ]);
   signal.throwIfAborted();

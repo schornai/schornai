@@ -84,9 +84,7 @@ vi.mock("ai-sdk-ollama", () => ({
       { embeddingModel: () => ({ doEmbed: mocks.modelEmbed }) },
     ),
 }));
-vi.mock("../apps/realtime/src/_utils/getOllamaModelIdentifiers", () => ({
-  getOllamaModelIdentifiers: mocks.modelIdentifiers,
-}));
+
 vi.mock("@schornio/aibox-database/auth/createClientWithClaims", () => ({
   createClientWithClaims: mocks.authorize,
 }));
@@ -150,7 +148,11 @@ vi.mock("@schornio/aibox-realtime/models/transcribeExternalAudio", () => ({
   transcribeExternalAudio: external.transcribe,
 }));
 import { externalTranscriptionWorker } from "../apps/realtime/src/transcription/worker";
-const config = { token: "token", workerIdentifier: "worker" };
+const config = {
+  modelIdentifiers: mocks.modelIdentifiers,
+  token: "token",
+  workerIdentifier: "worker",
+};
 const signal = new AbortController().signal;
 const file = { file: true, name: "file.txt", path: "folder/file.txt" };
 const task = {
@@ -169,7 +171,7 @@ beforeEach(() => {
   vi.stubEnv("SUPABASE_JWT_SECRET", "worker-test-signing-secret");
   mocks.authorize.mockResolvedValue({ storage: {} });
   mocks.docs = [];
-  mocks.modelIdentifiers.mockResolvedValue(["model"]);
+  mocks.modelIdentifiers.mockReturnValue(["model"]);
   mocks.handler = undefined;
   mocks.inspect.mockResolvedValue(file);
   mocks.blob.mockResolvedValue(new Blob(["text"]));
@@ -200,15 +202,12 @@ describe("model workers", () => {
         "model",
         ...extra,
       ]);
-      mocks.modelIdentifiers.mockResolvedValue(["new-model"]);
+      mocks.modelIdentifiers.mockReturnValue(["new-model"]);
       expect(await mocks.taskConfig.capabilities(signal)).toEqual([
         "new-model",
         ...extra,
       ]);
-      expect(mocks.modelIdentifiers).toHaveBeenLastCalledWith(
-        "http://ollama.test",
-        signal,
-      );
+      expect(mocks.modelIdentifiers).toHaveBeenCalledTimes(2);
     },
   );
   it("routes generation to a capable model and forwards cancellation", async () => {

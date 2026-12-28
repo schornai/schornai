@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, useState, useTransition } from "react";
+import { Activity, useRef, useState, useTransition } from "react";
 import { DatabaseCellPreview, columnIcons } from "./DatabaseCellPreview";
 import type {
   DatabaseRow,
@@ -15,10 +15,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@schornio/aibox-package-ui/components/dialog";
-import { Lock, Pencil, RotateCcw, Save, UserRound } from "lucide-react";
+import { Lock, Pencil, RotateCcw, Save, UserRound, X } from "lucide-react";
 import { type RowEdit, useLeaseRenewal, useRowLease } from "./useRowLease";
 import { Button } from "@schornio/aibox-package-ui/components/button";
 import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
+import { DatabaseDeleteDialog } from "./DatabaseDeleteDialog";
 import { DatabaseRowFields } from "./DatabaseCellEditor";
 import { FieldError } from "@schornio/aibox-package-ui/components/field";
 import { lockRow } from "../_actions/lockRow";
@@ -121,6 +122,10 @@ export function DatabaseRowDetails({
   );
   const [changes, setChanges] = useState<DatabaseRow["values"]>({});
   const [uploading, startUpload] = useTransition();
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const canChange = canEdit && !row.lock;
+  if (confirmDelete && !canChange) setConfirmDelete(false);
   if (edit && !canEdit) close(false);
   const save = useAction(updateRow, {
     onSuccess: () => {
@@ -171,10 +176,11 @@ export function DatabaseRowDetails({
       <Dialog
         open
         onOpenChange={(open) => {
-          if (!open && !pending) onClose();
+          if (!open && !pending && !confirmDelete) onClose();
         }}
       >
         <DialogContent
+          initialFocus={closeButton}
           className="flex max-h-[90dvh] flex-col sm:max-w-xl"
           showCloseButton={!pending}
         >
@@ -285,7 +291,20 @@ export function DatabaseRowDetails({
                 <FieldError>{t("errorLock")}</FieldError>
               )}
               <DialogFooter>
+                {canChange && (
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    className="sm:me-auto"
+                    disabled={busy || pending}
+                    onClick={() => setConfirmDelete(true)}
+                  >
+                    <X data-icon="inline-start" />
+                    {t("labelDeleteRow")}
+                  </Button>
+                )}
                 <Button
+                  ref={closeButton}
                   type="button"
                   variant="outline"
                   disabled={pending}
@@ -293,7 +312,7 @@ export function DatabaseRowDetails({
                 >
                   {t("labelClose")}
                 </Button>
-                {canEdit && !row.lock && (
+                {canChange && (
                   <ButtonAction
                     type="button"
                     isPending={lock.isPending}
@@ -310,6 +329,13 @@ export function DatabaseRowDetails({
           )}
         </DialogContent>
       </Dialog>
+      {confirmDelete && (
+        <DatabaseDeleteDialog
+          target={target}
+          onCancel={() => setConfirmDelete(false)}
+          onDeleted={onClose}
+        />
+      )}
     </Activity>
   );
 }
