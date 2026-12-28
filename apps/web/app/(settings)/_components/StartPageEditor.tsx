@@ -123,7 +123,7 @@ export function StartPageEditor({
       <HeaderMain>
         <HeaderMainContent>
           <House />
-          {t(isPersonal ? "labelPersonalTitle" : "labelSystemTitle")}
+          {t("labelTitle")}
         </HeaderMainContent>
       </HeaderMain>
       <ContainerMain size="narrow">

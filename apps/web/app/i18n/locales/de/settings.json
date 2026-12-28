@@ -385,7 +385,7 @@
     "cardSsoDescription": "Konfigurieren Sie Single Sign-on über SAML 2.0, damit sich Benutzer:innen mit ihrem bestehenden Account anmelden können.",
     "cardXragLabel": "XRAG hochladen",
     "cardXragDescription": "Installieren Sie Agenten, Dokumente, Modelle oder aktualisieren Sie die gesamte Box über ein XRAG-Paket.",
-    "cardStartPageLabel": "Systemweite Startseite",
+    "cardStartPageLabel": "Startseite",
     "cardStartPageDescription": "Einen Standardagenten oder das Dashboard festlegen und persönliche Startseiten erlauben.",
     "cardAppearanceLabel": "Darstellung",
     "cardAppearanceDescription": "Passen Sie die Farben und die Darstellung der Box an Ihre Wünsche an.",
@@ -393,8 +393,7 @@
     "cardConnectionsDescription": "OAuth-Apps und Suchzugänge zentral verwalten."
   },
   "startPage": {
-    "labelPersonalTitle": "Startseite",
-    "labelSystemTitle": "Systemweite Startseite",
+    "labelTitle": "Startseite",
     "labelPersonalChoice": "Meine Startseite",
     "labelSystemChoice": "Systemvorgabe",
     "labelDashboard": "Dashboard",

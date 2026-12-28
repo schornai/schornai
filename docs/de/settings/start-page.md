@@ -1,5 +1,5 @@
 ---
-title: "Systemweite Startseite festlegen"
+title: "Startseite festlegen"
 description: "Einen Standardagenten oder das Dashboard vorgeben und persönliche Startseiten erlauben oder sperren."
 lang: de
 meta:
@@ -8,7 +8,7 @@ meta:
   role_scope: "Gesamte Instanz"
   prerequisites: "Für einen Standardagenten muss der Agent bereits angelegt sein."
   status: "verfügbar"
-  last_verified: "2026-12-25"
+  last_verified: "2026-12-28"
   source_files:
     - "apps/web/app/(main)/page.tsx"
     - "apps/web/app/(settings)/settings/start-page/page.tsx"
@@ -23,11 +23,11 @@ meta:
     - "supabase/migrations/20261225182312_start_page_settings.sql"
 ---
 
-# Systemweite Startseite festlegen
+# Startseite festlegen
 
 Als globale:r Administrator:in legst du fest, was sich beim Aufruf der Startseite öffnet. Anfangs zeigt die App das Dashboard und erlaubt eine [persönliche Startseite](../me/start-page.md).
 
-1. Öffne **Einstellungen → Systemweite Startseite**.
+1. Öffne **Einstellungen → Startseite**.
 2. Wähle **Dashboard** für die Begrüßung und Favoriten oder suche einen Agenten, mit dem sich jeweils ein neuer Chat öffnen soll.
 3. Lass **Persönliche Startseite erlauben** eingeschaltet, wenn Benutzer:innen einen eigenen Standardagenten oder das Dashboard wählen dürfen. Schalte die Option aus, um die Vorgabe für alle verbindlich zu machen.
 4. Wähle **Speichern**.

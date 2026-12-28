@@ -74,6 +74,22 @@ export default async function Page() {
             <div className="w-96">
               <ContainerStyled
                 className="flex aspect-video flex-col items-center"
+                render={<Link href="/settings/start-page" />}
+                variant="card"
+              >
+                <div className="bg-muted my-auto flex aspect-square w-36 items-center justify-center rounded-full">
+                  <House className="size-10" />
+                </div>
+                <div className="mt-auto text-sm font-medium">
+                  {t("cardStartPageLabel")}
+                </div>
+              </ContainerStyled>
+              <div className="p-3 text-sm">{t("cardStartPageDescription")}</div>
+            </div>
+
+            <div className="w-96">
+              <ContainerStyled
+                className="flex aspect-video flex-col items-center"
                 render={<Link href="/settings/connections" />}
                 variant="card"
               >
@@ -121,22 +137,6 @@ export default async function Page() {
               </ContainerStyled>
 
               <div className="p-3 text-sm">{t("cardXragDescription")}</div>
-            </div>
-
-            <div className="w-96">
-              <ContainerStyled
-                className="flex aspect-video flex-col items-center"
-                render={<Link href="/settings/start-page" />}
-                variant="card"
-              >
-                <div className="bg-muted my-auto flex aspect-square w-36 items-center justify-center rounded-full">
-                  <House className="size-10" />
-                </div>
-                <div className="mt-auto text-sm font-medium">
-                  {t("cardStartPageLabel")}
-                </div>
-              </ContainerStyled>
-              <div className="p-3 text-sm">{t("cardStartPageDescription")}</div>
             </div>
 
             <div className="w-96">

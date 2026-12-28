@@ -1,6 +1,6 @@
 ---
 title: "Administration der Instanz"
-description: "Benutzer:innen, Arbeitsplätze, Verbindungen, SSO, XRAG, Startseite und Darstellung verwalten."
+description: "Benutzer:innen, Arbeitsplätze, Startseite, Verbindungen, SSO, XRAG und Darstellung verwalten."
 lang: de
 meta:
   app_urls: ["/settings"]
@@ -8,7 +8,7 @@ meta:
   role_scope: "Gesamte Instanz"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-12-25"
+  last_verified: "2026-12-28"
   source_files:
     [
       "apps/web/app/(settings)/settings/workspace/[workspaceId]/page.tsx",
@@ -24,15 +24,15 @@ Globale Administrator:innen öffnen die **Einstellungen** über das Kontomenü o
 
 Die Kachelübersicht enthält auch **Verbindungen** für die zentralen OAuth-Apps und Suchzugänge.
 
-| Bereich                                 | Aufgabe                                                                  |
-| --------------------------------------- | ------------------------------------------------------------------------ |
-| [Benutzer:innen](user/index.md)         | Lokale Konten anlegen, Profile und Rechte verwalten                      |
-| [Arbeitsplätze](workspace/index.md)     | Bereiche anlegen, beschreiben und Berechtigungen zuweisen                |
-| [Verbindungen](connections.md)          | OAuth-Apps und Staan-/Brave-Suchzugänge zentral verwalten                |
-| [SSO Anbieter](sso.md)                  | Einen SAML-2.0-Anbieter und Attributzuordnungen einrichten               |
-| [XRAG hochladen](xrag.md)               | Bereitgestellte Pakete zur Installation oder Aktualisierung übergeben    |
-| [Systemweite Startseite](start-page.md) | Dashboard oder Standardagenten vorgeben und persönliche Auswahl erlauben |
-| [Darstellung](theme.md)                 | Logo, Texte, Farbpalette und Design der Web-App verwalten                |
+| Bereich                             | Aufgabe                                                                  |
+| ----------------------------------- | ------------------------------------------------------------------------ |
+| [Benutzer:innen](user/index.md)     | Lokale Konten anlegen, Profile und Rechte verwalten                      |
+| [Arbeitsplätze](workspace/index.md) | Bereiche anlegen, beschreiben und Berechtigungen zuweisen                |
+| [Startseite](start-page.md)         | Dashboard oder Standardagenten vorgeben und persönliche Auswahl erlauben |
+| [Verbindungen](connections.md)      | OAuth-Apps und Staan-/Brave-Suchzugänge zentral verwalten                |
+| [SSO Anbieter](sso.md)              | Einen SAML-2.0-Anbieter und Attributzuordnungen einrichten               |
+| [XRAG hochladen](xrag.md)           | Bereitgestellte Pakete zur Installation oder Aktualisierung übergeben    |
+| [Darstellung](theme.md)             | Logo, Texte, Farbpalette und Design der Web-App verwalten                |
 
 ## Einen neuen Bereich für ein Team vorbereiten
 

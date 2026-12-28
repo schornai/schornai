@@ -385,7 +385,7 @@
     "cardSsoDescription": "Configure Single Sign-on via SAML 2.0 so that users can sign in with their existing account.",
     "cardXragLabel": "Upload XRAG",
     "cardXragDescription": "Install agents, documents, models or update the entire box via an XRAG package.",
-    "cardStartPageLabel": "System-wide start page",
+    "cardStartPageLabel": "Start page",
     "cardStartPageDescription": "Set a default agent or the dashboard and allow personal start pages.",
     "cardAppearanceLabel": "Appearance",
     "cardAppearanceDescription": "Customize the colors and appearance of the box to your liking.",
@@ -393,8 +393,7 @@
     "cardConnectionsDescription": "Manage OAuth apps and search connections centrally."
   },
   "startPage": {
-    "labelPersonalTitle": "Start page",
-    "labelSystemTitle": "System-wide start page",
+    "labelTitle": "Start page",
     "labelPersonalChoice": "My start page",
     "labelSystemChoice": "System default",
     "labelDashboard": "Dashboard",

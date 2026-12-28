@@ -1034,19 +1034,19 @@ import feedbackPage from "../../apps/web/app/feedback/page";
 import xragPage from "../../apps/web/app/(settings)/settings/xrag/page";
 import MainLayout from "../../apps/web/app/(main)/layout";
 import SettingsLayout from "../../apps/web/app/(settings)/layout";
+
+const settingsPaths = [
+  "/settings/user",
+  "/settings/workspace",
+  "/settings/start-page",
+  "/settings/connections",
+  "/settings/sso",
+  "/settings/xrag",
+  "/settings/theme",
+] as const;
+
 it.each([
-  [
-    settingsIndex,
-    [
-      "/settings/user",
-      "/settings/workspace",
-      "/settings/connections",
-      "/settings/sso",
-      "/settings/xrag",
-      "/settings/start-page",
-      "/settings/theme",
-    ],
-  ],
+  [settingsIndex, settingsPaths],
   [
     appsIndex,
     [
@@ -1080,25 +1080,19 @@ it.each([true, false, undefined])(
     const cards = elements(await settingsIndex()).filter(
       (element) => element.type?.name === "ContainerStyled",
     );
-    const adminPaths = [
-      "/settings/user",
-      "/settings/workspace",
-      "/settings/connections",
-      "/settings/sso",
-      "/settings/xrag",
-      "/settings/start-page",
-    ];
+    const expectedPaths = isAdmin ? settingsPaths : [];
     expect(cards.map((card) => card.props.render.props.href)).toEqual(
-      isAdmin ? [...adminPaths, "/settings/theme"] : [],
+      expectedPaths,
     );
     const sidebarPaths = elements(await SettingsSidebar())
       .map((element) => element.props.render?.props.href)
       .filter(Boolean);
+    expect(
+      sidebarPaths.filter((path) => path.startsWith("/settings/")),
+    ).toEqual(expectedPaths);
     for (const path of [
-      ...adminPaths,
       "/models",
       "/settings",
-      "/settings/theme",
       "/cluster",
       "/service",
       "/tasks",

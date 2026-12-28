@@ -186,7 +186,7 @@ welcome text displays the demo credentials. Sign in again after resetting.
 
 The demo opens on the dashboard. Use **Standardagent wählen** to try a new
 chat with **Lokaler Testagent** as your personal start page. Under
-**Einstellungen → Systemweite Startseite** the demo administrator can change
+**Einstellungen → Startseite** the demo administrator can change
 the default for everyone and disable personal choices.
 
 External models are initially empty and can be added under **Modelle** with your

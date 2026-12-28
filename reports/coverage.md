@@ -9,7 +9,7 @@ Erzeugt mit `npm run test:coverage` und `node scripts/test-report.mjs`.
 | lines      |        21033/21979 |   95.69% |
 | statements |        22649/23959 |   94.53% |
 | functions  |          5600/6033 |   92.82% |
-| branches   |        18029/19712 |   91.46% |
+| branches   |        18027/19710 |   91.46% |
 
 Python-Transcriber: **100.00%** kombinierte Zeilen-/Zweigabdeckung.
 

@@ -87,16 +87,16 @@ meta:
 - [Cluster → Service: Maschinen und Dienste](service/index.md)
 - [Cluster → Artefakte](artifacts/index.md)
 - [Modelle verwalten](settings/models.md)
-- [OAuth-Apps und Suchverbindungen](settings/connections.md)
 - [Benutzer:innen verwalten](settings/user/index.md)
 - [Ein lokales Benutzerkonto anlegen](settings/user/new.md)
 - [Benutzerprofil und Rechte verwalten](settings/user/details.md)
 - [Arbeitsplätze administrieren](settings/workspace/index.md)
 - [Einen Arbeitsplatz anlegen](settings/workspace/new.md)
 - [Arbeitsplatzbeschreibung und Mitgliedschaften verwalten](settings/workspace/details.md)
+- [Startseite festlegen](settings/start-page.md)
+- [OAuth-Apps und Suchverbindungen](settings/connections.md)
 - [Single Sign-on einrichten](settings/sso.md)
 - [XRAG-Pakete hochladen](settings/xrag.md)
-- [Systemweite Startseite festlegen](settings/start-page.md)
 - [Darstellung und Farbvorlagen](settings/theme.md)
 
 ## Aufgaben

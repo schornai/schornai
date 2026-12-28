@@ -172,6 +172,15 @@ export async function Sidebar() {
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton
                     render={
+                      <Link href="/settings/start-page">
+                        {t("labelStartPage")}
+                      </Link>
+                    }
+                  />
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton
+                    render={
                       <Link href="/settings/connections">
                         {t("labelProviderConnections")}
                       </Link>
@@ -189,15 +198,6 @@ export async function Sidebar() {
                   <SidebarMenuSubButton
                     render={
                       <Link href="/settings/xrag">{t("labelXRAGUpload")}</Link>
-                    }
-                  />
-                </SidebarMenuSubItem>
-                <SidebarMenuSubItem>
-                  <SidebarMenuSubButton
-                    render={
-                      <Link href="/settings/start-page">
-                        {t("labelSystemStartPage")}
-                      </Link>
                     }
                   />
                 </SidebarMenuSubItem>
