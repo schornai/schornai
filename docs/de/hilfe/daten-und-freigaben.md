@@ -8,10 +8,13 @@ meta:
   role_scope: "Jeweiliger Speicherort und verwendeter Dienst"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-12-24"
+  last_verified: "2026-12-26"
   source_files:
     [
       "packages/realtime/src/platform/databaseTools.ts",
+      "packages/realtime/src/platform/adminTools.ts",
+      "packages/database/src/user/deleteUser.ts",
+      "packages/database/src/workspace/deleteWorkspace.ts",
       "packages/database/src/database/setTableRowAccess.ts",
       "supabase/migrations/20261221172441_database_row_ownership.sql",
       "supabase/migrations/20261221175316_database_editor_write_protection.sql",
@@ -59,6 +62,8 @@ Eine Werkzeugfreigabe betrifft die angezeigte Aktion. Prüfe bei Schreibvorgäng
 ## Löschen richtig einordnen
 
 - **Favorit entfernen** und **Lösen** entfernen nur persönliche Markierungen.
+- [**Konto löschen**](../settings/user/details.md#konto-löschen) entfernt das ausgewählte Konto und seine privaten Aktivitäten. Geteilte Aktivitäten und gemeinsame Ressourcen der Arbeitsplätze einschließlich ihres Änderungsverlaufs bleiben erhalten.
+- [**Arbeitsplatz löschen**](../settings/workspace/details.md#arbeitsplatz-löschen) entfernt den gesamten Arbeitsplatz mit allen Inhalten für alle Mitglieder.
 - **Löschen im Verlauf** entfernt den Aktivitätseintrag. Gesprächs- und Dateidaten bleiben gespeichert; laufende Verarbeitung wird fortgesetzt.
 - **Datenbank löschen** entfernt alle Tabellen, Zeilen und den Änderungsverlauf für den gesamten Arbeitsplatz. Änderungen in einer bestehenden Tabelle lassen sich [einzeln rückgängig machen](../app/databases.md#eine-änderung-rückgängig-machen). Das Entfernen einer Agentenverbindung lässt die Daten bestehen.
 - **In den Papierkorb** entfernt Dateien aus der Dokumentenablage und ihren Suchergebnissen. Bearbeiter:innen können sie 30 Tage lang [wiederherstellen](../app/documents/files.md#dateien-aus-dem-papierkorb-zurückholen). Bei Ordnern lassen sich die enthaltenen Dateien einzeln zurückholen. Das Löschen der gesamten Ablage entfernt auch den Papierkorb.
@@ -75,6 +80,7 @@ Weiter: [Rollen](../me/permissions.md) · [Werkzeugfreigaben](../agent/chat/frei
 
 ## Zugehörige MCP-Werkzeuge
 
+- **Konten und Arbeitsplätze** – `platform_user_delete` löscht ein anderes Konto, `platform_workspace_delete` einen Arbeitsplatz mit allen Inhalten. Beide erfordern die Stufe **Globale:r Administrator:in**, aktuelle globale Administrationsrechte und `confirmDeletion: true`.
 - **Aktivitäten** – Ab Stufe **Benutzer:in** entfernt `platform_activity_delete` einen eigenen Verlaufseintrag. `platform_activity_file_delete` löscht zugängliche Aktivitätsdateien und Ordner ohne Papierkorb.
 - **Dokumentenablagen** – Ab **Bearbeiter:in** mit Schreibrechten kannst du Dateien in den Papierkorb verschieben (`platform_file_delete`), Versionen auflisten und vergleichen (`platform_file_history`, `platform_file_compare`) oder wiederherstellen (`platform_file_restore`). Für gelöschte Dateien gelten die [30-Tage-Frist und ein freier Zielpfad](../app/documents/files.md#zugehörige-mcp-werkzeuge).
 - **Datenbanken** – Ab **Bearbeiter:in** mit Bearbeitungsrechten kannst du den Verlauf lesen (`platform_database_changes`) und zulässige Zeilenänderungen zurücknehmen (`platform_database_row_undo`). Bei eingeschränktem Lesezugriff für Bearbeiter:innen sieht nur die Administration den Zeilenverlauf. Zum Zurücknehmen einer Spaltenänderung (`platform_database_column_undo`) und zum Ändern der [Zugriffsregeln](../app/databases.md#plattform-mcp-und-agentenwerkzeuge) (`platform_database_table_row_access`) brauchst du mindestens die Stufe **Arbeitsplatzadministrator:in** und Administrationsrechte im betroffenen Arbeitsplatz.

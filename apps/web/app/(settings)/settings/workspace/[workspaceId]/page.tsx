@@ -10,6 +10,7 @@ import {
   TabsMainTrigger,
 } from "../../../../_components/TabsMain";
 import { ContainerMain } from "@schornio/aibox-package-ui/components/container-main";
+import { DeleteWorkspace } from "../_components/DeleteWorkspace";
 import { WorkspaceCard } from "../../../../(main)/workspace/_components/WorkspaceCard";
 import { WorkspaceEditorAutoJoin } from "../_components/WorkspaceEditorAutoJoin";
 import { WorkspaceEditorDescription } from "../_components/WorkspaceEditorDescription";
@@ -87,6 +88,13 @@ export default async function (
               autoJoin={workspace.autoJoin}
               workspaceId={workspaceId}
             />
+            <hr className="my-10" />
+            <ContainerMain className="flex justify-center">
+              <DeleteWorkspace
+                workspaceId={workspace.id}
+                name={workspace.name || workspace.id}
+              />
+            </ContainerMain>
           </>
         )}
       </TabsMainContent>

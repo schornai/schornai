@@ -7,6 +7,9 @@ import {
 } from "../apps/web/.storybook/platform-tool-fixtures";
 const io = vi.hoisted(() => ({
   notify: vi.fn(),
+  getWorkerClaims: vi.fn(),
+  deleteUser: vi.fn(),
+  deleteWorkspace: vi.fn(),
   getWorkspaces: vi.fn(),
   getAgents: vi.fn(),
   getAgentById: vi.fn(),
@@ -75,6 +78,15 @@ vi.mock(
 );
 vi.mock("../packages/database/src/xrag/publishArtifact.ts", () => ({
   publishArtifact: io.publish,
+}));
+vi.mock("@schornio/aibox-database/auth/getWorkerClaims", () => ({
+  getWorkerClaims: io.getWorkerClaims,
+}));
+vi.mock("@schornio/aibox-database/user/deleteUser", () => ({
+  deleteUser: io.deleteUser,
+}));
+vi.mock("@schornio/aibox-database/workspace/deleteWorkspace", () => ({
+  deleteWorkspace: io.deleteWorkspace,
 }));
 vi.mock("@schornio/aibox-database/workspace/getWorkspaces", () => ({
   getWorkspaces: io.getWorkspaces,
@@ -313,6 +325,68 @@ beforeEach(() => {
 });
 
 describe("platform management operations", () => {
+  it.each([
+    [
+      "platform_user_delete",
+      "userId",
+      "22222222-2222-4222-8222-222222222222",
+      io.deleteUser,
+    ],
+    [
+      "platform_workspace_delete",
+      "workspaceId",
+      workspaceId,
+      io.deleteWorkspace,
+    ],
+  ] as const)(
+    "requires confirmation and a current global administrator for %s",
+    async (name, key, id, remove) => {
+      const target = { [key]: id };
+      const input = { ...target, confirmDeletion: true };
+      const caller = context();
+      const tool = createPlatformTools(caller).find((t) => t.name === name)!;
+      expect(tool.readOnly).toBe(false);
+      await expect(tool.execute(target)).rejects.toThrow();
+      await expect(
+        tool.execute({ ...target, confirmDeletion: false }),
+      ).rejects.toThrow();
+      await expect(
+        tool.execute({ [key]: "", confirmDeletion: true }),
+      ).rejects.toThrow();
+      caller.level = "workspace";
+      await expect(tool.execute(input)).rejects.toThrow("NOT_AUTHORIZED");
+      caller.level = "admin";
+      caller.claims = [
+        { organization_id: workspaceId, role: "workspace-admin" },
+      ];
+      await expect(tool.execute(input)).rejects.toThrow("NOT_AUTHORIZED");
+      expect(io.getWorkerClaims).not.toHaveBeenCalled();
+
+      caller.claims = "admin";
+      io.getWorkerClaims.mockResolvedValueOnce([]);
+      await expect(tool.execute(input)).rejects.toThrow("NOT_AUTHORIZED");
+      expect(remove).not.toHaveBeenCalled();
+      expect(io.notify).not.toHaveBeenCalled();
+
+      io.getWorkerClaims.mockResolvedValue("admin");
+      remove.mockRejectedValueOnce(new Error("rejected"));
+      await expect(tool.execute(input)).rejects.toThrow("rejected");
+      expect(io.notify).not.toHaveBeenCalled();
+      await expect(tool.execute({ ...input, actorId: id })).resolves.toEqual(
+        target,
+      );
+      expect(io.getWorkerClaims).toHaveBeenLastCalledWith(
+        userId,
+        "admin",
+        expect.objectContaining({ supabaseServiceRole: service }),
+      );
+      expect(remove).toHaveBeenLastCalledWith(id, {
+        actorId: userId,
+        supabaseServiceRole: service,
+      });
+      expect(io.notify).toHaveBeenCalledExactlyOnceWith();
+    },
+  );
   it.each([
     ["platform_workspaces_list", "getWorkspaces", [], { supabase }],
     ["platform_agents_list", "getAgents", [], { supabase }],

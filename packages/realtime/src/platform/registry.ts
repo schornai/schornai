@@ -92,11 +92,14 @@ export function platformRegistry(
               context.approvals![
                 platformInvocationLevel(name, level, input, context.userId)
               ];
+            // Deleting accounts, workspaces or local models affects other users.
             // Chat recipients apply their own approval rules. Saved XRAG
             // packages can export entire databases outside a role's grants.
             if (
               mode !== "off" &&
-              (name === "platform_local_model_delete" ||
+              (name === "platform_user_delete" ||
+                name === "platform_workspace_delete" ||
+                name === "platform_local_model_delete" ||
                 name === "platform_automation_save" ||
                 name === "platform_xrag_import" ||
                 name === "platform_xrag_import_admin" ||

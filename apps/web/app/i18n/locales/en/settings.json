@@ -1,5 +1,20 @@
 {
   "_components": {
+    "DeleteUser": {
+      "labelDelete": "Delete account",
+      "labelConfirm": "Delete the account “{{name}}”?",
+      "descriptionDelete": "The account and its personal data will be permanently deleted. Shared activities and shared workspace content will remain.",
+      "descriptionSSO": "If the SSO provider still allows access, signing in again may create a new account.",
+      "labelCancel": "Cancel",
+      "errorDelete": "Could not delete the account."
+    },
+    "DeleteWorkspace": {
+      "labelDelete": "Delete workspace",
+      "labelConfirm": "Delete the workspace “{{name}}”?",
+      "descriptionDelete": "The workspace and all its contents will be permanently deleted for all members. This includes chats, transcriptions and linked automations.",
+      "labelCancel": "Cancel",
+      "errorDelete": "Could not delete the workspace. If an XRAG import is in progress, wait for it to finish."
+    },
     "UserList": {
       "placeholderSearch": "Search users..."
     },

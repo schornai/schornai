@@ -1,6 +1,6 @@
 ---
 title: "Arbeitsplätze administrieren"
-description: "Arbeitsplatzliste öffnen und organisatorische Bereiche verwalten."
+description: "Arbeitsplätze finden, verwalten und mit allen Inhalten löschen."
 lang: de
 meta:
   app_urls: ["/settings/workspace"]
@@ -8,7 +8,7 @@ meta:
   role_scope: "Gesamte Instanz"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-10-18"
+  last_verified: "2026-12-26"
   source_files:
     [
       "apps/web/app/(settings)/settings/workspace/[workspaceId]/page.tsx",
@@ -29,6 +29,10 @@ Suche den gewünschten Arbeitsplatz und öffne seine [Detailseite](details.md). 
 
 ## Was zum Arbeitsplatz gehört
 
-Agenten, Dokumentenablagen und Transkriptoren sind einem Arbeitsplatz zugewiesen. Die Berechtigung einer Person kann je Arbeitsplatz unterschiedlich sein. Verwende daher aussagekräftige Namen und eine Beschreibung, die Zweck und Zielgruppe erklärt.
+Agenten, Dokumentenablagen, Datenbanken und Transkriptoren sind einem Arbeitsplatz zugewiesen. Die Berechtigung einer Person kann je Arbeitsplatz unterschiedlich sein. Verwende daher aussagekräftige Namen und eine Beschreibung, die Zweck und Zielgruppe erklärt.
 
-In der Detailansicht pflegst du Beschreibung, Dokumentation, automatischen Beitritt, lokale Berechtigungen und SSO-Zuweisungen. Globale Administrator:innen können alle Arbeitsplätze verwalten. Arbeitsplatzadministrator:innen können auf der Detailseite ihres eigenen Arbeitsplatzes nur Name, Beschreibung und Dokumentation bearbeiten; Mitgliedschaften, automatischer Beitritt und SSO-Zuweisungen bleiben der globalen Administration vorbehalten. Eine allgemeine Schaltfläche zum Löschen eines Arbeitsplatzes wird hier nicht angeboten.
+Arbeitsplatzadministrator:innen können auf der Detailseite ihres eigenen Arbeitsplatzes Name, Beschreibung und Dokumentation bearbeiten. Die globale Administration verwaltet zusätzlich Mitgliedschaften, automatischen Beitritt und SSO-Zuweisungen. Nur sie kann einen [Arbeitsplatz mit allen Inhalten endgültig löschen](details.md#arbeitsplatz-löschen).
+
+## Zugehörige MCP-Werkzeuge
+
+`platform_workspaces_list` zeigt ab Stufe **Benutzer:in** die für dich verfügbaren Arbeitsplätze. Mit der Stufe **Globale:r Administrator:in** und aktuellen globalen Administrationsrechten kannst du über `platform_workspace_create` Arbeitsplätze anlegen und über `platform_workspace_delete` einen Arbeitsplatz mit allen Inhalten endgültig löschen. Das Löschen erfordert `confirmDeletion: true`.

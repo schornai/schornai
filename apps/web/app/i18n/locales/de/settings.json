@@ -1,5 +1,20 @@
 {
   "_components": {
+    "DeleteUser": {
+      "labelDelete": "Konto löschen",
+      "labelConfirm": "Konto „{{name}}“ wirklich löschen?",
+      "descriptionDelete": "Das Konto und seine persönlichen Daten werden unwiderruflich gelöscht. Geteilte Aktivitäten und gemeinsame Inhalte in Arbeitsplätzen bleiben erhalten.",
+      "descriptionSSO": "Solange der SSO-Anbieter den Zugriff erlaubt, kann bei der nächsten Anmeldung ein neues Konto entstehen.",
+      "labelCancel": "Abbrechen",
+      "errorDelete": "Das Konto konnte nicht gelöscht werden."
+    },
+    "DeleteWorkspace": {
+      "labelDelete": "Arbeitsplatz löschen",
+      "labelConfirm": "Arbeitsplatz „{{name}}“ wirklich löschen?",
+      "descriptionDelete": "Der Arbeitsplatz und alle Inhalte werden für alle Mitglieder unwiderruflich gelöscht. Dazu gehören auch Chats, Transkriptionen und verknüpfte Automationen.",
+      "labelCancel": "Abbrechen",
+      "errorDelete": "Der Arbeitsplatz konnte nicht gelöscht werden. Falls gerade ein XRAG-Import läuft, warte, bis er abgeschlossen ist."
+    },
     "UserList": {
       "placeholderSearch": "Benutzer:innen suchen..."
     },

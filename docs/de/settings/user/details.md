@@ -1,6 +1,6 @@
 ---
 title: "Benutzerprofil und Rechte verwalten"
-description: "Name, Avatar, Reset-Schlüssel, Arbeitsplatzrollen und globale Administratorrechte verwalten."
+description: "Profil, Reset-Schlüssel und Rechte verwalten oder ein Konto endgültig löschen."
 lang: de
 meta:
   app_urls: ["/settings/user/[userId]"]
@@ -8,13 +8,19 @@ meta:
   role_scope: "Gesamte Instanz und ausgewähltes Konto"
   prerequisites: "Für lokale Rollenzuweisungen: ein vorhandener Arbeitsplatz; SSO-Rollen werden über Gruppenzuordnungen gepflegt."
   status: "verfügbar"
-  last_verified: "2026-10-17"
+  last_verified: "2026-12-26"
   source_files:
     [
       "apps/web/app/(settings)/settings/user/[userId]/page.tsx",
       "apps/web/app/(settings)/settings/user/[userId]/_components/UserEditorPermissions.tsx",
       "apps/web/app/(settings)/settings/user/[userId]/_components/UserEditorAdmin.tsx",
       "apps/web/app/(settings)/settings/user/[userId]/_components/UserEditPermissionListTablePermissionCell.tsx",
+      "apps/web/app/(settings)/settings/user/_actions/deleteUser.ts",
+      "apps/web/app/(settings)/settings/user/_components/DeleteUser.tsx",
+      "packages/realtime/src/documents/database/accessChanges.ts",
+      "packages/database/src/user/deleteUser.ts",
+      "supabase/migrations/20261226181747_delete_users_and_workspaces.sql",
+      "packages/realtime/src/platform/adminTools.ts",
     ]
 ---
 
@@ -54,6 +60,20 @@ Im Bereich **Administratorrechte** kannst du **Administratorrechte gewähren** o
 
 Bei SSO zeigt der Berechtigungsreiter den Hinweis **Die Rechte werden vom SSO Anbieter verwaltet**. Verwende dafür [SSO](../sso.md) und die [Zuweisungen des Arbeitsplatzes](../workspace/details.md). Die Seite bietet für SSO-Konten nicht dieselbe manuelle Rechteverwaltung wie für lokale Konten.
 
+## Konto löschen
+
+Mit globalen Administrationsrechten kannst du das Konto einer anderen Person endgültig löschen. Dein eigenes Konto ist davon ausgenommen.
+
+Das Löschen entfernt das Profil, die Arbeitsplatzzuweisungen, persönliche Automationen und gespeicherte XRAG-Pakete der Person. Auch Chats und Transkriptionen, auf die nur diese Person Zugriff hatte, werden gelöscht. Geteilte Aktivitäten und gemeinsame Arbeitsplatzinhalte einschließlich ihres Änderungsverlaufs bleiben erhalten.
+
+Bei SSO bleibt das Konto beim Anmeldeanbieter bestehen. Soll die Person keinen Zugang mehr bekommen, entziehe ihr dort vor dem Löschen den Zugriff auf schorn.ai.
+
+1. Öffne unter **Einstellungen → Benutzer:innen** das gewünschte Konto.
+2. Wähle unten im Reiter **Bearbeiten** die Aktion **Konto löschen**.
+3. Prüfe das angezeigte Konto im Dialog. Bestätige mit **Konto löschen**. Dieser Schritt lässt sich nicht rückgängig machen.
+
+Der Realtime-Dienst entfernt die zugehörigen Dateien [im Hintergrund](../../box-admin/index.md#zeitgesteuerte-hintergrundjobs). Das kann nach der Rückkehr zur Benutzerliste noch dauern.
+
 ## Zugehörige MCP-Werkzeuge
 
 - `platform_user_get`: Profil und sämtliche Berechtigungen einer Person lesen. Mindeststufe: **Globale:r Administrator:in**.
@@ -63,6 +83,7 @@ Bei SSO zeigt der Berechtigungsreiter den Hinweis **Die Rechte werden vom SSO An
 - `platform_user_admin_update`: Globale Administratorrolle ändern. Mindeststufe: **Globale:r Administrator:in**.
 - `platform_user_permission_update`: Arbeitsplatzmitgliedschaft ändern. Mindeststufe: **Globale:r Administrator:in**.
 - `platform_user_reset_key`: Einmaligen Reset-Schlüssel neu ausstellen. Mindeststufe: **Globale:r Administrator:in**.
+- `platform_user_delete` löscht ein anderes Konto über dessen `userId`. Du brauchst die Stufe **Globale:r Administrator:in** und aktuelle globale Administrationsrechte. Der Aufruf erfordert `confirmDeletion: true`. Interne Agenten fragen auch bei **Automatisch** nach.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../../agent/edit/plattformzugriff.md).
 

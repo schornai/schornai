@@ -16,8 +16,8 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   waits: vi.fn(),
 }));
-vi.mock("@schornio/aibox-database/storage/remove", () => ({
-  remove: mocks.remove,
+vi.mock("@schornio/aibox-database/storage/removeStoragePrefix", () => ({
+  removeStoragePrefix: mocks.remove,
 }));
 afterEach(() => {
   vi.useRealTimers();
@@ -32,6 +32,8 @@ const input = {
   seconds: 43_200,
 };
 const name = `activity_chat___${input.activityId}_${input.agentId}`;
+const transcriberId = "33333333-3333-4333-8333-333333333333";
+const transcription = `activity_transcription__${input.activityId}_${transcriberId}`;
 it("atomically changes deadlines, supports disabling and sanitizes RPC failures", async () => {
   const rpc = vi
     .fn()
@@ -88,9 +90,17 @@ it("fences syncs and loaded idle documents on every realtime server", async () =
   const rpc = vi.fn().mockResolvedValue({ data: true, error: null });
   const extension = createChatExpirationExtension({ supabase: { rpc } as any });
   const document = { broadcastStateless: vi.fn() };
+  const deleted = [
+    transcription,
+    `activity_chat_currentMessage___${input.activityId}_${input.agentId}`,
+    "activity___owner",
+    `storage___activity_${input.activityId}`,
+    "storage___repo_workspace_repository",
+  ];
   const instance = {
     documents: new Map([
       [name, document],
+      ...deleted.map((id) => [id, document] as const),
       ["taskQueue", {}],
     ]),
     closeConnections: vi.fn(),
@@ -105,6 +115,14 @@ it("fences syncs and loaded idle documents on every realtime server", async () =
   await extension.onListen!({ instance } as any);
   await vi.advanceTimersByTimeAsync(1000);
   expect(instance.closeConnections).toHaveBeenCalledWith(name);
+  for (const id of deleted) {
+    expect(instance.closeConnections).toHaveBeenCalledWith(id);
+    await expect(
+      extension.beforeSync!({ documentName: id } as any),
+    ).rejects.toThrow("CHAT_DELETED");
+  }
+  expect(instance.closeConnections).not.toHaveBeenCalledWith("taskQueue");
+  expect(document.broadcastStateless).toHaveBeenCalledTimes(1);
   expect(document.broadcastStateless).toHaveBeenCalledWith(
     '{"type":"chat-deleted"}',
   );
@@ -114,31 +132,43 @@ it("fences syncs and loaded idle documents on every realtime server", async () =
   ).resolves.toBeUndefined();
   await extension.onDestroy!({} as any);
 });
-function fixture(active = false) {
+function fixture(active = false, documentName = name) {
   const queue = new Doc();
   const history = new Doc();
   mocks.docs.set("taskQueue", queue);
   mocks.docs.set("activity___owner", history);
   upsertActivity(history, {
     id: input.activityId,
-    content: { type: "chat", chatbotId: input.agentId },
+    content:
+      documentName === transcription
+        ? { type: "transcription", transcriberId }
+        : { type: "chat", chatbotId: input.agentId },
   });
   const { tasks, abortRequests } = getTaskQueue(queue);
   if (active)
     tasks.push([
-      { id: "busy", type: "chat", state: "claimed", parameters: input } as any,
+      {
+        id: "busy",
+        state: "claimed",
+        ...(documentName === transcription
+          ? {
+              type: "transcribe",
+              parameters: {
+                storage: {
+                  type: "activity-transcription",
+                  activityId: input.activityId,
+                  transcriberId,
+                },
+              },
+            }
+          : { type: "chat", parameters: input }),
+      } as any,
     ]);
   mocks.waits.mockImplementation(async () => {
-    if (abortRequests.has("busy")) {
+    const task = tasks.get(0);
+    if (task?.state === "claimed" && abortRequests.has(task.id)) {
       tasks.delete(0);
-      tasks.push([
-        {
-          id: "busy",
-          type: "chat",
-          state: "aborted",
-          parameters: input,
-        } as any,
-      ]);
+      tasks.push([{ ...task, state: "aborted" } as any]);
     }
   });
   const access = query({
@@ -177,8 +207,9 @@ function fixture(active = false) {
     table === "realtime_documents" ? access : revoke,
   );
   const supabase = { rpc, from, storage: { from: vi.fn() } } as any;
-  const job = { payload: { documentName: name }, lease_token: "token" } as any;
+  const job = { payload: { documentName }, lease_token: "token" } as any;
   return {
+    tasks,
     history,
     saved,
     access,
@@ -197,14 +228,8 @@ it("stops active work then removes files, shared history and access, retaining t
     p_document_name: name,
   });
   expect(mocks.remove).toHaveBeenCalledWith(
-    "",
-    expect.objectContaining({
-      storage: {
-        type: "activity",
-        activityId: input.activityId,
-        agentId: input.agentId,
-      },
-    }),
+    "realtime_files",
+    name,
     expect.anything(),
   );
   expect(getActivities(f.history).activities.has(input.activityId)).toBe(false);
@@ -213,6 +238,34 @@ it("stops active work then removes files, shared history and access, retaining t
   applyUpdate(restored, f.saved.get("activity___owner")!);
   expect(getActivities(restored).activities.has(input.activityId)).toBe(false);
 });
+it("cleans a deleted transcription and leaves unrelated activity tasks intact", async () => {
+  const f = fixture(true, transcription);
+  f.tasks.push([
+    { id: "other", type: "chat", state: "claimed", parameters: input } as any,
+  ]);
+  await f.run();
+  expect(f.tasks.toArray().map((task) => task.id)).toEqual(["other"]);
+  expect(f.abortRequests.size).toBe(0);
+  expect(f.rpc).toHaveBeenCalledWith("purge_chat_task_snapshots", {
+    p_document_name: transcription,
+  });
+  expect(mocks.remove).toHaveBeenCalledWith(
+    "realtime_files",
+    transcription,
+    expect.anything(),
+  );
+  expect(getActivities(f.history).activities.has(input.activityId)).toBe(false);
+  expect(f.revoke.delete).toHaveBeenCalled();
+});
+it.each(["activity___owner", `${transcription}/../other`])(
+  "rejects a cleanup job for %s before touching data",
+  async (documentName) => {
+    const f = fixture(false, documentName);
+    await expect(f.run()).rejects.toThrow("Invalid activity document");
+    expect(f.rpc).not.toHaveBeenCalled();
+    expect(mocks.remove).not.toHaveBeenCalled();
+  },
+);
 it("does nothing for a stale lease and preserves access for retries after cleanup failure", async () => {
   const f = fixture();
   f.rpc.mockResolvedValueOnce({ data: [], error: null });
@@ -248,10 +301,9 @@ it("continues file and history cleanup after the queue wait timeout", async () =
   const f = fixture();
   const waitTimeout = new AbortController();
   vi.spyOn(AbortSignal, "timeout").mockReturnValue(waitTimeout.signal);
-  mocks.remove.mockImplementationOnce(async (_path, session, options) => {
+  mocks.remove.mockImplementationOnce(async (_bucket, _prefix, options) => {
     waitTimeout.abort();
-    session.abortSignal.throwIfAborted();
-    options.beforeRemove("file");
+    options.signal.throwIfAborted();
   });
   await f.run();
   expect(getActivities(f.history).activities.has(input.activityId)).toBe(false);
