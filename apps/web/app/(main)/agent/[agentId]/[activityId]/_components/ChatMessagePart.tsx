@@ -9,7 +9,6 @@ import { ChatMessagePartToolMCP } from "./ChatMessagePartToolMCP";
 import { ChatMessagePartToolStorageTransferFile } from "./ChatMessagePartToolStorageTransferFile";
 import {
   Calculator,
-  UsersRound,
   ArrowRightLeft,
   Clock,
   Copy,
@@ -63,10 +62,6 @@ export function ChatMessagePartIcon({
   switch (partType) {
     case "data-contextCompression":
       return <Summary />;
-    case "tool-agent-search":
-      return <Search />;
-    case "tool-agent-ask":
-      return <UsersRound />;
     case "data-agentHandoff":
     case "tool-agent-handoff":
       return <ArrowRightLeft />;
@@ -86,6 +81,7 @@ export function ChatMessagePartIcon({
       return <FolderInput />;
     case "tool-web-fetch":
       return <Globe />;
+    case "tool-agent-search":
     case "tool-web-search":
       return <Search />;
     case "reasoning":
@@ -119,7 +115,6 @@ export function ChatMessagePart({
     case "tool-agent-handoff":
       return <ChatMessagePartHandoff part={part} />;
     case "tool-agent-search":
-    case "tool-agent-ask":
     case "tool-calculator":
     case "tool-chat-set-label":
     case "tool-chat-current-date-time":

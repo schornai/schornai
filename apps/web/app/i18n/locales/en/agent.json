@@ -478,8 +478,7 @@
       "labelDenied": "Declined",
       "labelDone": "Completed",
       "errorRequest": "Request failed",
-      "errorAgentSearch": "Could not search for agents.",
-      "errorConsultation": "The agent could not answer the question."
+      "errorAgentSearch": "Could not search for agents."
     },
     "ChatMessagePartToolWebSearch": {
       "labelSearch": "Web search",
@@ -917,10 +916,7 @@
       "labelManualTitlePreserved": "Manual title preserved",
       "tool-agent-search": "Search for agents",
       "labelBrowseAgents": "Available agents",
-      "labelNoAgentsFound": "No matching agents found.",
-      "tool-agent-ask": "Ask agent",
-      "labelAgentAnswer": "Answer from {{name}}",
-      "labelQuestion": "Question"
+      "labelNoAgentsFound": "No matching agents found."
     },
     "AgentEditorRoleRemoveTool": {
       "labelRemove": "Remove tool",
@@ -967,7 +963,7 @@
     "AgentEditorRoleDelegation": {
       "labelTitle": "Involve other agents",
       "labelEdit": "Edit agent delegation",
-      "description": "The main agent can ask another agent a question in the background and use its answer. For a handoff, the main agent prepares the context and lets the other agent finish the current reply. Your next message goes back to the main agent.",
+      "description": "The main agent can hand off the current reply to another agent. It chooses which context to share. Your next message goes back to the main agent.",
       "labelScope": "Available agents",
       "scope": {
         "workspace": "Same workspace only",

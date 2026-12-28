@@ -8,7 +8,7 @@ meta:
   role_scope: "Eigenes Konto, berechtigte Arbeitsplätze oder ganze Instanz."
   prerequisites: "Aktuelle Datenbankmigrationen und SUPABASE_JWT_SECRET im Webserver; für Chats und Dateioperationen ein erreichbarer Realtime-Dienst und passende Worker. Externe Clients benötigen Streamable HTTP und OAuth mit PKCE (S256)."
   status: "verfügbar"
-  last_verified: "2026-12-26"
+  last_verified: "2026-12-27"
   source_files:
     - "apps/web/app/(main)/agent/_components/AgentEditorRolePlatformAccess.tsx"
     - "apps/web/app/(main)/agent/_components/AgentEditorRoleTools.tsx"
@@ -25,6 +25,7 @@ meta:
     - "packages/database/src/mcp/platformAgentPolicy.ts"
     - "packages/database/src/auth/getWorkerClaims.ts"
     - "packages/database/src/auth/getWorkerAuthorization.ts"
+    - "apps/realtime/src/chat/agentDelegation.ts"
     - "apps/realtime/src/chat/worker.ts"
     - "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/PlatformToolPreview.tsx"
     - "packages/realtime/src/platform/tools.ts"
@@ -111,7 +112,7 @@ Der beauftragte Agent verwendet seine eigenen Werkzeuge, Zugriffsstufen und Frei
 
 Im Chat zeigen [aufklappbare Vorschauen](../chat/freigaben.md#plattformaktionen) vor der Freigabe die geplante Aktion und danach das Ergebnis. Agenten- und Ablagekarten dienen der Information. Für Dateiaktionen gelten die jeweiligen Zugriffsrechte. Zur interaktiven HTML-Ansicht und zum Bearbeiten des Quelltexts öffne die [Datei in der Ablage](../../app/documents/files.md#vorschau-und-dateitypen). Passwörter und Zugangsdaten sind in den Vorschauen ausgeblendet. Einmalige Reset-Schlüssel und Zugangsmails bleiben zur Übergabe sichtbar.
 
-Für eine Rückfrage oder die Übergabe einer einzelnen Antwort im selben Chat genügt das Rollenwerkzeug [Agenten einbinden](rollen.md#agenten-einbinden). Es funktioniert unabhängig vom Plattformzugriff. `platform_chat_send` ohne `activityId` beginnt dagegen einen eigenen Chat. Innerhalb eines bestehenden Chats erhält der Hauptagent jede neue Nachricht.
+Für die Übergabe einer einzelnen Antwort im selben Chat genügt das Rollenwerkzeug [Agenten einbinden](rollen.md#agenten-einbinden). Es funktioniert unabhängig vom Plattformzugriff. `platform_chat_send` ohne `activityId` beginnt einen eigenen Chat. Innerhalb eines bestehenden Chats erhält der Hauptagent jede neue Nachricht.
 
 ## Externe KI-Anwendung verbinden
 
@@ -175,7 +176,7 @@ Für Tabellen enthält der Link bereits die Auswahl über `?table=…`. Der Schl
 
 ## Zugehörige Werkzeuge
 
-`platform_agent_create` und `platform_agent_update` konfigurieren über `roles[].toolDelegation` die Reichweite für die Suche, Rückfragen und Übergaben. Es gelten die in der Tabelle angegebenen Administratorrechte. `agent-search`, `agent-ask` und `agent-handoff` gehören zur Ausführung der ausgewählten Rolle und können von externen Clients nicht direkt aufgerufen werden. `platform_chat_read` liefert Suchergebnisse, Rückfragen und Übergaben im Verlauf des zugänglichen Chats.
+`platform_agent_create` und `platform_agent_update` legen über `roles[].toolDelegation` fest, welche Agenten der Hauptagent suchen und für eine Übergabe auswählen darf. Es gelten die in der Tabelle angegebenen Administratorrechte. `agent-search` und `agent-handoff` sind Teil der Modellantwort des Hauptagenten und können von externen Clients nicht direkt aufgerufen werden. `platform_chat_read` liefert Suchergebnisse und Übergaben im Verlauf des zugänglichen Chats.
 
 Die folgenden Namen sind die tatsächlichen MCP-Werkzeugnamen. Jede höhere Stufe enthält auch alle Werkzeuge der niedrigeren Stufen. Der jeweilige Arbeitsplatz muss zusätzlich zugänglich sein.
 

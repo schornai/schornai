@@ -4,7 +4,6 @@ import { storageSchema } from "../storage/_schemas.ts";
 import type { LanguageModelUsage, UIMessage } from "ai";
 import type {
   ToolCalculator,
-  ToolAgentAsk,
   ToolAgentSearch,
   ToolAgentHandoff,
   ToolChatSetLabel,
@@ -81,7 +80,6 @@ export async function validateChatMessages(messages: unknown) {
         };
         calculator: ToolCalculator;
         "agent-search": ToolAgentSearch;
-        "agent-ask": ToolAgentAsk;
         "agent-handoff": ToolAgentHandoff;
         "chat-set-label": ToolChatSetLabel;
         "chat-response-suggestions": ToolChatResponseSuggestions;

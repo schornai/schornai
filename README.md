@@ -70,7 +70,7 @@ for Docker, Supabase, private configuration, certificates, and optional models.
 Once configured, `npm run dev:service` starts the development services.
 The [local example data](docs/development.md#local-example-data) opens on the
 dashboard and lets you choose a test agent as your start page.
-The local demo agent can ask another agent in the same workspace for help or hand over the current reply.
+The local demo agent can hand off the current reply to another agent in the same workspace.
 
 ## Find your way around
 

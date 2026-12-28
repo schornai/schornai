@@ -108,7 +108,7 @@ See [behavior tests](../tests/chat-support-calculator.test.ts) and
 ## Delegation within one chat
 
 [Role settings](<../apps/web/app/(main)/agent/_components/AgentEditorRoleDelegation.tsx>)
-enable both calls with one scope. [Agent choices](../packages/database/src/agent/getAgentChoices.ts)
+define which agents can receive a handoff. [Agent choices](../packages/database/src/agent/getAgentChoices.ts)
 use the caller's row-level permissions. The worker includes the entire directory of IDs,
 names and short descriptions once in the role's instructions when it fits 10% of the
 [selected model's input budget](../packages/realtime/src/models/withContextCompression.ts).
@@ -117,14 +117,15 @@ budget. When the model's limit is unknown, discovery sizes the directory and sea
 pages for a 131,072-token context. Compression stays disabled in that case.
 [Context budget tests](../tests/agent-directory.test.ts)
 cover direct selection, browsing, and search with up to 2000 agents across context sizes.
-[Delegation tools](../apps/realtime/src/chat/agentDelegation.ts)
-recheck the target and use [the same role and model selection](../apps/realtime/src/chat/prepareAgentRun.ts)
-for consultations as for normal replies. Background calls expose only noninteractive read tools.
+[`agent-handoff`](../apps/realtime/src/chat/agentDelegation.ts) rechecks the caller's
+access to the target and the sending role's scope before reserving the handoff.
 
 The [worker](../apps/realtime/src/chat/worker.ts) commits a successful handoff at the end of
 the sending message and continues the same task and activity. [Agent resolution](../packages/realtime/src/documents/chat/resolveChatAgent.ts)
-uses that marker only until the next user message. The recipient starts with the prepared
-context and keeps its own tools and credentials during approval or retry. A subsequent
+uses that marker only until the next user message. The recipient starts with the
+prepared context and [selects its own role and model](../apps/realtime/src/chat/prepareAgentRun.ts).
+Only the main agent receives the directory or `agent-search` and can use `agent-handoff`.
+The recipient keeps its own tools and credentials during approval or retry. A subsequent
 user input restores the main agent with the visible reply text. The [handoff marker](<../apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessagePartHandoff.tsx>)
 uses [icons and colors](../packages/database/src/agent/getChatAgentStyles.ts) loaded in pages and
 loads [current details](<../apps/web/app/(main)/agent/[agentId]/[activityId]/_actions/loadAgentInfo.ts>) on demand.

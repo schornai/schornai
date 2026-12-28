@@ -10,7 +10,7 @@ export async function prepareAgentRun(
   messages: ModelMessage[],
   thinking: boolean,
   options: Parameters<typeof getChatModel>[1],
-  chatMessages?: ChatMessage[],
+  chatMessages: ChatMessage[],
   resumedRole?: Agent["roles"][number],
 ) {
   const role =

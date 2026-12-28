@@ -13,20 +13,9 @@ import { finalizeInterruptedToolInputs } from "../packages/realtime/src/document
 import { getResponseSuggestions } from "../packages/realtime/src/documents/chat/getResponseSuggestions";
 import { contextBudget } from "../packages/realtime/src/models/withContextCompression";
 
-const mocks = vi.hoisted(() => ({
-  agent: vi.fn(),
-  model: vi.fn(),
-  generate: vi.fn(),
-}));
+const getAgentById = vi.hoisted(() => vi.fn());
 vi.mock("@schornio/aibox-database/agent/getAgentById", () => ({
-  getAgentById: mocks.agent,
-}));
-vi.mock("@schornio/aibox-realtime/models/getChatModel", () => ({
-  getChatModel: mocks.model,
-}));
-vi.mock("ai", async (original) => ({
-  ...(await original<typeof import("ai")>()),
-  generateText: mocks.generate,
+  getAgentById,
 }));
 
 const source = agentSchema.parse({
@@ -56,40 +45,12 @@ const expert = agentSchema.parse({
   id: "expert",
   name: "Planner",
   description: "Plans trips",
-  workspaceId: "home",
-  modelIdentifier: "route-model",
-  modelThinking: "optional-off",
   roles: [
     {
       id: "planner",
       name: "Planner",
       prompt: "Plan",
       documentRepositoryMounts: [],
-      modelIdentifierOverride: "specialist",
-      modelThinkingOverride: "mandatory-on",
-      toolCalculator: { active: true },
-      toolDelegation: { active: true, scope: "user" },
-      toolChatAwareness: {
-        active: true,
-        updateChatLabel: true,
-        currentDateTime: true,
-        recommendNextMessages: true,
-      },
-      toolWebAccess: {
-        active: true,
-        webSearch: "ask",
-        webFetch: "ask",
-        webFetchAccess: "allow-all",
-        webFetchAllowList: [],
-      },
-      mcps: [
-        {
-          id: crypto.randomUUID(),
-          type: "http",
-          headers: {},
-          url: "https://example.org",
-        },
-      ],
     },
   ],
 });
@@ -99,17 +60,7 @@ const outside = {
   name: "Other",
   workspaceId: "another",
 };
-type Context = Parameters<typeof createDelegationTools>[2];
-const options = {
-  chat: { agentId: source.id, activityId: "one-chat" },
-  thinking: false,
-  userId: "person",
-  userClaims: "admin",
-  supabaseServiceRole: {} as Context["supabaseServiceRole"],
-  serverToken: "Worker test",
-  websocketProvider: {} as Context["websocketProvider"],
-  onHandoff: vi.fn(),
-} as const;
+const onHandoff = vi.fn();
 const query = {
   select: vi.fn().mockReturnThis(),
   order: vi.fn().mockReturnThis(),
@@ -133,7 +84,6 @@ function delegation(
     source,
     { ...source.roles[0]!, toolDelegation: { active, scope } },
     {
-      ...options,
       getInputBudget: async () => contextBudget(4096).inputBudget,
       authorizeTools: async () => ({
         claims: "admin",
@@ -142,7 +92,7 @@ function delegation(
       }),
       supabase,
       abortSignal: controller.signal,
-      onHandoff: allow ? options.onHandoff : undefined,
+      onHandoff: allow ? onHandoff : undefined,
     },
   );
 }
@@ -166,11 +116,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   controller = new AbortController();
   query.throwOnError.mockResolvedValue({ data: [source, expert, outside] });
-  mocks.agent.mockImplementation(async (id: string) =>
+  getAgentById.mockImplementation(async (id: string) =>
     [source, expert, outside].find((agent) => agent.id === id),
   );
-  mocks.model.mockImplementation(async (id) => id);
-  mocks.generate.mockResolvedValue({ text: "  Answer  " });
 });
 
 describe("role delegation", () => {
@@ -199,8 +147,9 @@ describe("role delegation", () => {
     expect(styles.at(-1)).toEqual(rows.at(-1));
   });
 
-  it("omits both tools when disabled or when no other agent is visible", async () => {
+  it("skips discovery when disabled or already handed off and hides tools without a target", async () => {
     expect(await delegation("workspace", true, false)).toEqual({ tools: {} });
+    expect(await delegation("user", false)).toEqual({ tools: {} });
     expect(supabase.from).not.toHaveBeenCalled();
     query.throwOnError.mockResolvedValueOnce({ data: [source] });
     expect(await delegation()).toEqual({ tools: {} });
@@ -216,26 +165,24 @@ describe("role delegation", () => {
     expect(directory).toContain("Plans trips");
     expect(directory).not.toContain("outside");
     expect(directory).not.toContain("Guide");
-    expect(available["agent-search"]).toBeUndefined();
-    const ask = available["agent-ask"]!;
+    expect(Object.keys(available)).toEqual(["agent-handoff"]);
+    const transfer = available["agent-handoff"]!;
     expect(
-      (ask.inputSchema as any).safeParse({ agentId: expert.id, question: "  " })
+      (transfer.inputSchema as any).safeParse({ ...input, context: "  " })
         .success,
     ).toBe(false);
+    const unavailable = { ok: false, error: "AGENT_HANDOFF_UNAVAILABLE" };
     expect(
-      await ask.execute!({ agentId: outside.id, question: "test" }, call),
-    ).toMatchObject({ ok: false });
-    expect(mocks.agent).not.toHaveBeenCalled();
-    mocks.agent.mockResolvedValueOnce({ ...expert, workspaceId: "moved" });
-    expect(
-      await available["agent-handoff"]!.execute!(input, call),
-    ).toMatchObject({ ok: false });
-    mocks.agent.mockRejectedValueOnce(new Error("secret"));
-    expect(
-      await ask.execute!({ agentId: expert.id, question: "test" }, call),
-    ).toEqual({ ok: false, error: "AGENT_CONSULTATION_FAILED" });
-    expect(options.onHandoff).not.toHaveBeenCalled();
-    expect(mocks.generate).not.toHaveBeenCalled();
+      await transfer.execute!({ ...input, agentId: outside.id }, call),
+    ).toEqual(unavailable);
+    expect(getAgentById).not.toHaveBeenCalled();
+    getAgentById.mockResolvedValueOnce({ ...expert, workspaceId: "moved" });
+    expect(await transfer.execute!(input, call)).toEqual(unavailable);
+    getAgentById.mockResolvedValueOnce({ ...expert, roles: [] });
+    expect(await transfer.execute!(input, call)).toEqual(unavailable);
+    getAgentById.mockRejectedValueOnce(new Error("secret"));
+    expect(await transfer.execute!(input, call)).toEqual(unavailable);
+    expect(onHandoff).not.toHaveBeenCalled();
   });
 
   it("pages a large directory, scopes each lookup and rechecks the selected target", async () => {
@@ -270,8 +217,8 @@ describe("role delegation", () => {
     );
     expect(query.order).toHaveBeenLastCalledWith("id");
     expect(
-      await available["agent-ask"]!.execute!(
-        { agentId: outside.id, question: "test" },
+      await available["agent-handoff"]!.execute!(
+        { ...input, agentId: outside.id },
         call,
       ),
     ).toMatchObject({ ok: false });
@@ -291,9 +238,7 @@ describe("role delegation", () => {
       .mockResolvedValueOnce({ data })
       .mockResolvedValueOnce({ data })
       .mockRejectedValueOnce(new Error("internal"));
-    const search = (await delegation("workspace", false)).tools[
-      "agent-search"
-    ]!;
+    const search = (await delegation()).tools["agent-search"]!;
     expect(
       await search.execute!({ query: 'Reise*, "東京" (2)' }, call),
     ).toEqual({
@@ -321,70 +266,33 @@ describe("role delegation", () => {
     });
   });
 
-  it("consults across workspaces with only the question, target role model and noninteractive tools", async () => {
-    const { tools: available, directory } = await delegation("user");
+  it("hands off across workspaces when the role allows all accessible agents", async () => {
+    const { tools, directory } = await delegation("user");
     expect(query.eq).not.toHaveBeenCalled();
-    expect(directory).toContain("outside");
+    expect(directory).toContain(outside.id);
     expect(
-      await available["agent-ask"]!.execute!(
-        { agentId: "outside", question: "cost?" },
+      await tools["agent-handoff"]!.execute!(
+        { ...input, agentId: outside.id },
         call,
       ),
-    ).toEqual({
-      ok: true,
-      agentName: "Other",
-      answer: "Answer",
-    });
-    expect(mocks.agent).toHaveBeenCalledWith("outside", {
+    ).toEqual({ ok: true, agentName: outside.name });
+    expect(getAgentById).toHaveBeenCalledWith(outside.id, {
       supabase,
       abortSignal: controller.signal,
     });
-    expect(mocks.generate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        messages: [{ role: "user", content: "cost?" }],
-        instructions: "Plan",
-        reasoning: "high",
-        model: "specialist",
-        abortSignal: controller.signal,
-      }),
-    );
-    expect(Object.keys(mocks.generate.mock.calls[0]![0].tools).sort()).toEqual([
-      "calculator",
-      "chat-current-date-time",
-      "storage-list",
-      "storage-read-file",
-    ]);
-    expect(options.onHandoff).not.toHaveBeenCalled();
+    expect(onHandoff).toHaveBeenCalledExactlyOnceWith(call.toolCallId);
   });
 
-  it("allows enabled automatic search, sanitizes failure and propagates cancellation", async () => {
-    const { tools: available } = await delegation();
-    const ask = () =>
-      available["agent-ask"]!.execute!(
-        { agentId: expert.id, question: "cost?" },
-        call,
-      );
-    const role = expert.roles[0]!;
-    mocks.agent.mockResolvedValueOnce({
-      ...expert,
-      roles: [
-        { ...role, toolWebAccess: { ...role.toolWebAccess, webSearch: "on" } },
-      ],
-    });
-    mocks.generate.mockResolvedValueOnce({ text: " " });
-    expect(await ask()).toEqual({
-      ok: false,
-      error: "AGENT_CONSULTATION_FAILED",
-    });
-    expect(mocks.generate.mock.calls[0]![0].tools["web-search"]).toBeDefined();
-    mocks.generate.mockImplementationOnce(async () => {
+  it("does not reserve a handoff if cancelled during the target lookup", async () => {
+    const { tools } = await delegation();
+    getAgentById.mockImplementationOnce(async () => {
       controller.abort();
-      return { text: "late" };
+      return expert;
     });
-    await expect(ask()).rejects.toMatchObject({ name: "AbortError" });
     await expect(
-      available["agent-handoff"]!.execute!(input, call),
+      tools["agent-handoff"]!.execute!(input, call),
     ).rejects.toMatchObject({ name: "AbortError" });
+    expect(onHandoff).not.toHaveBeenCalled();
   });
 
   it("takes only one successful handoff and prevents another in the same turn", async () => {
@@ -397,10 +305,7 @@ describe("role delegation", () => {
     expect(
       await transfer.execute!(input, { ...call, toolCallId: "second" }),
     ).toEqual({ ok: false, error: "AGENT_HANDOFF_CONFLICT" });
-    expect(options.onHandoff).toHaveBeenCalledExactlyOnceWith(call.toolCallId);
-    expect(
-      (await delegation("user", false)).tools["agent-handoff"],
-    ).toBeUndefined();
+    expect(onHandoff).toHaveBeenCalledExactlyOnceWith(call.toolCallId);
   });
 
   it("keeps all visible history but resumes only from the last completed handoff", async () => {
@@ -447,13 +352,13 @@ describe("role delegation", () => {
         },
       ],
     };
-    mocks.agent.mockClear();
+    getAgentById.mockClear();
     const next = await resolveChatAgent(
       "source",
       [...history, reply, followUp],
       { supabase },
     );
-    expect(mocks.agent).toHaveBeenCalledTimes(1);
+    expect(getAgentById).toHaveBeenCalledTimes(1);
     expect(next.agent).toBe(source);
     expect(next.messages[0]).toEqual(before);
     expect(next.messages.at(-2)).toEqual({
@@ -472,12 +377,12 @@ describe("role delegation", () => {
       { ...source, roles: [] },
       { ...source, roles: [{ id: "sender" }] },
     ]) {
-      mocks.agent.mockResolvedValueOnce(changed);
+      getAgentById.mockResolvedValueOnce(changed);
       await expect(
         resolveChatAgent("source", [marker], { supabase }),
       ).rejects.toThrow("AGENT_HANDOFF_UNAVAILABLE");
     }
-    mocks.agent
+    getAgentById
       .mockResolvedValueOnce(source)
       .mockRejectedValueOnce(new Error("secret"));
     await expect(
@@ -491,7 +396,7 @@ describe("role delegation", () => {
     );
   });
 
-  it("ends interrupted background calls and uncommitted transfers without replaying either", async () => {
+  it("ends interrupted searches and uncommitted transfers without replaying either", async () => {
     const aborted = finalizeInterruptedToolInputs({
       ...handoff,
       parts: [
@@ -503,12 +408,6 @@ describe("role delegation", () => {
           input: { query: "trip" },
         },
         {
-          type: "tool-agent-ask",
-          state: "input-available",
-          toolCallId: "question",
-          input: { agentId: "expert", question: "cost?" },
-        },
-        {
           type: "tool-agent-handoff",
           state: "input-available",
           toolCallId: "queued",
@@ -518,7 +417,6 @@ describe("role delegation", () => {
       ],
     });
     expect(aborted.parts.map((part) => "state" in part && part.state)).toEqual([
-      "output-error",
       "output-error",
       "output-error",
       "output-error",

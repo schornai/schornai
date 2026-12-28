@@ -6,10 +6,10 @@ Erzeugt mit `npm run test:coverage` und `node scripts/test-report.mjs`.
 
 | Metrik     | Abgedeckt / gesamt | Coverage |
 | ---------- | -----------------: | -------: |
-| lines      |        21058/22009 |   95.67% |
-| statements |        22677/23992 |   94.51% |
-| functions  |          5603/6036 |   92.82% |
-| branches   |        18045/19740 |   91.41% |
+| lines      |        21033/21979 |   95.69% |
+| statements |        22649/23959 |   94.53% |
+| functions  |          5600/6033 |   92.82% |
+| branches   |        18029/19712 |   91.46% |
 
 Python-Transcriber: **100.00%** kombinierte Zeilen-/Zweigabdeckung.
 
@@ -21,9 +21,9 @@ Die Zeilen-Grenze von 90% gilt zusätzlich für jeden Workspace. Statements, Fun
 | -------------------- | -----------------: | -------: |
 | apps/admin-mac       |            136/140 |   97.14% |
 | apps/cli             |              22/23 |   95.65% |
-| apps/realtime        |          1197/1234 |   97.00% |
+| apps/realtime        |          1173/1211 |   96.86% |
 | apps/transcriber-mac |            120/121 |   99.17% |
-| apps/web             |         9899/10548 |   93.85% |
+| apps/web             |         9898/10541 |   93.90% |
 | packages/database    |          4391/4498 |   97.62% |
 | packages/realtime    |          2723/2793 |   97.49% |
 | packages/service     |          1283/1332 |   96.32% |

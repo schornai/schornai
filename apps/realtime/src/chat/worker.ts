@@ -602,9 +602,10 @@ export async function chatWorker({
 
               const { tools: delegation, directory } =
                 await createDelegationTools(agent, role, {
-                  ...context,
+                  abortSignal,
+                  authorizeTools: context.authorizeTools,
+                  supabase,
                   getInputBudget: settings.model.getInputBudget,
-                  thinking,
                   onHandoff: allowHandoff
                     ? (id) => {
                         handoffCallId = id;

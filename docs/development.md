@@ -195,8 +195,8 @@ OAuth secrets are seeded. Configure optional shared provider connections under
 **Einstellungen → Verbindungen**. The schorn.ai Cloud entry is a **Coming 2027**
 placeholder, not an available model service.
 
-The local test agent can use the calculator and chat tools. It can ask another
-agent in the same workspace for help or hand over the current reply. Choose a
+The local test agent can use the calculator and chat tools. It can hand off
+the current reply to another agent in the same workspace. Choose a
 tool-capable model for both agents. The test agent runs user and
 editor actions automatically, asks for approval for workspace administration,
 and has global administration tools disabled. The weekly automation is paused

@@ -161,10 +161,6 @@ export type ToolAgentSearch = ToolHelper<
     nextOffset?: number;
   }
 >;
-export type ToolAgentAsk = ToolHelper<
-  { agentId: string; question: string },
-  { agentName: string; answer: string }
->;
 export type ToolAgentHandoff = ToolHelper<
   { agentId: string; context: string },
   { agentName: string }

@@ -1,8 +1,6 @@
 "use client";
-import { useChatAgent } from "./chatAgents";
 import {
   Search,
-  UsersRound,
   Calculator,
   Clock,
   MessageSquareQuote,
@@ -23,7 +21,6 @@ export function ChatMessagePartToolSupport({
     {
       type:
         | "tool-agent-search"
-        | "tool-agent-ask"
         | "tool-calculator"
         | "tool-chat-set-label"
         | "tool-chat-current-date-time"
@@ -34,9 +31,6 @@ export function ChatMessagePartToolSupport({
   const { t } = useT("agent", {
     keyPrefix: "_components.ChatMessagePartToolSupport",
   });
-  const target = useChatAgent(
-    part.type === "tool-agent-ask" ? part.input?.agentId : undefined,
-  );
   let input = "";
   let content;
   let icon;
@@ -58,13 +52,6 @@ export function ChatMessagePartToolSupport({
         ) : (
           <p>{t("labelNoAgentsFound")}</p>
         ));
-      break;
-    case "tool-agent-ask":
-      input = part.input?.question ?? "";
-      icon = <UsersRound />;
-      content = part.output?.ok && (
-        <p className="whitespace-pre-wrap">{part.output.answer}</p>
-      );
       break;
     case "tool-calculator":
       input = part.input?.expression ?? "";
@@ -108,17 +95,11 @@ export function ChatMessagePartToolSupport({
   }
   return (
     <ChatMessagePartToolWebLayout
-      agentColor={target?.color ?? agentColor}
+      agentColor={agentColor}
       part={part}
       icon={icon}
-      title={
-        part.type === "tool-agent-ask" && part.output?.ok
-          ? t("labelAgentAnswer", { name: part.output.agentName })
-          : t(part.type)
-      }
-      inputLabel={t(
-        part.type === "tool-agent-ask" ? "labelQuestion" : "labelInput",
-      )}
+      title={t(part.type)}
+      inputLabel={t("labelInput")}
       inputValue={input}
     >
       {content}

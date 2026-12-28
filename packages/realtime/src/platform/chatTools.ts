@@ -59,7 +59,7 @@ export function addChatTools(
   );
   add(
     "platform_chat_read",
-    "Read a permitted chat's messages and generation state. Poll after submitting a message. Agent searches appear as tool-agent-search, consultations as tool-agent-ask. A data-agentHandoff marker identifies the agent completing just that reply.",
+    "Read a permitted chat's messages and generation state. Poll after submitting a message. Agent searches appear as tool-agent-search. A data-agentHandoff marker identifies the agent completing just that reply.",
     "user",
     true,
     chatId,

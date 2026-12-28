@@ -8,7 +8,7 @@ meta:
   role_scope: "Arbeitsplatz des Agenten und zugängliches Gespräch"
   prerequisites: "Ein verfügbares Sprachmodell in der Agentenkonfiguration."
   status: "verfügbar"
-  last_verified: "2026-12-26"
+  last_verified: "2026-12-27"
   source_files:
     [
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatMessage.tsx",
@@ -148,17 +148,16 @@ Chat Support kann außerdem einen sprechenden Namen im Verlauf setzen und die ak
 
 ## Andere Agenten im Chat
 
-Wenn die aktive [Agentenrolle](../edit/rollen.md#agenten-einbinden) weitere Agenten einbinden darf, kannst du zum Beispiel schreiben „Prüfe den Nachtrag und lass das Rechenbüro nur bei einer Abweichung die Endabrechnung übernehmen.“ Du bleibst im selben Gespräch. Auch nach mehreren Werkzeugschritten kann der Hauptagent noch entscheiden, ob er Hilfe braucht.
+Wenn die aktive [Agentenrolle](../edit/rollen.md#agenten-einbinden) die Antwort übergeben darf, kannst du zum Beispiel schreiben „Prüfe den Nachtrag und lass das Rechenbüro nur bei einer Abweichung die Endabrechnung übernehmen.“ Du bleibst im selben Gespräch. Der Hauptagent kann die Antwort auch nach mehreren Werkzeugschritten übergeben.
 
 - **Agenten suchen** erscheint, wenn der Hauptagent die Liste durchblättert oder nach Namen und Beschreibungen sucht. Klappe den Schritt auf, um die Treffer zu sehen. Liegt dem Hauptagenten die vollständige Liste vor, wählt er direkt ohne Suchschritt aus.
-- **Rückfrage im Hintergrund** erscheint in der Schrittliste. Klappe den Eintrag auf, um die Frage und die erhaltene Antwort zu lesen. Der Hauptagent verarbeitet das Ergebnis und arbeitet weiter.
 - **Übergabe der aktuellen Antwort** erscheint als Linie mit Symbol und Namen des anderen Agenten. Die bisherigen Schritte, Kopieren und Statistik des Hauptagenten stehen darüber. Darunter beendet der andere Agent die Antwort. Aufgeklappte Werkzeugergebnisse verwenden die jeweilige Agentenfarbe.
 
 Ein Klick auf den Namen zeigt bei verfügbarem Agenten die Karte und die aktuellen Details direkt unter der Linie. Über die Symbole auf der Karte kannst du den Agenten als Favoriten markieren, seine Infos öffnen oder ausdrücklich einen **Neuen Chat** beginnen. Für die Bearbeitung brauchst du Administratorrechte im betreffenden Arbeitsplatz. **Schließen** klappt die Ansicht wieder ein.
 
-Der andere Agent erhält als Einstieg die Frage oder den vom Hauptagenten ausgewählten Kontext. Die Rollen können verschiedene Modelle und Arbeitsplätze verwenden. Für eine Rückfrage stehen je nach Konfiguration der Taschenrechner, die Uhrzeit, lesende Dateizugriffe und die automatische Websuche zur Verfügung. Schreibzugriffe, Datenbankwerkzeuge, externe MCP-Dienste, Plattformwerkzeuge, weitere Agentenaufrufe und Freigabeanfragen sind im Hintergrund ausgeschlossen.
+Der andere Agent erhält aus dem bisherigen Gespräch nur den Kontext, den der Hauptagent für ihn zusammenstellt. Er kann in einem anderen Arbeitsplatz arbeiten und ein anderes Modell verwenden.
 
-Bei einer Übergabe gelten die Werkzeuge und [Freigaben](freigaben.md) der übernehmenden Rolle. Vor einem Datenbank- oder Plattformaufruf prüft schorn.ai deine Zugriffsrechte, die Übergabe und die Berechtigungen der übernehmenden Rolle erneut. Diese Rolle kann die Antwort nicht erneut übergeben. Freigaben und erneute Versuche gehören zur laufenden Antwort. **Deine nächste Nachricht geht wieder an den Hauptagenten**, auch in einem Nachrichtenstapel. Er kann auf den sichtbaren Antworttext Bezug nehmen.
+Bei einer Übergabe gelten die Werkzeuge und [Freigaben](freigaben.md) der übernehmenden Rolle. Vor einem Datenbank- oder Plattformaufruf prüft schorn.ai deine Zugriffsrechte, die Übergabe und die Berechtigungen der übernehmenden Rolle erneut. Nur der Hauptagent kann nach Agenten für eine Übergabe suchen und die Antwort übergeben. Freigaben und erneute Versuche gehören zur laufenden Antwort. **Deine nächste Nachricht geht wieder an den Hauptagenten**, auch in einem Nachrichtenstapel. Er kann auf den sichtbaren Antworttext Bezug nehmen.
 
 ## Nachdenken und Abbrechen
 
@@ -234,7 +233,7 @@ Wiederherstellung erhalten.
 
 ## Zugehörige MCP-Werkzeuge
 
-Bei `platform_chat_send` und `platform_chat_read` bleiben `agentId` und `activityId` die des ursprünglichen Gesprächs. Beide Werkzeuge benötigen mindestens **Benutzer:in** und Zugriff auf Agent und Gespräch. Eine Suche erscheint als `tool-agent-search`, eine Rückfrage als `tool-agent-ask`. Der Eintrag `data-agentHandoff` enthält Zielagent und übergebenen Kontext im gespeicherten Verlauf. Wer den Verlauf lesen darf, kann auch die Suchergebnisse und den übergebenen Kontext lesen. Die Aufrufe `agent-search`, `agent-ask` und `agent-handoff` sind an den Antwortdurchlauf der gewählten Rolle gebunden und daher keine eigenständigen externen MCP-Werkzeuge.
+Bei `platform_chat_send` und `platform_chat_read` bleiben `agentId` und `activityId` die des ursprünglichen Gesprächs. Beide Werkzeuge benötigen mindestens **Benutzer:in** und Zugriff auf Agent und Gespräch. Wer den Verlauf lesen darf, sieht die Suchergebnisse unter `tool-agent-search` und nach einer erfolgreichen Übergabe den Zielagenten und den übergebenen Kontext unter `data-agentHandoff`. Die Aufrufe `agent-search` und `agent-handoff` sind an den Antwortdurchlauf des Hauptagenten gebunden und daher keine eigenständigen externen MCP-Werkzeuge.
 
 `platform_agent_get` liefert die Details eines zugänglichen Agenten. Die Namen verbundener Datenbanken und Tabellen erhältst du über `platform_databases_list` ab **Benutzer:in** mit Lesezugriff im jeweiligen Arbeitsplatz. `platform_favorites_get` und `platform_favorites_update` lesen beziehungsweise ersetzen die Favoriten und die Seitenleisteneinstellung des eigenen Kontos. Dafür genügt Stufe **Benutzer:in**. Ein Favorit verleiht keine Zugriffsrechte. Das Aufklappen der Karte ist eine Browserfunktion.
 

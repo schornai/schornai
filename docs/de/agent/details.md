@@ -8,7 +8,7 @@ meta:
   role_scope: "Betroffener Arbeitsplatz"
   prerequisites: "Für einen neuen Chat: ein verfügbares Sprachmodell in der Agentenkonfiguration."
   status: "verfügbar"
-  last_verified: "2026-12-25"
+  last_verified: "2026-12-27"
   source_files:
     [
       "apps/web/app/(main)/agent/_components/AgentInfoToolDelegation.tsx",
@@ -35,7 +35,7 @@ Auf der Infoseite zeigt die Agentenkarte die vollständige Beschreibung. Unter d
 
 - **Prompt:** die Anweisungen, nach denen der Agent arbeitet.
 - **Rollen:** seine Teilaufgaben und gegebenenfalls abweichende Modelle oder Werkzeuge.
-- **Agenten einbinden** zeigt, ob die Rolle [Rückfragen und Übergaben](chat/index.md#andere-agenten-im-chat) auf denselben Arbeitsplatz beschränkt oder alle für dich zugänglichen Agenten einbeziehen darf.
+- **Agenten einbinden** zeigt, ob die Rolle [Antworten](chat/index.md#andere-agenten-im-chat) nur innerhalb desselben Arbeitsplatzes oder auch an zugängliche Agenten in anderen Arbeitsplätzen übergeben darf.
 - **Dokumentenablagen:** eingebundene Wissensquellen und deren Lese- beziehungsweise Schreibmodus.
 - **Datenbanken:** [verbundene Tabellen](edit/rollen.md#datenbank-anbinden) und die jeweiligen Lese- und Schreibregeln.
 - **Externe Werkzeuge (MCP)** und **Web-Zugriff:** angebundene Dienste und aktivierte Internetfunktionen.

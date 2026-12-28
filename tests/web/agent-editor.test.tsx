@@ -1369,7 +1369,7 @@ it("expands the supported functions and explains disappearing chats", () => {
   expect(screen.queryByText("descriptionDisappearingChats")).toBeNull();
 });
 
-it("adds both delegation modes together, scoped to this workspace by default", () => {
+it("limits handoffs to this workspace by default when enabling delegation", () => {
   richEditor("tools");
   fireEvent.click(screen.getByRole("button", { name: "labelToolDelegation" }));
   expect(saveRole().toolDelegation).toEqual({

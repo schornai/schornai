@@ -73,14 +73,7 @@ async function setup(
     getInputBudget: wrapped.getInputBudget,
     abortSignal: new AbortController().signal,
     onHandoff: vi.fn(),
-    chat: { agentId: source.id, activityId: "chat" },
-    thinking: false,
-    userId: "person",
-    userClaims: "admin",
-    serverToken: "Worker test",
     supabase,
-    supabaseServiceRole: supabase,
-    websocketProvider: {} as Context["websocketProvider"],
     authorizeTools: async () => ({
       claims: "admin",
       level: "admin",
@@ -135,9 +128,10 @@ it.each([
       stopWhen: isStepCount(2),
     });
     expect(result.text).toBe("Found");
-    expect(Object.keys(tools)).toEqual(
-      expect.arrayContaining(["agent-ask", "agent-handoff", "agent-search"]),
-    );
+    expect(Object.keys(tools).sort()).toEqual([
+      "agent-handoff",
+      "agent-search",
+    ]);
     expect(model.doGenerateCalls[1]?.prompt.at(-1)).toMatchObject({
       role: "tool",
       content: [

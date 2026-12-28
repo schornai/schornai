@@ -1447,6 +1447,7 @@ it.each([false, true])(
         {
           id: "target",
           prompt: "Target instructions",
+          toolDelegation: { active: true, scope: "user" },
           documentRepositoryMounts: [],
         },
       ],
@@ -1571,6 +1572,8 @@ it.each([false, true])(
     const recipient = expertModel.doStreamCalls[0]!;
     const received = JSON.stringify([recipient.prompt, recipient.tools]);
     for (const value of directoryValues) expect(received).not.toContain(value);
+    expect(received).not.toContain("agent-search");
+    expect(received).not.toContain("agent-handoff");
     for (const { prompt, tools } of mainModel.doStreamCalls) {
       const instructions = prompt
         .filter((message) => message.role === "system")
