@@ -102,6 +102,12 @@
   "apps/web/app/(settings)/models/_actions/deleteModel.ts": {
     "tools": ["platform_model_delete"]
   },
+  "apps/web/app/(settings)/models/_actions/deleteOllamaModel.ts": {
+    "tools": ["platform_local_model_usage", "platform_local_model_delete"]
+  },
+  "apps/web/app/(settings)/models/_actions/refreshOllamaModels.ts": {
+    "tools": ["platform_local_models_refresh"]
+  },
   "apps/web/app/(settings)/models/_actions/discoverModels.ts": {
     "tools": ["platform_models_discover"]
   },

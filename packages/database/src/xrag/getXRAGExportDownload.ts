@@ -33,12 +33,19 @@ export async function getXRAGExportDownload(
   )
     throw new Error("XRAG_EXPORT_FAILED");
   const databaseWorkspaces = new Set<string>();
+  let privateModel = false;
   for (const selection of z
     .array(packageObjectSchema.strip())
     .parse(result.data.selections)) {
-    if (selection.kind === "model")
-      await getXRAGPackageModel(selection.id, options);
-    else {
+    if (selection.kind === "model") {
+      const model = await getXRAGPackageModel(
+        selection.id,
+        options,
+        "packaged",
+      );
+      if ("discovered" in model.config && model.config.discovered)
+        privateModel = true;
+    } else {
       const object = await getAuthorizedResource(
         selection.kind,
         selection.id,
@@ -48,10 +55,11 @@ export async function getXRAGExportDownload(
         databaseWorkspaces.add(object.workspaceId);
     }
   }
-  // The archive may contain private rows even if the table has since been
-  // changed or removed. Recheck live roles before issuing a new signed link.
-  if (databaseWorkspaces.size) {
+  // The archive may contain private rows or model weights. Recheck live
+  // roles before issuing a new signed link.
+  if (databaseWorkspaces.size || privateModel) {
     const current = await getWorkerClaims(userId, claims, options);
+    if (privateModel) requirePlatformAccess(current, "admin", "admin");
     for (const workspace of databaseWorkspaces)
       requirePlatformAccess(current, "admin", "workspace", workspace);
   }

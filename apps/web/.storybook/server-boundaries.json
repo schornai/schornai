@@ -320,6 +320,14 @@
     "apps/web/.storybook/server-mocks/app/(settings)/models/_actions/deleteModel.ts"
   ],
   [
+    "apps/web/app/(settings)/models/_actions/deleteOllamaModel.ts",
+    "apps/web/.storybook/server-mocks/app/(settings)/models/_actions/deleteOllamaModel.ts"
+  ],
+  [
+    "apps/web/app/(settings)/models/_actions/refreshOllamaModels.ts",
+    "apps/web/.storybook/server-mocks/app/(settings)/models/_actions/refreshOllamaModels.ts"
+  ],
+  [
     "apps/web/lib/supabase/getWorkspaceAdminContext.ts",
     "apps/web/.storybook/server-mocks/lib/supabase/getWorkspaceAdminContext.ts"
   ],

@@ -13,6 +13,7 @@ meta:
       "/api/xrag/download/[...path]",
       "/api/xrag/upload/[...path]",
       "/api/storage/upload/resumable/[[...path]]",
+      "/api/service/ollama",
       "/api/service/artifacts",
       "/api/service/artifacts/[id]",
     ]
@@ -20,7 +21,7 @@ meta:
   role_scope: "Jeweiliger Arbeitsplatz für Ressourcen; gesamte Instanz für Modelle und Plattformupdates."
   prerequisites: "Vertrauenswürdiges XRAG-Paket; Service mit passender Dienstkonfiguration und Freigabetoken."
   status: "verfügbar"
-  last_verified: "2026-12-24"
+  last_verified: "2026-12-26"
   source_files:
     [
       "apps/web/app/(main)/app/xrag/page.tsx",
@@ -95,6 +96,9 @@ meta:
       "apps/web/app/(settings)/settings/xrag/_components/XRAGPublicationStatus.tsx",
       "apps/web/lib/resumeUpload.ts",
       "apps/web/app/(settings)/settings/xrag/_actions/submitXRAG.ts",
+      "apps/web/app/api/service/ollama/route.ts",
+      "packages/service/src/ollamaModels.ts",
+      "packages/database/src/xrag/_modelAccess.ts",
       "apps/web/app/api/service/artifacts/route.ts",
       "apps/web/app/api/service/artifacts/[id]/route.ts",
       "packages/database/src/xrag/publishArtifact.ts",
@@ -142,7 +146,7 @@ Mit **XRAG exportieren** lädst du das Objekt als `.xrag.tar` herunter. Bei eine
 
 - Eine **Dokumentenablage** enthält ihre Konfiguration und alle aktuellen Dateien einschließlich vorhandener Text- und Transkriptdateien. Frühere Versionen und der Papierkorb bleiben auf der Quellinstanz.
 - Der [Datenbankexport](#datenbanken-mit-agenten-und-automationen-übertragen) umfasst alle Tabellen einschließlich privater Zeilen und ihrer Anhänge. Gib Archiv und Downloadlink nur an Personen weiter, die diese Daten sehen dürfen.
-- Bei **lokalen Modellen** liest der Export die installierten Gewichte und die Konfiguration von Whisper oder das Manifest und die darin genannten Blobs von Ollama auf dem Core-Host. Das Archiv entsteht beim Herunterladen. Läuft das Modell ausschließlich auf einem anderen Rechner, kann der Core-Host ein veröffentlichtes Modellarchiv aus dem Dateikatalog verwenden. Unterstützt dein Browser Teilabrufe, kannst du den Download fortsetzen, solange du Zugriff hast und dieselbe Modellversion verfügbar ist.
+- Bei **lokalen Modellen** brauchen automatisch erkannte, nicht veröffentlichte Ollama-Modelle für den Export und die Paketauswahl globale Administratorrechte. Der Export liest die installierten Gewichte und die Konfiguration von Whisper oder das Manifest und die darin genannten Blobs von Ollama auf dem Core-Host. Das Archiv entsteht beim Herunterladen. Läuft das Modell ausschließlich auf einem anderen Rechner, kann der Core-Host ein veröffentlichtes Modellarchiv aus dem Dateikatalog verwenden. Unterstützt dein Browser Teilabrufe, kannst du den Download fortsetzen, solange du Zugriff hast und dieselbe Modellversion verfügbar ist.
 
 Externe Modelle werden über **Anbieter und Modellkennung** mit bereits
 eingerichteten Modellen auf der Zielinstanz verbunden. Ein eindeutiger Treffer
@@ -365,9 +369,9 @@ unterstützt werden.
 Wähle ein veröffentlichtes Modell anschließend im Agenten, Transkriptor oder
 Suchindex aus. Transcriber erhalten Aufträge erst, wenn die benötigten Gewichte
 und die Konfiguration lokal vorhanden sind. Ein entfernter Ollama-Dienst kann
-über `endpoints.ollama` angebunden werden. Nach Änderungen an seinen Modellen muss
-der Realtime-Dienst seine Fähigkeiten neu ermitteln, gegebenenfalls durch einen
-Neustart.
+über `endpoints.ollama` angebunden werden. Nach der Installation meldet der Service die Änderung mit seinem Freigabetoken an Core. Wenn die Meldung fehlschlägt oder du selbst Modelle installierst, wähle **Ollama-Modelle aktualisieren** in der [Modellverwaltung](models.md). Ein Neustart ist nicht erforderlich.
+
+Neue Modellpakete behalten den Ollama-Namen samt Tag. Ältere Archive mit der bisherigen Registry-Kennung bleiben lesbar. Ein bereits vorhandener gleichnamiger Tag mit abweichendem Inhalt verhindert die Übernahme. Prüfe den Bestand, bevor du einen Tag für einen Versionswechsel entfernst. Für die lokale Installation braucht die Maschine einen [überprüfbaren Modellordner](../box-admin/index.md#ollama-auf-dem-mac).
 
 ### Setup-Updates
 
@@ -495,3 +499,5 @@ Die Werkzeuge `platform_xrag_preview`, `platform_xrag_import` und `platform_xrag
 dieselben Arbeitsplatzadministratorrechte; exportiert werden ausschließlich eigene
 Automatisierungen. Die Importwerkzeuge übernehmen sie atomar mit den übrigen
 Objekten und verhindern beim Überschreiben die Übernahme fremder Automatisierungen.
+
+Bei automatisch erkannten Ollama-Modellen erfordern `platform_xrag_export`, `platform_xrag_related_objects` und `platform_xrag_saved_package_add` für die Modellgewichte globale Administratorrechte und die Stufe **Globale Administration**. `platform_local_models_refresh` aktualisiert mit denselben Rechten die Modellliste. Die Installationsmeldung des Maschinendienstes ist ein interner Vorgang und kann über MCP keine Modelldateien schreiben.

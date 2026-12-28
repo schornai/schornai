@@ -579,9 +579,9 @@ it("keeps the web app reachable when database migrations fail", async () => {
   vi.mocked(run).mockImplementation(async (command) => {
     if (command.args.includes("migrate")) throw new Error("Migration failed");
     if (command.name === "core" && command.args.includes("up"))
-      expect(
-        (await stat(join(root, "ollama/models/manifests"))).isDirectory(),
-      ).toBe(true);
+      expect((await stat(join(root, "ollama/unavailable"))).isDirectory()).toBe(
+        true,
+      );
   });
   const log = vi.fn();
   const services = new Services(
@@ -680,3 +680,114 @@ it.each([true, false])(
     );
   },
 );
+
+it.each(["running", "stopped", "timeout"])(
+  "only starts and stops an owned Ollama child and resolves readiness before starting Core (%s)",
+  async (status) => {
+    const root = await mkdtemp(join(tmpdir(), "service-ollama-process-"));
+    vi.useFakeTimers({ fakeNodeBuiltins: true });
+    const models = join(root, "models");
+    const fixture = {
+      ...context,
+      root,
+      environment: { OLLAMA_MODELS: models },
+      config: configSchema.parse({
+        ...context.config,
+        services: ["core", "ollama"],
+      }),
+    };
+    const log = vi.fn();
+    const services = new Services(fixture, log);
+    const external = status === "running";
+    const refused = new TypeError("fetch failed", {
+      cause: { code: "ECONNREFUSED" },
+    });
+    if (external)
+      vi.mocked(fetch)
+        .mockResolvedValueOnce(Response.json({ version: "0.1.0" }))
+        .mockResolvedValueOnce(Response.json({ models: [] }));
+    else {
+      vi.mocked(fetch).mockRejectedValueOnce(refused);
+      if (status === "timeout") vi.mocked(fetch).mockRejectedValue(refused);
+      else
+        vi.mocked(fetch).mockResolvedValueOnce(
+          Response.json({ version: "0.40.25" }),
+        );
+    }
+    try {
+      const starting = services.start();
+      if (status === "timeout") {
+        await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+        await vi.advanceTimersByTimeAsync(16_000);
+      }
+      await starting;
+      const commands = vi.mocked(launch).mock.calls.map(([spec]) => spec.name);
+      expect(commands).toEqual(
+        external ? ["core:logs"] : ["ollama", "core:logs"],
+      );
+      const core = vi
+        .mocked(run)
+        .mock.calls.find(([spec]) => spec.args.includes("up"))?.[0];
+      expect(core?.env).toMatchObject({
+        OLLAMA_EXTERNAL: String(external),
+        OLLAMA_ENABLED: "true",
+        OLLAMA_MODEL_DIRECTORY: external
+          ? join(root, "ollama/unavailable")
+          : models,
+      });
+      if (external) {
+        expect(services.ollamaWarnings.ollamaVersionWarning?.kind).toBe(
+          "older",
+        );
+        expect(services.ollamaModels).toBeUndefined();
+      } else {
+        expect(services.ollamaModels).toBe(models);
+        expect(vi.mocked(fetch).mock.invocationCallOrder[1]).toBeLessThan(
+          vi.mocked(run).mock.invocationCallOrder[0]!,
+        );
+      }
+      if (status === "timeout")
+        expect(log).toHaveBeenCalledWith(
+          "ollama",
+          expect.stringContaining("not ready"),
+          "stderr",
+        );
+      await services.stop();
+      expect(terminate).toHaveBeenCalledTimes(commands.length * 2);
+    } finally {
+      await services.stop();
+      await rm(root, { recursive: true, force: true });
+    }
+  },
+);
+
+it("does not restart a crashed Ollama over a new listener on its port", async () => {
+  const root = await mkdtemp(join(tmpdir(), "service-ollama-race-"));
+  vi.useFakeTimers({ fakeNodeBuiltins: true });
+  const services = new Services(
+    {
+      ...context,
+      root,
+      environment: { OLLAMA_MODELS: join(root, "models") },
+      config: configSchema.parse({ ...context.config, services: ["ollama"] }),
+    },
+    vi.fn(),
+  );
+  vi.mocked(fetch)
+    .mockRejectedValueOnce(
+      new TypeError("fetch failed", { cause: { code: "ECONNREFUSED" } }),
+    )
+    .mockResolvedValueOnce(Response.json({ version: "0.40.25" }))
+    .mockResolvedValueOnce(Response.json({ version: "0.4.0" }));
+  try {
+    await services.start();
+    vi.mocked(launch).mock.results[0]!.value.emit("exit", 1);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(launch).toHaveBeenCalledOnce();
+    expect(services.ollamaModels).toBeUndefined();
+    expect(services.ollamaWarnings.ollamaStorageWarning).toBe("unverified");
+  } finally {
+    await services.stop();
+    await rm(root, { recursive: true, force: true });
+  }
+});

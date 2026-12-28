@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChildProcessMessage, ServiceAction } from "../types";
+import type { OllamaWarnings } from "@schornio/aibox-package-utils/ollamaVersion";
 import { ServiceView } from "./components/ServiceView";
 
 export function App() {
-  const [status, setStatus] = useState("starting");
+  const [status, setStatus] = useState<{ state: string } & OllamaWarnings>({
+    state: "starting",
+  });
   const [pending, setPending] = useState<ServiceAction | null>(null);
   const commandPending = useRef(false);
   const [error, setError] = useState("");
@@ -15,10 +18,8 @@ export function App() {
     setError("");
     try {
       await window.aiboxAdminAPI.command(action);
-      const result = JSON.parse(
-        await window.aiboxAdminAPI.command("status"),
-      ) as { state: string };
-      setStatus(result.state);
+      const result = JSON.parse(await window.aiboxAdminAPI.command("status"));
+      setStatus(result);
     } catch (failure) {
       setError(String(failure));
     } finally {
@@ -51,9 +52,7 @@ export function App() {
       if (commandPending.current) return;
       void window.aiboxAdminAPI
         .command("status")
-        .then((value) =>
-          setStatus((JSON.parse(value) as { state: string }).state),
-        )
+        .then((value) => setStatus(JSON.parse(value)))
         .catch((failure) => setError(String(failure)));
     }, 3000);
     return () => clearInterval(timer);
@@ -61,7 +60,9 @@ export function App() {
 
   return (
     <ServiceView
-      status={status}
+      status={status.state}
+      ollamaVersionWarning={status.ollamaVersionWarning}
+      ollamaStorageWarning={status.ollamaStorageWarning}
       pending={pending}
       error={error}
       messages={messages}

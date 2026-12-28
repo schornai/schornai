@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
 import { database } from "./helpers/supabase";
 import { createSupabaseExtension } from "../packages/realtime/src/_lib/createSupabaseExtension";
-import { getOllamaModelIdentifiers } from "../apps/realtime/src/_utils/getOllamaModelIdentifiers";
+
 import { getReasoning } from "../apps/realtime/src/_utils/getReasoning";
 import { waitForProviderSynced } from "../packages/realtime/src/_lib/waitForProviderSynced";
 import {
@@ -143,50 +143,6 @@ it("applies only direct-child storage log entries and preserves input arrays", (
 });
 
 describe("service response validation", () => {
-  it("rejects unsuccessful discovery rather than replacing capabilities with an empty list", async () => {
-    vi.mocked(fetch).mockResolvedValue(
-      new Response("Unavailable", { status: 503 }),
-    );
-    await expect(
-      getOllamaModelIdentifiers("http://ollama.test"),
-    ).rejects.toThrow("HTTP 503");
-  });
-  it("preserves latest aliases and passes worker cancellation to discovery", async () => {
-    const stop = new AbortController();
-    vi.mocked(fetch).mockResolvedValue(
-      Response.json({
-        data: [
-          { id: "model:latest" },
-          { id: "model:latest" },
-          { id: "model:27b" },
-        ],
-      }),
-    );
-    expect(
-      await getOllamaModelIdentifiers("http://ollama.test", stop.signal),
-    ).toEqual(["model:latest", "model", "model:27b"]);
-    const requestSignal = vi.mocked(fetch).mock.calls[0][1]!.signal!;
-    expect(requestSignal.aborted).toBe(false);
-    stop.abort();
-    expect(requestSignal.aborted).toBe(true);
-  });
-  it.each([
-    null,
-    {},
-    { data: null },
-    { data: [null, {}, { id: 42 }, { id: "model" }] },
-  ])("extracts valid Ollama model identifiers from %j", async (body) => {
-    const fetch = vi
-      .fn()
-      .mockResolvedValue({ ok: true, json: async () => body });
-    vi.stubGlobal("fetch", fetch);
-    expect(await getOllamaModelIdentifiers("http://ollama.test")).toEqual(
-      body && Array.isArray(body.data) ? ["model"] : [],
-    );
-    expect(fetch).toHaveBeenCalledWith("http://ollama.test/v1/models", {
-      signal: expect.any(AbortSignal),
-    });
-  });
   it.each([
     "mandatory-off",
     "mandatory-on",

@@ -5,11 +5,11 @@ lang: de
 meta:
   app_urls:
     ["/models", "/models/[modelId]", "/models/new", "/models/new/[provider]"]
-  required_role: "Arbeitsplatzadministrator:in für Modellinformationen und den XRAG-Export lokaler Modelle. Globale Administrator:in für die Verbindungsverwaltung und Änderungen."
+  required_role: "Arbeitsplatzadministrator:in für Modellinformationen und den Export veröffentlichter Modelle. Globale Administrator:in für Änderungen und den Export automatisch erkannter Ollama-Modelle."
   role_scope: "Gesamte Instanz"
-  prerequisites: "Registrierte lokale Modelle oder Zugangsdaten für einen unterstützten externen Anbieter."
+  prerequisites: "Eine aktive lokale Modelllaufzeit oder Zugangsdaten für einen unterstützten externen Anbieter."
   status: "verfügbar"
-  last_verified: "2026-12-21"
+  last_verified: "2026-12-26"
   source_files:
     - "apps/web/app/(settings)/_components/Sidebar.tsx"
     - "apps/web/app/_components/SidebarFooter.tsx"
@@ -34,6 +34,13 @@ meta:
     - "apps/web/app/(settings)/models/_components/ModelMetadataForm.tsx"
     - "apps/web/app/(settings)/models/_actions/updateModelMetadata.ts"
     - "apps/web/app/(settings)/models/_actions/deleteModel.ts"
+    - "apps/web/app/(settings)/models/_actions/refreshOllamaModels.ts"
+    - "apps/web/app/(settings)/models/_actions/deleteOllamaModel.ts"
+    - "apps/web/app/(settings)/models/_components/ModelRemove.tsx"
+    - "packages/database/src/aiModel/getModelUsage.ts"
+    - "packages/realtime/src/localModels/inventory.ts"
+    - "packages/realtime/src/localModels/ollama.ts"
+    - "packages/realtime/src/platform/adminTools.ts"
     - "packages/database/src/aiModel/updateAIModelMetadata.ts"
     - "packages/database/src/aiModel/deleteAIModel.ts"
     - "apps/web/app/_components/InfoModel.tsx"
@@ -50,15 +57,27 @@ meta:
 
 # Modelle verwalten
 
-Öffne **Modelle** in der Seitenleiste der Einstellungen oder im Kontomenü links unten. Als Arbeitsplatzadministrator:in siehst du dort die registrierten lokalen und externen Modelle mit ihren öffentlichen Eigenschaften. Lokale Modelle kannst du als XRAG exportieren. Verbindungseinstellungen, Anlegen, Bearbeiten und Löschen sind der globalen Administration vorbehalten.
+Öffne **Modelle** in der Seitenleiste der Einstellungen oder im Kontomenü links unten. Als Arbeitsplatzadministrator:in siehst du dort die registrierten lokalen und externen Modelle mit ihren öffentlichen Eigenschaften. Veröffentlichte lokale Modelle kannst du als XRAG exportieren. Bei automatisch erkannten Ollama-Modellen ist dafür die globale Administration erforderlich. Verbindungseinstellungen, Anlegen, Bearbeiten und Löschen sind der globalen Administration vorbehalten.
 
 ## Gemeinsame Übersicht
 
 ![Gemeinsame Modellübersicht als Karten](../assets/modelle-lokal.png)
 
-Unter **Optionen** wechselst du zwischen Karten- und Tabellenansicht, sortierst nach Name und gruppierst nach Modelltyp, intern/extern oder Anfangsbuchstabe. Ohne Gruppierung erscheinen alle für dich sichtbaren Modelle in einer Liste. Mit der Suche findest du Modelle anhand von Name, Beschreibung oder Kennung. Eine angepasste Ansicht lässt sich über **Ansicht speichern** als persönliche Voreinstellung sichern. Ein Klick auf die Modellkarte öffnet eine eigene Modellseite mit Kennung und den hinterlegten Eigenschaften, beispielsweise Kontextgröße, Werkzeugunterstützung oder Vektordimensionen.
+Unter **Optionen** wechselst du zwischen Karten- und Tabellenansicht, sortierst nach Name und gruppierst nach Modelltyp, Herkunft, Anbieter oder Anfangsbuchstabe. Ohne Gruppierung erscheinen alle für dich sichtbaren Modelle in einer Liste. Mit der Suche findest du Modelle anhand von Name, Beschreibung, Anbieter oder Kennung. Eine angepasste Ansicht lässt sich über **Ansicht speichern** als persönliche Voreinstellung sichern. Ein Klick auf die Modellkarte öffnet eine eigene Modellseite mit Kennung und den hinterlegten Eigenschaften, beispielsweise Kontextgröße, Werkzeugunterstützung oder Vektordimensionen.
 
-Die Liste enthält die registrierten Modelle. Wenn ein gelistetes lokales Modell im Chat nicht antwortet, lass die Betriebsadministration den Modelldienst und die installierten Modelldateien prüfen. Installation und Aktualisierung erfolgen über [XRAG](xrag.md).
+## Ollama-Modelle aktualisieren
+
+Die Plattform funktioniert auch allein mit externen Modellen. Bei [aktiviertem Ollama](../box-admin/index.md#ollama-auf-dem-mac) liest sie die installierten Modelle beim Start, nach der Installation eines [XRAG-Modells](xrag.md) und nach dem Löschen über die Plattform ein.
+
+Hast du zum Beispiel auf dem Mac `ollama pull qwen3:8b` oder `ollama rm qwen3:8b` ausgeführt, wähle als globale Administrator:in **Ollama-Modelle aktualisieren**. Die Liste und die Worker übernehmen den neuen Stand. Das Öffnen der Seite löst keinen Abgleich aus. Zwischen diesen Aktionen findet keine regelmäßige Abfrage statt.
+
+Neue Modelle erscheinen mit ihrem Ollama-Namen einschließlich Tag. Ein eigener Anzeigename und die Dokumentation bleiben beim Aktualisieren erhalten. Der Kurzname eines Modells und sein Tag `:latest` bezeichnen denselben Eintrag. Bestehende Namen wie `local_registry.schorn.ai/library/…` bleiben gültig.
+
+Hast du früher nur den Eintrag in der Plattform gelöscht, erscheint das Modell beim nächsten Abgleich wieder, sofern Ollama es weiterhin anbietet. Es erhält eine neue Modell-ID. Den früheren Anzeigenamen und die Beschreibung kann die Plattform aus dem gelöschten Eintrag nicht wiederherstellen.
+
+- **Offline** bedeutet, dass Ollama beim letzten Abgleich nicht erreichbar war. Starte die Instanz und aktualisiere die Liste erneut. Andere Anbieter bleiben nutzbar.
+- **Nicht unterstützt** bedeutet, dass der Einsatzzweck oder die Eigenschaften nicht ausreichend bestimmt werden konnten oder die Plattform sie nicht unterstützt. Für die semantische Suche sind 384, 768, 1024 oder 1536 Dimensionen möglich. Cloud-Verweise in Ollama werden nicht als lokale Modelle angeboten.
+- Bei einer älteren oder unbekannten externen Ollama-Version sehen globale Administrator:innen einen Hinweis. Du kannst die Instanz weiterverwenden.
 
 Bei Sprachmodellen zeigen Karten, Tabelle und Detailseite die Kontextgröße in Tokens.
 Bei **Keine Kontextgröße** erklärt der Tooltip, dass die automatische
@@ -105,7 +124,7 @@ Teste das gespeicherte Modell in einem neuen Chat. Wird der Aufruf abgelehnt, pr
 
 ## Modelldetails
 
-Unter der Modellkarte findest du die für das Modell verfügbaren Aktionen. Bei lokalen Modellen kannst du den XRAG-Export und die Paketauswahl öffnen. Mit globalen Administratorrechten kannst du hier auch die Metadaten bearbeiten oder das Modell nach Bestätigung löschen.
+Unter der Modellkarte findest du die für das Modell verfügbaren Aktionen. Bei exportierbaren lokalen Modellen kannst du den XRAG-Export und die Paketauswahl öffnen. Mit globalen Administratorrechten kannst du hier auch die Metadaten bearbeiten oder das Modell nach Bestätigung löschen.
 
 Die Übersicht zeigt links die Modellkarte und rechts aufklappbare Infobereiche für Eigenschaften und Dokumentation. Bei einem lokalen Modell erstellt **XRAG exportieren** den Download aus den installierten Modelldateien auf dem Core-Host. Sind die Dateien dort nicht lesbar, kann die Instanz ein veröffentlichtes Modellarchiv aus dem Dateikatalog verwenden. Mit **Zu XRAG-Paket hinzufügen** nimmst du das Modell in eine persönliche Auswahl auf. Unter **Apps → XRAG Import und Export → Export** kannst du diese Modelle und weitere Ressourcen gemeinsam als eine Datei herunterladen. [Anleitung zum Paketdownload](xrag.md#mehrere-objekte-als-ein-paket-herunterladen).
 
@@ -117,18 +136,25 @@ Als globale Administrator:in kannst du auf der Detailseite jedes Modells den **A
 
 ## Modelle löschen
 
-**Modell löschen** öffnet eine Bestätigung. Nach dem Löschen verschwinden der Datenbankeintrag und gegebenenfalls der zugehörige gespeicherte API-Schlüssel. Lokale Dateien werden nicht deinstalliert und laufende Dienste nicht beendet. Eine erneute Registrierung durch die Bereitstellung kann ein lokales Modell wieder hinzufügen. Agenten und Rollen, die das gelöschte Modell verwenden, bleiben erhalten, funktionieren aber erst wieder, wenn ihnen ein anderes verfügbares Modell zugewiesen wurde. Tipp: Gruppiere die Agentenübersicht unter **Optionen** nach **Modell**. Betroffene Agenten erscheinen in den Gruppen **Unbekanntes Modell**.
+Mit globalen Administratorrechten öffnest du über **Modell löschen** die Bestätigung. Sie zeigt für Ollama die betroffenen Agenten einschließlich Rollen und die Dokumentindizes an. Prüfe die Modellkennung vor dem Bestätigen.
+
+**Bei Ollama entfernst du den Tag direkt aus der verbundenen Instanz.** Das betrifft auch andere Apps, die diese Instanz verwenden. Wurde der Tag inzwischen aktualisiert, aktualisiere die Liste und prüfe das Modell erneut. Nach dem Entfernen verschwindet es aus der Auswahl. Agenten und Indizes behalten ihre Referenzen. Weise ihnen ein verfügbares Modell zu oder installiere dasselbe Modell erneut und aktualisiere die Liste. Nach einem Wechsel des Embedding-Modells musst du [neu indexieren](../app/documents/edit.md).
+
+Bei externen Modellen werden der Eintrag und der gespeicherte API-Schlüssel entfernt. Bei MLX bleibt die lokale Installation erhalten. Das Löschen eines Modells zieht bereits veröffentlichte XRAG-Archive nicht zurück.
 
 ## Zugehörige MCP-Werkzeuge
 
-- `platform_models_list` liefert ab Stufe **Benutzer:in** die lesbaren Modellmetadaten einschließlich der Modell-ID. `includeConnectionDetails: true` ergänzt die Verbindungseinstellungen externer Modelle und erfordert globale Administratorrechte und die Stufe **Globale:r Administrator:in**. Direkte MCP-Clients mit dieser Freigabe erhalten die Verbindungsdetails standardmäßig. API-Schlüssel und HTTP-Header bleiben privat.
+- `platform_models_list` liefert ab Stufe **Benutzer:in** die lesbaren Modellmetadaten einschließlich der Modell-ID. Entfernte Modelle fehlen in der Liste. Nur mit globalen Administratorrechten und der Stufe **Globale:r Administrator:in** siehst du auch Modelle mit dem Status **Offline** oder **Nicht unterstützt** und kannst mit `includeConnectionDetails: true` die Verbindungseinstellungen externer Modelle abrufen. Direkte MCP-Clients mit dieser Freigabe erhalten die Verbindungsdetails standardmäßig. API-Schlüssel und HTTP-Header bleiben privat.
 - `platform_xrag_export` liefert für `kind: "model"` und die Modell-ID einen zehn Minuten gültigen Downloadlink. `platform_xrag_saved_package_add` nimmt dieselbe Auswahl in ein eigenes Paket auf. Beide Werkzeuge erfordern mindestens **Arbeitsplatzadministrator:in** und Zugriff auf das lokale Modell. Der Export nutzt installierte Modelldateien auf dem Core-Host oder ein veröffentlichtes Modellarchiv.
 - `platform_xrag_saved_package_export` startet ab Stufe **Arbeitsplatzadministrator:in** einen Hintergrundauftrag für das eigene Paket. Mit `platform_xrag_export_jobs` prüfst du den Fortschritt, mit `platform_xrag_export_download` erhältst du einen Link zum fertigen Gesamtarchiv. Der Download setzt weiterhin Zugriff auf die enthaltenen Ressourcen voraus.
 - `platform_models_discover` ermittelt die verfügbaren Modelle eines Anbieters. Wie in der App werden Einträge ohne gültige Kennung übersprungen. Eine fehlerhafte Katalogseite bricht den Abruf ab. Du brauchst die Stufe **Globale:r Administrator:in** und globale Administratorrechte.
 - `platform_model_create`: Externes Modell registrieren. Mindeststufe: **Globale:r Administrator:in**.
 - `platform_model_connection_update`: Modellverbindung ändern. Mindeststufe: **Globale:r Administrator:in**.
 - `platform_model_metadata_update`: Modellname und Beschreibung ändern. Mindeststufe: **Globale:r Administrator:in**.
-- `platform_model_delete`: Modellregistrierung löschen. Mindeststufe: **Globale:r Administrator:in**.
+- `platform_model_delete` entfernt externe oder MLX-Registrierungen. Mindeststufe **Globale:r Administrator:in** mit globalen Administratorrechten.
+- `platform_local_models_refresh` gleicht die Modellliste und die Worker mit der verbundenen Instanz ab und liefert den Status. `platform_local_model_usage` zeigt die betroffenen Agenten und Indizes für eine Modell-ID. Beide erfordern die Stufe **Globale:r Administrator:in** und globale Administratorrechte.
+- `platform_local_model_delete` entfernt ein Ollama-Modell auch für andere Apps. Erforderlich sind die Stufe **Globale:r Administrator:in**, globale Administratorrechte, eine erreichbare Instanz, `id` und der aktuelle `config.digest` aus `platform_models_list` sowie `confirm: true`. Bei einem Agenten ist eine Freigabe notwendig.
+- Für automatisch erkannte Ollama-Modelle benötigen auch XRAG-Exporte und die Aufnahme in Pakete die Stufe **Globale:r Administrator:in** mit globalen Administratorrechten.
 
 Jeder Aufruf prüft zusätzlich die Berechtigung für das eigene Konto bzw. die betroffene Ressource. Die Zugriffsstufe verleiht keine Rechte. Voraussetzungen, besondere Grenzen und der vollständige Werkzeugkatalog stehen unter [Plattformzugriff](../agent/edit/plattformzugriff.md).
 
