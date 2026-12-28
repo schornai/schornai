@@ -7,7 +7,7 @@ export type TranscriptionResult = {
     start: number;
     end: number;
 
-    no_speech_prob: number;
+    no_speech_prob?: number;
 
     words: {
       word: string;
@@ -15,7 +15,7 @@ export type TranscriptionResult = {
       start: number;
       end: number;
 
-      probability: number;
+      probability?: number;
     }[];
   }[];
 };

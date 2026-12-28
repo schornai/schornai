@@ -102,6 +102,50 @@ class TranscriberTest(unittest.TestCase):
         output, _ = self.invoke(['--wordTimestamps'])
         self.assertEqual(json.loads(output.splitlines()[1])['segments'], [])
 
+    def test_nonfinite_scores_do_not_discard_transcripts(self):
+        text = 'NaN and Infinity'
+        segment = {
+            'text': text, 'start': 0, 'end': 2, 'temperature': 0,
+            'words': [
+                {'word': 'NaN', 'start': 0, 'end': 1, 'probability': 0},
+                {'word': ' and Infinity', 'start': 1, 'end': 2},
+            ],
+        }
+        expected = {'transcription': text, 'segments': [segment]}
+
+        def recognize(*args, **kwargs):
+            return {'text': text, 'segments': [{
+                **segment, 'avg_logprob': float('nan'), 'no_speech_prob': float('inf'),
+                'words': [segment['words'][0], {**segment['words'][1], 'probability': float('-inf')}],
+            }]}
+
+        mlx.transcribe.side_effect = recognize
+        request = {'id': 'job', 'audioPath': '/tmp/audio', 'modelIdentifier': 'model'}
+        output = io.StringIO()
+        with patch.object(sys, 'stdin', io.StringIO(json.dumps(request))), contextlib.redirect_stdout(output):
+            transcription.serve()
+        self.assertEqual(json.loads(output.getvalue(), parse_constant=self.fail),
+                         {'id': 'job', 'result': expected})
+
+        cli, _ = self.invoke(['--wordTimestamps'])
+        self.assertEqual(json.loads(cli.splitlines()[1], parse_constant=self.fail), expected)
+
+    def test_invalid_timestamp_fails_only_the_current_job(self):
+        requests = [{'id': str(i), 'audioPath': '/tmp/audio', 'modelIdentifier': 'model'} for i in range(2)]
+        mlx.transcribe.side_effect = [
+            {'text': 'private audio', 'segments': [{'start': 0, 'end': float('nan')}]},
+            {'text': 'OK', 'segments': []},
+        ]
+        output = io.StringIO()
+        lines = '\n'.join(map(json.dumps, requests))
+        with patch.object(sys, 'stdin', io.StringIO(lines)), contextlib.redirect_stdout(output):
+            transcription.serve()
+        first, second = [json.loads(line, parse_constant=self.fail) for line in output.getvalue().splitlines()]
+        self.assertEqual(first['id'], '0')
+        self.assertIn('ValueError', first['error'])
+        self.assertNotIn('private audio', output.getvalue())
+        self.assertEqual(second, {'id': '1', 'result': {'transcription': 'OK', 'segments': []}})
+
     def test_model_failure_cleans_temporary_audio(self):
         mlx.transcribe.side_effect = RuntimeError('model failed')
         with tempfile.TemporaryDirectory() as directory, patch.object(tempfile, 'tempdir', directory):
@@ -205,16 +249,18 @@ class TranscriberTest(unittest.TestCase):
         mlx.transcribe.assert_not_called()
 
     def test_server_recovers_from_invalid_json_and_incomplete_requests(self):
-        lines = ['{broken', '{}', '{"id":"missing-audio"}', json.dumps({"id": "valid", "audioPath": "/tmp/audio", "modelIdentifier": "model"})]
+        lines = ['{broken', '{}', '{"id":"missing-audio"}', '{"id":NaN}',
+                 json.dumps({"id": "valid", "audioPath": "/tmp/audio", "modelIdentifier": "model"})]
         output = io.StringIO()
         with patch.object(sys, "stdin", io.StringIO("\n".join(lines))), contextlib.redirect_stdout(output):
             transcription.serve()
-        responses = [json.loads(line) for line in output.getvalue().splitlines()]
-        self.assertEqual([r["id"] for r in responses], [None, None, "missing-audio", "valid"])
+        responses = [json.loads(line, parse_constant=self.fail) for line in output.getvalue().splitlines()]
+        self.assertEqual([r["id"] for r in responses], [None, None, "missing-audio", None, "valid"])
         self.assertIn("JSONDecodeError", responses[0]["error"])
         self.assertIn("KeyError", responses[1]["error"])
         self.assertIn("KeyError", responses[2]["error"])
-        self.assertEqual(responses[3]["result"]["transcription"], "Hello")
+        self.assertIn("ValueError", responses[3]["error"])
+        self.assertEqual(responses[4]["result"]["transcription"], "Hello")
         mlx.transcribe.assert_called_once()
 
 
