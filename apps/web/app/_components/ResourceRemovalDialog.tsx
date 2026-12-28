@@ -1,14 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { useT } from "next-i18next/client";
 import {
   Alert,
   AlertDescription,
 } from "@schornio/aibox-package-ui/components/alert";
-import { X } from "lucide-react";
-import { Button } from "@schornio/aibox-package-ui/components/button";
-import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -19,6 +14,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@schornio/aibox-package-ui/components/alert-dialog";
+import { type ReactNode, useState } from "react";
+import { Button } from "@schornio/aibox-package-ui/components/button";
+import { ButtonAction } from "@schornio/aibox-package-ui/components/button-action";
+import { X } from "lucide-react";
+import { useT } from "next-i18next/client";
 
 export function ResourceRemovalDialog({
   label,
@@ -37,7 +37,7 @@ export function ResourceRemovalDialog({
   errorMessage?: string;
   label: string;
   title: string;
-  description: string;
+  description: ReactNode;
   cancel: string;
   onConfirm: () => void;
   isPending: boolean;

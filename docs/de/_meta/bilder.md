@@ -8,7 +8,7 @@ meta:
   role_scope: "Dokumentation"
   prerequisites: "Keine."
   status: "verfügbar"
-  last_verified: "2026-12-24"
+  last_verified: "2026-12-26"
   source_files:
     [
       "tests/visual/storybook.visual.spec.mjs",
@@ -30,7 +30,7 @@ meta:
 
 Die schorn.ai-Abbildungen zeigen die deutsche Oberfläche im hellen Modus. Sie stammen aus dem lokalen Storybook.
 
-Die Aufnahmen zur Dateiverwaltung und HTML-Vorschau entstanden am 20. und 21. Dezember 2026, die zum Zeilenzugriff am 24. Dezember 2026, jeweils in Chromium unter Linux ARM64. Die Designauswahl entspricht dem Linux-Referenzbild der zugehörigen Story. Die übrigen schorn.ai-Abbildungen stammen vom 15. Dezember 2026 aus Chromium auf macOS.
+Die Aufnahmen zur Dateiverwaltung und HTML-Vorschau entstanden am 20. und 21. Dezember 2026, die zum Zeilenzugriff am 24. Dezember 2026, jeweils in Chromium unter Linux ARM64. Die Designauswahl und die beiden Modellübersichten entsprechen den Linux-Referenzbildern der zugehörigen Storys. Die übrigen schorn.ai-Abbildungen stammen vom 15. Dezember 2026 aus Chromium auf macOS.
 
 Namen wie „Beispiel“, unbekannte Modelle und Uploadstände stammen aus den Testdaten. Verwende bei der Einrichtung die URLs, Modelle und Arbeitsplätze deiner eigenen Instanz.
 
