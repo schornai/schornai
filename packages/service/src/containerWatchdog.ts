@@ -7,7 +7,19 @@ import type { Command } from "./process.ts";
 
 const pollMs = 15_000;
 const restartIntervalMs = 5 * 60_000;
-const sender = "realtime:watchdog";
+const targets = {
+  realtimeyjs: {
+    name: "Realtime",
+    sender: "realtime:watchdog",
+    recovered: "Realtime WebSocket is healthy again",
+  },
+  "auth-hook": {
+    name: "Auth hook",
+    sender: "auth-hook:watchdog",
+    recovered: "Auth hook can reach Auth again",
+  },
+};
+type Target = keyof typeof targets;
 
 // Compose --wait fails if Realtime is already unhealthy on first startup.
 // Only defer that case to the watchdog when the whole stack did launch.
@@ -32,14 +44,15 @@ export async function canRecoverRealtime(
   );
 }
 
-async function checkRealtime(
+async function checkContainer(
+  target: Target,
   spec: Command,
   docker: string,
   signal: AbortSignal,
   nextRestart: number,
 ) {
   const rows = await composeContainers(spec, signal);
-  const container = rows.find((row) => row.Service === "realtimeyjs");
+  const container = rows.find((row) => row.Service === target);
   if (signal.aborted || container?.State !== "running") return;
   if (container.Health === "healthy") return "healthy" as const;
   if (container.Health !== "unhealthy" || Date.now() < nextRestart) return;
@@ -48,6 +61,35 @@ async function checkRealtime(
   // unhealthy state. Never log arbitrary inspect output or CLI errors.
   const id = container.ID;
   if (!/^[a-f0-9]{12,64}$/.test(id)) return;
+  if (target === "auth-hook") {
+    const auth = rows.find((row) => row.Service === "auth");
+    if (
+      auth?.State !== "running" ||
+      auth.Health !== "healthy" ||
+      !/^[a-f0-9]{12,64}$/.test(auth.ID)
+    )
+      return;
+    // Restarting the existing hook rejoins Auth without replacing a development
+    // target. Only do this while both IDs still match the running pair.
+    const { stdout } = await promisify(execFile)(
+      docker,
+      [
+        "inspect",
+        "--format",
+        "{{.State.Status}} {{.State.Health.Status}} {{.HostConfig.NetworkMode}}",
+        id,
+        auth.ID,
+      ],
+      { env: spec.env, signal, timeout: 3000 },
+    );
+    const [hookState, authState] = stdout.trim().split("\n");
+    if (
+      !authState?.startsWith("running healthy ") ||
+      !hookState?.startsWith(`running unhealthy container:${auth.ID}`)
+    )
+      return;
+    return { id, reason: "Auth hook cannot reach healthy Auth on loopback" };
+  }
   const { stdout } = await promisify(execFile)(
     docker,
     ["inspect", "--format", "{{json .State}}", id],
@@ -64,14 +106,15 @@ async function checkRealtime(
   return { id, reason };
 }
 
-// Docker handles exits. Only intervene in a running container whose local
-// WebSocket probe has exhausted Docker's consecutive failure threshold.
-export async function watchRealtime(
+// Docker handles exits. Only intervene after consecutive local probe failures.
+export async function watchContainer(
+  target: Target,
   spec: Command,
   docker: string,
   log: Log,
   signal: AbortSignal,
 ) {
+  const { sender, name, recovered } = targets[target];
   let nextRestart = 0;
   let recovering = false;
   let unavailable = false;
@@ -80,13 +123,13 @@ export async function watchRealtime(
     if (signal.aborted) return;
     let result;
     try {
-      result = await checkRealtime(spec, docker, signal, nextRestart);
+      result = await checkContainer(target, spec, docker, signal, nextRestart);
       unavailable = false;
     } catch {
       if (!signal.aborted && !unavailable)
         log(
           sender,
-          "Cannot read Realtime container health. Skipping restart",
+          `Cannot read ${name} container health. Skipping restart`,
           "stderr",
         );
       unavailable = true;
@@ -94,18 +137,16 @@ export async function watchRealtime(
     }
     if (signal.aborted || !result) continue;
     if (result === "healthy") {
-      if (recovering) log(sender, "Realtime WebSocket is healthy again");
+      if (recovering) log(sender, recovered);
+      // Another Auth restart can detach a previously recovered hook immediately.
+      if (target === "auth-hook") nextRestart = 0;
       recovering = false;
       continue;
     }
     const { id, reason } = result;
     nextRestart = Date.now() + restartIntervalMs;
     recovering = true;
-    log(
-      sender,
-      `${reason}. Restarting Realtime (${id.slice(0, 12)})`,
-      "stderr",
-    );
+    log(sender, `${reason}. Restarting ${name} (${id.slice(0, 12)})`, "stderr");
     // Once submitted, drain this bounded restart before Compose stop. Killing
     // the CLI would leave an in-flight restart racing shutdown or an update.
     try {
@@ -116,7 +157,7 @@ export async function watchRealtime(
     } catch {
       log(
         sender,
-        "Realtime restart failed. Waiting five minutes before retrying",
+        `${name} restart failed. Waiting five minutes before retrying`,
         "stderr",
       );
     }

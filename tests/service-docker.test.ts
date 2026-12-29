@@ -169,6 +169,146 @@ async function coreFixture(development = false) {
 
 const pollWatchdog = (times = 1) => vi.advanceTimersByTimeAsync(times * 15_000);
 
+function authHookFixture() {
+  vi.useFakeTimers({ fakeNodeBuiltins: true });
+  const log = vi.fn();
+  const services = new Services(context, log);
+  const auth = {
+    Service: "auth",
+    ID: "a".repeat(12),
+    State: "running",
+    Health: "healthy",
+  };
+  const hook = {
+    Service: "auth-hook",
+    ID: "b".repeat(12),
+    State: "running",
+    Health: "unhealthy",
+  };
+  const inspect = vi.fn(async () => ({
+    stdout: `running unhealthy container:${"a".repeat(64)}\nrunning healthy schornai\n`,
+  }));
+  const restart = vi.fn(async () => ({ stdout: hook.ID }));
+  processCommands.execute.mockImplementation((_command, args) => {
+    if (args[0] === "inspect") return inspect();
+    if (args[0] === "restart") return restart();
+    return Promise.resolve({ stdout: JSON.stringify([auth, hook]) });
+  });
+  return {
+    auth,
+    hook,
+    inspect,
+    restart,
+    log,
+    services,
+    async [Symbol.asyncDispose]() {
+      await services.stop();
+    },
+  };
+}
+
+it("rejoins the running hook to healthy Auth after each restart without replacing its configured target", async () => {
+  await using fixture = authHookFixture();
+  const { auth, hook, log, restart } = fixture;
+  await fixture.services.start();
+  await pollWatchdog();
+  expect(processCommands.execute).toHaveBeenCalledWith(
+    "docker",
+    ["inspect", "--format", expect.any(String), hook.ID, auth.ID],
+    expect.objectContaining({ timeout: 3000 }),
+  );
+  expect(processCommands.execute).toHaveBeenLastCalledWith(
+    "docker",
+    ["restart", "--timeout", "15", hook.ID],
+    expect.objectContaining({ timeout: 30_000 }),
+  );
+  await pollWatchdog(2);
+  expect(restart).toHaveBeenCalledOnce();
+  hook.Health = "healthy";
+  await pollWatchdog(2);
+  expect(
+    log.mock.calls.filter(
+      ([sender, message]) =>
+        sender === "auth-hook:watchdog" && message.includes("again"),
+    ),
+  ).toHaveLength(1);
+  hook.Health = "unhealthy";
+  await pollWatchdog();
+  expect(restart).toHaveBeenCalledTimes(2);
+  expect(
+    vi
+      .mocked(run)
+      .mock.calls.filter(([spec]) => spec.args.includes("auth-hook")),
+  ).toHaveLength(1);
+});
+
+it("leaves stopped, starting, replaced or already recovered Auth pairs alone", async () => {
+  await using fixture = authHookFixture();
+  const { auth, hook, inspect, restart } = fixture;
+  await fixture.services.start();
+  for (const row of [auth, hook]) {
+    for (const state of ["exited", "restarting", "paused"]) {
+      row.State = state;
+      await pollWatchdog();
+    }
+    row.State = "running";
+    const id = row.ID;
+    row.ID = "";
+    await pollWatchdog();
+    row.ID = id;
+  }
+  for (const health of ["starting", "unhealthy", ""]) {
+    auth.Health = health;
+    await pollWatchdog();
+  }
+  auth.Health = "healthy";
+  hook.Health = "healthy";
+  await pollWatchdog();
+  expect(inspect).not.toHaveBeenCalled();
+  hook.Health = "unhealthy";
+  for (const stdout of [
+    "unreadable",
+    `running unhealthy container:${auth.ID}\nrunning starting schornai`,
+    `running healthy container:${auth.ID}\nrunning healthy schornai`,
+    `exited unhealthy container:${auth.ID}\nrunning healthy schornai`,
+    "running unhealthy container:other\nrunning healthy schornai",
+  ]) {
+    inspect.mockResolvedValueOnce({ stdout });
+    await pollWatchdog();
+  }
+  expect(restart).not.toHaveBeenCalled();
+});
+
+it("bounds Auth hook retries and never logs Docker error details", async () => {
+  await using fixture = authHookFixture();
+  const { log, inspect, restart } = fixture;
+  await fixture.services.start();
+  inspect.mockRejectedValueOnce(new Error("private-inspect"));
+  restart.mockRejectedValueOnce(new Error("private-restart"));
+  await pollWatchdog(21);
+  expect(restart).toHaveBeenCalledOnce();
+  await pollWatchdog();
+  expect(restart).toHaveBeenCalledTimes(2);
+  expect(JSON.stringify(log.mock.calls)).not.toContain("private-");
+});
+
+it("discards a pending Auth hook inspection when the service shuts down", async () => {
+  await using fixture = authHookFixture();
+  const { inspect, restart, auth } = fixture;
+  const controller = new AbortController();
+  await fixture.services.start(controller.signal);
+  const pending = Promise.withResolvers<{ stdout: string }>();
+  inspect.mockReturnValueOnce(pending.promise);
+  await pollWatchdog();
+  expect(inspect).toHaveBeenCalledOnce();
+  controller.abort();
+  pending.resolve({
+    stdout: `running unhealthy container:${auth.ID}\nrunning healthy schornai`,
+  });
+  await pollWatchdog(2);
+  expect(restart).not.toHaveBeenCalled();
+});
+
 it("recovers only the unhealthy installed Realtime container without depending on sharing", async () => {
   await using fixture = await coreFixture();
   const { services, log, realtime, restart } = fixture;
@@ -298,25 +438,29 @@ it("discards pending inspections when the daemon shuts down", async () => {
   expect(restart).not.toHaveBeenCalled();
 });
 
-it("drains a single in-flight restart before stopping for an update", async () => {
-  await using fixture = await coreFixture();
-  const { services, restart } = fixture;
-  const pending = Promise.withResolvers<{ stdout: string }>();
-  restart.mockReturnValueOnce(pending.promise);
-  await services.start();
-  await pollWatchdog(24);
-  expect(restart).toHaveBeenCalledOnce();
-  const stopping = services.stop({ keepDocker: true });
-  const stops = () =>
-    vi.mocked(run).mock.calls.filter(([spec]) => spec.args.includes("stop"));
-  await pollWatchdog();
-  expect(stops()).toHaveLength(0);
-  pending.resolve({ stdout: "" });
-  await stopping;
-  expect(stops()).toHaveLength(1);
-  await pollWatchdog(24);
-  expect(restart).toHaveBeenCalledOnce();
-});
+it.each(["Realtime", "Auth hook"])(
+  "drains a single in-flight %s restart before stopping for an update",
+  async (target) => {
+    await using fixture =
+      target === "Realtime" ? await coreFixture() : authHookFixture();
+    const { services, restart } = fixture;
+    const pending = Promise.withResolvers<{ stdout: string }>();
+    restart.mockReturnValueOnce(pending.promise);
+    await services.start();
+    await pollWatchdog(24);
+    expect(restart).toHaveBeenCalledOnce();
+    const stopping = services.stop({ keepDocker: true });
+    const stops = () =>
+      vi.mocked(run).mock.calls.filter(([spec]) => spec.args.includes("stop"));
+    await pollWatchdog();
+    expect(stops()).toHaveLength(0);
+    pending.resolve({ stdout: "" });
+    await stopping;
+    expect(stops()).toHaveLength(1);
+    await pollWatchdog(24);
+    expect(restart).toHaveBeenCalledOnce();
+  },
+);
 
 it("reports local Supabase availability without logging its credentials", async () => {
   const logs = vi.fn();
@@ -350,6 +494,7 @@ it("reports local Supabase availability without logging its credentials", async 
 });
 
 it("switches just the shared Box hook for development and uses the installed settings on Box startup", async () => {
+  vi.useFakeTimers({ fakeNodeBuiltins: true });
   const root = await mkdtemp(join(tmpdir(), "box-hook-"));
   const boxSupabaseConfig = join(root, "config.json");
   await writeFile(boxSupabaseConfig, JSON.stringify(context.config));
@@ -373,6 +518,8 @@ it("switches just the shared Box hook for development and uses the installed set
   const box = new Services(await loadConfig(boxSupabaseConfig), vi.fn());
   try {
     await dev.start();
+    await pollWatchdog(2);
+    expect(processCommands.execute).not.toHaveBeenCalled();
     await dev.stop();
     const shared = vi
       .mocked(run)
@@ -392,16 +539,20 @@ it("switches just the shared Box hook for development and uses the installed set
     expect(shared[0]!.env.AUTH_HOOK_URL).toBe(
       "http://host.docker.internal:3003",
     );
+    vi.mocked(run).mockClear();
     await box.start();
-    expect(
-      vi
-        .mocked(run)
-        .mock.calls.map(([spec]) => spec)
-        .find(
-          (spec) =>
-            spec.args.includes("api-gw") && spec.args.includes("auth-hook"),
-        )?.env.AUTH_HOOK_URL,
-    ).toBe("https://box.example");
+    const installed = vi
+      .mocked(run)
+      .mock.calls.map(([spec]) => spec)
+      .filter((spec) => spec.name === "supabase");
+    expect(installed).toHaveLength(3);
+    const [stack, hook, migration] = installed;
+    expect(stack!.args).toEqual(expect.arrayContaining(["--wait", "auth"]));
+    expect(stack!.args).not.toContain("auth-hook");
+    expect(stack!.args).not.toContain("--force-recreate");
+    expect(hook!.args).toEqual(shared[0]!.args);
+    expect(hook!.env.AUTH_HOOK_URL).toBe("https://box.example");
+    expect(migration!.args.at(-1)).toBe("migrate");
     await writeFile(boxSupabaseConfig, JSON.stringify(config));
     await expect(dev.start()).rejects.toThrow("must run installed Supabase");
   } finally {
@@ -409,6 +560,17 @@ it("switches just the shared Box hook for development and uses the installed set
     await box.stop();
     await rm(root, { recursive: true, force: true });
   }
+});
+
+it("fails installed startup if the Auth hook cannot join the ready Auth container", async () => {
+  const services = new Services(context, vi.fn());
+  vi.mocked(run).mockImplementation(async ({ args }) => {
+    if (args.at(-1) === "auth-hook") throw new Error("Hook startup failed");
+  });
+  await expect(services.start()).rejects.toThrow("Hook startup failed");
+  const steps = vi.mocked(run).mock.calls.map(([spec]) => spec.args);
+  expect(steps.flat()).not.toContain("migrate");
+  expect(steps.at(-1)).toContain("stop");
 });
 
 it.each([
@@ -495,7 +657,7 @@ it("allows the installed Supabase copy window while retaining shorter waits for 
     const starts = vi
       .mocked(run)
       .mock.calls.map(([command]) => command)
-      .filter((command) => command.args.includes("up"));
+      .filter((command) => command.args.includes("--wait"));
     expect(
       starts.map((command) => [
         command.name,
@@ -551,7 +713,7 @@ it("follows database logs while startup is pending and cleans the follower up on
 it("reattaches an early log follower after Compose creates containers without failing startup", async () => {
   let finishStartup!: () => void;
   vi.mocked(run).mockImplementation(async (command) => {
-    if (command.name === "supabase" && command.args.includes("up"))
+    if (command.name === "supabase" && command.args.includes("--wait"))
       await new Promise<void>((resolve) => {
         finishStartup = resolve;
       });
@@ -560,6 +722,11 @@ it("reattaches an early log follower after Compose creates containers without fa
   const startup = services.start();
   try {
     await expect.poll(() => finishStartup).toBeTypeOf("function");
+    expect(
+      vi
+        .mocked(run)
+        .mock.calls.some(([spec]) => spec.args.includes("auth-hook")),
+    ).toBe(false);
     const initialFollower = vi.mocked(launch).mock.results[0]!.value;
     initialFollower.emit("exit", 0);
     await expect

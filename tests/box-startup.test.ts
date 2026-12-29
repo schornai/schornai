@@ -118,6 +118,19 @@ describe("box startup after image upgrades", () => {
     ).toContain("SUPABASE_AUTH_HOOK_SECRET:?");
     expect(compose.services["auth-hook"].network_mode).toBe("service:auth");
     expect(compose.services["auth-hook"].ports).toBeUndefined();
+    expect(compose.services["auth-hook"].healthcheck).toMatchObject({
+      test: [
+        "CMD",
+        "wget",
+        "-q",
+        "--spider",
+        "-T",
+        "2",
+        "http://127.0.0.1:9999/health",
+      ],
+      interval: "5s",
+      retries: 3,
+    });
     const config = readFileSync(
       new URL("container/volumes/api/auth-hook.conf", root),
       "utf8",

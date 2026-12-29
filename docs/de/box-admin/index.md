@@ -32,7 +32,7 @@ meta:
       "apps/realtime/src/transcription/worker.ts",
       "packages/service/src/dev.ts",
       "packages/service/src/services.ts",
-      "packages/service/src/realtimeWatchdog.ts",
+      "packages/service/src/containerWatchdog.ts",
       "packages/service/src/docker.ts",
       "packages/service/src/serviceCommands.ts",
       "packages/service/src/ollama.ts",
@@ -309,6 +309,10 @@ Zustand `healthy`. Der Watchdog funktioniert auch ohne `sharing.url`.
 Die Prüfung erfasst weder den HTTPS-Proxy noch die Anmeldung oder die
 Datenbank. Bleiben Verbindungen trotz `healthy` aus, prüfe diese getrennt.
 In der Entwicklungsumgebung läuft dieser Watchdog nicht.
+
+Wie der Service nach einem Neustart von Supabase Auth die Verbindung zum
+[Auth-Hook wiederherstellt](supabase.md#was-macht-der-auth-hook), beschreibt
+die Supabase-Anleitung.
 
 ## Mac-App und Logs
 
