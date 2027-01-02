@@ -216,3 +216,48 @@ it("persists interrupted compression status after the worker is lost", async () 
     "interrupted",
   );
 });
+
+it("persists a replayable partial reply when the worker dies during Responses streaming", async () => {
+  get(chatName)
+    .getArray("messages")
+    .push([
+      {
+        id: "answer",
+        role: "assistant",
+        parts: [
+          { type: "step-start" },
+          {
+            type: "text",
+            state: "done",
+            text: "Saved",
+            providerMetadata: { openai: { itemId: "msg_saved" } },
+          },
+          { type: "step-start" },
+          {
+            type: "reasoning",
+            state: "done",
+            text: "",
+            providerMetadata: { openai: { itemId: "rs_lost" } },
+          },
+          {
+            type: "text",
+            state: "streaming",
+            text: "Partial",
+            providerMetadata: { openai: { itemId: "msg_lost" } },
+          },
+        ],
+      },
+    ]);
+  await recoverTaskDocuments(instance, task, options);
+  const restored = new Doc();
+  applyUpdate(restored, saved.get(chatName)!);
+  const parts = restored.getArray<any>("messages").get(0).parts;
+  expect(parts.at(-1)).toMatchObject({
+    type: "text",
+    text: "Partial",
+    state: "done",
+  });
+  expect(JSON.stringify(parts)).toContain("msg_saved");
+  expect(JSON.stringify(parts)).not.toMatch(/msg_lost|rs_lost/);
+  restored.destroy();
+});

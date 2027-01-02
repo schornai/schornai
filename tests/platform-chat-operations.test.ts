@@ -578,6 +578,434 @@ describe("platform chat and monitoring integration", () => {
   });
 });
 
+describe("platform_chat_read", () => {
+  const read = (page = {}) =>
+    execute("platform_chat_read", { ...input, ...page });
+  function openChat(error?: string) {
+    const chat = new Doc();
+    io.docs.set(getChatDocumentName(input), chat);
+    if (error) {
+      chat.getMap("state").set("type", "error");
+      chat.getMap("state").set("error", error);
+    }
+    return chat.getArray("messages");
+  }
+  function completed(type: string, output: unknown) {
+    return {
+      type,
+      toolCallId: type,
+      state: "output-available",
+      input: {},
+      output,
+    };
+  }
+
+  it("authorizes a native agent's self-read without opening a second copy of its live chat", async () => {
+    const native = { ...c, ...input };
+    expect(await execute("platform_chat_read", input, native)).toEqual({
+      status: "current_chat",
+      messages: [],
+    });
+    expect(
+      await execute(
+        "platform_chat_read",
+        { ...input, messageId: "reply" },
+        native,
+      ),
+    ).toMatchObject({ status: "current_chat" });
+    io.permission.mockResolvedValueOnce(undefined);
+    await expect(execute("platform_chat_read", input, native)).rejects.toThrow(
+      "NOT_AUTHORIZED",
+    );
+    expect(io.docs.size).toBe(0);
+    expect(
+      await execute("platform_chat_read", input, {
+        ...native,
+        agentId: "other",
+      }),
+    ).toMatchObject({ total: 0, messages: [] });
+  });
+
+  it("reads recent messages in order and pages backwards across new arrivals", async () => {
+    const chat = openChat();
+    const messages = Array.from({ length: 13 }, (_, i) => ({
+      id: String(i),
+      role: "user",
+      parts: [{ type: "text", text: String(i) }],
+    }));
+    chat.push(messages);
+    const all = vi.spyOn(chat, "toArray");
+    const recent = await read();
+    expect(all).not.toHaveBeenCalled();
+    expect(recent.total).toBe(13);
+    expect(recent.messages).toMatchObject(messages.slice(3));
+    expect(recent.nextCursor).toBe(3);
+    chat.push([{ ...messages[0], id: "new" }]);
+    const older = await read({ cursor: recent.nextCursor, limit: 2 });
+    expect(older.messages).toMatchObject(messages.slice(1, 3));
+    expect(older.nextCursor).toBe(1);
+    const first = await read({ cursor: older.nextCursor });
+    expect(first.messages).toMatchObject(messages.slice(0, 1));
+    expect(first.nextCursor).toBeUndefined();
+    expect((await read({ cursor: 0 })).messages).toEqual([]);
+  });
+  it("validates page bounds and rechecks chat access before opening a page", async () => {
+    for (const page of [
+      { limit: 0 },
+      { limit: 21 },
+      { cursor: -1 },
+      { cursor: 1.5 },
+      { messageId: "" },
+      { messageId: "a".repeat(257) },
+    ])
+      await expect(read(page)).rejects.toThrow();
+    io.permission.mockResolvedValue(undefined);
+    await expect(read({ cursor: 2 })).rejects.toThrow("NOT_AUTHORIZED");
+    expect(io.docs.size).toBe(0);
+  });
+  it("reconstructs the visible text from the preview and earlier chunks without splitting emoji or exposing tools", async () => {
+    const start = "Start" + '🦉"\\\n\u0001'.repeat(3000);
+    const end = "Ö🦉".repeat(4000) + "End";
+    const full = start + end;
+    openChat().push([
+      {
+        id: "reply",
+        role: "assistant",
+        parts: [
+          { type: "text", text: start },
+          completed("tool-platform_chat_read", { messages: ["private"] }),
+          { type: "reasoning", text: "private" },
+          { type: "text", text: end },
+        ],
+      },
+    ]);
+    const preview = await read();
+    expect(preview.nextCursor).toBeUndefined();
+    const [message] = preview.messages;
+    expect(message.truncated).toBe(true);
+    let text = message.parts
+      .map((part: { text: string }) => part.text)
+      .join("");
+    expect(text).toMatch(/End$/);
+    expect(full.endsWith(text)).toBe(true);
+    expect(text).not.toMatch(/[\uD800-\uDFFF]/u);
+    let cursor = message.nextCursor;
+    expect(cursor).toBeGreaterThan(0);
+    while (cursor !== undefined) {
+      const page = await read({ messageId: message.id, cursor });
+      expect(page.messageId).toBe(message.id);
+      expect(page.text).not.toMatch(/[\uD800-\uDFFF]/u);
+      expect(Buffer.byteLength(JSON.stringify(page.text))).toBeLessThanOrEqual(
+        16 * 1024,
+      );
+      expect(Buffer.byteLength(JSON.stringify(page))).toBeLessThanOrEqual(
+        32 * 1024,
+      );
+      expect(JSON.stringify(page)).not.toContain("private");
+      expect(page.nextCursor ?? 0).toBeLessThan(cursor);
+      text = page.text + text;
+      cursor = page.nextCursor;
+    }
+    expect(text).toBe(full);
+    const newest = await read({ messageId: message.id });
+    expect(newest.text).toMatch(/End$/);
+    expect(full.endsWith(newest.text)).toBe(true);
+    expect(newest.nextCursor).toBeGreaterThan(0);
+  });
+
+  it("keeps the chat and text cursors independent when a reply grows", async () => {
+    const chat = openChat();
+    const text = "start🦉" + "a".repeat(9999);
+    const reply = (value: string) => ({
+      id: "reply",
+      role: "assistant",
+      parts: [{ type: "text", text: value }],
+    });
+    chat.push([{ id: "old", role: "user", parts: [] }, reply(text)]);
+    const page = await read({ limit: 1 });
+    const [preview] = page.messages;
+    chat.delete(1, 1);
+    chat.push([reply(text + "more")]);
+    const earlier = await read({
+      messageId: preview.id,
+      cursor: preview.nextCursor,
+    });
+    expect(earlier.text + preview.parts[0].text).toBe(text);
+    expect(earlier.nextCursor).toBeUndefined();
+    expect((await read({ cursor: page.nextCursor })).messages).toMatchObject([
+      { id: "old" },
+    ]);
+    await expect(read({ messageId: preview.id, cursor: 6 })).rejects.toThrow(
+      "INVALID_CURSOR",
+    );
+  });
+
+  it("rechecks permission for message reads and rejects unknown messages and out-of-range cursors", async () => {
+    const messageId = "reply";
+    openChat().push([
+      {
+        id: messageId,
+        role: "assistant",
+        parts: [{ type: "text", text: "Hello" }],
+      },
+    ]);
+    await expect(read({ messageId: "missing" })).rejects.toThrow("NOT_FOUND");
+    await expect(read({ messageId, cursor: 6 })).rejects.toThrow(
+      "INVALID_CURSOR",
+    );
+    io.permission.mockResolvedValueOnce(undefined);
+    await expect(read({ messageId, cursor: 2 })).rejects.toThrow(
+      "NOT_AUTHORIZED",
+    );
+  });
+
+  it("omits nested results and private model data without altering the chat", async () => {
+    const chat = openChat("interrupted");
+    const previous = completed(
+      "tool-platform_chat_read",
+      "private".repeat(10_000),
+    );
+    const nested = { messages: [{ parts: [previous] }] };
+    const message = {
+      id: "reply",
+      role: "assistant",
+      parts: [
+        { type: "reasoning", text: "private reasoning" },
+        ...["tool-platform_chat_read", "tool-mcp", "dynamic-tool"].map(
+          (type) => ({
+            ...completed(type, nested),
+            ...(type === "dynamic-tool" && { toolName: "read" }),
+            input: { value: "private input" },
+            rawInput: "private raw input",
+          }),
+        ),
+        {
+          type: "text",
+          text: "Result",
+          providerMetadata: { openai: { itemId: "private id" } },
+        },
+      ],
+    };
+    chat.push([message]);
+    const original = JSON.stringify(chat.toArray());
+    const result = await read();
+    expect(result.state).toMatchObject({ type: "error", error: "interrupted" });
+    expect(result.messages[0].parts).toContainEqual(
+      expect.objectContaining({ type: "text", text: "Result" }),
+    );
+    expect(JSON.stringify(result)).not.toContain("private");
+    expect(JSON.stringify(chat.toArray())).toBe(original);
+  });
+  it("keeps actionable approvals, suggestions, search results and handoff markers", async () => {
+    const approval = {
+      type: "tool-platform_file_write",
+      state: "approval-requested",
+      approval: { id: "grant" },
+      input: { path: "file.md", content: "Review me" },
+    };
+    const suggestions = completed("tool-chat-response-suggestions", {
+      ok: true,
+      suggestions: ["Yes", "No"],
+    });
+    const search = completed("tool-agent-search", {
+      ok: true,
+      agents: [
+        { agentId: "next", name: "Expert", description: "Answers questions" },
+      ],
+    });
+    const handoff = {
+      type: "data-agentHandoff",
+      data: { agentId: "next", agentName: "Expert", context: "Check results" },
+    };
+    const compression = {
+      type: "data-contextCompression",
+      data: { state: "completed" },
+    };
+    openChat().push([
+      {
+        id: "main",
+        role: "assistant",
+        parts: [compression, suggestions, search, handoff],
+      },
+      {
+        id: "delegated",
+        role: "assistant",
+        parts: [{ ...approval, toolCallId: "write" }],
+      },
+    ]);
+    const result = await read();
+    expect(result.messages[0].parts).toMatchObject([
+      compression,
+      { type: suggestions.type, output: suggestions.output },
+      { type: search.type, output: search.output },
+      handoff,
+    ]);
+    expect(result.messages[1].parts).toMatchObject([approval]);
+  });
+  it("keeps the newest text and withholds approval details when a whole file cannot fit", async () => {
+    openChat().push([
+      {
+        id: "reply",
+        role: "assistant",
+        parts: [
+          ...Array.from({ length: 120 }, () => ({ type: "step-start" })),
+          { type: "text", text: "Review in chat" },
+          {
+            type: "tool-platform_file_write",
+            state: "approval-requested",
+            toolCallId: "file",
+            approval: { id: "review" },
+            input: { content: "omitted".repeat(100_000) },
+          },
+        ],
+      },
+    ]);
+    const result = await read();
+    expect(result.truncated).toBe(true);
+    expect(result.messages[0].parts).toEqual([
+      { type: "text", text: "Review in chat" },
+      expect.objectContaining({
+        state: "approval-requested",
+        inputOmitted: true,
+      }),
+    ]);
+    expect(result.messages[0].truncated).toBe(true);
+    expect(result.messages[0].nextCursor).toBeUndefined();
+    expect(result.messages[0].parts[1]).not.toHaveProperty("approval");
+    expect(result.messages[0].parts[1]).not.toHaveProperty("input");
+  });
+
+  it("bounds even a single tool-heavy reply, keeping the final answer and marking only shortened messages", async () => {
+    const chat = openChat();
+    const previous = completed("tool-platform_chat_read", {
+      messages: [{ parts: [completed("tool-mcp", "hidden".repeat(10_000))] }],
+    });
+    const text = { type: "text", text: "Final answer" };
+    const parts = [
+      ...Array.from({ length: 200 }, (_, i) => ({
+        ...previous,
+        toolCallId: String(i),
+      })),
+      ...Array.from({ length: 8 }, () => ({
+        type: "text",
+        text: "🦉".repeat(6000),
+      })),
+      text,
+    ];
+    chat.push([{ id: "only", role: "assistant", parts }]);
+    const result = await read({ limit: 1 });
+    expect(result.nextCursor).toBeUndefined();
+    expect(result.messages).toMatchObject([{ id: "only", truncated: true }]);
+    expect(result.messages[0].parts.at(-1)).toEqual(text);
+    expect(JSON.stringify(result)).not.toContain("hidden");
+    expect(Buffer.byteLength(JSON.stringify(result))).toBeLessThanOrEqual(
+      32 * 1024,
+    );
+    expect(chat.get(0)).toEqual({ id: "only", role: "assistant", parts });
+  });
+
+  it("does not let status-only calls push text or the first approval out of the preview", async () => {
+    const text = { type: "text", text: "Please confirm" };
+    const approval = {
+      type: "dynamic-tool",
+      toolName: "write",
+      state: "approval-requested",
+      input: { content: "Important" },
+      approval: { id: "first" },
+    };
+    openChat().push([
+      {
+        id: "a",
+        role: "assistant",
+        parts: [
+          approval,
+          text,
+          ...Array.from({ length: 150 }, () =>
+            completed("tool-platform_chat_read", { messages: [] }),
+          ),
+        ],
+      },
+    ]);
+    expect((await read()).messages[0].parts).toEqual([approval, text]);
+  });
+  it("reserves room for the first pending approval even when many requests arrive in parallel", async () => {
+    openChat().push([
+      {
+        id: "a",
+        role: "assistant",
+        parts: Array.from({ length: 10 }, (_, i) => ({
+          type: "tool-platform_file_write",
+          state: "approval-requested",
+          approval: { id: String(i) },
+          input: { content: "a".repeat(4000) },
+        })),
+      },
+    ]);
+    const [message] = (await read()).messages;
+    expect(message.truncated).toBe(true);
+    expect(message.parts[0].approval.id).toBe("0");
+    expect(Buffer.byteLength(JSON.stringify(message))).toBeLessThan(32 * 1024);
+  });
+  it("keeps a bounded preview of a large agent directory", async () => {
+    const agent = {
+      agentId: "next",
+      name: "Team",
+      description: "Answers questions",
+    };
+    const search = completed("tool-agent-search", {
+      ok: true,
+      agents: Array(250).fill(agent),
+    });
+    openChat().push([{ id: "a", role: "assistant", parts: [search] }]);
+    const [message] = (await read()).messages;
+    expect(message.truncated).toBe(true);
+    expect(message.parts[0].output.agents).toEqual(Array(10).fill(agent));
+  });
+
+  it("keeps file and recording references without attachment data or waveforms", async () => {
+    openChat().push([
+      {
+        id: "q",
+        role: "user",
+        parts: [
+          {
+            type: "data-voice",
+            data: { path: "clip.webm", duration: 10, peaks: [1] },
+          },
+          {
+            type: "data-file",
+            data: { id: "f", name: "file.txt", url: "hidden", attachment: {} },
+          },
+        ],
+      },
+    ]);
+    expect((await read()).messages[0].parts).toEqual([
+      { type: "data-voice", data: { path: "clip.webm", duration: 10 } },
+      { type: "data-file", data: { id: "f", name: "file.txt" } },
+    ]);
+  });
+
+  it("bounds serialized bytes even for escaped text, emoji and long error details", async () => {
+    const text = 'x"🦉\n'.repeat(20_000);
+    openChat(text).push(
+      Array.from({ length: 10 }, (_, i) => ({
+        id: String(i),
+        role: "assistant",
+        parts: [{ type: "text", text }],
+      })),
+    );
+    const result = await read();
+    expect(result.truncated).toBe(true);
+    expect(Buffer.byteLength(JSON.stringify(result))).toBeLessThanOrEqual(
+      32 * 1024,
+    );
+    expect(result.messages.at(-1)).toMatchObject({ id: "9" });
+    const preview = result.messages.at(-1).parts[0].text;
+    expect(preview).toContain("🦉");
+    expect(preview).not.toMatch(/[\uD800-\uDFFF]/u);
+  });
+});
+
 describe("voice submission", () => {
   const voice = { path: "clip.webm", duration: 14, peaks: [0.1, 0.6] };
   const context = { ...c, supabase: { storage: { from: vi.fn() } } as any };

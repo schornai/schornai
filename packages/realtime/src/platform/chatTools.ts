@@ -1,3 +1,4 @@
+import { chatReadLimit, chatReadPage } from "./chatReadPage.ts";
 import { TranscriberConfigurationError } from "@schornio/aibox-database/transcriber/requireTranscriber";
 import {
   submitVoiceMessage,
@@ -18,7 +19,6 @@ import { getAgentById } from "@schornio/aibox-database/agent/getAgentById";
 import { getRealtimeDocumentPermission } from "@schornio/aibox-database/realtime/getRealtimeDocumentPermission";
 import { ServerRealtimeProvider } from "../server/ServerRealtimeProvider.ts";
 import { getChatDocumentName } from "../documents/chat/_utils.ts";
-import { getChat } from "../documents/chat/getChat.ts";
 import { getActivitiesDocumentName } from "../documents/activity/_utils.ts";
 import { getActivities } from "../documents/activity/getActivities.ts";
 import { upsertActivity } from "../documents/activity/upsertActivity.ts";
@@ -59,23 +59,30 @@ export function addChatTools(
   );
   add(
     "platform_chat_read",
-    "Read a permitted chat's messages and generation state. Poll after submitting a message. Agent searches appear as tool-agent-search. A data-agentHandoff marker identifies the agent completing just that reply.",
+    "Poll a permitted chat for generation state and recent messages in chronological order (default 10, max 20, 32 KiB per page, 16 KiB content per message). Pass the page's nextCursor as cursor for older messages. For a message with its own nextCursor, send its id as messageId and its nextCursor as cursor. Prepend the returned text to the visible text. Repeat with the same messageId until nextCursor is absent. With messageId alone, read from the end of the message. Review omitted approval inputs in the chat. Tool results are omitted except agent searches and reply suggestions. data-agentHandoff identifies the agent completing just that reply. A native agent reading its own active chat gets current_chat.",
     "user",
     true,
-    chatId,
+    chatId.extend({
+      cursor: z.int().nonnegative().optional(),
+      limit: z.int().min(1).max(chatReadLimit).optional(),
+      messageId: z.string().min(1).max(256).optional(),
+    }),
     async (input) => {
       await authorizeChat(input);
+      // A native agent already has this conversation. Don't sync another
+      // copy of the running document just to feed it back into itself.
+      if (
+        context.activityId === input.activityId &&
+        context.agentId === input.agentId
+      )
+        return { messages: [], status: "current_chat" };
       await using provider = new ServerRealtimeProvider({
         documentName: getChatDocumentName(input),
         serverToken,
         websocketProvider,
       });
       await provider.waitForSynced();
-      const chat = getChat(provider.document);
-      return {
-        messages: chat.messages?.toArray(),
-        state: provider.document.getMap("state").toJSON(),
-      };
+      return chatReadPage(provider.document, input);
     },
   );
   add(

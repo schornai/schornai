@@ -21,6 +21,7 @@ meta:
       "packages/database/src/agent/_schemas.ts",
       "packages/realtime/src/platform/tools.ts",
       "packages/realtime/src/platform/registry.ts",
+      "packages/realtime/src/platform/chatReadPage.ts",
       "apps/web/app/(main)/agent/_components/AgentEditorRole.tsx",
       "apps/web/app/(main)/agent/_components/AgentEditorRoleSettings.tsx",
       "apps/web/app/(main)/agent/_components/AgentEditorRoleTools.tsx",
@@ -146,7 +147,7 @@ Eine gute Kontrolle ist ein neuer Chat mit einer passenden und einer unpassenden
 
 Die aktive Rolle des Hauptagenten kann mit `agent-handoff` die aktuelle Antwort übergeben. `agent-search` steht ihr für die Suche und das Blättern zur Verfügung, wenn sie die Liste nicht schon vollständig erhält. Externe MCP-Clients können diese Werkzeuge nicht direkt ausführen, weil die Rollenauswahl und die Entscheidung zur Übergabe Teil der Modellantwort sind. Mit `platform_chat_send` und `platform_chat_read` kannst du als **Benutzer:in** mit Zugriff auf Agent und Gespräch eine Anfrage stellen und das Ergebnis abrufen.
 
-`platform_calculate` und `platform_current_date_time` sind ab Stufe **Benutzer:in** verfügbar und verwenden dieselbe Berechnung beziehungsweise Uhrzeitfunktion wie die Rollenwerkzeuge. `platform_activity_update` benennt eigene Aktivitäten um; solche expliziten Namen gelten als manuell gesetzt. `platform_chat_read` liest Nachrichten einschließlich Antwortvorschlägen nur für berechtigte Chats; `platform_chat_send` sendet eine ausgewählte oder frei formulierte Antwort. Vorschläge werden über `chat-response-suggestions` im laufenden Agentenantwortdurchlauf erzeugt, nicht als externer MCP-Schreibzugriff: Sie sind Teil der Modellantwort und dürfen keine Nutzernachricht oder Freigabe vortäuschen.
+`platform_calculate` und `platform_current_date_time` sind ab Stufe **Benutzer:in** verfügbar und verwenden dieselbe Berechnung beziehungsweise Uhrzeitfunktion wie die Rollenwerkzeuge. `platform_activity_update` benennt eigene Aktivitäten um; solche expliziten Namen gelten als manuell gesetzt. `platform_chat_read` liefert für zugängliche Chats eine [begrenzte Vorschau](plattformzugriff.md#voraussetzungen-und-grenzen) mit Antwortvorschlägen. `platform_chat_send` sendet eine ausgewählte oder frei formulierte Antwort. Vorschläge werden über `chat-response-suggestions` im laufenden Agentenantwortdurchlauf erzeugt, nicht als externer MCP-Schreibzugriff: Sie sind Teil der Modellantwort und dürfen keine Nutzernachricht oder Freigabe vortäuschen.
 
 Die rolleninternen Tools heißen `calculator`, `chat-set-label`, `chat-response-suggestions` und `chat-current-date-time`. Sie benötigen den entsprechenden aktivierten Rollenschalter; Titeländerungen betreffen nur die aktuelle Aktivität des aufrufenden Nutzers. Das Setzen einer höheren Plattform-Werkzeugstufe erweitert keine Benutzerberechtigungen.
 

@@ -561,6 +561,70 @@ describe("chat worker orchestration", () => {
     expect(part.output.content).toBe(content);
     expect(chat.getMap("state").get("type")).toBe("idle");
   });
+  it("bounds stored chat reads before retry and preserves pagination on subsequent turns", async () => {
+    task.parameters.retry = true;
+    const message = {
+      id: "latest",
+      role: "assistant",
+      parts: [{ type: "text", text: "Last answer" }],
+    };
+    const previousPage = {
+      messages: [message],
+      state: { type: "idle" },
+      truncated: true,
+      nextCursor: 42,
+      total: 43,
+    };
+    const legacy = {
+      messages: [
+        {
+          role: "assistant",
+          parts: [
+            {
+              type: "tool-platform_chat_read",
+              output: { messages: ["nested content".repeat(100_000)] },
+            },
+          ],
+        },
+      ],
+    };
+    const call = {
+      type: "tool-platform_chat_read",
+      state: "output-available",
+      toolCallId: "old",
+      input: { agentId: "agent", activityId: "other" },
+      output: legacy,
+    };
+    chat.getArray("messages").push([
+      {
+        id: "saved",
+        role: "assistant",
+        parts: [
+          call,
+          {
+            ...call,
+            type: "dynamic-tool",
+            toolName: "platform_chat_read",
+            toolCallId: "page",
+            output: previousPage,
+          },
+        ],
+      },
+    ]);
+    const ai = await vi.importActual<typeof import("ai")>("ai");
+    mocks.convert.mockImplementation(ai.convertToModelMessages);
+    await run();
+    const [old, page] = mocks.convert.mock.calls[0]![0][0].parts;
+    expect(old.output).toEqual({ status: "history_omitted", total: 1 });
+    expect(page.output).toEqual(previousPage);
+    const prompt = JSON.stringify(mocks.stream.mock.calls[0]![0].messages);
+    expect(prompt).not.toContain("nested content");
+    expect(prompt).toContain("Last answer");
+    expect(legacy.messages[0]?.parts[0]?.output.messages[0]).toContain(
+      "nested content",
+    );
+  });
+
   it("repairs interrupted historical input before continuing, without replaying its reasoning", async () => {
     chat.getArray("messages").push([
       {
@@ -621,6 +685,28 @@ describe("chat worker orchestration", () => {
       expect.objectContaining({ state: "output-error" }),
     ]);
     expect(chat.getMap("state").get("type")).toBe("error");
+  });
+
+  it("keeps partial text without wrongly reporting a tool input failure", async () => {
+    mocks.messages = [
+      {
+        id: "partial",
+        role: "assistant",
+        parts: [
+          {
+            type: "text",
+            text: "Started",
+            state: "streaming",
+            providerMetadata: { openai: { itemId: "msg_lost" } },
+          },
+        ],
+      },
+    ];
+    queue({ type: "text", text: "continue" });
+    await expect(run()).rejects.toThrow("An error occurred.");
+    expect(getChat(chat).messages?.toArray().at(-1)?.parts).toEqual([
+      { type: "text", text: "Started", state: "done" },
+    ]);
   });
 
   it("turns queued text and attachments into messages and publishes usage and activity state", async () => {

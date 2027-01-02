@@ -24,6 +24,7 @@ meta:
       "apps/realtime/src/chat/worker.ts",
       "packages/database/src/auth/getWorkerAuthorization.ts",
       "packages/realtime/src/platform/registry.ts",
+      "packages/realtime/src/platform/chatReadPage.ts",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatComposeMessageContext.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatCancelGeneration.tsx",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatToolApprovalStorageWriteFile.tsx",
@@ -105,7 +106,7 @@ Die einzelne Freigabe ändert keine Arbeitsplatzrechte. Bei automatisch erlaubte
 
 - `platform_databases_list` und `platform_database_read` zeigen ab **Benutzer:in** Namen und IDs der Datenbanken und Tabellen, die du im jeweiligen Arbeitsplatz lesen darfst.
 - `platform_chat_tool_approval`: Exakte offene Werkzeuganfrage freigeben oder ablehnen. Mindeststufe: **Benutzer:in**.
-- `platform_chat_read`: Chatnachrichten und Zustand lesen. Mindeststufe: **Benutzer:in**.
+- `platform_chat_read` zeigt ab **Benutzer:in** mit Zugriff auf Agent und Gespräch die jüngsten Nachrichten, den Status und offene Freigaben. Bei `inputOmitted: true` fehlt die Eingabe in der Vorschau. Prüfe die Aktion im Chat. Für den [seitenweisen Abruf](../edit/plattformzugriff.md#voraussetzungen-und-grenzen) gelten maximal 32 KiB pro Ergebnis.
 - `platform_chat_submit_batch` sendet ab **Benutzer:in** die pausierten Textentwürfe eines zugänglichen Chats. Der Chat muss bereit sein. Für das Absenden gilt die [Plattformregel](../edit/plattformzugriff.md) der sendenden Rolle.
 - `platform_file_write` speichert ab **Bearbeiter:in** mit Schreibrechten ein vollständiges Text- oder Codeoriginal bis 1 MiB UTF-8. Für eigene oder freigegebene Aktivitätsdateien gibt es `platform_activity_file_write` ab **Benutzer:in** mit Schreibzugriff. Beachte die [Hinweise zur Konfliktprüfung](../edit/plattformzugriff.md#voraussetzungen-und-grenzen).
 
