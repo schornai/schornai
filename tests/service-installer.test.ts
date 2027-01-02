@@ -14,13 +14,14 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   installUpdate,
   hasLegacyLayout,
+  type InstallationManifest,
 } from "../packages/service/src/installer.ts";
 import { control } from "../packages/service/src/control.ts";
 import { initConfig, loadConfig } from "../packages/service/src/config.ts";
 import { getDirectoryIntegrity } from "../packages/xrag/update/scripts/modules/integrity.ts";
 import { run } from "../packages/service/src/process.ts";
 import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { isDeepStrictEqual, promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 const installationMocks = vi.hoisted(() => ({ home: "" }));
@@ -174,7 +175,16 @@ afterEach(async () => {
     dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })),
   );
 });
-async function fixture() {
+async function writeComposeBundle(bundle: string) {
+  await mkdir(join(bundle, "container/volumes"));
+  await mkdir(join(bundle, "container/supabase"));
+  await mkdir(join(bundle, "container/document-extractor"));
+  await writeFile(
+    join(bundle, "container/docker-compose.yml"),
+    "name: schornai-app\nservices: {}\n",
+  );
+}
+async function fixture(images?: InstallationManifest["images"]) {
   const root = await mkdtemp(join(tmpdir(), "service-install-"));
   dirs.push(root);
   installationMocks.home = join(root, "home");
@@ -189,6 +199,7 @@ async function fixture() {
     join(bundle, "apps/transcriber-mac/worker"),
     "unselected worker",
   );
+  if (images) await writeComposeBundle(bundle);
   const integrity = {
     apps: await getDirectoryIntegrity(join(bundle, "apps")),
     bin: await getDirectoryIntegrity(join(bundle, "bin")),
@@ -201,11 +212,12 @@ async function fixture() {
       platform: "different-platform",
       arch: process.arch,
       integrity,
-      images: [],
+      images: images ?? [],
     }),
   );
   const config = join(machine, "config.json");
-  await initConfig(config, []);
+  await initConfig(config, images ? ["core"] : []);
+  if (images) await writeFile(join(machine, "docker.env"), "");
   vi.stubEnv("SCHORNAI_CONFIG", config);
   vi.stubEnv("SCHORNAI_SERVICE_UPDATE", "1");
   await mkdir(join(machine, "apps/service"), { recursive: true });
@@ -217,6 +229,56 @@ async function fixture() {
   );
   return { bundle, machine, config };
 }
+it.each(["available", "unavailable"])(
+  "checks once for unused images before importing Core when inventory is %s",
+  async (inventory) => {
+    const files = ["aibox_web_latest.tar", "aibox_realtime_latest.tar"];
+    const { bundle, machine } = await fixture(
+      files.map((file) => ({ file, services: ["core"] })),
+    );
+    const docker = join(machine, "bin/docker/docker");
+    await mkdir(join(machine, "bin/docker"), { recursive: true });
+    await writeFile(docker, "bundled Docker");
+    vi.mocked(run).mockImplementation(async ({ args }) => {
+      if (inventory === "unavailable" && args[0] === "image")
+        throw new Error("Cannot list Docker images");
+    });
+    await installUpdate(bundle);
+    const commands = vi.mocked(run).mock.calls.map(([command]) => command);
+    expect(commands.map(({ args }) => args)).toEqual([
+      ["info"],
+      ["image", "ls", "--filter", "dangling=true", "--quiet", "--no-trunc"],
+      ...files.map((file) => [
+        "load",
+        "--input",
+        join(bundle, "container/images", file),
+      ]),
+    ]);
+    expect(commands.every(({ command }) => command === docker)).toBe(true);
+    expect(isDeepStrictEqual(commands[1]!.env, commands[2]!.env)).toBe(true);
+  },
+);
+it("skips image cleanup when only third-party archives match the installed roles", async () => {
+  const { bundle } = await fixture([
+    { file: "aibox_db_migrate_latest.tar", services: ["supabase"] },
+    { file: "external_proxy_1.tar", services: ["core"] },
+  ]);
+  await installUpdate(bundle);
+  expect(vi.mocked(run).mock.calls.map(([command]) => command.args)).toEqual([
+    ["info"],
+    ["load", "--input", join(bundle, "container/images/external_proxy_1.tar")],
+  ]);
+});
+it("validates all selected archive names before cleanup or import", async () => {
+  const { bundle } = await fixture([
+    { file: "aibox_web_latest.tar", services: ["core"] },
+    { file: "../invalid.tar", services: ["core"] },
+  ]);
+  await expect(installUpdate(bundle)).rejects.toThrow(
+    "Invalid image archive name",
+  );
+  expect(run).not.toHaveBeenCalled();
+});
 it("updates the portable service without installing unselected services or changing configuration/data", async () => {
   const { bundle, machine, config } = await fixture();
   const before = await readFile(config, "utf8");
@@ -269,13 +331,7 @@ async function legacyFixture() {
     join(bundle, "apps/schorn.ai Admin.app/launcher"),
     "new launcher",
   );
-  await mkdir(join(bundle, "container/volumes"));
-  await mkdir(join(bundle, "container/supabase"));
-  await mkdir(join(bundle, "container/document-extractor"));
-  await writeFile(
-    join(bundle, "container/docker-compose.yml"),
-    "name: schornai-app\nservices: {}\n",
-  );
+  await writeComposeBundle(bundle);
   await writeFile(join(bundle, "xrag.tar"), "legacy downloaded archive");
   const manifest = JSON.parse(
     await readFile(join(bundle, "installation.json"), "utf8"),

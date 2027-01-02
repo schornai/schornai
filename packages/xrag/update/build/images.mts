@@ -1,22 +1,11 @@
 import { join } from "node:path";
+import {
+  imageArchiveName,
+  imageBuilds,
+  xragImageLabel,
+} from "../imageArchives.ts";
 import { run } from "../scripts/modules/run.mts";
 import type { DockerImageIntegrity } from "../scripts/modules/integrity.ts";
-
-const imageBuilds: Record<string, { dockerfile: string; context: string }> = {
-  "aibox-web:latest": { dockerfile: "apps/web/Dockerfile", context: "." },
-  "aibox-realtime:latest": {
-    dockerfile: "apps/realtime/Dockerfile",
-    context: ".",
-  },
-  "aibox-proxy:latest": {
-    dockerfile: "apps/proxy/Dockerfile",
-    context: "apps/proxy",
-  },
-  "aibox-db-migrate:latest": {
-    dockerfile: "packages/xrag/update/database/migration/Dockerfile",
-    context: ".",
-  },
-};
 
 const composeGroups = [
   { role: "core", files: ["docker-compose.yml"], profiles: [] },
@@ -73,7 +62,7 @@ export function collectImages(
       }
       if (reference.startsWith("aibox-") && !imageBuilds[reference])
         throw new Error(`Missing build definition for ${reference}`);
-      const file = `${reference.replaceAll(/\W/gu, "_")}.tar`;
+      const file = imageArchiveName(reference);
       if (filenames.has(file) && filenames.get(file) !== reference)
         throw new Error(`Conflicting image archive filename: ${file}`);
       filenames.set(file, reference);
@@ -150,6 +139,8 @@ export async function bundleImages(
           dockerPlatform,
           "--tag",
           image.reference,
+          "--label",
+          `${xragImageLabel}=${image.reference}`,
           "--file",
           join(projectDir, build.dockerfile),
           join(projectDir, build.context),

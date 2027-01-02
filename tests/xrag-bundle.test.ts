@@ -309,7 +309,13 @@ function builder(failure?: string) {
       ).toBe(true);
       for (const flag of ["--pull", "--no-cache", "--load", "--platform"])
         expect(args).toContain(flag);
+      const reference = args[args.indexOf("--tag") + 1];
+      expect(args[args.indexOf("--label") + 1]).toBe(
+        `ai.schorn.xrag.image=${reference}`,
+      );
     }
+    if (cmd === "docker" && args[0] === "pull")
+      expect(args).not.toContain("--label");
     if (cmd === "docker" && args.includes("inspect")) {
       const reference = args.at(-1)!;
       const platform = args[args.indexOf("--platform") + 1]!;
@@ -361,6 +367,15 @@ it.each([
     ).stdout;
     expect(JSON.parse(manifest)).toMatchObject({ platform, arch });
     expect(JSON.parse(manifest).images).toHaveLength(12);
+    const built = fake.mock.calls
+      .filter(([cmd, args]) => cmd === "docker" && args[0] === "build")
+      .map(([, args]) => args[args.indexOf("--tag") + 1]);
+    expect(built.sort()).toEqual([
+      "aibox-db-migrate:latest",
+      "aibox-proxy:latest",
+      "aibox-realtime:latest",
+      "aibox-web:latest",
+    ]);
     expect(
       fake.mock.calls.some(([, args]) => args.includes("external:downloads")),
     ).toBe(platform === "darwin");
