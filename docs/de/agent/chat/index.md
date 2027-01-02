@@ -48,6 +48,7 @@ meta:
       "packages/realtime/src/documents/chat/finalizeInterruptedToolInputs.ts",
       "packages/realtime/src/documents/chat/abortChatGeneration.ts",
       "packages/realtime/src/platform/chatTools.ts",
+      "packages/realtime/src/platform/chatReadPage.ts",
       "apps/web/app/(main)/agent/[agentId]/[activityId]/_components/ChatExpirationSettings.tsx",
       "apps/realtime/src/scheduler/expireChat.ts",
       "packages/database/src/chat/setChatExpiration.ts",
@@ -191,8 +192,13 @@ bei Dienstausfällen länger. Details stehen unter
 
 Wenn die Übertragung einer Werkzeug-Eingabe abbricht, wird der unvollständige
 Aufruf als fehlgeschlagen abgeschlossen und nicht ausgeführt. Beim nächsten
-Senden werden auch ältere, so unterbrochene Aufrufe für die Fortsetzung
-bereinigt. Bereits abgeschlossene Werkzeugaktionen bleiben erhalten.
+Senden bereinigt schorn.ai auch ältere unterbrochene Aufrufe und verwirft
+unvollständige Modellreferenzen. Bereits geschriebener Antworttext und
+abgeschlossene Werkzeugaktionen bleiben erhalten. Bei der Fortsetzung erhält das Modell für ältere, unbegrenzte Chatabrufe nur die Anzahl der Nachrichten (`history_omitted`).
+
+War die Eingabe schon vollständig, kann das Werkzeug die Aktion vor dem
+Absturz ausgeführt haben, auch wenn das Ergebnis fehlt. Prüfe vor einem
+erneuten Versuch zum Beispiel, ob die Datei bereits gespeichert wurde.
 
 ## Reiter im Gespräch
 
@@ -237,7 +243,9 @@ Bei `platform_chat_send` und `platform_chat_read` bleiben `agentId` und `activit
 
 `platform_agent_get` liefert die Details eines zugänglichen Agenten. Die Namen verbundener Datenbanken und Tabellen erhältst du über `platform_databases_list` ab **Benutzer:in** mit Lesezugriff im jeweiligen Arbeitsplatz. `platform_favorites_get` und `platform_favorites_update` lesen beziehungsweise ersetzen die Favoriten und die Seitenleisteneinstellung des eigenen Kontos. Dafür genügt Stufe **Benutzer:in**. Ein Favorit verleiht keine Zugriffsrechte. Das Aufklappen der Karte ist eine Browserfunktion.
 
-**Mindeststufe:** Benutzer:in. `platform_chat_send` startet einen Chat oder sendet eine Nachricht in einen vorhandenen, zugänglichen Chat. Bei direkt angehängten Dateien kann die Verarbeitung beim Absenden noch laufen. Der Agent wartet auf die Anhänge der Nachricht, bevor er antwortet. `platform_chat_read` liefert Nachrichten und Zustand einschließlich Fehlerdetails. `platform_chat_retry` setzt einen fehlgeschlagenen Chat aus dem vorhandenen Verlauf fort. Es benötigt mindestens Benutzerzugriff im Arbeitsplatz und Zugriff auf das Gespräch; es setzt einen Fehlerzustand ohne offene Werkzeugfreigabe voraus, weist beschäftigte Chats ab und sendet keine wartenden Entwürfe. `platform_agent_get` liest die aktuelle Agentenkonfiguration einschließlich der Dokumentation; dafür ist Zugriff auf den Agenten erforderlich. `platform_chat_abort` beendet die laufende Generierung eines Chats mit entsprechender Schreibberechtigung. Die Verarbeitung erfolgt asynchron; beschäftigte Chats werden abgewiesen.
+**Mindeststufe:** Benutzer:in. `platform_chat_send` startet einen Chat oder sendet eine Nachricht in einen vorhandenen, zugänglichen Chat. Bei direkt angehängten Dateien kann die Verarbeitung beim Absenden noch laufen. Der Agent wartet auf die Anhänge der Nachricht, bevor er antwortet. `platform_chat_retry` setzt einen fehlgeschlagenen Chat aus dem vorhandenen Verlauf fort. Es benötigt mindestens Benutzerzugriff im Arbeitsplatz und Zugriff auf das Gespräch; es setzt einen Fehlerzustand ohne offene Werkzeugfreigabe voraus, weist beschäftigte Chats ab und sendet keine wartenden Entwürfe. `platform_agent_get` liest die aktuelle Agentenkonfiguration einschließlich der Dokumentation; dafür ist Zugriff auf den Agenten erforderlich. `platform_chat_abort` beendet die laufende Generierung eines Chats mit entsprechender Schreibberechtigung. Die Verarbeitung erfolgt asynchron; beschäftigte Chats werden abgewiesen.
+
+`platform_chat_read` liefert den aktuellen Zustand, Fehlerdetails und die jüngsten 10 Nachrichten. Mit `limit` kannst du 1 bis 20 Nachrichten anfordern. Übergib `nextBefore` als `before`, um ältere Nachrichten zu lesen. Pro Abruf sind höchstens 32 KiB möglich. Für die Inhalte einer einzelnen Nachricht stehen bis zu 16 KiB zur Verfügung. Bei `truncated: true` an einer Nachricht öffne sie für den vollständigen Inhalt im Chat. Bei einem Abruf des eigenen laufenden Chats erhält der Agent nur den Status `current_chat`. Frühere Chatabrufe und andere Werkzeugergebnisse werden ausgeblendet. Agentensuchen und Antwortvorschläge bleiben als Vorschau verfügbar.
 
 `platform_calculate` und `platform_current_date_time` bieten dieselbe Berechnung und Uhrzeitfunktion ab Stufe **Benutzer:in**, ohne zusätzliche Ressourcenrechte. `platform_activity_update` benennt eigene Aktivitäten um. `platform_chat_read` enthält auch die Ergebnisse des rolleninternen Tools `chat-response-suggestions`; `platform_chat_send` kann eine ausgewählte Antwort senden. Die rolleninternen Tools `calculator`, `chat-set-label`, `chat-current-date-time` und `chat-response-suggestions` stehen nur bei entsprechender Aktivierung in der ausgewählten Rolle zur Verfügung.
 

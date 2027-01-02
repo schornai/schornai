@@ -1,4 +1,5 @@
 import { getActivities } from "@schornio/aibox-realtime/documents/activity/getActivities";
+import { limitChatReadResult } from "@schornio/aibox-realtime/platform/chatReadPage";
 import { setActivityLabel } from "@schornio/aibox-realtime/documents/activity/setActivityLabel";
 import { waitForFileProcessing } from "@schornio/aibox-realtime/documents/storage/waitForFileProcessing";
 import { transcribeVoiceMessage } from "./transcribeVoiceMessage.ts";
@@ -351,15 +352,30 @@ export async function chatWorker({
               if (finalized !== message)
                 updateChatMessage(chat.document, finalized);
               // The SDK also uses this history to continue the last assistant
-              // message. Keep legacy downloads out of every streamed update.
+              // message. Bound legacy downloads and chat reads before it clones them.
               return {
                 ...finalized,
-                parts: finalized.parts.map((part) =>
-                  part.type === "tool-web-fetch" &&
-                  part.state === "output-available"
-                    ? { ...part, output: limitWebFetchResult(part.output) }
-                    : part,
-                ),
+                parts: finalized.parts.map((part) => {
+                  if (
+                    part.type === "tool-web-fetch" &&
+                    part.state === "output-available"
+                  )
+                    return {
+                      ...part,
+                      output: limitWebFetchResult(part.output),
+                    };
+                  if (
+                    (part.type === "tool-platform_chat_read" ||
+                      (part.type === "dynamic-tool" &&
+                        part.toolName === "platform_chat_read")) &&
+                    part.state === "output-available"
+                  )
+                    return {
+                      ...part,
+                      output: limitChatReadResult(part.output),
+                    };
+                  return part;
+                }),
               };
             });
 
@@ -679,8 +695,18 @@ export async function chatWorker({
                 : latestChatMessage;
             // On failure the catch block recovers the last persisted stream
             // update, without committing a handoff from an interrupted step.
-            if (finalizeInterruptedToolInputs(completed) !== completed)
-              throw new Error("TOOL_INPUT_INTERRUPTED");
+            if (
+              finalizeInterruptedToolInputs(completed, {
+                completedStream: true,
+              }) !== completed
+            )
+              throw new Error(
+                completed.parts.some(
+                  (part) => "state" in part && part.state === "input-streaming",
+                )
+                  ? "TOOL_INPUT_INTERRUPTED"
+                  : "An error occurred.",
+              );
             const timingEnd = performance.now();
             const inputDuration = timingFirstResponse
               ? timingFirstResponse - timingStart

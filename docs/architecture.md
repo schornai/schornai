@@ -55,9 +55,10 @@ release notes under `docs/` describe the state reviewed on their dates.
    activity state. [`AgentToolSession`](../apps/realtime/src/chat/AgentToolSession.ts)
    owns the tools available to that role.
    [`finalizeInterruptedToolInputs`](../packages/realtime/src/documents/chat/finalizeInterruptedToolInputs.ts)
-   closes truncated tool inputs without execution and removes reasoning from
-   their interrupted step before history is replayed. Completed steps and
-   genuine approval requests remain unchanged.
+   closes incomplete calls and clears uncommitted Responses references before
+   replay. A partial input was never executed. A missing result leaves execution
+   uncertain. Completed steps and genuine approvals survive recovery. See the
+   [provider request tests](../tests/chat-interrupted-tools.test.ts).
 5. [`abortChatGeneration`](../packages/realtime/src/documents/chat/abortChatGeneration.ts)
    and the queue/worker cooperate on cancellation. Follow the whole path when
    changing busy checks or cleanup; an idle-looking chat alone does not prove
@@ -665,6 +666,9 @@ catalog for the web application's single [MCP route](../apps/web/app/mcp/route.t
 [`AgentToolSession`](../apps/realtime/src/chat/AgentToolSession.ts). The
 [registry](../packages/realtime/src/platform/registry.ts) checks the access ceiling
 and handlers authorize the exact workspace before privileged operations.
+[Chat read pages](../packages/realtime/src/platform/chatReadPage.ts) project a
+bounded history slice before serialization. The worker replaces legacy unbounded snapshots
+with a count before model conversion and SDK continuation.
 [Chat queueing](../packages/realtime/src/documents/chat/queueChat.ts) is shared
 with the existing web submission and OAuth-resumption entry points through their
 compatibility export. [Chat task authorization](../packages/realtime/src/platform/getChatTaskAuthorization.ts)
