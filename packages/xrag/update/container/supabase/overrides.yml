@@ -105,6 +105,20 @@ services:
     image: aibox-proxy:latest
     restart: on-failure
     network_mode: service:auth
+    # A running hook can keep Auth's old network namespace after a restart.
+    # Probe Auth from this container without contacting Core or issuing tokens.
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - --spider
+        - -T
+        - "2"
+        - http://127.0.0.1:9999/health
+      interval: 5s
+      timeout: 3s
+      retries: 3
     entrypoint:
       - /bin/sh
       - -c

@@ -8,7 +8,7 @@ meta:
   role_scope: "Jeweilige Maschine"
   prerequisites: "Node.js ab Version 24; installierte Dienstdateien; für Container Docker Compose ab 2.24.4."
   status: "verfügbar"
-  last_verified: "2026-12-26"
+  last_verified: "2026-12-29"
   source_files:
     [
       "apps/admin-mac/src/main.ts",
@@ -32,13 +32,15 @@ meta:
       "apps/realtime/src/transcription/worker.ts",
       "packages/service/src/dev.ts",
       "packages/service/src/services.ts",
-      "packages/service/src/realtimeWatchdog.ts",
+      "packages/service/src/containerWatchdog.ts",
       "packages/service/src/docker.ts",
       "packages/service/src/serviceCommands.ts",
       "packages/service/src/ollama.ts",
       "packages/service/src/ollamaModels.ts",
       "packages/service/src/installer.ts",
+      "packages/service/src/removeUnusedImages.ts",
       "packages/xrag/update/bundleUpdate.mts",
+      "packages/xrag/update/imageArchives.ts",
       "packages/xrag/update/build/workspace.mts",
       "packages/xrag/update/build/images.mts",
       "external/downloads/src/downloadAll.ts",
@@ -310,6 +312,10 @@ Die Prüfung erfasst weder den HTTPS-Proxy noch die Anmeldung oder die
 Datenbank. Bleiben Verbindungen trotz `healthy` aus, prüfe diese getrennt.
 In der Entwicklungsumgebung läuft dieser Watchdog nicht.
 
+Wie der Service nach einem Neustart von Supabase Auth die Verbindung zum
+[Auth-Hook wiederherstellt](supabase.md#was-macht-der-auth-hook), beschreibt
+die Supabase-Anleitung.
+
 ## Mac-App und Logs
 
 Die Mac-App liegt im Projekt unter `apps/admin-mac`. Beim Öffnen startet sie den
@@ -456,6 +462,19 @@ automatisch. Auf vorhandenen Service-Systemen bleibt sie unverändert.
 Der Installer beendet die alte Admin-App und deren Compose-Projekt ohne
 Volumenlöschung, übernimmt die neuen Dienstdateien und erhält
 `docker/volumes/db/data`, Storage, Zertifikate und `supabase_db-config`.
+
+Vor dem ersten Image-Import räumt das XRAG-Setup alte schorn.ai-Images der
+ausgewählten Dienste auf. Es entfernt nur Images ohne Tag und ohne
+Repository-Digest, die kein laufender oder gestoppter Container verwendet.
+Die beim Update abgelöste Version wird deshalb meist erst beim nächsten Update
+entfernt. Wer ein Image behalten möchte, kann ihm vorher einen eigenen Tag geben.
+
+Neue Bundles kennzeichnen die eigenen Images mit `ai.schorn.xrag.image`.
+Bei älteren Web-, Realtime- und Migrations-Images prüft der Installer die
+Startkonfiguration und die Build-Historie. Alte Proxy-Images ohne Kennzeichnung,
+fremde Images und Docker-Volumes bleiben erhalten. Scheitert die Bereinigung,
+protokolliert der Installer eine Warnung und versucht den Import trotzdem.
+Für die neuen Images muss auf dem Docker-Datenträger genug Platz frei sein.
 
 Lokales PostgreSQL verwendet künftig das Docker-Volume `supabase_db-data`.
 Beim ersten Start mit dem neuen Bundle übernimmt der Datenbankcontainer die

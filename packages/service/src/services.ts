@@ -9,8 +9,8 @@ import { loadConfig, type Context } from "./config.ts";
 import type { Log } from "./log.ts";
 import { completion, launch, run, terminate, type Command } from "./process.ts";
 import { binary, composeContainers, ensureDocker } from "./docker.ts";
-import { canRecoverRealtime, watchRealtime } from "./realtimeWatchdog.ts";
-import { serviceCommands } from "./serviceCommands.ts";
+import { canRecoverRealtime, watchContainer } from "./containerWatchdog.ts";
+import { authHookCommand, serviceCommands } from "./serviceCommands.ts";
 import {
   prepareOllama,
   probeOllama,
@@ -172,6 +172,7 @@ export class Services {
           ],
         });
         const installedCore = services.includes("realtimeyjs");
+        const installedSupabase = spec.name === "supabase";
         const up = {
           ...spec,
           args: [
@@ -181,7 +182,7 @@ export class Services {
             "--wait",
             "--wait-timeout",
             String(
-              !this.context.config.development && spec.name === "supabase"
+              installedSupabase
                 ? supabaseStartupTimeoutSeconds
                 : composeStartupTimeoutSeconds,
             ),
@@ -205,9 +206,12 @@ export class Services {
             "stderr",
           );
         }
-        if (installedCore) {
+        if (installedSupabase)
+          await run(authHookCommand(spec), this.log, signal);
+        if (installedCore || installedSupabase) {
           this.loops.push(
-            watchRealtime(
+            watchContainer(
+              installedCore ? "realtimeyjs" : "auth-hook",
               spec,
               binary(this.context.root, "docker"),
               this.log,
@@ -215,10 +219,7 @@ export class Services {
             ),
           );
         }
-        if (
-          spec.name === "supabase" &&
-          this.context.config.services.includes("supabase")
-        ) {
+        if (installedSupabase) {
           try {
             await run(
               {
@@ -269,19 +270,7 @@ export class Services {
     try {
       await run(
         {
-          ...stack.spec,
-          args: [
-            ...stack.spec.args,
-            "up",
-            "-d",
-            "--no-deps",
-            // After a VM restart the running hook can retain a different
-            // network namespace even when its target URL hasn't changed.
-            "--force-recreate",
-            "--pull",
-            "never",
-            "auth-hook",
-          ],
+          ...authHookCommand(stack.spec),
           env: { ...stack.spec.env, AUTH_HOOK_URL: `http://${host}:3003` },
         },
         () => {},

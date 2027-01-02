@@ -9,6 +9,24 @@ import { connectionEnvironment, workerRealtimeUrl } from "./environment.ts";
 import { ollamaConfiguration } from "./ollama.ts";
 import { prepareTranscriberEnvironment } from "@schornio/aibox-package-utils/prepareTranscriberEnvironment";
 
+// Auth can restart while the VM boots, leaving a running hook in its old
+// network namespace. Recreate only the hook once Auth is ready.
+export function authHookCommand(supabase: Command): Command {
+  return {
+    ...supabase,
+    args: [
+      ...supabase.args,
+      "up",
+      "-d",
+      "--no-deps",
+      "--force-recreate",
+      "--pull",
+      "never",
+      "auth-hook",
+    ],
+  };
+}
+
 // Resolves launch commands without starting processes. The environments contain
 // credentials and are for execution only; never expose or log the command plan.
 export function serviceCommands(
@@ -139,15 +157,8 @@ export function serviceCommands(
         "supabase/docker-compose.yml",
         "supabase/overrides.yml",
       ]),
-      services: [
-        "api-gw",
-        "auth",
-        "auth-hook",
-        "rest",
-        "storage",
-        "imgproxy",
-        "supavisor",
-      ],
+      // Start auth-hook separately after this group's health checks.
+      services: ["api-gw", "auth", "rest", "storage", "imgproxy", "supavisor"],
     });
   if (config.services.includes("document-extractor"))
     compose.push({

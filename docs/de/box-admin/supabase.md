@@ -14,6 +14,7 @@ meta:
     - "packages/service/src/environment.ts"
     - "packages/service/src/services.ts"
     - "packages/service/src/serviceCommands.ts"
+    - "packages/service/src/containerWatchdog.ts"
     - "packages/database/src/auth/createClientWithClaims.ts"
     - "apps/web/lib/platformMcp/authenticate.ts"
     - "packages/xrag/update/container/docker-compose.yml"
@@ -123,6 +124,27 @@ erreichbar und leitet ihn an Core weiter. Sie veröffentlicht keinen Port und
 enthält keine eigene Rollenlogik. Bei getrennten Rechnern setzt du auf dem
 Supabase-Rechner `AUTH_HOOK_URL=https://core.example.com`; der Pfad wird durchgereicht.
 Core und Supabase brauchen denselben `SUPABASE_AUTH_HOOK_SECRET`.
+
+Auf installierten Boxen wartet der Dienst beim Start, bis Supabase Auth
+betriebsbereit ist. Dann erstellt er den Container `auth-hook` neu. So teilen
+sich beide Container auch dann denselben Netzwerkraum, wenn Auth während des
+Hochfahrens mehrmals startet.
+
+Startet der Auth-Container im laufenden Betrieb neu, können Anmeldung und
+Sitzungsverlängerung kurzzeitig fehlschlagen. Der Hook prüft alle fünf Sekunden,
+ob er Auth über die lokale Adresse erreicht. Nach drei Fehlversuchen prüft der
+laufende Service beim nächsten Kontrolllauf, ob Auth wieder betriebsbereit ist.
+Dann startet er nur den betroffenen Hook neu. Das eingestellte Weiterleitungsziel
+bleibt erhalten. Bewusst gestoppte Container bleiben gestoppt.
+Wenn du den Auth-Container manuell durch einen neuen mit anderer Container-ID
+ersetzt, starte den Service neu, damit er den Hook mit diesem Container verbindet.
+
+Der Service kontrolliert den Zustand alle 15 Sekunden. Bleibt die Verbindung
+unterbrochen, wartet er vor einem weiteren Neustartversuch fünf Minuten.
+Im Service-Protokoll findest du die Versuche und die erfolgreiche Wiederverbindung
+unter `auth-hook:watchdog`. Die Prüfung erfasst nur die Verbindung zwischen
+Hook und Auth. Die Erreichbarkeit von Core und die Signaturprüfung musst du
+bei anhaltenden Anmeldeproblemen getrennt prüfen.
 
 Bei Supabase Cloud konfigurierst du im Dashboard unter **Authentication → Hooks**
 den **Custom Access Token** als HTTPS-Hook mit der vollständigen Core-URL und

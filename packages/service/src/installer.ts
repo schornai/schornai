@@ -17,6 +17,7 @@ import { createLogger } from "./log.ts";
 import { run } from "./process.ts";
 import { control } from "./control.ts";
 import { binary, ensureDocker } from "./docker.ts";
+import { removeUnusedImages } from "./removeUnusedImages.ts";
 import { setTimeout as delay } from "node:timers/promises";
 import {
   checkIntegrity,
@@ -110,6 +111,13 @@ export async function installUpdate(bundle: string) {
   );
   if (hasDocker && manifest.arch !== process.arch)
     throw new Error("Docker image architecture does not match this machine");
+  const images = manifest.images.filter((image) =>
+    image.services.some((service) =>
+      config.services.includes(service as (typeof config.services)[number]),
+    ),
+  );
+  if (images.some(({ file }) => !/^[A-Za-z0-9_.-]+\.tar$/.test(file)))
+    throw new Error("Invalid image archive name");
   // A retry must still finish migration after the old Compose file was replaced.
   if (legacy) await writeJson(migrationFile, { version: 1, from: "admin-app" });
   if (createConfig) await saveInitialConfig(configPath, config);
@@ -259,30 +267,25 @@ export async function installUpdate(bundle: string) {
         recursive: true,
       },
     );
-    const dockerBin = join(root, "bin/docker/docker");
+    const dockerCommand = {
+      name: "setup",
+      command: binary(root, "docker"),
+      env: dockerEnvironment,
+    };
     const colima = await ensureDocker(context, dockerEnvironment, log);
     try {
-      for (const image of manifest.images) {
-        if (
-          !image.services.some((service) =>
-            config.services.includes(
-              service as (typeof config.services)[number],
-            ),
-          )
-        )
-          continue;
-        if (!/^[A-Za-z0-9_.-]+\.tar$/.test(image.file))
-          throw new Error("Invalid image archive name");
+      // Reclaim space before importing layers, while the installed versions
+      // still have their tags and stopped containers still protect their images.
+      await removeUnusedImages(dockerCommand, images, log);
+      for (const image of images) {
         await run(
           {
-            name: "setup",
-            command: existsSync(dockerBin) ? dockerBin : "docker",
+            ...dockerCommand,
             args: [
               "load",
               "--input",
               join(bundle, "container/images", image.file),
             ],
-            env: dockerEnvironment,
           },
           log,
         );
