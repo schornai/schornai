@@ -44,7 +44,7 @@
   },
   "devDependencies": {
     "@ai-sdk/mcp": "2.0.122",
-    "@ai-sdk/openai": "4.0.144",
+    "@ai-sdk/openai": "4.0.145",
     "@hocuspocus/extension-database": "^4.7.1",
     "@hocuspocus/provider": "^4.7.1",
     "@hocuspocus/provider-react": "^4.7.1",
@@ -61,7 +61,7 @@
     "@testing-library/user-event": "^14.6.8",
     "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^5.1.0",
-    "ai": "7.1.20",
+    "ai": "7.1.23",
     "i18next": "^27.0.0",
     "jose": "^6.2.12",
     "jsdom": "^31.0.0",
