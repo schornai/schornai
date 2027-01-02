@@ -59,12 +59,13 @@ export function addChatTools(
   );
   add(
     "platform_chat_read",
-    "Poll a permitted chat for generation state and recent messages in chronological order (default 10, max 20, 32 KiB per page, 16 KiB content per message). Pass nextBefore as before for older messages. A message with truncated=true is a partial preview. Review omitted approval inputs in the chat. Tool results are omitted except agent searches and reply suggestions. data-agentHandoff identifies the agent completing just that reply. A native agent reading its own active chat gets current_chat.",
+    "Poll a permitted chat for generation state and recent messages in chronological order (default 10, max 20, 32 KiB per page, 16 KiB content per message). Pass the page's nextCursor as cursor for older messages. For a message with its own nextCursor, send its id as messageId and its nextCursor as cursor. Prepend the returned text to the visible text. Repeat with the same messageId until nextCursor is absent. With messageId alone, read from the end of the message. Review omitted approval inputs in the chat. Tool results are omitted except agent searches and reply suggestions. data-agentHandoff identifies the agent completing just that reply. A native agent reading its own active chat gets current_chat.",
     "user",
     true,
     chatId.extend({
-      before: z.int().nonnegative().optional(),
+      cursor: z.int().nonnegative().optional(),
       limit: z.int().min(1).max(chatReadLimit).optional(),
+      messageId: z.string().min(1).max(256).optional(),
     }),
     async (input) => {
       await authorizeChat(input);

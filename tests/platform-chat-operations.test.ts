@@ -606,6 +606,13 @@ describe("platform_chat_read", () => {
       status: "current_chat",
       messages: [],
     });
+    expect(
+      await execute(
+        "platform_chat_read",
+        { ...input, messageId: "reply" },
+        native,
+      ),
+    ).toMatchObject({ status: "current_chat" });
     io.permission.mockResolvedValueOnce(undefined);
     await expect(execute("platform_chat_read", input, native)).rejects.toThrow(
       "NOT_AUTHORIZED",
@@ -632,28 +639,126 @@ describe("platform_chat_read", () => {
     expect(all).not.toHaveBeenCalled();
     expect(recent.total).toBe(13);
     expect(recent.messages).toMatchObject(messages.slice(3));
-    expect(recent.nextBefore).toBe(3);
+    expect(recent.nextCursor).toBe(3);
     chat.push([{ ...messages[0], id: "new" }]);
-    const older = await read({ before: recent.nextBefore, limit: 2 });
+    const older = await read({ cursor: recent.nextCursor, limit: 2 });
     expect(older.messages).toMatchObject(messages.slice(1, 3));
-    expect(older.nextBefore).toBe(1);
-    const first = await read({ before: older.nextBefore });
+    expect(older.nextCursor).toBe(1);
+    const first = await read({ cursor: older.nextCursor });
     expect(first.messages).toMatchObject(messages.slice(0, 1));
-    expect(first.nextBefore).toBeUndefined();
-    expect((await read({ before: 0 })).messages).toEqual([]);
+    expect(first.nextCursor).toBeUndefined();
+    expect((await read({ cursor: 0 })).messages).toEqual([]);
   });
   it("validates page bounds and rechecks chat access before opening a page", async () => {
     for (const page of [
       { limit: 0 },
       { limit: 21 },
-      { before: -1 },
-      { before: 1.5 },
+      { cursor: -1 },
+      { cursor: 1.5 },
+      { messageId: "" },
+      { messageId: "a".repeat(257) },
     ])
       await expect(read(page)).rejects.toThrow();
     io.permission.mockResolvedValue(undefined);
-    await expect(read({ before: 2 })).rejects.toThrow("NOT_AUTHORIZED");
+    await expect(read({ cursor: 2 })).rejects.toThrow("NOT_AUTHORIZED");
     expect(io.docs.size).toBe(0);
   });
+  it("reconstructs the visible text from the preview and earlier chunks without splitting emoji or exposing tools", async () => {
+    const start = "Start" + '🦉"\\\n\u0001'.repeat(3000);
+    const end = "Ö🦉".repeat(4000) + "End";
+    const full = start + end;
+    openChat().push([
+      {
+        id: "reply",
+        role: "assistant",
+        parts: [
+          { type: "text", text: start },
+          completed("tool-platform_chat_read", { messages: ["private"] }),
+          { type: "reasoning", text: "private" },
+          { type: "text", text: end },
+        ],
+      },
+    ]);
+    const preview = await read();
+    expect(preview.nextCursor).toBeUndefined();
+    const [message] = preview.messages;
+    expect(message.truncated).toBe(true);
+    let text = message.parts
+      .map((part: { text: string }) => part.text)
+      .join("");
+    expect(text).toMatch(/End$/);
+    expect(full.endsWith(text)).toBe(true);
+    expect(text).not.toMatch(/[\uD800-\uDFFF]/u);
+    let cursor = message.nextCursor;
+    expect(cursor).toBeGreaterThan(0);
+    while (cursor !== undefined) {
+      const page = await read({ messageId: message.id, cursor });
+      expect(page.messageId).toBe(message.id);
+      expect(page.text).not.toMatch(/[\uD800-\uDFFF]/u);
+      expect(Buffer.byteLength(JSON.stringify(page.text))).toBeLessThanOrEqual(
+        16 * 1024,
+      );
+      expect(Buffer.byteLength(JSON.stringify(page))).toBeLessThanOrEqual(
+        32 * 1024,
+      );
+      expect(JSON.stringify(page)).not.toContain("private");
+      expect(page.nextCursor ?? 0).toBeLessThan(cursor);
+      text = page.text + text;
+      cursor = page.nextCursor;
+    }
+    expect(text).toBe(full);
+    const newest = await read({ messageId: message.id });
+    expect(newest.text).toMatch(/End$/);
+    expect(full.endsWith(newest.text)).toBe(true);
+    expect(newest.nextCursor).toBeGreaterThan(0);
+  });
+
+  it("keeps the chat and text cursors independent when a reply grows", async () => {
+    const chat = openChat();
+    const text = "start🦉" + "a".repeat(9999);
+    const reply = (value: string) => ({
+      id: "reply",
+      role: "assistant",
+      parts: [{ type: "text", text: value }],
+    });
+    chat.push([{ id: "old", role: "user", parts: [] }, reply(text)]);
+    const page = await read({ limit: 1 });
+    const [preview] = page.messages;
+    chat.delete(1, 1);
+    chat.push([reply(text + "more")]);
+    const earlier = await read({
+      messageId: preview.id,
+      cursor: preview.nextCursor,
+    });
+    expect(earlier.text + preview.parts[0].text).toBe(text);
+    expect(earlier.nextCursor).toBeUndefined();
+    expect((await read({ cursor: page.nextCursor })).messages).toMatchObject([
+      { id: "old" },
+    ]);
+    await expect(read({ messageId: preview.id, cursor: 6 })).rejects.toThrow(
+      "INVALID_CURSOR",
+    );
+  });
+
+  it("rechecks permission for message reads and rejects unknown messages and out-of-range cursors", async () => {
+    const messageId = "reply";
+    openChat().push([
+      {
+        id: messageId,
+        role: "assistant",
+        parts: [{ type: "text", text: "Hello" }],
+      },
+    ]);
+    await expect(read({ messageId: "missing" })).rejects.toThrow("NOT_FOUND");
+    await expect(read({ messageId, cursor: 6 })).rejects.toThrow(
+      "INVALID_CURSOR",
+    );
+    io.permission.mockResolvedValueOnce(undefined);
+    await expect(read({ messageId, cursor: 2 })).rejects.toThrow(
+      "NOT_AUTHORIZED",
+    );
+  });
+
   it("omits nested results and private model data without altering the chat", async () => {
     const chat = openChat("interrupted");
     const previous = completed(
@@ -764,6 +869,8 @@ describe("platform_chat_read", () => {
         inputOmitted: true,
       }),
     ]);
+    expect(result.messages[0].truncated).toBe(true);
+    expect(result.messages[0].nextCursor).toBeUndefined();
     expect(result.messages[0].parts[1]).not.toHaveProperty("approval");
     expect(result.messages[0].parts[1]).not.toHaveProperty("input");
   });
@@ -787,7 +894,7 @@ describe("platform_chat_read", () => {
     ];
     chat.push([{ id: "only", role: "assistant", parts }]);
     const result = await read({ limit: 1 });
-    expect(result.nextBefore).toBeUndefined();
+    expect(result.nextCursor).toBeUndefined();
     expect(result.messages).toMatchObject([{ id: "only", truncated: true }]);
     expect(result.messages[0].parts.at(-1)).toEqual(text);
     expect(JSON.stringify(result)).not.toContain("hidden");

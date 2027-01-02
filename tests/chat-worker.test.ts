@@ -572,7 +572,7 @@ describe("chat worker orchestration", () => {
       messages: [message],
       state: { type: "idle" },
       truncated: true,
-      nextBefore: 42,
+      nextCursor: 42,
       total: 43,
     };
     const legacy = {

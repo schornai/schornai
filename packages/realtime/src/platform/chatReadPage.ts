@@ -11,6 +11,54 @@ function jsonBytes(value: unknown) {
   return Buffer.byteLength(JSON.stringify(value));
 }
 
+// Every text cursor is an exclusive position in the visible text. Counting
+// from the beginning keeps earlier pages stable when a live answer grows.
+function textLength(message: ChatMessage) {
+  return message.parts.reduce(
+    (length, part) =>
+      part.type === "text" ? length + part.text.length : length,
+    0,
+  );
+}
+
+// Only measure a bounded suffix, including the cost of JSON escaping.
+// Keep the two UTF-16 code units of a supplementary character together.
+function textSuffix(value: string, budget: number, end = value.length) {
+  let start = Math.max(0, end - budget);
+  while (jsonBytes(value.slice(start, end)) > budget + 2)
+    start += Math.ceil((end - start) / 2);
+  if (start > 0 && /[\uDC00-\uDFFF]/u.test(value.charAt(start))) start++;
+  return value.slice(start, end);
+}
+
+function messageTextPage(message: ChatMessage, cursor?: number) {
+  let position = textLength(message);
+  const end = cursor ?? position;
+  if (end > position) throw new Error("INVALID_CURSOR");
+  // Never flatten the entire message or inspect the contents of tool parts.
+  const chunks: string[] = [];
+  let remaining = messageBytes - 2;
+  for (let i = message.parts.length - 1; i >= 0 && remaining > 0; i--) {
+    const part = message.parts[i]!;
+    if (part.type !== "text" || !part.text.length) continue;
+    position -= part.text.length;
+    if (position >= end) continue;
+    const stop = Math.min(end - position, part.text.length);
+    if (
+      stop < part.text.length &&
+      /[\uDC00-\uDFFF]/u.test(part.text.charAt(stop))
+    )
+      throw new Error("INVALID_CURSOR");
+    const chunk = textSuffix(part.text, remaining, stop);
+    chunks.push(chunk);
+    remaining -= jsonBytes(chunk) - 2;
+    if (chunk.length < stop) break;
+  }
+  const text = chunks.reverse().join("");
+  const nextCursor = end - text.length;
+  return { messageId: message.id, text, ...(nextCursor > 0 && { nextCursor }) };
+}
+
 // Approval arguments may include whole files. Never show a partial request
 // as if it were the full operation the caller is about to approve.
 function fitsApproval(input: unknown) {
@@ -34,6 +82,8 @@ function fitsApproval(input: unknown) {
  * including earlier reads of that same chat. Never walk that tree. */
 function projectMessage(source: ChatMessage) {
   let remaining = messageBytes;
+  let clippedText = false;
+  let shownLength = 0;
   let truncated = false;
   function clip(value: string, limit: number) {
     if (typeof value !== "string") return "";
@@ -48,11 +98,16 @@ function projectMessage(source: ChatMessage) {
 
   function preview(part: Part) {
     const { type } = part;
-    if (type === "text")
-      return {
-        text: clip(part.text, Math.min(10_000, Math.max(0, remaining - 32))),
-        type,
-      };
+    if (type === "text") {
+      // The preview must be one contiguous suffix across all text parts.
+      if (clippedText) return;
+      const text = textSuffix(
+        part.text,
+        Math.min(10_000, Math.max(0, remaining - 32)),
+      );
+      clippedText = text.length < part.text.length;
+      return { text, type };
+    }
     if (type === "data-agentHandoff") {
       const { agentId, agentName, context } = part.data;
       return {
@@ -145,7 +200,10 @@ function projectMessage(source: ChatMessage) {
     if (!part) return;
     remaining -= jsonBytes(part) + 1;
     if (remaining < 0) truncated = true;
-    else parts.push({ index, part });
+    else {
+      if (part.text) shownLength += part.text.length;
+      parts.push({ index, part });
+    }
   }
   const first = source.parts.findIndex(
     (part) => isToolUIPart(part) && part.state === "approval-requested",
@@ -157,19 +215,32 @@ function projectMessage(source: ChatMessage) {
     index--
   )
     if (index !== first) include(index);
+  const nextCursor =
+    clippedText || remaining < 0 ? textLength(source) - shownLength : 0;
+  const id = source.id?.length <= 256 ? source.id : clip(source.id, 256);
   return {
-    id: clip(source.id, 256),
+    id,
     parts: parts.sort((a, b) => a.index - b.index).map(({ part }) => part),
     role: clip(source.role, 16),
-    ...(truncated ? { truncated: true } : {}),
+    ...((truncated || nextCursor > 0) && { truncated: true }),
+    ...(nextCursor > 0 && id && id === source.id && { nextCursor }),
   };
 }
 
 export function chatReadPage(
   document: Doc,
-  { before, limit = 10 }: { before?: number; limit?: number },
+  {
+    cursor,
+    limit = 10,
+    messageId,
+  }: { cursor?: number; limit?: number; messageId?: string },
 ) {
   const history = document.getArray<ChatMessage>("messages");
+  if (messageId !== undefined) {
+    for (const message of history)
+      if (message.id === messageId) return messageTextPage(message, cursor);
+    throw new Error("NOT_FOUND");
+  }
   const rawState = document.getMap("state");
   let truncated = false;
   const state: Record<string, string> = {};
@@ -187,7 +258,7 @@ export function chatReadPage(
     state[key] = value.slice(0, max).replace(/[\uD800-\uDBFF]$/u, "");
   }
   const total = history.length;
-  const end = Math.min(before ?? total, total);
+  const end = Math.min(cursor ?? total, total);
   const recent = history.slice(Math.max(0, end - limit), end);
   const messages = [];
   // Only return whole previews. An older message that doesn't fit is the
@@ -196,7 +267,7 @@ export function chatReadPage(
     pageBytes -
     jsonBytes({
       messages: [],
-      nextBefore: total,
+      nextCursor: total,
       state,
       total,
       truncated: false,
@@ -208,13 +279,13 @@ export function chatReadPage(
     truncated ||= !!message.truncated;
     messages.push(message);
   }
-  const nextBefore = end - messages.length;
+  const nextCursor = end - messages.length;
   return {
     messages: messages.reverse(),
     state,
     total,
-    truncated: truncated || nextBefore > 0,
-    ...(nextBefore > 0 && { nextBefore }),
+    truncated: truncated || nextCursor > 0,
+    ...(nextCursor > 0 && { nextCursor }),
   };
 }
 

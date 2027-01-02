@@ -667,8 +667,10 @@ catalog for the web application's single [MCP route](../apps/web/app/mcp/route.t
 [registry](../packages/realtime/src/platform/registry.ts) checks the access ceiling
 and handlers authorize the exact workspace before privileged operations.
 [Chat read pages](../packages/realtime/src/platform/chatReadPage.ts) project a
-bounded history slice before serialization. The worker replaces legacy unbounded snapshots
-with a count before model conversion and SDK continuation.
+bounded history slice before serialization. A page cursor selects older messages.
+A cursor on a message selects earlier visible text by message ID. Both reads
+share the same chat authorization. The worker replaces legacy unbounded
+snapshots with a count before model conversion and SDK continuation.
 [Chat queueing](../packages/realtime/src/documents/chat/queueChat.ts) is shared
 with the existing web submission and OAuth-resumption entry points through their
 compatibility export. [Chat task authorization](../packages/realtime/src/platform/getChatTaskAuthorization.ts)
